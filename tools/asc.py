@@ -1,8 +1,11 @@
 """App Store Connect API helper for CI (the key comes from the env: K = key id, I = issuer id, P = the .p8 text)."""
 import os, sys, time, json, jwt, requests
+def KEY():
+    f = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "asc.p8")
+    return open(f).read() if os.path.exists(f) else os.environ["P"]
 def tok():
     return jwt.encode({"iss": os.environ["I"], "iat": int(time.time()), "exp": int(time.time()) + 1100, "aud": "appstoreconnect-v1"},
-                      os.environ["P"], algorithm="ES256", headers={"kid": os.environ["K"], "typ": "JWT"})
+                      KEY(), algorithm="ES256", headers={"kid": os.environ["K"], "typ": "JWT"})
 def api(method, path, body=None):
     r = requests.request(method, "https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + tok(), "Content-Type": "application/json"},
                          data=json.dumps(body) if body else None)

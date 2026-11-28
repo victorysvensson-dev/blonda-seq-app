@@ -170,8 +170,12 @@ jobs:
         run: |
           [ -n "$K" ] || { echo "::error::secret ASC_KEY_ID is missing"; exit 1; }
           [ -n "$I" ] || { echo "::error::secret ASC_ISSUER_ID is missing"; exit 1; }
-          echo "$P" | grep -q "BEGIN PRIVATE KEY" || { echo "::error::secret ASC_KEY_P8 is not a .p8 key"; exit 1; }
-          mkdir -p ~/.appstoreconnect/private_keys && printf '%s\n' "$P" > ~/.appstoreconnect/private_keys/AuthKey_$K.p8
+          # the key as Apple's .p8 file (also when only the lines between BEGIN and END were pasted into the secret)
+          mkdir -p ~/.appstoreconnect/private_keys; F=~/.appstoreconnect/private_keys/AuthKey_$K.p8
+          if printf '%s' "$P" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P" > $F
+          else { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$P" | tr -d ' \r' | grep -v '^$'; echo "-----END PRIVATE KEY-----"; } > $F; fi
+          openssl pkey -in $F -noout 2>/dev/null || { echo "::error::secret ASC_KEY_P8 is not a valid .p8 key"; exit 1; }
+          cp $F "$RUNNER_TEMP/asc.p8"
           python3 -m pip install --break-system-packages -q pyjwt cryptography requests 2>/dev/null || python3 -m pip install -q pyjwt cryptography requests
       - name: Signing for this run (a fresh distribution certificate and App Store profile, removed again at the end)
         run: |
