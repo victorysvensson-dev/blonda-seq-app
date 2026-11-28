@@ -9,3 +9,4 @@
 - The SEQ.3 app in `Shell/` shows the web app itself (Shell/Web/index.html). After publishing a new web version, run `tools/sync_web.sh <index.html>` so the app gets the same file. Never change how the page looks or sounds in the shell; native additions go in `Shell/Sources/Bridge.swift` (JS) and the Swift files, and page behaviour that differs in the app is gated on `window.BLONDA_NATIVE` in the web source.
 
 - SEQ.3's code lives split in `seq3/src/` (see `seq3/README.md`). Change the pieces there and build with `python3 tools/build_seq3.py`; never edit `Shell/Web/index.html` by hand. One chat (the SEQ.3 chat) owns SEQ.3. The hidden error log opens by holding the version number.
+- Every new SEQ.3 version adds a line to `seq3/ÄNDRINGAR.md` (date · version · what changed) in the same commit. What the C++ engine (native audio) plays and lacks is tracked in `seq3/NATIVE.md`: update it whenever something is ported, or a web change affects the sound.
