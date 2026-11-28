@@ -91,6 +91,12 @@
 
 - (void)setPlaying:(BOOL)on { _host->setPlaying(on); }
 - (void)setPlaying:(BOOL)on in:(double)delay preroll:(double)pre { _host->setPlayingIn(on, delay, pre); }
+- (void)addSample:(NSString*)sid left:(NSData*)L right:(NSData*)R {
+    const int n = (int)(L.length / sizeof(float)); if (n <= 0 || R.length != L.length) return;
+    _host->addSample(sid.UTF8String, (const float*)L.bytes, (const float*)R.bytes, n);   // UI thread: the bank allocates here, never in audio
+    _host->rebindSamples();
+}
+- (BOOL)hasSample:(NSString*)sid { return _host->hasSample(sid.UTF8String); }
 - (void)playAtEngineTime:(double)t { _host->setPlayingAtFrame((long long)llround(t * _host->sampleRate)); }
 - (double)engineTime { return (double)_host->blockFrame() / _host->sampleRate; }
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)vel { _host->noteOn((int)track, (int)note, vel); }

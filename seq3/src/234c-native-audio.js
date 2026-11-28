@@ -11,8 +11,23 @@
      modMax/modStepOf), so the C++ engine scales a row exactly as the page does */
   const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
     try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}
     return JSON.stringify(o)};
-  function sync(force){if(!K.on)return;let j='';try{j=json()}catch(e){globalThis.__el&&globalThis.__el(e);return}if(!force&&j===K.last)return;K.last=j;NA.project(j)}
+  /* samples for the engine: every sound the project plays from the library (drum one-shots, loops), sent once each as
+     float32 at the engine's rate (resampled here by the browser if the page runs at another rate). The app puts them in
+     the engine's bank and the engine binds them where the project uses them. */
+  function needIds(){const s=new Set();try{Object.values(S.dk||{}).forEach(k=>{if(typeof k==='string'&&k.startsWith('smp:'))s.add(k.slice(4))});
+    (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)})}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
+  const SQ={have:new Set(),busy:false};
+  const b64=f=>{const u=new Uint8Array(f.buffer,f.byteOffset,f.byteLength);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+  async function pcm(buf,sr){if(buf.sampleRate===sr){const L=buf.getChannelData(0);return [L,buf.numberOfChannels>1?buf.getChannelData(1):L]}
+    const oc=new OfflineAudioContext(2,Math.max(1,Math.ceil(buf.duration*sr)),sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0);
+    const r=await oc.startRendering();return [r.getChannelData(0),r.getChannelData(1)]}
+  async function pumpSamples(){if(SQ.busy||!K.on||!(K.st.sr>0))return;SQ.busy=true;
+    try{for(const id of needIds()){if(!K.on)break;if(SQ.have.has(id))continue;const sm=SMP.get(id);if(!sm)continue;const buf=await ensureBuf(sm);if(!buf)continue;
+      const [L,R]=await pcm(buf,K.st.sr);NA.sample(id,b64(L),b64(R));SQ.have.add(id);K.sent_smp=(K.sent_smp||0)+1;paint()}}
+    catch(e){globalThis.__el&&globalThis.__el(e)}finally{SQ.busy=false}}
+  function sync(force){if(!K.on)return;pumpSamples();let j='';try{j=json()}catch(e){globalThis.__el&&globalThis.__el(e);return}if(!force&&j===K.last)return;K.last=j;NA.project(j)}
   /* the page's own output: off while the C++ engine plays (the analyser before the speakers is its last node) */
   function mute(on){if(on===K.muted)return;if(!ctx||!A.an)return;try{if(on)A.an.disconnect(ctx.destination);else A.an.connect(ctx.destination);K.muted=on}catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* The page's clock. Its own clock is its audio, and on the iPad the page's audio and the engine can't both run (each
@@ -72,14 +87,13 @@
       if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
       if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
-      if((S.loops||[]).some(x=>x&&x.sid&&x.on))l.push('loops');
-      if(Object.keys(S.se||{}).length||Object.keys(S.chop||{}).length)l.push('samples')}catch(e){globalThis.__el&&globalThis.__el(e)}
+      }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}
   function stat(){const s=K.st;if(!K.on)return `off · web audio · page busy <b>${Math.round(W.busy*100)} %</b> · dropouts <b>${W.drops}</b>`;if(s.err)return 'error: '+String(s.err).replace(/[<>&]/g,'');
     if(s.on!==true)return (s.restarts?'the audio engine stopped · building it again ('+s.restarts+')':'starting the C++ engine… · '+String(s.stage||'waiting for the app').replace(/[<>&]/g,''));
     if(s.load<0||s.peak<0)return 'on · C++ engine · the engine reports broken numbers (load '+s.load+', out '+s.peak+')';
     const pk=s.peak>0?Math.round(20*Math.log10(s.peak)):null;
-    return `on · C++ engine${s.sr?' · '+Math.round(s.sr/100)/10+' kHz':''} · load <b>${Math.round((s.load||0)*100)} %</b> · out <b>${pk==null||pk<-90?'silent':pk+' dB'}</b>${VC.off!=null?'':' · syncing the clock'}${missing()}${s.playing?' · playing':''}${s.restarts?' · rebuilt '+s.restarts+'×':''}`}
+    return `on · C++ engine${s.sr?' · '+Math.round(s.sr/100)/10+' kHz':''} · load <b>${Math.round((s.load||0)*100)} %</b> · out <b>${pk==null||pk<-90?'silent':pk+' dB'}</b>${VC.off!=null?'':' · syncing the clock'}${missing()}${s.playing?' · playing':''}${s.restarts?' · rebuilt '+s.restarts+'×':''}${SQ.have.size?' · samples '+SQ.have.size:''}`}
   function paint(){const el=document.getElementById('naSt');if(el)el.innerHTML=stat();const b=document.getElementById('naBtn');if(b){b.textContent=K.on?'ON':'OFF';b.classList.toggle('on',K.on)}}
   NA.sub(s=>{K.st=s;follow(s);paint()});
   window.NATIVE={

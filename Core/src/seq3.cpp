@@ -134,6 +134,8 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             M.xOn = xRow || std::fabs(M.xc - 1) > .001f || std::fabs(M.xr) > .001f || std::fabs(M.xd) > .001f || std::fabs(M.xp - .5f) > .001f || std::fabs(M.xa - 1) > .001f;
         }
     }
+    smpMeta.clear();
+    if (S["_smpMeta"].type == json::Value::Object) for (const auto& kv : S["_smpMeta"].obj) { SampleMeta m; m.norm = (float)kv.second["norm"].numOr(1); m.bpm = (float)kv.second["bpm"].numOr(120); m.bars = (int)kv.second["bars"].numOr(1); smpMeta[kv.first] = m; }
     world = (int)S["world"].numOr(0);
     glitchAmt = (float)S["glitch"]["amt"].numOr(0); glitchMask = (int)S["glitch"]["mask"].numOr(0x7F) & 0x7F;
     chordKeys = (int)S["chord"]["keys"].numOr(1); chordPad = (int)S["chord"]["pad"].numOr(1);

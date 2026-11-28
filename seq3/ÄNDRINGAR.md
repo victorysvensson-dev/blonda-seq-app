@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-28 · SEQ.3 v306 (iPad test): native audio gets the project's samples (drum one-shots, loops) from the page, once each, resampled to the engine's rate; same level as the page (within 0.1 dB)
 - 2026-11-28 · SEQ.3 v305 (iPad test): native audio plays the synth modulation (S.mods: LFOs, mod envelope, steps, random, velocity → efter chain and engine params), within 0.1 dB of the page; not yet on bris
 - 2026-11-28 · SEQ.3 v304 (iPad test): fixed an error thrown every frame by the master analysis meter (round meter with a negative radius when its box is small); NATIVE.md and this log added
 - 2026-11-28 · SEQ.3 v303 (iPad test): the native panel lists what the C++ engine doesn't play yet

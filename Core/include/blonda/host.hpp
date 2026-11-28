@@ -35,7 +35,7 @@ public:
         Project p; if (!p.loadJSON(json, err)) return false;
         base_ = json; hist_.clear(); redo_.clear();   // undo does not reach into another project
         ui = p; auto* e = new Seq3(); e->prepare(sampleRate); e->load(p);   // allocations happen here, not in audio
-        Cmd c; c.type = Swap; c.engine = e; send(c); return true;
+        Cmd c; c.type = Swap; c.engine = e; send(c); bindSig_.clear(); rebindSamples(); return true;
     }
     void togglePlay() { Cmd c; c.type = Play; send(c); }
     // the SEQ.3 app (Shell): the page is the editor, the engine follows it. A changed project goes to the running engine
@@ -45,7 +45,22 @@ public:
         ui = *p; base_ = json;
         Cmd c; c.type = Update; c.proj = p; send(c);
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i)) { Cmd r; r.type = Region; r.a = i; r.reg = regionFor(ui, i); send(r); }
+        rebindSamples();
         return true;
+    }
+    /// The SEQ.3 app: gives the engine the samples the project uses (drum one-shots, loops) that are in the bank, with the
+    /// page's data for each (Project::smpMeta: norm, tempo, bars). Only sends when something changed; call after a sample
+    /// arrives too.
+    void rebindSamples() {
+        std::string sig;
+        for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!sid.empty()) sig += "d" + std::to_string(i) + ":" + sid + (bank_.count(sid) ? "+" : "-") + ";"; }
+        for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid; if (!sid.empty()) sig += "l" + std::to_string(k) + ":" + sid + (bank_.count(sid) ? "+" : "-") + std::to_string(ui.loops[k].bars) + ";"; }
+        for (const auto& m : ui.smpMeta) sig += m.first + "=" + std::to_string(m.second.norm) + "," + std::to_string(m.second.bpm) + "," + std::to_string(m.second.bars) + ";";
+        if (sig == bindSig_) return; bindSig_ = sig;
+        auto meta = [&](const std::string& id) { auto it = ui.smpMeta.find(id); return it == ui.smpMeta.end() ? SampleMeta{} : it->second; };
+        for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!isDrumT(i)) continue; bindDrum(i, sid.empty() ? 1.f : meta(sid).norm); }
+        for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid; if (sid.empty()) continue; const SampleMeta m = meta(sid);
+            bindLoop(k, m.bpm, ui.loops[k].bars ? ui.loops[k].bars : std::max(1, m.bars), m.norm); }
     }
     // play / stop as the page says (on: start, off: stop) – not a toggle, so the two can never disagree
     void setPlaying(bool on) { Cmd c; c.type = PlayAt; c.a = on ? 1 : 0; send(c); }
@@ -633,6 +648,7 @@ private:
     Seq3* engine_ = nullptr;   // touched only by the audio thread (and shutdown)
     std::string base_;
     std::unordered_map<std::string, SampleData*> bank_;
+    std::string bindSig_;
     void dropPtr(SampleData* d) { Cmd c; c.type = Drop; c.smp = d; send(c); }
     SPSC<Cmd, 4096> toAudio_, retire_; SPSC<Cmd, 256> midi_; SPSC<MidiOutEv, 2048> midiOut_; std::atomic<long long> blockFrame_{0}; std::atomic<float> gr_{0}, busPk_[3]{};
     int64_t startIn_ = -1; float preroll_ = .06f;   // audio thread: frames until a delayed start

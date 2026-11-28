@@ -16,6 +16,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// the page's project (the web S object as JSON); the first one loads, later ones update the running engine
 - (BOOL)setProjectJSON:(NSString *)json error:(NSError **)error;
 - (void)setPlaying:(BOOL)on;
+/// a sample from the page (float32 L and R at the engine's rate); the engine binds it where the project uses it
+- (void)addSample:(NSString*)sid left:(NSData*)L right:(NSData*)R NS_SWIFT_NAME(addSample(_:left:right:));
+- (BOOL)hasSample:(NSString*)sid;
 /// start with the first step at this engine time (seconds of the engine's clock, see engineTime)
 - (void)playAtEngineTime:(double)t NS_SWIFT_NAME(playAtEngineTime(_:));
 /// the engine's own clock: seconds of sound it has made (the page's clock follows it)

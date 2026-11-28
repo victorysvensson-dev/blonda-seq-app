@@ -10,9 +10,11 @@
 #include "engines.hpp"
 #include "glitch.hpp"
 #include "json.hpp"
+#include <unordered_map>
 #include "sampler.hpp"
 #include "bris/bris.h"   // BLONDA motor (External/blonda-motor, pinned tag)
 #include <array>
+#include <unordered_map>
 #include <string>
 #include <vector>
 
@@ -50,6 +52,7 @@ struct MotorState { int preset = 1; std::array<double, bris::kNumParams> vals{};
 // sample editor per drum track (web: S.se[id]; fi/fo in ms, g in dB) and chop (web: S.chop[id]); both belong to the sample `sid`
 struct SampleEdit { float st = 0, en = 1, fi = 0, fo = 0, g = 0; int rev = 0; std::string sid; };
 struct ChopMap { std::string sid; std::vector<float> cuts; };
+struct SampleMeta { float norm = 1, bpm = 120; int bars = 1; };   // the page's data for a library sample (SMP: norm, bpm, bars)
 struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0; };   // web: S.loops[k] (bars 0 = the sample's own)
 
 struct Project {
@@ -67,6 +70,7 @@ struct Project {
     int world = 0;   // web: S.world (colour world, the sound does not change)
     float glitchAmt = 0; int glitchMask = 0x7F;   // BLONDA GLITCH: auto chance per step, which effects auto may pick (bits 0..6)
     std::array<SampleEdit, kTracks> se; std::array<ChopMap, kTracks> chop;
+    std::unordered_map<std::string, SampleMeta> smpMeta;   // _smpMeta, sent by the page with the project (app only; not saved)
     Cell cells[kPatterns][kTracks][kSteps];
     std::vector<RollNote> roll[kPatterns][kMel];
     // DUNK (web S.dunk): the kit, and Microtonic's fills (rolls of dunkFillRate hits on steps with a trigger)

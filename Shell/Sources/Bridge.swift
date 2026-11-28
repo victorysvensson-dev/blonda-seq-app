@@ -71,7 +71,8 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
  N.native={get state(){return st},sub(f){subs.add(f);f(st);return()=>subs.delete(f)},
    on(json){post({t:'native',op:'on',json})},off(){post({t:'native',op:'off'})},
    project(json){post({t:'native',op:'project',json})},play(on,delay,pre,at){const m={t:'native',op:'play',on:!!on,delay:+delay||0,pre:pre==null?.06:+pre};if(at!=null)m.at=+at;post(m)},
-   note(t,n,v,on){post({t:'native',op:'note',tr:t|0,n:n|0,v:+v||0,on:!!on})}}}
+   note(t,n,v,on){post({t:'native',op:'note',tr:t|0,n:n|0,v:+v||0,on:!!on})},
+   sample(id,l,r){post({t:'native',op:'sample',id:String(id),l,r})}}}
 Object.defineProperty(navigator,'requestMIDIAccess',{configurable:true,value:function(){return new Promise(res=>{if(access){res(access);return}waiting.push(res);post({t:'midi-open'})})}});
 /* the page asks whether MIDI is already allowed before connecting by itself – in the app it always is */
 try{const P=navigator.permissions;if(P&&P.query){const q=P.query.bind(P);P.query=d=>d&&d.name==='midi'?Promise.resolve({name:'midi',state:'granted',onchange:null}):q(d)}

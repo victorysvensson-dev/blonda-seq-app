@@ -309,6 +309,10 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         case "play":
             if let at = (b["at"] as? NSNumber)?.doubleValue, (b["on"] as? Bool) ?? false { na.playAtEngineTime(at) }
             else { na.setPlaying((b["on"] as? Bool) ?? false, in: (b["delay"] as? NSNumber)?.doubleValue ?? 0, preroll: (b["pre"] as? NSNumber)?.doubleValue ?? 0.06) }
+        case "sample":
+            // a sample for the C++ engine: float32 left/right at the engine's rate, as base64 (sent once per sound)
+            guard let sid = b["id"] as? String, let l = (b["l"] as? String).flatMap({ Data(base64Encoded: $0) }), let r = (b["r"] as? String).flatMap({ Data(base64Encoded: $0) }) else { return }
+            na.addSample(sid, left: l, right: r)
         case "note":
             let t = (b["tr"] as? NSNumber)?.intValue ?? -1, n = (b["n"] as? NSNumber)?.intValue ?? 60
             if (b["on"] as? Bool) ?? false { na.noteOn(track: t, note: n, velocity: (b["v"] as? NSNumber)?.floatValue ?? 0.8) } else { na.noteOff(track: t, note: n) }
