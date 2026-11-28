@@ -60,6 +60,15 @@
      const run=!!(ctx&&ctx.state==='running');if(run){const ct=ctx.currentTime*1000;if(W.run&&W.t&&dt>200&&dt<3000&&(dt-(ct-W.ct))>40)W.drops++;W.ct=ct}W.run=run&&!document.hidden;W.t=now;if(!K.on)paint()},1000)}
   /* tracks whose engine the C++ engine doesn't have yet (they play as 'analog' there) */
   function missing(){const NO={grime:1,enkel:1,msx:1,smp:1},l=[];try{TRACKS.forEach((t,i)=>{const e=t.mel&&S.inst[t.id];if(e&&NO[e]&&!isMuted(i))l.push(String(t.name).toLowerCase()===e?t.name:t.name+' ('+e+')')})}catch(e){globalThis.__el&&globalThis.__el(e)}
+    /* project features the C++ engine doesn't play yet (it plays the project without them) */
+    try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
+      if(nz(m.rack))l.push('master FX rack ('+m.rack.length+')');
+      const tr=Object.keys(S.tfx||{}).filter(k=>nz(S.tfx[k].rack));if(tr.length)l.push('track FX racks ('+tr.join(', ')+')');
+      if(S.mot&&Object.keys(S.mot).some(k=>{const v=S.mot[k];return v&&(nz(v)||Object.keys(v).length)}))l.push('recorded knob moves');
+      if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
+      if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
+      if((S.loops||[]).some(x=>x&&x.sid&&x.on))l.push('loops');
+      if(Object.keys(S.se||{}).length||Object.keys(S.chop||{}).length)l.push('samples')}catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}
   function stat(){const s=K.st;if(!K.on)return `off · web audio · page busy <b>${Math.round(W.busy*100)} %</b> · dropouts <b>${W.drops}</b>`;if(s.err)return 'error: '+String(s.err).replace(/[<>&]/g,'');
     if(s.on!==true)return (s.restarts?'the audio engine stopped · building it again ('+s.restarts+')':'starting the C++ engine… · '+String(s.stage||'waiting for the app').replace(/[<>&]/g,''));
