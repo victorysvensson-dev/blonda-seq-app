@@ -13,3 +13,4 @@ jobs:
         run: |
           echo "key id: $(echo "$K" | sed 's/./& /g')"
           python3 tools/asc.py check
+          python3 tools/asc.py trycert
