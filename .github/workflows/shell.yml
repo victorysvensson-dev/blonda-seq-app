@@ -157,11 +157,15 @@ jobs:
   testflight:
     needs: [mac, shell]
     if: github.ref_name == 'ipad-test'
-    runs-on: macos-15
+    runs-on: macos-26   # App Store Connect only takes apps built with the iOS 26 SDK or later
     timeout-minutes: 45
     env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
     steps:
       - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1); echo "Xcode: $X"; sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version; xcodebuild -showsdks | grep -i "iphoneos"
       - name: Check the key
         run: |
           [ -n "$K" ] || { echo "::error::secret ASC_KEY_ID is missing"; exit 1; }
