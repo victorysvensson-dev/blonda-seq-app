@@ -36,15 +36,20 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Starter** (egen synthmodul, skriver synthar) | 158, 181, 191 | `stx`, `stxw`, `stxSnap` | Starter-spåret tyst |
 | **Clips** (sessionsrutnät) | 184 | `clips` | – |
 | **Samples, sampler, loopar, sample-kit** | 118, 147, 233 | `se`, `chop`, `loops`, `smpk` | tyst |
-| **Motorer grime, enkel, msx** | 154, 181 (enkel), 105 | `inst`, `enk` | spelas som analog |
+| **Motorn Simple (enkel)** = Starterns ljudmotor: 11 syntrecept (juno, keys, plock, orgel, mjuk, glas, klocka, sinus, mallet, stack, moln), 12 instrument som renderas ton för ton (rhodes, flygel, gitarr, marimba, vibrafon, kalimba, fingerbas, dx-piano, dx-klocka, dx-mallet, korn, dx-bas), subbar och Starterns kedja (drive, filter, chorus, tejp, eko, rum, pump) | 159, 165, 181 | `inst`, `enk`, `enkT`, `eng.enkel` | spelas som analog |
+| **Motorer grime, msx** | 154, 105 | `inst` | spelas som analog |
 | **Stämmor** (ackordmodul) | 207 | – | – |
 | Chip: nya envelopen (upp till 64 steg) | 108 | – | cirka 1 dB för starkt |
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.
 
-## Ordning (förslag)
+## Ordning
+
+Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sample+, rattrörelser, Starter):
 
 1. ~~Modulation (`mods`)~~ klar i v305 (utom bris).
-2. FX-racket och master-EQ 8 band + multiband.
-3. Rattrörelser, arrangemang, note repeat, glitch-sekvens.
-4. Samples, loopar, sampler; Starter; grime, enkel.
+2. **Sampel till C++**: sidan skickar ljudfiler (avkodade) till appen, en gång per ljud. Grunden för samplers, Sample+ (msx), loopar och Simples renderade instrument.
+3. Samplers (`smp`), Sample+ (`msx`), loopar.
+4. **Simple (enkel)**: instrumenten via 2, de 11 recepten och Starterns kedja portade; sedan Starter-modulen.
+5. Inspelade rattrörelser, arrangemang, note repeat, glitch-sekvens.
+6. FX-racket (20 effekter), master-EQ 8 band, multiband, grime, bris-modulation.
