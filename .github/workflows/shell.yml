@@ -159,44 +159,66 @@ jobs:
     if: github.ref_name == 'ipad-test'
     runs-on: macos-15
     timeout-minutes: 45
+    env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
     steps:
       - uses: actions/checkout@v4
       - name: Check the key
-        env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
         run: |
           [ -n "$K" ] || { echo "::error::secret ASC_KEY_ID is missing"; exit 1; }
           [ -n "$I" ] || { echo "::error::secret ASC_ISSUER_ID is missing"; exit 1; }
           echo "$P" | grep -q "BEGIN PRIVATE KEY" || { echo "::error::secret ASC_KEY_P8 is not a .p8 key"; exit 1; }
-          mkdir -p ~/.appstoreconnect/private_keys
-          printf '%s\n' "$P" > ~/.appstoreconnect/private_keys/AuthKey_$K.p8
+          mkdir -p ~/.appstoreconnect/private_keys && printf '%s\n' "$P" > ~/.appstoreconnect/private_keys/AuthKey_$K.p8
+          python3 -m pip install --break-system-packages -q pyjwt cryptography requests 2>/dev/null || python3 -m pip install -q pyjwt cryptography requests
+      - name: Signing for this run (a fresh distribution certificate and App Store profile, removed again at the end)
+        run: |
+          python3 tools/asc.py setup "$RUNNER_TEMP/sign"
+          S="$RUNNER_TEMP/sign"
+          openssl x509 -inform der -in "$S/cert.der" -out "$S/cert.pem"
+          openssl pkcs12 -export -legacy -inkey "$S/key.pem" -in "$S/cert.pem" -out "$S/c.p12" -passout pass:ci 2>/dev/null \
+            || openssl pkcs12 -export -inkey "$S/key.pem" -in "$S/cert.pem" -out "$S/c.p12" -passout pass:ci
+          KC="$RUNNER_TEMP/ci.keychain-db"
+          security create-keychain -p ci "$KC" && security set-keychain-settings -lut 3600 "$KC" && security unlock-keychain -p ci "$KC"
+          security import "$S/c.p12" -k "$KC" -P ci -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          UUID=$(python3 -c "import json;print(json.load(open('$S/ids.json'))['uuid'])")
+          cp "$S/app.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          security find-identity -v -p codesigning "$KC"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate the project
         run: sh tools/get_linkkit.sh && cd Shell && xcodegen
       - name: Archive and upload to TestFlight
-        env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}" }
         run: |
           cd Shell
+          NAME=$(python3 -c "import json;print(json.load(open('$RUNNER_TEMP/sign/ids.json'))['name'])")
           KP=~/.appstoreconnect/private_keys/AuthKey_$K.p8
-          AUTH="-allowProvisioningUpdates -authenticationKeyPath $KP -authenticationKeyID $K -authenticationKeyIssuerID $I"
           set -o pipefail
-          xcodebuild -project SEQ3.xcodeproj -scheme SEQ3 -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath build/SEQ3.xcarchive $AUTH DEVELOPMENT_TEAM=369Y338GQN CODE_SIGN_STYLE=Automatic archive > archive.log 2>&1 \
+          xcodebuild -project SEQ3.xcodeproj -scheme SEQ3 -configuration Release -destination 'generic/platform=iOS' -archivePath build/SEQ3.xcarchive \
+            DEVELOPMENT_TEAM=369Y338GQN CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$NAME" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $RUNNER_TEMP/ci.keychain-db" archive > archive.log 2>&1 \
             || { tail -40 archive.log; grep -E "error:" archive.log | sort -u | head -20 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
-          tail -5 archive.log
-          cat > ExportOptions.plist <<'P'
+          tail -3 archive.log
+          cat > ExportOptions.plist <<P
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>369Y338GQN</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>se.blonda.seq3</key><string>$NAME</string></dict>
             <key>testFlightInternalTestingOnly</key><true/>
             <key>manageAppVersionAndBuildNumber</key><false/>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           P
-          xcodebuild -exportArchive -archivePath build/SEQ3.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export $AUTH 2>&1 | tee export.log | tail -30
+          xcodebuild -exportArchive -archivePath build/SEQ3.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export \
+            -authenticationKeyPath $KP -authenticationKeyID $K -authenticationKeyIssuerID $I 2>&1 | tee export.log | tail -30
           grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" export.log || { echo "::error::upload to TestFlight failed (see the log above)"; exit 1; }
           echo "::notice::SEQ.3 build $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' build/SEQ3.xcarchive/Info.plist) is uploaded to TestFlight"
+      - name: Remove this run's certificate and profile
+        if: always()
+        run: python3 tools/asc.py cleanup "$RUNNER_TEMP/sign"; security delete-keychain "$RUNNER_TEMP/ci.keychain-db" 2>/dev/null || true
