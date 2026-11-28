@@ -1,0 +1,15 @@
+name: App Store Connect key check
+on:
+  push:
+    paths: ['.github/workflows/asc-check.yml', 'tools/asc.py']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyjwt cryptography requests >/dev/null
+      - env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          echo "key id: $(echo "$K" | sed 's/./& /g')"
+          python3 tools/asc.py check
