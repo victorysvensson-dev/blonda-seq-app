@@ -7,7 +7,11 @@
    Grime, live glitch from the page. ================= */
 (()=>{const N=window.BLONDA_NATIVE;if(!N||!N.native)return;const NA=N.native,LS='blonda.native';
   const K={on:false,last:'',st:{},muted:false,sent:null};
-  const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.stringify(o)};
+  /* the project for the engine; _modMeta: the range and step of every modulated engine param (from the engine definitions,
+     modMax/modStepOf), so the C++ engine scales a row exactly as the page does */
+  const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+    try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
+    return JSON.stringify(o)};
   function sync(force){if(!K.on)return;let j='';try{j=json()}catch(e){globalThis.__el&&globalThis.__el(e);return}if(!force&&j===K.last)return;K.last=j;NA.project(j)}
   /* the page's own output: off while the C++ engine plays (the analyser before the speakers is its last node) */
   function mute(on){if(on===K.muted)return;if(!ctx||!A.an)return;try{if(on)A.an.disconnect(ctx.destination);else A.an.connect(ctx.destination);K.muted=on}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -66,6 +70,7 @@
       const tr=Object.keys(S.tfx||{}).filter(k=>nz(S.tfx[k].rack));if(tr.length)l.push('track FX racks ('+tr.join(', ')+')');
       if(S.mot&&Object.keys(S.mot).some(k=>{const v=S.mot[k];return v&&(nz(v)||Object.keys(v).length)}))l.push('recorded knob moves');
       if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
+      if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
       if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
       if((S.loops||[]).some(x=>x&&x.sid&&x.on))l.push('loops');
       if(Object.keys(S.se||{}).length||Object.keys(S.chop||{}).length)l.push('samples')}catch(e){globalThis.__el&&globalThis.__el(e)}

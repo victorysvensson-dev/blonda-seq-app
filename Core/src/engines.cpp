@@ -1,5 +1,6 @@
 // Ports of the web version's voice functions (synthVoice, acidVoice, subVoice, fmVoice, pluckVoice, superVoice,
 // chipVoice, sh101Voice, miniVoice). Each block mirrors the JavaScript line by line so the sound stays identical.
+#include <cstring>
 #include "blonda/engines.hpp"
 
 namespace blonda {
@@ -95,9 +96,12 @@ void MelodicTrack::process(float* L, float* R, int frames) {
     const double dt = 1.0 / sr_;
     for (int i = 0; i < frames; ++i) {
         const double t = now_ + i * dt;
-        for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) { gl_ = pend_[k].gl.n ? &pend_[k].gl : nullptr; build(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t); gl_ = nullptr; if (pend_[k].live && lastGraph_ >= 0) liveNote_[lastGraph_] = pend_[k].note; }
+        for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) { gl_ = pend_[k].gl.n ? &pend_[k].gl : nullptr; if (mod && (mod->rowsAny || mod->xOn)) modBuild(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t);   // web: modulation wraps melVoice
+            else { build(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t); mv_[lastGraph_].on = false; } gl_ = nullptr; if (pend_[k].live && lastGraph_ >= 0) liveNote_[lastGraph_] = pend_[k].note; }
         float l = 0, r = 0;
-        for (auto& g : g_) if (g.active()) g.tick(t, l, r);
+        for (int gi = 0; gi < kGraphs; ++gi) { Graph& g = g_[gi]; if (!g.active()) continue;
+            if (!mv_[gi].on) { g.tick(t, l, r); continue; }
+            float gl = 0, gr = 0; g.tick(t, gl, gr); modTick(mv_[gi], t, gl, gr); l += gl; r += gr; }
         L[i] += l; R[i] += r;
     }
     nPend_ = 0; now_ += frames * dt;
@@ -358,6 +362,131 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         LV.kind = L_MINI; LV.nf = 3; for (int k = 0; k < 3; ++k) LV.f[k] = (int16_t)fs[k]; LV.q = (int16_t)fs[2]; LV.c0 = liveCents(LV); LV.q0 = liveQ(LV);
         break; }
     }
+}
+
+} // namespace blonda
+
+// ============================================================================ modulation (web piece 187)
+namespace blonda {
+
+bool engField(EngineParams& E, AnalogP& A, Eng e, const char* k, float** f, int** i) {
+    *f = nullptr; *i = nullptr;   // runs on the audio thread when a note starts: no strings (no allocation)
+#define F(o, n) if (std::strcmp(k, #n) == 0) { *f = &o.n; return true; }
+#define I(o, n) if (std::strcmp(k, #n) == 0) { *i = &o.n; return true; }
+    switch (e) {
+    case Eng::Analog: { auto& o = A; I(o, wave) F(o, a) F(o, d) F(o, s) F(o, r) F(o, cut) F(o, res) F(o, env) break; }
+    case Eng::Acid: { auto& o = E.acid; F(o, cut) F(o, res) F(o, env) F(o, dec) F(o, acc) F(o, drive) F(o, dtone) F(o, st) I(o, slide) break; }
+    case Eng::Sub: { auto& o = E.sub; F(o, decay) F(o, punch) F(o, drive) F(o, tone) F(o, glide) F(o, click) break; }
+    case Eng::FM: { auto& o = E.fm; F(o, ratio) F(o, index) F(o, decay) F(o, bell) F(o, rel) F(o, bright) break; }
+    case Eng::Pluck: { auto& o = E.pluck; F(o, damp) F(o, bright) F(o, body) F(o, len) F(o, width) F(o, drive) break; }
+    case Eng::Super: { auto& o = E.super_; F(o, detune) F(o, attack) F(o, release) F(o, bright) F(o, width) F(o, air) break; }
+    case Eng::Chip: { auto& o = E.chip; I(o, duty) F(o, dec) F(o, vib) F(o, arp) F(o, crush) I(o, oct) I(o, arpm) break; }
+    case Eng::SH101: { auto& o = E.sh101; F(o, lfoR) I(o, lfoW) F(o, vcoMod) I(o, range) F(o, pw) I(o, pwmSrc) F(o, pulse) F(o, saw) F(o, sub) I(o, subMode)
+        F(o, noise) F(o, cut) F(o, res) F(o, env) F(o, vcfMod) F(o, kybd) I(o, vcaMode) F(o, A) F(o, D) F(o, S) F(o, R) F(o, porta) I(o, portaMode) F(o, vol) break; }
+    case Eng::Mini: { auto& o = E.mini; I(o, o1r) I(o, o1w) I(o, o2r) I(o, o2w) F(o, o2f) I(o, o3r) I(o, o3w) F(o, o3f) I(o, o3lfo) F(o, m1) I(o, m1on) F(o, m2) I(o, m2on)
+        F(o, m3) I(o, m3on) F(o, mn) I(o, mnon) I(o, ncol) F(o, cut) F(o, emph) F(o, contour) F(o, fA) F(o, fD) F(o, fS) F(o, aA) F(o, aD) F(o, aS) I(o, decSw) I(o, kt1) I(o, kt2)
+        F(o, glide) I(o, glideOn) F(o, modmix) I(o, oscMod) I(o, filtMod) F(o, modAmt) F(o, vol) break; }
+    }
+#undef F
+#undef I
+    return false;
+}
+
+static const double kModRates[9] = {64, 32, 16, 8, 4, 2, 4.0 / 3.0, 1, .5};
+static double modHash(double n) { const double x = std::sin(n * 127.1 + 311.7) * 43758.5453; return x - std::floor(x); }
+
+// a source's value at absolute time T for a note (lfo / rnd -1..1, env / stp / vel 0..1), as modSrc() in the page
+float MelodicTrack::modSrc(int s, double T, double t0, float len, float vel, float rnd) const {
+    const ModSet& M = *mod; const double bps = bpm / 15.0;
+    if (s == ModSet::L1 || s == ModSet::L2) {
+        const ModSet::Lfo& L = M.l[s == ModSet::L2]; const double per = kModRates[(L.rate >= 0 && L.rate < 9) ? L.rate : 5] / bps;
+        const double el = L.retrig ? T - t0 : T - modT0, cy = el / per, p = cy - std::floor(cy); const double off = s == ModSet::L2 ? 99 : 0;
+        switch (L.shape) {
+        case 1: return (float)(1 - 4 * std::fabs(p - .5));
+        case 2: return (float)(2 * p - 1);
+        case 3: return (float)(1 - 2 * p);
+        case 4: return p < .5 ? 1.f : -1.f;
+        case 5: return (float)(modHash(std::floor(cy) + off) * 2 - 1);
+        case 6: { const double i = std::floor(cy), a = modHash(i + off), b = modHash(i + 1 + off), u = (1 - std::cos(p * kPi)) / 2; return (float)((a + (b - a) * u) * 2 - 1); }
+        default: return (float)std::sin(p * 2 * kPi);
+        }
+    }
+    if (s == ModSet::ENV) {
+        const double a = .002 + M.ea * M.ea * 3, d = .01 + M.ed * M.ed * 3, r = .01 + M.er * M.er * 4, el = T - t0, g = std::max(.02, (double)len);
+        if (el < 0) return 0;
+        auto lv = [&](double x) { return x < a ? x / a : M.es + (1 - M.es) * std::exp(-(x - a) / (d / 3)); };
+        return (float)(el < g ? lv(el) : lv(g) * std::exp(-(el - g) / (r / 3)));
+    }
+    if (s == ModSet::STP) {
+        const double st = kModRates[(M.srate >= 0 && M.srate < 9) ? M.srate : 7], x = (T - modT0) * bps / st, i = std::floor(x), u = x - i;
+        const int k = (((long long)i % 16) + 16) % 16; const float a = M.sv[k], b = M.sv[(k + 1) % 16]; const double gl = std::max(.001, (double)M.sglide);
+        return u < 1 - gl ? a : (float)(a + (b - a) * ((u - (1 - gl)) / gl));
+    }
+    if (s == ModSet::RND) return rnd;
+    if (s == ModSet::VEL) return vel;
+    return 0;
+}
+
+// a melodic note with modulation: the params it reads at the start, then the efter chain on its graph
+void MelodicTrack::modBuild(float v, int note, float len, const int* iv, int n, double t) {
+    const ModSet& M = *mod; const float nlen = std::max(.05f, len); const float rnd = rng_.next();   // Math.random()*2-1
+    const double dur = std::min(12.0, std::max(.3, (double)len) * 1.5 + 3.5);
+    EngineParams* p0 = params; AnalogP* a0 = analog; EngineParams cp = *params; AnalogP ca = *analog; bool changed = false;
+    for (int k = 0; k < M.nrows; ++k) {
+        const ModSet::Row& R = M.rows[k]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue;
+        float* f; int* ip; if (!engField(cp, ca, engine, R.dst, &f, &ip)) continue;
+        const float cur = f ? *f : (float)*ip; float x = clampf(cur + R.amt * modSrc(R.src, t, t, nlen, v, rnd) * R.max, 0.f, R.max);
+        if (R.step > 0) x = std::round(x / R.step) * R.step;
+        if (f) *f = x; else *ip = (int)std::lround(x);
+        changed = true;
+    }
+    if (changed) { params = &cp; analog = &ca; }
+    build(v, note, len, iv, n, t);
+    params = p0; analog = a0; mv_[lastGraph_].on = false;
+    if (changed) { Live& LV = live_[lastGraph_]; if (LV.kind >= 0) { LV.c0 = liveCents(LV); LV.q0 = liveQ(LV); LV.lc = 0; LV.lq = 0; } }   // knob follow: from the knob as it is, so it doesn't undo the modulation
+    if (!M.xOn) return;
+    ModVoice& V = mv_[lastGraph_]; V = ModVoice{}; V.on = true; V.t0 = t; V.dur = dur; V.end = t + dur + 1.5;   // the page disconnects the chain 1.5 s after
+    V.n = std::max(2, (int)std::ceil(dur * 100)); if (V.n > 1201) V.n = 1201;
+    V.base = std::min(20000.f, 20.f * std::exp2(M.xc * 10.f)); V.q0 = .5f + M.xr * 14.f;
+    for (int x = 0; x < 5; ++x) {
+        bool any = false; for (int k = 0; k < M.nrows; ++k) if (M.rows[k].x == x && M.rows[k].amt) any = true;
+        V.has[x] = any; if (!any) continue;
+        for (int i = 0; i < V.n; ++i) { const double T = t + i / 100.0; float s = 0; for (int k = 0; k < M.nrows; ++k) { const ModSet::Row& R = M.rows[k]; if (R.x == x && R.amt) s += R.amt * modSrc(R.src, T, t, nlen, v, rnd); } V.cv[x][i] = s; }
+    }
+    V.drvOn = M.xd > .001f || V.has[ModSet::XDRV];
+    { const float a = std::max(.05f, M.xd), k = 1.f + std::round(a * 20.f) / 20.f * 6.f; V.dk = k; V.dkn = 1.f / std::tanh(k); }
+    V.pre0 = 1 + M.xd * 4; V.post = 1 / (1 + M.xd * 2); V.pan0 = M.xp * 2 - 1; V.amp0 = M.xa;
+}
+
+void MelodicTrack::modTick(ModVoice& V, double t, float& l, float& r) {
+    if (t >= V.end) { l = r = 0; return; }
+    auto valAt = [&](int x, double T) {
+        if (!V.has[x]) return 0.f; const double pos = std::max(0.0, std::min((double)(V.n - 1), (V.n - 1) * (T - V.t0) / V.dur)); const int i0 = (int)pos; const float fr = (float)(pos - i0);
+        const float* c = V.cv[x]; return i0 + 1 < V.n ? c[i0] + (c[i0 + 1] - c[i0]) * fr : c[V.n - 1]; };
+    auto val = [&](int x) { return valAt(x, t); };
+    // lowpass: frequency + detune (curve × 12000 cents), Q in dB (Web Audio lowpass). When it moves, the coefficients are
+    // worked out every 4 samples and slid linearly in between (the page computes them per sample: same within 0.1 dB, a quarter of the work)
+    auto coefs = [&](double T, float* co) {
+        const float f = clampf(V.base * std::exp2(valAt(ModSet::XCUT, T) * 10.f), 0.f, sr_ * .5f);
+        if (V.has[ModSet::XRES] || V.iq < 0) { const float q = V.q0 + valAt(ModSet::XRES, T) * 14.f; V.iq = 1.f / (2.f * std::pow(10.f, q / 20.f)); }
+        if (f >= sr_ * .5f - 1e-3f) { co[0] = 1; co[1] = co[2] = co[3] = co[4] = 0; return; }
+        const float w = kTwoPi * std::max(f, 1e-3f) / sr_, cs = std::cos(w), sn = std::sin(w), al = sn * V.iq, a0 = 1 + al;
+        co[0] = (1 - cs) * .5f / a0; co[1] = (1 - cs) / a0; co[2] = co[0]; co[3] = -2 * cs / a0; co[4] = (1 - al) / a0; };
+    const bool moving = V.has[ModSet::XCUT] || V.has[ModSet::XRES];
+    if (V.cnt == 0) { V.iq = -1; coefs(t, V.co); for (int k = 0; k < 5; ++k) V.dco[k] = 0; }
+    if (moving) {
+        if ((V.cnt & 3) == 0) { float nx[5]; coefs(t + 4.0 / sr_, nx); for (int k = 0; k < 5; ++k) V.dco[k] = (nx[k] - V.co[k]) * .25f; }
+        else for (int k = 0; k < 5; ++k) V.co[k] += V.dco[k];
+    }
+    ++V.cnt;
+    float io[2] = {l, r};
+    for (int c = 0; c < 2; ++c) { const float x = io[c], y = V.co[0] * x + V.z[c][0]; V.z[c][0] = V.co[1] * x - V.co[3] * y + V.z[c][1]; V.z[c][1] = V.co[2] * x - V.co[4] * y; io[c] = y; }
+    if (V.drvOn) { const float pre = V.pre0 + val(ModSet::XDRV) * 4.f;
+        for (int c = 0; c < 2; ++c) io[c] = std::tanh(V.dk * clampf(io[c] * pre, -1.f, 1.f) * kDriveH) * V.dkn * (1.f / kDriveH) * V.post; }
+    { if (V.cnt == 1 || V.has[ModSet::XPAN]) { V.pp = clampf(V.pan0 + val(ModSet::XPAN) * 2.f, -1.f, 1.f); const float x = V.pp <= 0 ? V.pp + 1 : V.pp; V.pgl = std::cos(x * kPi * .5f); V.pgr = std::sin(x * kPi * .5f); }   // equal-power pan (only worked out again when it moves)
+      const float p = V.pp, gl = V.pgl, gr = V.pgr;
+      if (p <= 0) { const float L = io[0] + io[1] * gl, R = io[1] * gr; io[0] = L; io[1] = R; } else { const float L = io[0] * gl, R = io[1] + io[0] * gr; io[0] = L; io[1] = R; } }
+    const float g = V.amp0 + val(ModSet::XAMP); l = io[0] * g; r = io[1] * g;
 }
 
 } // namespace blonda

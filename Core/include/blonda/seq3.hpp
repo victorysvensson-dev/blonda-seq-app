@@ -59,6 +59,7 @@ struct Project {
     MasterParams master; FxParams fx;
     std::array<std::string, kMel> inst{"analog", "analog", "pluck", "pad", "bris", "fm", "sh101", "acid"};
     EngineParams eng; BrisParams bris; std::array<AnalogP, kMel> synth;
+    std::array<ModSet, 10> mods;   // S.mods per engine: analog acid sub fm pluck chip super sh101 mini bris (Eng order, bris last)
     int chordKeys = 1, chordPad = 1; std::array<std::string, kTracks> kit{};
     bool song = false; std::array<int, 8> chain{{-1, -1, -1, -1, -1, -1, -1, -1}}; float glideT = .07f;
     std::array<LoopSlot, 4> loops;

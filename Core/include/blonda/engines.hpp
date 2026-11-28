@@ -29,6 +29,25 @@ struct MiniP { int o1r = 3, o1w = 2, o2r = 3, o2w = 2; float o2f = .08f; int o3r
 
 struct EngineParams { AnalogP analog; AcidP acid; SubP sub; FMP fm; PluckP pluck; SuperP super_; ChipP chip; SH101P sh101; MiniP mini; };
 
+// Modulation for one engine, as the web's S.mods[engine] (piece 187): two LFOs, a mod envelope, a 16-step "steg",
+// a random value per note and the velocity; rows link a source to a target with an amount (-1..1 of the target's range).
+// Targets: the engine's own params (read when the note starts) and the "efter" chain after every voice
+// (lowpass, drive, pan, level), which moves inside the note (a curve of 100 points a second).
+struct ModSet {
+    enum Src : uint8_t { L1, L2, ENV, STP, RND, VEL };
+    enum X : int8_t { XNONE = -1, XCUT, XRES, XDRV, XPAN, XAMP };
+    struct Lfo { int rate = 5, shape = 0, retrig = 0; };
+    struct Row { uint8_t src = L1; int8_t x = XNONE; bool pitch = false; float amt = 0, max = 1, step = 0; char dst[16] = {}; };
+    bool rowsAny = false, xOn = false;    // web: rows.length ; modXOn(M)
+    Lfo l[2]{{5, 0, 0}, {2, 1, 0}};
+    float ea = .1f, ed = .4f, es = .5f, er = .3f; int srate = 7; float sglide = .2f;
+    float sv[16] = {1, .2f, .6f, .2f, .9f, .3f, .5f, .1f, 1, .2f, .7f, .3f, .8f, .4f, .6f, .2f};
+    float xc = 1, xr = 0, xd = 0, xp = .5f, xa = 1;
+    Row rows[24]; int nrows = 0;
+};
+// the engine's params by name (for modulated params): a float or an int field, or none
+bool engField(EngineParams& E, AnalogP& A, Eng e, const char* k, float** f, int** i);
+
 // One melodic track: plays any of the engines, keeps the per-track mono state (slides, glide, legato).
 class MelodicTrack {
 public:
@@ -39,6 +58,8 @@ public:
     AnalogP* analog = nullptr;        // this track's own analog settings (S.synth[id])
     TrackSound sound;
     float bpm = 120.f;
+    const ModSet* mod = nullptr;   // S.mods[engine], or none
+    double modT0 = 0;              // web MOD_T0: free LFOs and the steps follow the song position from play
     // intervals = chord voicing (semitones from note), len = note length in seconds (sequencer step length * steps)
     void trigger(float velocity, int note, float lenSec, const int* intervals, int nIntervals, int offset = 0, const Glide* glide = nullptr, bool live = false);
     // release a held live note (keyboard / MIDI): fades with the engine's release time, like the web keyboard
@@ -64,6 +85,17 @@ private:
     struct Last { bool has = false; double t = 0; float f = 0, gate = 0, key = 0; int graph = -1; int gnode = -1; uint32_t age = 0; float f0r = 1; };
     Last acidLast_, subLast_, shLast_, mgLast_;
     void killLast(Last& L, double t, float tau);
+    // the efter chain of one voice (one graph): curves for the five targets, like modChain() in the page
+    struct ModVoice {
+        bool on = false, drvOn = false; double t0 = 0, dur = 0, end = 0; int n = 0;
+        float base = 20000, q0 = .5f, pre0 = 1, post = 1, dk = 1, dkn = 1, pan0 = 0, amp0 = 1;
+        bool has[5] = {}; float cv[5][1201];   // curve per target (cut, res, drv, pan, amp)
+        float co[5] = {1, 0, 0, 0, 0}, dco[5] = {}, z[2][2] = {}, iq = 1, pp = 0, pgl = 1, pgr = 1; int cnt = 0;
+    };
+    std::array<ModVoice, kGraphs> mv_{};
+    void modBuild(float v, int note, float len, const int* iv, int n, double t);
+    float modSrc(int s, double T, double t0, float len, float vel, float rnd) const;
+    void modTick(ModVoice& M, double t, float& l, float& r);
 };
 
 } // namespace blonda

@@ -6,7 +6,7 @@ webben som påverkar ljudet.
 
 Mätning: samma projekt och toner i webben (headless Chromium) och i C++, nivå per spår och oktavband (se CLAUDE.md, A/B).
 
-Senast kontrollerad: v303 (2026-11-28).
+Senast kontrollerad: v305 (2026-11-28).
 
 ## Finns i C++ och stämmer (inom 1 dB)
 
@@ -19,14 +19,15 @@ Senast kontrollerad: v303 (2026-11-28).
 | Glitch (mängd, mask) | 146 | – |
 | DUNK | 233b | median 0,12 dB per slag |
 | Spelar live: pads, klaviatur | 140 | – |
+| **Modulation per synthmotor** (2 LFO, mod-envelope, steg, slump, velocity; efterkedjan filter/drive/pan/nivå och motorns egna parametrar) | 187 | analog, acid, fm, sub, sh101, mini: inom 0,1 dB (nivå, envelope, band); super, pluck, chip: samma små skillnader som utan modulation (slump per ton, chip-envelopen) |
 
 ## Saknas i C++ (spelas inte, eller fel)
 
 | Del | Webbens bit | Projektnyckel | Hörs som |
 |---|---|---|---|
-| **Modulation per synthmotor** (2 LFO, mod-envelope, stegmod, slump, velocity) | 187 | `mods` | allt rörligt i synthljuden saknas |
+| Modulation på **bris** | 187 | `mods.bris` | bris har en egen C++-motor; modulationen kopplas in där senare |
 | **Arrangemang** (DAW-läget) | 182 | `arr` | låtens ordning |
-| **FX-racket** (effekter ur biblioteket, master och spår) | 213 | `master.rack`, `tfx.*.rack` | effekterna saknas |
+| **FX-racket** (master och varje spår): Chorus, Flanger, Phaser, Tremolo, Auto pan, Vibrato, Rotary · Plate, Hall, Room, Spring, Shimmer · Ping pong, Tape echo · Overdrive, Distortion, Fuzz · Auto wah, Auto filter, Ring mod (20 effekter) | 213 | `master.rack`, `tfx.*.rack` | effekterna saknas |
 | **Master-EQ, 8 band** | 211 | `master.eqHP*`, `eqP1*`, `eqP2*`, `eqP4*`, `eqLP*`, frekvenserna `eqLf/eqMf/eqHf` | EQ:n utöver de tre gamla banden |
 | **Multiband-kompressor** | 212 | `master.mb*` | – |
 | **Inspelade rattrörelser** (motions) | 169 | `mot`, `motL` | automation saknas |
@@ -43,7 +44,7 @@ Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använde
 
 ## Ordning (förslag)
 
-1. Modulation (`mods`) – störst skillnad för synthljudet.
+1. ~~Modulation (`mods`)~~ klar i v305 (utom bris).
 2. FX-racket och master-EQ 8 band + multiband.
 3. Rattrörelser, arrangemang, note repeat, glitch-sekvens.
 4. Samples, loopar, sampler; Starter; grime, enkel.

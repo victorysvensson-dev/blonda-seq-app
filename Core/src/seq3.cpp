@@ -106,6 +106,34 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
       NF(o, j, cho) NF(o, j, choMix) NF(o, j, dly) NF(o, j, dlyT) NF(o, j, dlyFb) NF(o, j, vmode) NF(o, j, vol) }
 #undef NF
 #undef NI
+    {   // S.mods (web piece 187): modulation per engine; _modMeta (sent by the page) has each target's range and step
+        static const char* kE[10] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris"};
+        static const char* kX[5] = {"x.cut", "x.res", "x.drv", "x.pan", "x.amp"};
+        static const char* kS[6] = {"l1", "l2", "env", "stp", "rnd", "vel"};
+        const json::Value& MS = S["mods"]; const json::Value& MM = S["_modMeta"];
+        for (int e = 0; e < 10; ++e) {
+            ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type != json::Value::Object) continue;
+            for (int q = 0; q < 2; ++q) { const json::Value& L = j[q ? "l2" : "l1"]; M.l[q].rate = (int)L["rate"].numOr(M.l[q].rate); M.l[q].shape = (int)L["shape"].numOr(M.l[q].shape); M.l[q].retrig = (int)L["retrig"].numOr(0); }
+            const json::Value& En = j["env"]; M.ea = (float)En["a"].numOr(M.ea); M.ed = (float)En["d"].numOr(M.ed); M.es = (float)En["s"].numOr(M.es); M.er = (float)En["r"].numOr(M.er);
+            const json::Value& St = j["stp"]; M.srate = (int)St["rate"].numOr(M.srate); M.sglide = (float)St["glide"].numOr(M.sglide);
+            if (St["v"].type == json::Value::Array && St["v"].arr.size() == 16) for (int i = 0; i < 16; ++i) M.sv[i] = (float)St["v"].arr[i].numOr(0);
+            const json::Value& X = j["x"]; M.xc = (float)X["cut"].numOr(1); M.xr = (float)X["res"].numOr(0); M.xd = (float)X["drv"].numOr(0); M.xp = (float)X["pan"].numOr(.5); M.xa = (float)X["amp"].numOr(1);
+            bool xRow = false;
+            if (j["rows"].type == json::Value::Array) for (const auto& r : j["rows"].arr) {
+                if (M.nrows >= 24) break; ModSet::Row& R = M.rows[M.nrows]; R = ModSet::Row{};
+                const std::string src = r["src"].strOr(""), dst = r["dst"].strOr(""); R.amt = (float)r["amt"].numOr(0);
+                int si = -1; for (int k = 0; k < 6; ++k) if (src == kS[k]) si = k; if (si < 0 || dst.empty()) continue; R.src = (uint8_t)si;
+                for (int k = 0; k < 5; ++k) if (dst == kX[k]) R.x = (int8_t)k;
+                R.pitch = dst == "pitch"; std::snprintf(R.dst, sizeof R.dst, "%s", dst.c_str());
+                const json::Value& mm = MM[kE[e]][dst]; if (mm.type == json::Value::Array && mm.arr.size() >= 2) { R.max = (float)mm.arr[0].numOr(1); R.step = (float)mm.arr[1].numOr(0); }
+                if (R.x != ModSet::XNONE || R.pitch) R.max = 1;
+                if (R.x != ModSet::XNONE && R.amt) xRow = true;
+                ++M.nrows;
+            }
+            M.rowsAny = M.nrows > 0;
+            M.xOn = xRow || std::fabs(M.xc - 1) > .001f || std::fabs(M.xr) > .001f || std::fabs(M.xd) > .001f || std::fabs(M.xp - .5f) > .001f || std::fabs(M.xa - 1) > .001f;
+        }
+    }
     world = (int)S["world"].numOr(0);
     glitchAmt = (float)S["glitch"]["amt"].numOr(0); glitchMask = (int)S["glitch"]["mask"].numOr(0x7F) & 0x7F;
     chordKeys = (int)S["chord"]["keys"].numOr(1); chordPad = (int)S["chord"]["pad"].numOr(1);
@@ -378,7 +406,7 @@ void Seq3::applyParams() {
         const std::string& in = P_.inst[k]; MelodicTrack& M = mel_[k];
         M.engine = in == "acid" ? Eng::Acid : in == "sub" ? Eng::Sub : in == "fm" ? Eng::FM : in == "pluck" ? Eng::Pluck : in == "chip" ? Eng::Chip : in == "super" ? Eng::Super :
                    in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : Eng::Analog;
-        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
+        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
     }
 }
@@ -552,7 +580,9 @@ void Seq3::renderMotor(int k, long long b0, int n, float* L, float* R) {
     motEnv_[k] = m.envelope();
 }
 
-void Seq3::play() { if (playing_) { stop(); return; } for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06; nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
+void Seq3::play() { if (playing_) { stop(); return; } for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
+    for (int k = 0; k < kMel; ++k) mel_[k].modT0 = mel_[k].now() + (nextT_ - (double)frame_ / sr_) - .01;   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
+    nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
 void Seq3::stop() { if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)
