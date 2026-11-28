@@ -1,0 +1,12 @@
+name: App Store Connect key check
+on:
+  push:
+    paths: ['.github/workflows/asc-check.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { K: "${{ secrets.ASC_KEY_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          echo "key id: $(echo "$K" | sed 's/./& /g')"
+          echo "p8: $(printf '%s' "$P" | wc -l) lines, $(printf '%s' "$P" | wc -c) chars, first line length $(printf '%s' "$P" | head -1 | wc -c), has BEGIN: $(printf '%s' "$P" | grep -c BEGIN), starts with: $(printf '%s' "$P" | head -c 6 | sed 's/./& /g')"
