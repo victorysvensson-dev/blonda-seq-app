@@ -149,3 +149,54 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "shell-out-${GITHUB_REF_NAME}"
       - name: Fail if a self-test failed
         run: grep -q "^ALL OK" shell-out/summary.txt
+
+  # When the app builds and both self-tests pass on the iPad test branch, it goes to TestFlight by itself
+  # (the internal group "BLONDA" gets new builds automatically). Needs the App Store Connect API key in the
+  # repository secrets ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8. The build number is CURRENT_PROJECT_VERSION in
+  # Shell/project.yml (= the SEQ.3 version), so each version is uploaded once.
+  testflight:
+    needs: [mac, shell]
+    if: github.ref_name == 'ipad-test'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the key
+        env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          [ -n "$K" ] || { echo "::error::secret ASC_KEY_ID is missing"; exit 1; }
+          [ -n "$I" ] || { echo "::error::secret ASC_ISSUER_ID is missing"; exit 1; }
+          echo "$P" | grep -q "BEGIN PRIVATE KEY" || { echo "::error::secret ASC_KEY_P8 is not a .p8 key"; exit 1; }
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$P" > ~/.appstoreconnect/private_keys/AuthKey_$K.p8
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the project
+        run: sh tools/get_linkkit.sh && cd Shell && xcodegen
+      - name: Archive and upload to TestFlight
+        env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}" }
+        run: |
+          cd Shell
+          KP=~/.appstoreconnect/private_keys/AuthKey_$K.p8
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $KP -authenticationKeyID $K -authenticationKeyIssuerID $I"
+          set -o pipefail
+          xcodebuild -project SEQ3.xcodeproj -scheme SEQ3 -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/SEQ3.xcarchive $AUTH DEVELOPMENT_TEAM=369Y338GQN CODE_SIGN_STYLE=Automatic archive > archive.log 2>&1 \
+            || { tail -40 archive.log; grep -E "error:" archive.log | sort -u | head -20 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          tail -5 archive.log
+          cat > ExportOptions.plist <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>369Y338GQN</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>testFlightInternalTestingOnly</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath build/SEQ3.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export $AUTH 2>&1 | tee export.log | tail -30
+          grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" export.log || { echo "::error::upload to TestFlight failed (see the log above)"; exit 1; }
+          echo "::notice::SEQ.3 build $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' build/SEQ3.xcarchive/Info.plist) is uploaded to TestFlight"
