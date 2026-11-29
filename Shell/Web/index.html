@@ -2916,7 +2916,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v321</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v322</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3590,6 +3590,21 @@ function applyTfx(i){const c=A.ch&&A.ch[i];if(!c||!c.inp)return;const F=tfxOf(TR
   c.cp.threshold.setTargetAtTime(-F.comp*34,t,.03);c.cp.ratio.setTargetAtTime(1+F.comp*9,t,.03);c.mk.gain.setTargetAtTime(1+F.comp*.55,t,.03)}
 function crushCurve(bits){const n=2048,c=new Float32Array(n),st=Math.pow(2,bits)/2;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.round(x*st)/st}return c}
 const DRV_H=4;function driveCurve(amt){const n=8192,c=new Float32Array(n),k=1+amt*6;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x*DRV_H)/Math.tanh(k)/DRV_H}return c}
+/* AudioWorklet modules, each loaded once per context (v322). WebKit restarts audio rendering when a worklet processor registers,
+   and that restart can deadlock the page's thread if the context is rendering right then (seen on the iPhone simulator: the page
+   froze after the start tap). So a running realtime context is held suspended while its modules load and resumed after them;
+   a resume() asked for meanwhile waits. If something else takes over resume() meanwhile (native audio), it is left to that. */
+const WKL=new WeakMap();
+function wkLoad(c,key,src){let m=WKL.get(c);if(!m){m={p:{},n:0};WKL.set(c,m)}if(m.p[key])return m.p[key];
+  const AC=window.AudioContext||window.webkitAudioContext,add=()=>c.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'application/javascript'})));
+  if(!AC||!(c instanceof AC))return m.p[key]=add();
+  if(m.n++===0){const sd=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state');m.run=(sd&&sd.get?sd.get.call(c):c.state)==='running';m.want=false;m.r0=c.resume;
+    let done;m.done=new Promise(r=>done=r);m.fin=done;m.wrap=function(){m.want=true;return m.done};c.resume=m.wrap;
+    m.gate=m.run?AC.prototype.suspend.call(c).catch(()=>{}):Promise.resolve()}
+  const p=m.gate.then(add);m.p[key]=p;
+  p.catch(()=>{}).then(()=>{if(--m.n)return;const mine=c.resume===m.wrap;if(mine)c.resume=m.r0;
+    const fin=m.fin;if(mine&&(m.run||m.want))AC.prototype.resume.call(c).catch(()=>{}).then(fin);else fin()});
+  return p}
 function initAudio(){
   if(ctx)return;
   const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});
@@ -6278,7 +6293,7 @@ return true}}
 registerProcessor('blonda-glitch',G);`;
 GX.src=GX_SRC;
 async function gxInit(){if(GX.node||GX.loading||!ctx||!ctx.audioWorklet||!A||!A.pre)return;GX.loading=true;
-  try{const url=URL.createObjectURL(new Blob([GX_SRC],{type:'application/javascript'}));await ctx.audioWorklet.addModule(url);
+  try{await wkLoad(ctx,'gx',GX_SRC);
     const n=new AudioWorkletNode(ctx,'blonda-glitch',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
     A.pre.disconnect(A.shaper);A.pre.connect(n);n.connect(A.shaper);GX.node=n;if(A.gxK)try{A.gxK.connect(n,0,1)}catch(_){globalThis.__el&&globalThis.__el(_)};if(GX.hs.length)gxSend()}catch(e){GX.err=String(e&&e.message||e)}GX.loading=false}
 {const _ia=initAudio;initAudio=function(){const fresh=!ctx;_ia.apply(this,arguments);if(fresh||!GX.node)gxInit()}}
@@ -6891,7 +6906,7 @@ const REC_SRC=`class R extends AudioWorkletProcessor{constructor(){super();this.
    if(f0+n>=this.e){this.flush(true);this.s=-1}return true}}
 registerProcessor('blonda-rec',R);`;
 let recReady=null;
-function recInit(){if(!recReady)recReady=ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([REC_SRC],{type:'application/javascript'})));return recReady}
+function recInit(){if(!recReady)recReady=wkLoad(ctx,'rec',REC_SRC);return recReady}
 function wav24(l,r,sr){const n=l.length,b=new ArrayBuffer(44+n*6),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
   let o=44;for(let i=0;i<n;i++)for(const c of [l,r]){let x=Math.max(-1,Math.min(1,c[i]))*8388607;x=Math.round(x);v.setUint8(o,x&255);v.setUint8(o+1,(x>>8)&255);v.setUint8(o+2,(x>>16)&255);o+=3}
@@ -8101,7 +8116,7 @@ function stxEngine(c,dest){const E={c,vo:{ack:[],klo:[],sub:[],luft:[],sw:[]},fx
     if(E.fxw)E.fxw.port.postMessage({t:'clr'});E.flt.frequency.cancelAndHoldAtTime(t);E.flt.frequency.setTargetAtTime(E.base*E.fo,t,.02);E.pump.gain.cancelAndHoldAtTime(t);E.pump.gain.setTargetAtTime(1,t,.02);[E.rG,E.eG].forEach(g=>{g.gain.cancelAndHoldAtTime(t);g.gain.setTargetAtTime(1,t,.02)});
     const p=E.wow.delayTime;p.cancelAndHoldAtTime(t);p.setTargetAtTime(E.wowB,t,.03);E.lastTop=0};
   return E}
-async function stxFxNode(c){const url=URL.createObjectURL(new Blob([STX_SRC],{type:'application/javascript'}));await c.audioWorklet.addModule(url);
+async function stxFxNode(c){await wkLoad(c,'stx',STX_SRC);
   return new AudioWorkletNode(c,'blonda-stx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'})}
 const STX={E:null,plan:null,pk:'',vis:[],hits:new Map(),loading:false,live:null,hist:[],sb:{}};
 /* a library sample for a slot: loaded once, cut into slices where the sound starts and stops (long phrases cut at the
@@ -10660,7 +10675,7 @@ async function stemSetup(){STEM.eng=[];STEM.out={};STEM.fid=[];const L=EXP.stx?s
       try{ns.forEach(n=>melVoice(fid,t,Math.min(1,vel*lv),p,STEM.out[l+'~g'],n+12*LL.oct,60/S.bpm/4*steps))}catch(e){globalThis.__el&&globalThis.__el(e)}finally{VOIC1=false}};
     stemPhase(E,main);STEM.eng.push({l,E,onTrk:l in {ack:1,klo:1,sub:1,luft:1}&&stxViaTrk(P.ls[l].snd)})}
   /* the glue between the copies' outputs and the stems the recorder takes */
-  try{if(!glueReady)glueReady=ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([GLUE_SRC],{type:'application/javascript'})));await glueReady;
+  try{if(!glueReady)glueReady=wkLoad(ctx,'glue',GLUE_SRC);await glueReady;
     const G=STEM.eng.filter(s=>!s.onTrk);if(G.length){const gl=new AudioWorkletNode(ctx,'blonda-glue',{numberOfInputs:G.length+1,numberOfOutputs:G.length,outputChannelCount:G.map(()=>2),channelCount:2,channelCountMode:'explicit',processorOptions:{n:G.length}});
       main.vol.connect(gl,0,0);G.forEach((s,i)=>{const raw=STEM.out[s.l],o=ctx.createGain();raw.connect(gl,0,i+1);gl.connect(o,i);STEM.out[s.l+'~raw']=raw;STEM.out[s.l]=o});
       STEM.glue=gl;STEM.unglue=()=>{try{main.vol.disconnect(gl)}catch(e){globalThis.__el&&globalThis.__el(e)}try{gl.disconnect()}catch(e){globalThis.__el&&globalThis.__el(e)}}}}catch(e){console.warn('glue',e)}
@@ -11185,7 +11200,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v321</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v322</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12853,7 +12868,7 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
   const disc=t=>DEFS[t].ps.filter(q=>q.opts||q.int).map(q=>q.k);
   /* ---------- sound ---------- */
   let ready=false,loading=false;const NODES=new Map();
-  const loadW=()=>{if(ready||loading||!ctx||!ctx.audioWorklet)return;loading=true;ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([BFX_SRC],{type:'application/javascript'}))).then(()=>{ready=true;rebuild()}).catch(e=>{loading=false;console.warn('fx',e)})};
+  const loadW=()=>{if(ready||loading||!ctx||!ctx.audioWorklet)return;loading=true;wkLoad(ctx,'bfx',BFX_SRC).then(()=>{ready=true;rebuild()}).catch(e=>{loading=false;console.warn('fx',e)})};
   const curve=(kind)=>{const N=4096,c=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1;let y;
       if(kind==='overdrive')y=x>=0?Math.tanh(x*1.2)/Math.tanh(1.2):Math.tanh(x*1.05)/Math.tanh(1.05)*.92;
       else if(kind==='distortion')y=Math.max(-1,Math.min(1,1.15*Math.tanh(2.2*x)/Math.tanh(2.2)));
@@ -14201,7 +14216,7 @@ ${HITV.split(',').map(s=>s+'::after').join(',')}{content:"";position:absolute;in
     /* src and sink are kept on R: a stream source nobody holds on to can be collected and then records silence */
     const R={ac,stream,src,sink,chunks:[],frames:0,peak:0,lvl:0,node:null,sr:ac.sampleRate};
     const take=mkTake(R);
-    try{const u=URL.createObjectURL(new Blob([REC_SRC],{type:'application/javascript'}));await ac.audioWorklet.addModule(u);
+    try{await wkLoad(ac,'txrec',REC_SRC);
       const n=new AudioWorkletNode(ac,'tx-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:2,channelCountMode:'explicit'});n.port.onmessage=e=>take(e.data[0],e.data[1]);src.connect(n);n.connect(sink);R.node=n}
     catch(e){const n=ac.createScriptProcessor(2048,2,2);n.onaudioprocess=ev=>{const b=ev.inputBuffer;take(b.getChannelData(0).slice(0),(b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)).slice(0))};src.connect(n);n.connect(sink);R.node=n}
     if(ac.state!=='running')try{await ac.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -15825,6 +15840,12 @@ body.mob .card[data-card="tracks"].mhero .orb{max-width:min(420px,100%,var(--orb
    background until everything is set (this is the last part to run), then shows in its right look. ================= */
 requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=document.getElementById('bootcov');if(s)s.remove()}));
 
+/* ================= Worklets first (v322): when the sound starts, every AudioWorklet module the page has is loaded at once,
+   while the context is held suspended (see wkLoad in 104). Loading one later, in the middle of playing, would have to
+   pause the sound for a moment; WebKit restarting a running context for a new processor can freeze the page. ================= */
+{const _ia=initAudio;initAudio=function(){const fresh=!ctx;const r=_ia.apply(this,arguments);
+  if(fresh&&ctx&&ctx.audioWorklet)try{[['gx',GX_SRC],['bfx',BFX_SRC],['rec',REC_SRC],['glue',GLUE_SRC],['stx',STX_SRC]].forEach(([k,s])=>{if(typeof s==='string')wkLoad(ctx,k,s).catch(e=>{globalThis.__el&&globalThis.__el(e)})})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  return r}}
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;

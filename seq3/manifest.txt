@@ -258,6 +258,7 @@
 254-v268-the-columns-keep-their-place-when-a.js
 255-v270-the-sound-must-never-stay-late.js
 256-v236-no-glimpse-of-an-older-looking-seq-.js
+256b-worklets-first.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257b-error-log-view.js
 258-html.html

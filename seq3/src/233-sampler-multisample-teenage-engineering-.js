@@ -88,7 +88,7 @@
     /* src and sink are kept on R: a stream source nobody holds on to can be collected and then records silence */
     const R={ac,stream,src,sink,chunks:[],frames:0,peak:0,lvl:0,node:null,sr:ac.sampleRate};
     const take=mkTake(R);
-    try{const u=URL.createObjectURL(new Blob([REC_SRC],{type:'application/javascript'}));await ac.audioWorklet.addModule(u);
+    try{await wkLoad(ac,'txrec',REC_SRC);
       const n=new AudioWorkletNode(ac,'tx-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:2,channelCountMode:'explicit'});n.port.onmessage=e=>take(e.data[0],e.data[1]);src.connect(n);n.connect(sink);R.node=n}
     catch(e){const n=ac.createScriptProcessor(2048,2,2);n.onaudioprocess=ev=>{const b=ev.inputBuffer;take(b.getChannelData(0).slice(0),(b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)).slice(0))};src.connect(n);n.connect(sink);R.node=n}
     if(ac.state!=='running')try{await ac.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}

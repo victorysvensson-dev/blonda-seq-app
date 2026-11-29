@@ -38,7 +38,7 @@ return true}}
 registerProcessor('blonda-glitch',G);`;
 GX.src=GX_SRC;
 async function gxInit(){if(GX.node||GX.loading||!ctx||!ctx.audioWorklet||!A||!A.pre)return;GX.loading=true;
-  try{const url=URL.createObjectURL(new Blob([GX_SRC],{type:'application/javascript'}));await ctx.audioWorklet.addModule(url);
+  try{await wkLoad(ctx,'gx',GX_SRC);
     const n=new AudioWorkletNode(ctx,'blonda-glitch',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
     A.pre.disconnect(A.shaper);A.pre.connect(n);n.connect(A.shaper);GX.node=n;if(A.gxK)try{A.gxK.connect(n,0,1)}catch(_){globalThis.__el&&globalThis.__el(_)};if(GX.hs.length)gxSend()}catch(e){GX.err=String(e&&e.message||e)}GX.loading=false}
 {const _ia=initAudio;initAudio=function(){const fresh=!ctx;_ia.apply(this,arguments);if(fresh||!GX.node)gxInit()}}

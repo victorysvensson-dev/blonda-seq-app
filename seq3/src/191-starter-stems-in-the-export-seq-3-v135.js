@@ -50,7 +50,7 @@ async function stemSetup(){STEM.eng=[];STEM.out={};STEM.fid=[];const L=EXP.stx?s
       try{ns.forEach(n=>melVoice(fid,t,Math.min(1,vel*lv),p,STEM.out[l+'~g'],n+12*LL.oct,60/S.bpm/4*steps))}catch(e){globalThis.__el&&globalThis.__el(e)}finally{VOIC1=false}};
     stemPhase(E,main);STEM.eng.push({l,E,onTrk:l in {ack:1,klo:1,sub:1,luft:1}&&stxViaTrk(P.ls[l].snd)})}
   /* the glue between the copies' outputs and the stems the recorder takes */
-  try{if(!glueReady)glueReady=ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([GLUE_SRC],{type:'application/javascript'})));await glueReady;
+  try{if(!glueReady)glueReady=wkLoad(ctx,'glue',GLUE_SRC);await glueReady;
     const G=STEM.eng.filter(s=>!s.onTrk);if(G.length){const gl=new AudioWorkletNode(ctx,'blonda-glue',{numberOfInputs:G.length+1,numberOfOutputs:G.length,outputChannelCount:G.map(()=>2),channelCount:2,channelCountMode:'explicit',processorOptions:{n:G.length}});
       main.vol.connect(gl,0,0);G.forEach((s,i)=>{const raw=STEM.out[s.l],o=ctx.createGain();raw.connect(gl,0,i+1);gl.connect(o,i);STEM.out[s.l+'~raw']=raw;STEM.out[s.l]=o});
       STEM.glue=gl;STEM.unglue=()=>{try{main.vol.disconnect(gl)}catch(e){globalThis.__el&&globalThis.__el(e)}try{gl.disconnect()}catch(e){globalThis.__el&&globalThis.__el(e)}}}}catch(e){console.warn('glue',e)}

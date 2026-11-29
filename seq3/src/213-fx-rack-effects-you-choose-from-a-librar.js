@@ -37,7 +37,7 @@
   const disc=t=>DEFS[t].ps.filter(q=>q.opts||q.int).map(q=>q.k);
   /* ---------- sound ---------- */
   let ready=false,loading=false;const NODES=new Map();
-  const loadW=()=>{if(ready||loading||!ctx||!ctx.audioWorklet)return;loading=true;ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([BFX_SRC],{type:'application/javascript'}))).then(()=>{ready=true;rebuild()}).catch(e=>{loading=false;console.warn('fx',e)})};
+  const loadW=()=>{if(ready||loading||!ctx||!ctx.audioWorklet)return;loading=true;wkLoad(ctx,'bfx',BFX_SRC).then(()=>{ready=true;rebuild()}).catch(e=>{loading=false;console.warn('fx',e)})};
   const curve=(kind)=>{const N=4096,c=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1;let y;
       if(kind==='overdrive')y=x>=0?Math.tanh(x*1.2)/Math.tanh(1.2):Math.tanh(x*1.05)/Math.tanh(1.05)*.92;
       else if(kind==='distortion')y=Math.max(-1,Math.min(1,1.15*Math.tanh(2.2*x)/Math.tanh(2.2)));

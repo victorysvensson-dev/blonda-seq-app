@@ -10,7 +10,7 @@ const REC_SRC=`class R extends AudioWorkletProcessor{constructor(){super();this.
    if(f0+n>=this.e){this.flush(true);this.s=-1}return true}}
 registerProcessor('blonda-rec',R);`;
 let recReady=null;
-function recInit(){if(!recReady)recReady=ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([REC_SRC],{type:'application/javascript'})));return recReady}
+function recInit(){if(!recReady)recReady=wkLoad(ctx,'rec',REC_SRC);return recReady}
 function wav24(l,r,sr){const n=l.length,b=new ArrayBuffer(44+n*6),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*6,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*6,true);
   let o=44;for(let i=0;i<n;i++)for(const c of [l,r]){let x=Math.max(-1,Math.min(1,c[i]))*8388607;x=Math.round(x);v.setUint8(o,x&255);v.setUint8(o+1,(x>>8)&255);v.setUint8(o+2,(x>>16)&255);o+=3}

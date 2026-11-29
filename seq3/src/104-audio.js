@@ -11,6 +11,21 @@ function applyTfx(i){const c=A.ch&&A.ch[i];if(!c||!c.inp)return;const F=tfxOf(TR
   c.cp.threshold.setTargetAtTime(-F.comp*34,t,.03);c.cp.ratio.setTargetAtTime(1+F.comp*9,t,.03);c.mk.gain.setTargetAtTime(1+F.comp*.55,t,.03)}
 function crushCurve(bits){const n=2048,c=new Float32Array(n),st=Math.pow(2,bits)/2;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.round(x*st)/st}return c}
 const DRV_H=4;function driveCurve(amt){const n=8192,c=new Float32Array(n),k=1+amt*6;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x*DRV_H)/Math.tanh(k)/DRV_H}return c}
+/* AudioWorklet modules, each loaded once per context (v322). WebKit restarts audio rendering when a worklet processor registers,
+   and that restart can deadlock the page's thread if the context is rendering right then (seen on the iPhone simulator: the page
+   froze after the start tap). So a running realtime context is held suspended while its modules load and resumed after them;
+   a resume() asked for meanwhile waits. If something else takes over resume() meanwhile (native audio), it is left to that. */
+const WKL=new WeakMap();
+function wkLoad(c,key,src){let m=WKL.get(c);if(!m){m={p:{},n:0};WKL.set(c,m)}if(m.p[key])return m.p[key];
+  const AC=window.AudioContext||window.webkitAudioContext,add=()=>c.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'application/javascript'})));
+  if(!AC||!(c instanceof AC))return m.p[key]=add();
+  if(m.n++===0){const sd=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state');m.run=(sd&&sd.get?sd.get.call(c):c.state)==='running';m.want=false;m.r0=c.resume;
+    let done;m.done=new Promise(r=>done=r);m.fin=done;m.wrap=function(){m.want=true;return m.done};c.resume=m.wrap;
+    m.gate=m.run?AC.prototype.suspend.call(c).catch(()=>{}):Promise.resolve()}
+  const p=m.gate.then(add);m.p[key]=p;
+  p.catch(()=>{}).then(()=>{if(--m.n)return;const mine=c.resume===m.wrap;if(mine)c.resume=m.r0;
+    const fin=m.fin;if(mine&&(m.run||m.want))AC.prototype.resume.call(c).catch(()=>{}).then(fin);else fin()});
+  return p}
 function initAudio(){
   if(ctx)return;
   const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'interactive'});

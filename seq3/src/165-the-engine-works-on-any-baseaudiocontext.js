@@ -246,7 +246,7 @@ function stxEngine(c,dest){const E={c,vo:{ack:[],klo:[],sub:[],luft:[],sw:[]},fx
     if(E.fxw)E.fxw.port.postMessage({t:'clr'});E.flt.frequency.cancelAndHoldAtTime(t);E.flt.frequency.setTargetAtTime(E.base*E.fo,t,.02);E.pump.gain.cancelAndHoldAtTime(t);E.pump.gain.setTargetAtTime(1,t,.02);[E.rG,E.eG].forEach(g=>{g.gain.cancelAndHoldAtTime(t);g.gain.setTargetAtTime(1,t,.02)});
     const p=E.wow.delayTime;p.cancelAndHoldAtTime(t);p.setTargetAtTime(E.wowB,t,.03);E.lastTop=0};
   return E}
-async function stxFxNode(c){const url=URL.createObjectURL(new Blob([STX_SRC],{type:'application/javascript'}));await c.audioWorklet.addModule(url);
+async function stxFxNode(c){await wkLoad(c,'stx',STX_SRC);
   return new AudioWorkletNode(c,'blonda-stx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'})}
 const STX={E:null,plan:null,pk:'',vis:[],hits:new Map(),loading:false,live:null,hist:[],sb:{}};
 /* a library sample for a slot: loaded once, cut into slices where the sound starts and stops (long phrases cut at the
