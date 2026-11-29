@@ -35,6 +35,11 @@ static void designEQ(int type, float f, float q, float gainDb, float sr, float* 
         else { b0 = A * ((A + 1) + (A - 1) * cs + k); b1 = -2 * A * ((A - 1) + (A + 1) * cs); b2 = A * ((A + 1) + (A - 1) * cs - k); a0 = (A + 1) - (A - 1) * cs + k; a1 = 2 * ((A - 1) - (A + 1) * cs); a2 = (A + 1) - (A - 1) * cs - k; } }
     c[0] = b0 / a0; c[1] = b1 / a0; c[2] = b2 / a0; c[3] = a1 / a0; c[4] = a2 / a0;
 }
+// Web Audio allpass (Q linear)
+static void designAP(float f, float q, float sr, float* c) {
+    f = clampf(f, 1.f, sr * .5f - 1.f); const float w = kTwoPi * f / sr, cs = std::cos(w), al = std::sin(w) / (2 * q), a0 = 1 + al;
+    c[0] = (1 - al) / a0; c[1] = -2 * cs / a0; c[2] = (1 + al) / a0; c[3] = -2 * cs / a0; c[4] = (1 - al) / a0;
+}
 static inline float runBQ(const float* c, float* z, float x) { const float y = c[0] * x + z[0]; z[0] = c[1] * x - c[3] * y + z[1]; z[1] = c[2] * x - c[4] * y; return y; }
 // web driveCurve(amt) = tanh(k·x·DRV_H) / tanh(k) / DRV_H on x in [-1, 1] (DRV_H = 4, the page's headroom); kn = 1/tanh(k)
 static inline float driveCurve(float x, float k, float kn) { x = clampf(x, -1.f, 1.f); return std::tanh(k * x * kDriveH) * kn * (1.f / kDriveH); }
@@ -66,6 +71,13 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     const json::Value& m = S["master"];
     master = {(float)m["filter"].numOr(0), (float)m["echo"].numOr(.38), (float)m["space"].numOr(.4), (float)m["drive"].numOr(.12), (float)m["pump"].numOr(.4), (float)m["swing"].numOr(.12), (float)m["vol"].numOr(.75),
               (float)m["eqL"].numOr(0), (float)m["eqM"].numOr(0), (float)m["eqH"].numOr(0), (float)m["glue"].numOr(.5), (float)m["width"].numOr(1), (float)m["loud"].numOr(0)};
+    { MasterParams::Eq& q = master.eq; auto B = [&](const char* k, bool d) { return m[k].numOr(d ? 1 : 0) != 0; }; auto F = [&](const char* k, float d) { return (float)m[k].numOr(d); };
+      q.on = B("eqOn", 1); q.hpOn = B("eqHPon", 0); q.hpF = F("eqHPf", 30); q.hpS = F("eqHPs", 24); q.hpQ = F("eqHPq", .71f); q.lOn = B("eqLon", 1); q.lF = F("eqLf", 110);
+      q.p1On = B("eqP1on", 1); q.p1 = F("eqP1", 0); q.p1F = F("eqP1f", 200); q.p1Q = F("eqP1q", 1); q.p2On = B("eqP2on", 1); q.p2 = F("eqP2", 0); q.p2F = F("eqP2f", 600); q.p2Q = F("eqP2q", 1);
+      q.mOn = B("eqMon", 1); q.mF = F("eqMf", 1500); q.mQ = F("eqMq", .8f); q.p4On = B("eqP4on", 1); q.p4 = F("eqP4", 0); q.p4F = F("eqP4f", 3500); q.p4Q = F("eqP4q", 1);
+      q.hOn = B("eqHon", 1); q.hF = F("eqHf", 8000); q.lpOn = B("eqLPon", 0); q.lpF = F("eqLPf", 18000); q.lpS = F("eqLPs", 24); q.lpQ = F("eqLPq", .71f); }
+    { MasterParams::Mb& b = master.mb; b.on = m["mbOn"].numOr(0) != 0; b.f1 = (float)m["mbF1"].numOr(200); b.f2 = (float)m["mbF2"].numOr(2500); b.a = (float)m["mbA"].numOr(.01); b.rl = (float)m["mbRl"].numOr(.15);
+      for (int i = 0; i < 3; ++i) { const std::string k = std::to_string(i); b.t[i] = (float)m["mbT" + k].numOr(-18); b.r[i] = (float)m["mbR" + k].numOr(2.5); b.g[i] = (float)m["mbG" + k].numOr(0); b.o[i] = m["mbO" + k].numOr(1) != 0; } }
     for (int b = 0; b < 3; ++b) { const json::Value& B = S["bus"][kBusIds[b]]; BusParams& o = bus[b];
         o.lv = (float)B["lv"].numOr(1); o.filter = (float)B["filter"].numOr(0); o.drive = (float)B["drive"].numOr(0); o.glue = (float)B["glue"].numOr(0); o.mute = (int)B["mute"].numOr(0); o.solo = (int)B["solo"].numOr(0);
         const json::Value& Pm = B["pump"]; o.pump.src = Pm["src"].strOr("") == "beat" ? 1 : 0; o.pump.rate = std::max(1, (int)Pm["rate"].numOr(4));
@@ -375,6 +387,8 @@ void Seq3::prepare(float sampleRate) {
     for (auto& b : rpBuf_) for (auto& c : b) c.assign((size_t)(4.1 * sr_), 0.f);
     perf_.setTau(.03f, sr_); perf_.snap(0); rpDry_.setTau(.0025f, sr_); rpDry_.snap(1); rpWet_.setTau(.0025f, sr_); rpWet_.snap(0); rpPh_ = 0; rpLoop_ = false;
     comp_.prepare(sr_); lim_.prepare(sr_);
+    for (auto& c : mb_.cp) { c.prepare(sr_); c.knee = 6; } for (auto& bb : mb_.b) for (auto& v : bb) v.assign(maxB, 0);
+    mb_.dry.snap(1); mb_.wet.snap(0);
     evq_.reserve(1024); glides_.resize(64);
     load(P_);
 }
@@ -424,6 +438,9 @@ void Seq3::load(const Project& p) {
     for (auto& s : strips_) for (auto* m : {&s.g, &s.pan, &s.se, &s.ss, &s.dpre, &s.dpost, &s.mk, &s.lpf, &s.hpf, &s.lpq, &s.hpq}) m->snap(m->target);
     for (auto& b : bus_) for (auto* m : {&b.lv, &b.gate, &b.dpre, &b.dpost, &b.lpf, &b.hpf, &b.mk}) m->snap(m->target);
     for (auto* m : {&eqLg_, &eqMg_, &eqHg_, &width_, &loud_}) m->snap(m->target);
+    for (auto* m : {&eqLf_, &eqMf_, &eqMq_, &eqHf_}) m->snap(m->target);
+    mb_.dry.snap(mb_.dry.target); mb_.wet.snap(mb_.wet.target); mb_.f1.snap(mb_.f1.target); mb_.f2.snap(mb_.f2.target); for (auto& g : mb_.mk) g.snap(g.target);
+    for (auto& b : bell_) { b.f.snap(b.f.target); b.q.snap(b.q.target); b.g.snap(b.g.target); } for (auto& c : cut_) { c.f.snap(c.f.target); c.q.snap(c.q.target); }
 }
 
 void Seq3::adopt(Project& np) {
@@ -469,9 +486,21 @@ void Seq3::applyParams() {
       if (any && !gxKeep_) for (auto& b : kb_) { b.lv.snap(b.lv.target); b.gate.snap(b.gate.target); b.dpre.snap(b.dpre.target); b.dpost.snap(b.dpost.target); b.lpf.snap(b.lpf.target); b.hpf.snap(b.hpf.target); b.mk.snap(b.mk.target); }
       gxKeep_ = any; }
     rackParams();
+    { const auto& b = m.mb; mb_.dry.setTau(.015f, sr_); mb_.wet.setTau(.015f, sr_); mb_.dry.target = b.on ? 0.f : 1.f; mb_.wet.target = b.on ? 1.f : 0.f;
+      mb_.f1.setTau(.03f, sr_); mb_.f2.setTau(.03f, sr_); mb_.f1.target = b.f1; mb_.f2.target = b.f2;
+      for (int i = 0; i < 3; ++i) { WebCompressor& c = mb_.cp[i]; c.threshold = b.o[i] ? b.t[i] : 0.f; c.ratio = b.o[i] ? b.r[i] : 1.f; c.attack = b.a; c.release = b.rl;
+          mb_.mk[i].setTau(.03f, sr_); mb_.mk[i].target = std::pow(10.f, (b.o[i] ? b.g[i] : 0.f) / 20.f); } }
     // mastering (web applyMastering): glue .5 = the old fixed comp (-12 dB, 1.8:1)
     if (!dynBypass_) { comp_.threshold = -24 * m.glue; comp_.ratio = 1 + 1.6f * m.glue; }
-    eqLg_.setTau(.03f, sr_); eqLg_.target = m.eqL; eqMg_.setTau(.03f, sr_); eqMg_.target = m.eqM; eqHg_.setTau(.03f, sr_); eqHg_.target = m.eqH;
+    { const auto& q = m.eq; const bool on = q.on;   // web 211 setAudio: every target with setTargetAtTime .025; a band off (or the EQ bypassed) is flat
+      eqLg_.setTau(.025f, sr_); eqLg_.target = on && q.lOn ? m.eqL : 0.f; eqMg_.setTau(.025f, sr_); eqMg_.target = on && q.mOn ? m.eqM : 0.f; eqHg_.setTau(.025f, sr_); eqHg_.target = on && q.hOn ? m.eqH : 0.f;
+      for (auto* sm : {&eqLf_, &eqMf_, &eqMq_, &eqHf_}) sm->setTau(.025f, sr_);
+      eqLf_.target = q.lF; eqMf_.target = q.mF; eqMq_.target = q.mQ; eqHf_.target = q.hF;
+      const float bf[3] = {q.p1F, q.p2F, q.p4F}, bq[3] = {q.p1Q, q.p2Q, q.p4Q}, bg[3] = {on && q.p1On ? q.p1 : 0.f, on && q.p2On ? q.p2 : 0.f, on && q.p4On ? q.p4 : 0.f};
+      for (int k = 0; k < 3; ++k) { EqBell& b = bell_[k]; b.f.setTau(.025f, sr_); b.q.setTau(.025f, sr_); b.g.setTau(.025f, sr_); b.f.target = bf[k]; b.q.target = bq[k]; b.g.target = bg[k]; }
+      const bool con[2] = {on && q.hpOn, on && q.lpOn}; const float cf[2] = {q.hpF, q.lpF}, cq[2] = {q.hpQ, q.lpQ}, cs[2] = {q.hpS, q.lpS};
+      for (int k = 0; k < 2; ++k) { EqCut& c = cut_[k]; c.f.setTau(.025f, sr_); c.q.setTau(.025f, sr_); c.f.target = cf[k]; c.q.target = cq[k];
+          const int n = con[k] ? std::max(0, std::min(4, (int)std::lround(cs[k] / 12))) : 0; if (n != c.n) { if (c.n == 0) { c.f.snap(cf[k]); c.q.snap(cq[k]); } c.n = n; c.lf = -1; } } }
     width_.setTau(.03f, sr_); width_.target = m.width; loud_.setTau(.03f, sr_); loud_.target = std::pow(10.f, m.loud * 9 / 20);
     dunk_.setKit(P_.dunk); dunk_.warm();
     for (int i = 0; i < kTracks; ++i) { const std::string& k = P_.kit[i]; dunkCh_[i] = (isDrumT(i) && k.size() == 4 && k.compare(0, 3, "dk:") == 0 && k[3] >= '0' && k[3] <= '7') ? k[3] - '0' : -1; }
@@ -840,6 +869,26 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     else mel_[k].releaseLive(note);
 }
 
+void Seq3::processMb(int n) {
+    MbRt& M = mb_;
+    if (M.wet.v < 1e-6f && M.wet.target == 0.f) { for (int x = 0; x < n; ++x) { M.f1.next(); M.f2.next(); } return; }   // off: straight past (the bands' output is 0 there)
+    float* lo[2] = {M.b[0][0].data(), M.b[0][1].data()}; float* mi[2] = {M.b[1][0].data(), M.b[1][1].data()}; float* hi[2] = {M.b[2][0].data(), M.b[2][1].data()};
+    const float qd = 20.f * std::log10(.70710678f);
+    for (int x = 0; x < n; ++x) {
+        const float f1 = M.f1.next(), f2 = M.f2.next();
+        if (std::fabs(f1 - M.l1) > 1e-2f) { designBQ(0, f1, qd, sr_, M.c1l); designBQ(1, f1, qd, sr_, M.c1h); M.l1 = f1; }
+        if (std::fabs(f2 - M.l2) > 1e-2f) { designBQ(0, f2, qd, sr_, M.c2l); designBQ(1, f2, qd, sr_, M.c2h); designAP(f2, .70710678f, sr_, M.cap); M.l2 = f2; }
+        for (int c = 0; c < 2; ++c) { const float v = (c ? busR_ : busL_)[x]; auto& z = M.z[c];
+            float a = runBQ(M.c1l, z[0], v); a = runBQ(M.c1l, z[1], a); a = runBQ(M.cap, z[2], a);   // low: LP f1 x2, allpass f2
+            float h = runBQ(M.c1h, z[3], v); h = runBQ(M.c1h, z[4], h);                                // above f1
+            float m = runBQ(M.c2l, z[5], h); m = runBQ(M.c2l, z[6], m);                                // mid: LP f2 x2
+            float t = runBQ(M.c2h, z[7], h); t = runBQ(M.c2h, z[8], t);                                // high: HP f2 x2
+            lo[c][x] = a; mi[c][x] = m; hi[c][x] = t; }
+    }
+    M.cp[0].process(lo[0], lo[1], n); M.cp[1].process(mi[0], mi[1], n); M.cp[2].process(hi[0], hi[1], n);
+    for (int x = 0; x < n; ++x) { const float d = M.dry.next(), w = M.wet.next(), g0 = M.mk[0].next(), g1 = M.mk[1].next(), g2 = M.mk[2].next();
+        busL_[x] = busL_[x] * d + (lo[0][x] * g0 + mi[0][x] * g1 + hi[0][x] * g2) * w; busR_[x] = busR_[x] * d + (lo[1][x] * g0 + mi[1][x] * g1 + hi[1][x] * g2) * w; }
+}
 void Seq3::swapRacks(std::array<FxRack*, kTracks + 1>& r) {
     for (int t = 0; t <= kTracks; ++t) if (r[t]) std::swap(rack_[t], r[t]);
     rackParams();
@@ -1000,14 +1049,25 @@ void Seq3::render(float* L, float* R, int frames) {
         if (rack_[0] && rack_[0]->n > 0) rack_[0]->process(busL_.data(), busR_.data(), n);   // the master's FX rack, before the mastering EQ (web A.mst.fxIn)
         for (int x = 0; x < n; ++x) {
             // mastering EQ (110 Hz shelf, 1.5 kHz peak, 8 kHz shelf) and M/S width
-            const float gl = eqLg_.next(), gm = eqMg_.next(), gh = eqHg_.next(), w = width_.next();
-            if (std::fabs(gl - lastEq_[0]) > 1e-3f) { designEQ(3, 110, 1, gl, sr_, eqC_[0]); lastEq_[0] = gl; }
-            if (std::fabs(gm - lastEq_[1]) > 1e-3f) { designEQ(5, 1500, .8f, gm, sr_, eqC_[1]); lastEq_[1] = gm; }
-            if (std::fabs(gh - lastEq_[2]) > 1e-3f) { designEQ(4, 8000, 1, gh, sr_, eqC_[2]); lastEq_[2] = gh; }
+            const float gl = eqLg_.next(), gm = eqMg_.next(), gh = eqHg_.next(), fl = eqLf_.next(), fm = eqMf_.next(), qm = eqMq_.next(), fh = eqHf_.next();
+            if (std::fabs(gl - lastEq_[0]) > 1e-3f || std::fabs(fl - lastEqF_[0]) > 1e-2f) { designEQ(3, fl, 1, gl, sr_, eqC_[0]); lastEq_[0] = gl; lastEqF_[0] = fl; }
+            if (std::fabs(gm - lastEq_[1]) > 1e-3f || std::fabs(fm - lastEqF_[1]) > 1e-2f || std::fabs(qm - lastEqQ_) > 1e-4f) { designEQ(5, fm, qm, gm, sr_, eqC_[1]); lastEq_[1] = gm; lastEqF_[1] = fm; lastEqQ_ = qm; }
+            if (std::fabs(gh - lastEq_[2]) > 1e-3f || std::fabs(fh - lastEqF_[2]) > 1e-2f) { designEQ(4, fh, 1, gh, sr_, eqC_[2]); lastEq_[2] = gh; lastEqF_[2] = fh; }
             if (std::fabs(gl) > 1e-4f || std::fabs(gm) > 1e-4f || std::fabs(gh) > 1e-4f || std::fabs(lastEq_[0]) > 1e-4f || std::fabs(lastEq_[1]) > 1e-4f || std::fabs(lastEq_[2]) > 1e-4f)
                 for (int c = 0; c < 2; ++c) { float v = (c ? busR_ : busL_)[x]; for (int e = 0; e < 3; ++e) v = runBQ(eqC_[e], eqZ_[e][c], v); (c ? busR_ : busL_)[x] = v; }
-            if (std::fabs(w - 1) > 1e-4f) { const float l = busL_[x], r = busR_[x], a = (1 + w) * .5f, b = (1 - w) * .5f; busL_[x] = l * a + r * b; busR_[x] = r * a + l * b; }
+            // the new bands right after them (web pqIn): low cut stages, bells 1 2 4, high cut stages; a band not in use is skipped (it is unity)
+            for (int k = 0; k < 2; ++k) { EqCut& C = cut_[k]; if (!C.n) continue; const float f = C.f.next(), q = C.q.next();
+                if (std::fabs(f - C.lf) > 1e-2f || std::fabs(q - C.lq) > 1e-4f) { const int ty = k == 0 ? 1 : 0; designBQ(ty, f, 20.f * std::log10(std::max(1e-3f, q)), sr_, C.cl); designBQ(ty, f, 20.f * std::log10(.70710678f), sr_, C.cm); C.lf = f; C.lq = q; }
+                if (k == 1) continue;   // the high cut goes after the bells
+                for (int c = 0; c < 2; ++c) { float v = (c ? busR_ : busL_)[x]; for (int st = 0; st < C.n; ++st) v = runBQ(st == C.n - 1 ? C.cl : C.cm, C.z[st][c], v); (c ? busR_ : busL_)[x] = v; } }
+            for (int k = 0; k < 3; ++k) { EqBell& b = bell_[k]; const float f = b.f.next(), q = b.q.next(), g = b.g.next(); if (std::fabs(g) < 1e-4f && std::fabs(b.lg) < 1e-4f) continue;
+                if (std::fabs(f - b.lf) > 1e-2f || std::fabs(q - b.lq) > 1e-4f || std::fabs(g - b.lg) > 1e-3f) { designEQ(5, f, q, g, sr_, b.c); b.lf = f; b.lq = q; b.lg = g; }
+                for (int c = 0; c < 2; ++c) { float* v = &(c ? busR_ : busL_)[x]; *v = runBQ(b.c, b.z[c], *v); } }
+            if (cut_[1].n) { EqCut& C = cut_[1]; for (int c = 0; c < 2; ++c) { float v = (c ? busR_ : busL_)[x]; for (int st = 0; st < C.n; ++st) v = runBQ(st == C.n - 1 ? C.cl : C.cm, C.z[st][c], v); (c ? busR_ : busL_)[x] = v; } }
         }
+        processMb(n);   // the multiband compressor (web: pqMid -> pqOut), then width
+        for (int x = 0; x < n; ++x) { const float w = width_.next();
+            if (std::fabs(w - 1) > 1e-4f) { const float l = busL_[x], r = busR_[x], a = (1 + w) * .5f, b = (1 - w) * .5f; busL_[x] = l * a + r * b; busR_[x] = r * a + l * b; } }
         { static const int skip = getenv("MASTER_SKIP") ? atoi(getenv("MASTER_SKIP")) : 0;
           static FILE* dc = getenv("DUMP_COMPIN") ? fopen(getenv("DUMP_COMPIN"), "wb") : nullptr; if (dc) for (int x = 0; x < n; ++x) { fwrite(&busL_[x], 4, 1, dc); fwrite(&busR_[x], 4, 1, dc); }
           if (!(skip & 4)) comp_.process(busL_.data(), busR_.data(), n);

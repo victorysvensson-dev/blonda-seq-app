@@ -37,7 +37,13 @@ struct RollNote { float s = 0, l = 1; int n = 60; float v = .72f; int id = -1, g
 struct TrackParams { float level = .5f, tune = 0, decay = .4f, tone = .5f, pan = 0, echo = 0, space = 0; };
 struct TrackFX { float drive = 0, filt = 0, reso = 0, crush = 0, comp = 0, pump = 0; };
 struct MasterParams { float filter = 0, echo = .38f, space = .4f, drive = .12f, pump = .4f, swing = .12f, vol = .75f;
-                      float eqL = 0, eqM = 0, eqH = 0, glue = .5f, width = 1, loud = 0; };   // mastering (web v104): EQ dB, glue 0..1 (.5 = the old fixed comp), width 0..2, loud 0..1 = +0..9 dB into the limiter
+                      float eqL = 0, eqM = 0, eqH = 0, glue = .5f, width = 1, loud = 0;
+                      // the 8-band master EQ (web 211): low cut, low shelf, bells 1 2 (mid) 4, high shelf, high cut; slopes in dB/oct, cut Q linear
+                      struct Eq { bool on = true, hpOn = false, lOn = true, p1On = true, p2On = true, mOn = true, p4On = true, hOn = true, lpOn = false;
+                                  float hpF = 30, hpS = 24, hpQ = .71f, lF = 110, p1 = 0, p1F = 200, p1Q = 1, p2 = 0, p2F = 600, p2Q = 1, mF = 1500, mQ = .8f,
+                                        p4 = 0, p4F = 3500, p4Q = 1, hF = 8000, lpF = 18000, lpS = 24, lpQ = .71f; } eq;
+                      // the multiband compressor (web 212): crossovers, attack / release, per band threshold dB, ratio, make-up dB, on
+                      struct Mb { bool on = false; float f1 = 200, f2 = 2500, a = .01f, rl = .15f, t[3]{-18, -18, -18}, r[3]{2.5f, 2.5f, 2.5f}, g[3]{0, 0, 0}; bool o[3]{true, true, true}; } mb; };   // mastering (web v104): EQ dB, glue 0..1 (.5 = the old fixed comp), width 0..2, loud 0..1 = +0..9 dB into the limiter
 // buses (web S.bus, OP-XY style): 0 trummor (tracks 1–6), 1 synth (7–10), 2 loopar
 struct PumpParams { int src = 0; int rate = 4; float shape = -1, rel = -1, amt = 0; };   // src 0 = follow kick, 1 = beat (every `rate` 16ths); shape/rel -1 = classic (web null); amt: loopar (synth uses master.pump)
 struct BusParams { float lv = 1, filter = 0, drive = 0, glue = 0; int mute = 0, solo = 0; PumpParams pump; };
@@ -400,6 +406,14 @@ private:
     public: float busPeak(int b) const { return busPk_[b]; } private: float busPk_[3] = {};
     // mastering: EQ shelves/peak, M/S width, loudness gain between the filter and the glue / limiter
     Smoother eqLg_, eqMg_, eqHg_, width_, loud_; float lastEq_[3]{-99, -99, -99}, eqC_[3][5]{}, eqZ_[3][2][2]{}; float grDb_ = 0;
+    Smoother eqLf_, eqMf_, eqMq_, eqHf_; float lastEqF_[3]{-1, -1, -1}, lastEqQ_ = -1;   // the old three's frequency and Q (web 211)
+    struct EqBell { Smoother f, q, g; float lf = -1, lq = -1, lg = -99, c[5]{}, z[2][2]{}; };
+    struct EqCut { Smoother f, q; int n = 0; float lf = -1, lq = -1, cl[5]{}, cm[5]{}, z[4][2][2]{}; };
+    EqBell bell_[3]; EqCut cut_[2];   // bells 1 2 4; cuts: 0 low cut (HP), 1 high cut (LP)
+    // multiband (web 212): LR24 crossovers (two Butterworth biquads each), an allpass at f2 on the low band, a compressor and make-up per band
+    struct MbRt { Smoother dry, wet, f1, f2, mk[3]; float l1 = -1, l2 = -1, c1l[5]{}, c1h[5]{}, c2l[5]{}, c2h[5]{}, cap[5]{};
+                  float z[2][9][2]{}; WebCompressor cp[3]; std::vector<float> b[3][2]; } mb_;
+    void processMb(int n);
 };
 
 } // namespace blonda

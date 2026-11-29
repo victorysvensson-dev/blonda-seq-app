@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-29 · SEQ.3 v316 (iPad test): native audio plays the 8-band master EQ and the multiband compressor, as the page
 - 2026-11-29 · SEQ.3 v315 (iPad test): native audio plays the FX rack on the master and on every track, all 20 effects, as the page
 - 2026-11-29 · SEQ.3 v314 (iPad test): native audio keeps the sounds chosen in the glitch card (tracks, Starter, loops) out of the glitch, as the page: the glitch works on the rest and they pass clean
 - 2026-11-29 · SEQ.3 v313 (iPad test): native audio plays the written glitches (glitch sequence), the glitch pads live and each effect's chosen value (speed, stop length, bits, slice); note repeat and other notes played ahead land exactly on the engine's clock instead of by timer
