@@ -42,7 +42,8 @@
   const ATTRS=['title','aria-label','placeholder','data-tip'];
   let busy=false;
   const doText=n=>{if(SKIP(n))return;const v=n.nodeValue,t=tr(v);if(t!==v)n.nodeValue=t};
-  const doEl=el=>{if(el.nodeType!==1||SKIP(el))return;ATTRS.forEach(a=>{const v=el.getAttribute(a);if(v){const t=tr(v);if(t!==v)el.setAttribute(a,t)}})};
+  /* (v327) attributes of inputs too (a search field's placeholder): only their typed text is left alone */
+  const doEl=el=>{if(el.nodeType!==1||!!(el.closest&&el.closest('script,style,[data-noi18n],[contenteditable="true"]')))return;ATTRS.forEach(a=>{const v=el.getAttribute(a);if(v){const t=tr(v);if(t!==v)el.setAttribute(a,t)}})};
   const walk=root=>{if(root.nodeType===3){doText(root);return}if(root.nodeType!==1)return;doEl(root);if(SKIP(root))return;
     const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){if(n.nodeType===3)doText(n);else doEl(n)}};
   const mo=new MutationObserver(ms=>{if(busy)return;busy=true;try{for(const m of ms){if(m.type==='characterData')doText(m.target);else if(m.type==='attributes')doEl(m.target);else m.addedNodes.forEach(walk)}}finally{busy=false}});

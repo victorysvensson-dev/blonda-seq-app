@@ -2916,7 +2916,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v326</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v327</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -10559,7 +10559,7 @@ body:has(#deck.open) .srail,body:has(#deckScrim.on) .srail{visibility:hidden!imp
   const place=(p,a)=>{const r=a.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;let x=r.left+r.width/2-w/2,y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);p.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+'px';p.style.top=y+'px'};
   /* the list itself */
   function show(anchor,labels,cur,onPick,groups){closePop();pop=document.createElement('div');pop.className='pk-pop';const many=labels.length>12;
-    pop.innerHTML=(many?'<input placeholder="sök…" aria-label="Sök">':'')+'<div class="pk-l"></div>';document.body.appendChild(pop);const L=pop.querySelector('.pk-l');
+    pop.innerHTML=(many?'<input placeholder="search…" aria-label="Search">':'')+'<div class="pk-l"></div>';document.body.appendChild(pop);const L=pop.querySelector('.pk-l');
     const draw=q=>{let h='',lg=null;labels.forEach((l,i)=>{if(q&&!String(l).toLowerCase().includes(q))return;if(groups&&groups[i]!==lg){lg=groups[i];h+=`<div class="pk-g">${lg}</div>`}
       h+=`<button data-i="${i}" class="${i===cur?'on':''}">${String(l).replace(/</g,'&lt;')}</button>`});L.innerHTML=h||'<div class="pk-g">inget hittades</div>'};draw('');
     L.onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;closePop();onPick(i)};
@@ -11204,7 +11204,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v326</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v327</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13698,7 +13698,8 @@ body.bg-light .ux-top button:not(:disabled):hover,body.look-dots .ux-top button:
   const ATTRS=['title','aria-label','placeholder','data-tip'];
   let busy=false;
   const doText=n=>{if(SKIP(n))return;const v=n.nodeValue,t=tr(v);if(t!==v)n.nodeValue=t};
-  const doEl=el=>{if(el.nodeType!==1||SKIP(el))return;ATTRS.forEach(a=>{const v=el.getAttribute(a);if(v){const t=tr(v);if(t!==v)el.setAttribute(a,t)}})};
+  /* (v327) attributes of inputs too (a search field's placeholder): only their typed text is left alone */
+  const doEl=el=>{if(el.nodeType!==1||!!(el.closest&&el.closest('script,style,[data-noi18n],[contenteditable="true"]')))return;ATTRS.forEach(a=>{const v=el.getAttribute(a);if(v){const t=tr(v);if(t!==v)el.setAttribute(a,t)}})};
   const walk=root=>{if(root.nodeType===3){doText(root);return}if(root.nodeType!==1)return;doEl(root);if(SKIP(root))return;
     const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){if(n.nodeType===3)doText(n);else doEl(n)}};
   const mo=new MutationObserver(ms=>{if(busy)return;busy=true;try{for(const m of ms){if(m.type==='characterData')doText(m.target);else if(m.type==='attributes')doEl(m.target);else m.addedNodes.forEach(walk)}}finally{busy=false}});

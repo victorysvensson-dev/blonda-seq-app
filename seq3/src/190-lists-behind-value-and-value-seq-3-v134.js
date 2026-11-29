@@ -24,7 +24,7 @@
   const place=(p,a)=>{const r=a.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;let x=r.left+r.width/2-w/2,y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);p.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+'px';p.style.top=y+'px'};
   /* the list itself */
   function show(anchor,labels,cur,onPick,groups){closePop();pop=document.createElement('div');pop.className='pk-pop';const many=labels.length>12;
-    pop.innerHTML=(many?'<input placeholder="sök…" aria-label="Sök">':'')+'<div class="pk-l"></div>';document.body.appendChild(pop);const L=pop.querySelector('.pk-l');
+    pop.innerHTML=(many?'<input placeholder="search…" aria-label="Search">':'')+'<div class="pk-l"></div>';document.body.appendChild(pop);const L=pop.querySelector('.pk-l');
     const draw=q=>{let h='',lg=null;labels.forEach((l,i)=>{if(q&&!String(l).toLowerCase().includes(q))return;if(groups&&groups[i]!==lg){lg=groups[i];h+=`<div class="pk-g">${lg}</div>`}
       h+=`<button data-i="${i}" class="${i===cur?'on':''}">${String(l).replace(/</g,'&lt;')}</button>`});L.innerHTML=h||'<div class="pk-g">inget hittades</div>'};draw('');
     L.onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;closePop();onPick(i)};
