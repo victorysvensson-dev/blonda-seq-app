@@ -23,7 +23,7 @@
   function msxInst(id){try{return window.TEX&&TEX.instruments&&S.ms?TEX.instruments.get(S.ms[id]):null}catch(e){return null}}
   function msxMeta(){const out={};TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions||!I.regions.length)return;
       const E=(typeof engE==='function'?engE('msx'):(S.eng&&S.eng.msx))||{},kn=(k,d)=>E[k]??d,f=v=>.001+v*v*2,g=v=>.02+v*v*4;
-      out[t.id]={id:I.meta.id,loop:I.meta.loop?1:0,ch:Math.max(...I.regions.map(r=>r.buf?r.buf.numberOfChannels:1)),att:f(kn('att',.03)),dec:g(kn('dec',.5)),sus:kn('sus',1),rel:g(kn('rel',.25)),
+      out[t.id]={id:I.meta.id,loop:I.meta.loop?1:0,ch:Math.max(...I.regions.map(r=>r.buf?r.buf.numberOfChannels:1)),att:f(kn('att',.03)),dec:g(kn('dec',.5)),sus:kn('sus',1),rel:g(kn('rel',.25)),ka:kn('att',.03),kd:kn('dec',.5),ks:kn('sus',1),kr:kn('rel',.25),
         rg:I.regions.map((r,i)=>({lo:r.lo,hi:r.hi,root:r.root,loopS:r.loopS||0,loopE:r.loopE||0,sr:r.sr||(r.buf&&r.buf.sampleRate)||48000,buf:'msx:'+I.meta.id+':'+i}))}});return out}
   function msxBufs(){const out=[];TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions)return;I.regions.forEach((r,i)=>{if(r.buf)out.push({id:'msx:'+I.meta.id+':'+i,buf:r.buf})})});return out}
   function stxSlots(){const used=TRACKS.some(t=>t.mel&&S.inst[t.id]==='smp');if(!used||typeof stx!=='function'||typeof STX==='undefined')return [null,null];const P=stx();
@@ -119,8 +119,7 @@
       if(S.mot&&Object.keys(S.mot).some(k=>{const v=S.mot[k];return v&&(nz(v)||Object.keys(v).length)}))l.push('recorded knob moves');
       if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
-      if(S.mods&&S.mods.msx&&Array.isArray(S.mods.msx.rows)&&S.mods.msx.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='msx'))l.push('sample+ modulation');
-      if(S.mods&&S.mods.enkel&&Array.isArray(S.mods.enkel.rows)&&S.mods.enkel.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='enkel'))l.push('simple modulation');
+      if(S.mods&&S.mods.msx&&Array.isArray(S.mods.msx.rows)&&S.mods.msx.rows.some(r=>r&&r.amt&&String(r.dst).startsWith('x.'))&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='msx'))l.push('sample+ filter/drive/pan/level modulation');
       if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
       }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}

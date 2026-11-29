@@ -396,8 +396,9 @@ static const double kModRates[9] = {64, 32, 16, 8, 4, 2, 4.0 / 3.0, 1, .5};
 static double modHash(double n) { const double x = std::sin(n * 127.1 + 311.7) * 43758.5453; return x - std::floor(x); }
 
 // a source's value at absolute time T for a note (lfo / rnd -1..1, env / stp / vel 0..1), as modSrc() in the page
-float MelodicTrack::modSrc(int s, double T, double t0, float len, float vel, float rnd) const {
-    const ModSet& M = *mod; const double bps = bpm / 15.0;
+float MelodicTrack::modSrc(int s, double T, double t0, float len, float vel, float rnd) const { return modSrcOf(*mod, s, T, t0, len, vel, rnd, bpm, modT0); }
+float modSrcOf(const ModSet& M, int s, double T, double t0, float len, float vel, float rnd, double bpm, double modT0) {
+    const double bps = bpm / 15.0;
     if (s == ModSet::L1 || s == ModSet::L2) {
         const ModSet::Lfo& L = M.l[s == ModSet::L2]; const double per = kModRates[(L.rate >= 0 && L.rate < 9) ? L.rate : 5] / bps;
         const double el = L.retrig ? T - t0 : T - modT0, cy = el / per, p = cy - std::floor(cy); const double off = s == ModSet::L2 ? 99 : 0;

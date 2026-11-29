@@ -43,8 +43,9 @@ void StxTrack::prepare(float sr, int k) {
     else if (k == 2) { bq(1, 260, .6f, 0, sr, eqc_[0]); bq(4, 2900, .8f, 2.5f, sr, eqc_[1]); nEq_ = 2; }
 }
 
-void StxTrack::trigger(float vel, int note, float len, const int* iv, int n, int offset) {
+void StxTrack::trigger(float vel, int note, float len, const int* iv, int n, int offset, const Glide* gl) {
     if (nPend_ >= (int)pend_.size()) return; Pend& p = pend_[nPend_++]; p.off = offset; p.vel = vel; p.note = note; p.len = len; p.n = std::max(1, std::min(n, 6));
+    p.hasGl = gl && gl->n > 0; if (p.hasGl) p.gl = *gl;
     for (int i = 0; i < p.n; ++i) p.iv[i] = n > 0 ? iv[i] : 0;
     if (sampler) { p.n = 1; p.iv[0] = 0; }   // the sampler plays the note itself, not the chord (web smpVoice2)
 }
@@ -63,12 +64,12 @@ void StxTrack::stepCut(double t) {
 }
 
 // one Simple note: the page's E.free for a recipe (the oscillators of the sound, its filter and envelope)
-void StxTrack::note(double t, int nn, float vel, float dur, float ton, float lenK, float pan) {
+int StxTrack::note(double t, int nn, float vel, float dur, float ton, float lenK, float pan, int fromN) {
     const std::string& snd = sound; const bool sub = snd.compare(0, 2, "s:") == 0; std::string nm = sub ? snd.substr(2) : snd;
-    { const int ii = stxInsIndex(nm); if (ii >= 0 && insNote(t, ii, nn, vel, dur, ton, lenK, pan)) return; if (ii >= 0) nm = sub ? "sinus" : "keys"; }   // nothing rendered yet: the page's fallback recipe
+    { const int ii = stxInsIndex(nm); if (ii >= 0) { const int h = insNote(t, ii, nn, vel, dur, ton, lenK, pan, fromN); if (h) return h; nm = sub ? "sinus" : "keys"; } }   // nothing rendered yet: the page's fallback recipe
     if (sub) { if (nm != "sinus" && nm != "808" && nm != "kort" && nm != "moog") nm = "sinus"; }
     else { static const char* rec[] = {"juno", "keys", "plock", "orgel", "mjuk", "glas", "klocka", "k\xC3\xB6r", "sinus", "mallet", "stack", "r\xC3\xB6st", "moln"}; bool ok = false; for (auto* r : rec) if (nm == r) ok = true; if (!ok) nm = "juno"; }
-    const float f = f0((float)nn), len = std::max(0.f, std::min(1.f, lenK)), tl = K.tail, v = vel;
+    const float f = f0((float)nn), len = std::max(0.f, std::min(1.f, lenK)), tl = K.tail, v = vel, fr = fromN >= 0 ? f0((float)fromN) / f : 0.f;
     // the recipe: att, pk, sus(len), fb, fe(vel), ft(len), tau(len) (or the default), scoop
     float att = .009f, pk = .15f, sus = .08f + len * .3f, fb = 1, fe = 1.25f + .5f * v, ft = .12f + len * .2f, tau = .035f * std::exp2(len * 4.2f), sc = 0;
     #define R(a_, p_, s_, b_, e_, t_) { att = a_; pk = p_; sus = s_; fb = b_; fe = e_; ft = t_; }
@@ -99,13 +100,15 @@ void StxTrack::note(double t, int nn, float vel, float dur, float ton, float len
     const int vf = G.biquad(BQ_LP, pkf, .55f), va = G.gain(0), pn = G.pan(pan);
     { Param& P = G.param(vf, P0); P.setValueAtTime(pkf, t); P.setTargetAtTime(base, t + .004, ft); }
     const double stop = end + stp;
-    int os[6]; int nos = 0;
+    int os[6]; float osF[6]; int nos = 0;
     // the detune as the page really ends up with it: its "a few cents off per note" writes detune.value now, which the
     // recipe's own detune (scheduled at the note) overrides; a recipe with the scoop reads detune.value back (still that
     // random offset, the scheduled detune not having happened yet) and slides to it, so there the recipe's detune is lost
+    // (a gliding note skips the scoop, so there the recipe's detune stays)
     auto osc = [&](WaveId w, float det, float m) { const int o = G.osc(w, f * m, t, stop);
-        const float r = (rng_.uni() - .5f) * 5.f, dj = sc > 0 ? r : det;
-        if (dj != 0) G.param(o, P1).setValueAtTime(dj, t); if (nos < 6) os[nos++] = o; return o; };
+        const float r = (rng_.uni() - .5f) * 5.f, dj = (sc > 0 && !fr) ? r : det;
+        if (dj != 0) G.param(o, P1).setValueAtTime(dj, t);
+        if (nos < 6) { osF[nos] = f * m; os[nos++] = o; } return o; };
     auto gn = [&](float g) { return G.gain(g); };
     auto to = [&](int a, int b) { G.connect(a, b); return a; };
     auto fm = [&](int car, int mod, float g0, float g1, float tauM) { const int mg = gn(0); Param& P = G.param(mg, P0); P.setValueAtTime(g0, t); P.setTargetAtTime(g1, t, tauM); G.connect(mod, mg); G.connectParam(mg, car, P0); };
@@ -138,24 +141,26 @@ void StxTrack::note(double t, int nn, float vel, float dur, float ton, float len
         const int nz = G.noise(t, t + .4, 0), bp = G.biquad(BQ_BP, std::min(12000.f, f * 3), 3), ng = gn(0);
         { Param& P = G.param(ng, P0); P.setValueAtTime(.09f * v, t); P.setTargetAtTime(0, t + .01, .05f); } to(nz, bp); to(bp, ng); to(ng, vf); }
     // the scoop: the oscillators start a little flat and slide up (the recipes that have it)
-    if (sc > 0) { const float amt = (18.f * .45f + 6.f) * sc; for (int i = 0; i < nos; ++i) { Param& P = G.param(os[i], P1); const float d = P.valueAt(t); P.cancelScheduledValues(t); P.setValueAtTime(d - amt, t); P.linearRampToValueAtTime(d, t + .07); } }
+    if (fr) { for (int i = 0; i < nos; ++i) { Param& P = G.param(os[i], P0); P.cancelAndHold(t); P.setValueAtTime(osF[i] * fr, t); P.setTargetAtTime(osF[i], t, .028f); } }   // a glide: from the last note's pitch
+    else if (sc > 0) { const float amt = (18.f * .45f + 6.f) * sc; for (int i = 0; i < nos; ++i) { Param& P = G.param(os[i], P1); const float d = P.valueAt(t); P.cancelScheduledValues(t); P.setValueAtTime(d - amt, t); P.linearRampToValueAtTime(d, t + .07); } }
     const float p = pk * vel, su = envS(K.s, sus);
-    { Param& P = G.param(va, P0); P.setValueAtTime(0, t); P.linearRampToValueAtTime(p, t + AT); P.setTargetAtTime(p * su, t + AT, TAU); P.setTargetAtTime(0, end - .004, RT); }
+    { Param& P = G.param(va, P0); P.setValueAtTime(fr ? p * .7f : 0, t); P.linearRampToValueAtTime(p, t + (fr ? .012f : AT)); P.setTargetAtTime(p * su, t + AT, TAU); P.setTargetAtTime(0, end - .004, RT); }
     G.connect(vf, va); G.connect(va, pn); G.toOut(pn);
     G.finalize(stop + .02);
+    return gi;
 }
 
 // a sampler note: the page's E.freeSmp – the slice (or kit sound) nearest the note, pitched to it
 // a rendered instrument note (web E.free, INS branch): the note's own buffer, else the nearest within 7 semitones pitched to it
-bool StxTrack::insNote(double t, int ii, int n, float vel, float dur, float ton, float lenK, float pan) {
-    if (!st || n < 0 || n > 127) return false; const StxIns& I = st->ins[ii]; const StxInsDef& D = stxInsDefs()[ii];
+int StxTrack::insNote(double t, int ii, int n, float vel, float dur, float ton, float lenK, float pan, int fromN) {
+    if (!st || n < 0 || n > 127) return 0; const StxIns& I = st->ins[ii]; const StxInsDef& D = stxInsDefs()[ii];
     const SampleData* bf = I.b[n]; bool mono = I.mono[n]; double pr = 1;
     if (!bf) { if (want) want->push((uint16_t)(ii * 128 + n));
         for (int dd = 1; dd <= 7 && !bf; ++dd) for (int m : {n - dd, n + dd}) if (m >= 0 && m < 128 && I.b[m]) { bf = I.b[m]; mono = I.mono[m]; pr = std::exp2((n - m) / 12.0); break; } }
-    if (!bf || bf->frames < 2) return false;
+    if (!bf || bf->frames < 2) return 0;
     const float tl = K.tail, ring = D.rel + lenK * .6f + tl * .45f, base = 160.f * std::exp2(.34f * 6.6f);
     int s = 0; double oe = 1e18; for (int i = 0; i < (int)sv_.size(); ++i) { if (!sv_[i].on) { s = i; break; } if (sv_[i].t0 < oe) { oe = sv_[i].t0; s = i; } }
-    SmpV& V = sv_[s]; V = SmpV{}; V.on = true; V.ins = true; V.buf = bf; V.mono = mono; V.pos = 0; V.rate = pr; V.t0 = t; V.toLane = !D.sub && sound.compare(0, 2, "s:") != 0;
+    SmpV& V = sv_[s]; V = SmpV{}; V.on = true; V.ins = true; V.buf = bf; V.mono = mono; V.pos = 0; V.rateTo = pr; V.rate = fromN >= 0 ? pr * std::exp2((fromN - n) / 12.0) : pr; V.t0 = t; V.toLane = !D.sub && sound.compare(0, 2, "s:") != 0;
     bq(0, std::min(19000.f, base * 2.6f * std::exp2((ton - .5f) * 3) * (.55f + vel * .75f)), .45f, 0, sr_, V.lpc);
     V.pk = D.pk * vel; V.at = envT(K.a, .001f, .001f, 2.5f); V.sl = envS(K.s, 1); V.dtau = envT(K.d, .35f, .01f, 4); V.rtau = envT(K.r, std::max(.02f, ring / 3), .004f, 2.5f);
     V.e = V.at > .0015f ? 0.f : V.pk; V.nEnd = t + dur; V.end = t + dur + V.rtau * 6 + .1; V.len = V.end - t;
@@ -163,7 +168,12 @@ bool StxTrack::insNote(double t, int ii, int n, float vel, float dur, float ton,
     V.pan = pan;
     if (mono) { const float x = (pan + 1) * .5f; V.pl = std::cos(x * kPi * .5f); V.pr = std::sin(x * kPi * .5f); }
     else { const float x = pan <= 0 ? pan + 1 : pan; V.pl = std::cos(x * kPi * .5f); V.pr = std::sin(x * kPi * .5f); }
-    return true;
+    return -(s + 1);
+}
+
+void StxTrack::cutVoice(int h, double at, float fd) {   // the page's cut of the last note in a glide: hold, then a straight line to 0
+    if (h >= 0) { if (h < kVoices && g_[h].active() && !cut_[h]) { cut_[h] = true; g_[h].cut(at, fd); } return; }
+    SmpV& v = sv_[-h - 1]; if (v.on && v.ckStep == 0) { v.ckT = at; v.ckStep = 1.f / std::max(1.f, fd * sr_); v.end = std::min(v.end, at + fd + .01); }
 }
 
 void StxTrack::sampleNote(double t, int n, float vel, float dur) {
@@ -191,7 +201,24 @@ void StxTrack::process(float* L, float* R, int frames) {
     for (int i = 0; i < frames; ++i) {
         const double t = now_ + i * dt;
         for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) {
-            const Pend& P = pend_[k]; stepCut(t);
+            const Pend& P = pend_[k]; const StxKnobs K0 = K;
+            if (!sampler && mod && mod->rowsAny) {   // the note's knobs with the modulation, as the page builds them (see mod above)
+                const float rnd = rng_.uni() * 2 - 1, nl = std::max(.05f, P.len);
+                auto field = [](StxKnobs& o, const char* d) -> float* {
+#define KF(f) if (!std::strcmp(d, #f)) return &o.f;
+                    KF(drv) KF(br) KF(tejp) KF(ton) KF(len) KF(tail) KF(vol) KF(a) KF(d) KF(s) KF(r) KF(eko)
+#undef KF
+                    return nullptr; };
+                StxKnobs sh = shared;
+                for (int q = 0; q < mod->nrows; ++q) { const ModSet::Row& R = mod->rows[q]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue; float* f = field(sh, R.dst); if (!f) continue;
+                    float x = std::max(0.f, std::min(R.max, *f + R.amt * modSrcOf(*mod, R.src, t, t, nl, P.vel, rnd, bpm, modT0) * R.max)); if (R.step > 0) x = std::round(x / R.step) * R.step; *f = x; }
+                StxKnobs kn = sh;   // the track's own knobs over the moved shared ones
+                { const char* kn12[12] = {"drv", "br", "tejp", "ton", "len", "tail", "vol", "a", "d", "s", "r", "eko"}; for (int q = 0; q < 12; ++q) if (mask & (1u << q)) *field(kn, kn12[q]) = *field(K, kn12[q]); }
+                for (int q = 0; q < mod->nrows; ++q) { const ModSet::Row& R = mod->rows[q]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue; float* f = field(kn, R.dst); if (!f) continue;
+                    *f = std::max(0.f, std::min(1.f, *f + R.amt * modSrcOf(*mod, R.src, t, t, nl, P.vel, rnd, bpm, modT0))); }
+                K = kn;
+            }
+            stepCut(t);
             int ns[6]; for (int j = 0; j < P.n; ++j) { int v = P.note + P.iv[j], q = j; while (q > 0 && ns[q - 1] > v) { ns[q] = ns[q - 1]; --q; } ns[q] = v; }   // sorted, low to high
             const float br = K.br, d = std::max(.03f, P.len);
             for (int j = 0; j < P.n; ++j) {
@@ -202,8 +229,17 @@ void StxTrack::process(float* L, float* R, int frames) {
                 const float nn = ns[j] + tune;
                 if (sampler) sampleNote(t, (int)std::lround(nn), std::min(1.f, P.vel), d);
                 else { const float ton = std::max(0.f, std::min(1.f, tone + (K.ton - .34f) * 2.2f)), lenK = std::max(0.f, std::min(1.f, K.len + (decay - .5f) * .9f));
-                       note(t, (int)std::lround(nn), std::min(1.f, P.vel), d, ton, lenK, pan); }
+                       const int n0 = (int)std::lround(nn);
+                       if (!P.hasGl) note(t, n0, std::min(1.f, P.vel), d, ton, lenK, pan);
+                       else {   // a glide (the Starter's top line or a drawn one): each note in the chain starts at the last one's pitch and slides in, the last one is cut
+                           const Glide& G = P.gl; const int off = n0 - G.n0, ns = std::min(G.n, 16) + 1; double st[17]; int sn[17];
+                           st[0] = t; sn[0] = n0; for (int q = 1; q < ns; ++q) { st[q] = t + G.at[q - 1] * G.sd; sn[q] = G.note[q - 1] + off; }
+                           int prev = 0; bool hasPrev = false;
+                           for (int q = 0; q < ns; ++q) { const float dq = (float)std::max(.03, (q + 1 < ns ? st[q + 1] : t + d) - st[q]);
+                               if (hasPrev) cutVoice(prev, st[q], .012f);
+                               prev = note(st[q], sn[q], q ? std::min(1.f, P.vel * .92f) : std::min(1.f, P.vel), dq, ton, lenK, pan, q ? sn[q - 1] : -1); hasPrev = true; } } }
             }
+            K = K0;
         }
         float l = 0, r = 0; for (auto& g : g_) if (g.active()) g.tick(t, l, r);
         if (subPath) { sbL[i] += l; sbR[i] += r; } else { inL[i] += l; inR[i] += r; }
@@ -213,6 +249,7 @@ void StxTrack::process(float* L, float* R, int frames) {
             else V.e *= std::exp(-(float)dt / V.rtau);
             if (V.ckStep > 0 && t >= V.ckT) V.ck = std::max(0.f, V.ck - V.ckStep);
             const int i0 = (int)V.pos; if (i0 + 1 >= V.buf->frames) { V.on = false; continue; } const float fr = (float)(V.pos - i0); V.pos += V.rate;
+            if (V.rate != V.rateTo) V.rate += (V.rateTo - V.rate) * (1 - std::exp(-dt / .028));   // a glide into the note
             const float g = V.e * V.ck;
             float a = run(V.lpc, V.lz[0], V.buf->L[i0] * (1 - fr) + V.buf->L[i0 + 1] * fr) * g, b = a;
             if (!V.mono) b = run(V.lpc, V.lz[1], V.buf->R[i0] * (1 - fr) + V.buf->R[i0 + 1] * fr) * g;
@@ -351,15 +388,15 @@ void MsxTrack::trigger(float vel, int note, float len, const int* iv, int n, int
     if (nPend_ >= (int)pend_.size()) return; Pend& p = pend_[nPend_++]; p.off = offset; p.vel = vel; p.note = note; p.len = len; p.n = std::max(1, std::min(n, 6));
     for (int i = 0; i < p.n; ++i) p.iv[i] = n > 0 ? iv[i] : 0;
 }
-void MsxTrack::voice(const MsxInst& I, double t, float v, int n, float len) {
+void MsxTrack::voice(const MsxInst& I, double t, float v, int n, float len, float att, float dec, float sus, float rel) {
     const MsxRegion* R = nullptr; for (int i = 0; i < I.nrg; ++i) if (n >= I.rg[i].lo && n <= I.rg[i].hi) { R = &I.rg[i]; break; }
     if (!R && I.nrg) R = &I.rg[0];
     if (!R || !R->buf || R->buf->frames < 2) return;
     int s = 0; double oe = 1e18; for (int i = 0; i < (int)v_.size(); ++i) { if (!v_[i].on) { s = i; break; } if (v_[i].t0 < oe) { oe = v_[i].t0; s = i; } }
     V& o = v_[s]; o = V{}; o.on = true; o.buf = R->buf; o.rate = std::exp2((n - R->root + tune) / 12.0); o.t0 = t;
     o.loop = I.loop && R->loopE > R->loopS + 64 * sr_ / 48000.0; o.loopS = R->loopS; o.loopE = std::min(R->loopE, (double)R->buf->frames - 1);
-    const float L = std::max(.02f, len); o.end = t + L; o.lv = std::max(.05f, v) * 1.1f; o.att = I.att; o.rel = I.rel;
-    o.sus = std::max(0.f, std::min(1.f, I.sus)); o.dec = std::max(.005f, I.dec);
+    const float L = std::max(.02f, len); o.end = t + L; o.lv = std::max(.05f, v) * 1.1f; o.att = att; o.rel = rel;
+    o.sus = std::max(0.f, std::min(1.f, sus)); o.dec = std::max(.005f, dec);
     o.decays = o.sus < 1 && o.end > t + o.att;   // else the page sets the full level at the note's end
     const double dur = R->buf->frames / (double)sr_ / o.rate;
     o.stop = o.loop ? o.end + o.rel * 2 : std::min(o.end + o.rel * 2, t + dur + .02);
@@ -371,7 +408,13 @@ void MsxTrack::process(float* L, float* R, int frames) {
         const double t = now_ + i * dt;
         if (I && I->valid) for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) {
             const Pend& P = pend_[k]; const float v = P.vel / (P.n > 1 ? std::sqrt((float)P.n) : 1.f);
-            for (int j = 0; j < P.n; ++j) voice(*I, t, v, P.note + P.iv[j], P.len);
+            float ka = I->ka, kd = I->kd, ks = I->ks, kr = I->kr;   // the engine's knobs, moved by S.mods.msx for this note (× range, step)
+            if (mod && mod->rowsAny) { const float rnd = rng_.uni() * 2 - 1, nl = std::max(.05f, P.len);
+                for (int q = 0; q < mod->nrows; ++q) { const ModSet::Row& R = mod->rows[q]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue;
+                    float* f = !std::strcmp(R.dst, "att") ? &ka : !std::strcmp(R.dst, "dec") ? &kd : !std::strcmp(R.dst, "sus") ? &ks : !std::strcmp(R.dst, "rel") ? &kr : nullptr; if (!f) continue;
+                    float x = std::max(0.f, std::min(R.max, *f + R.amt * modSrcOf(*mod, R.src, t, t, nl, P.vel, rnd, bpm, modT0) * R.max)); if (R.step > 0) x = std::round(x / R.step) * R.step; *f = x; } }
+            const float att = .001f + ka * ka * 2, dec = .02f + kd * kd * 4, rel = .02f + kr * kr * 4;   // ENVT
+            for (int j = 0; j < P.n; ++j) voice(*I, t, v, P.note + P.iv[j], P.len, att, dec, ks, rel);
         }
         for (auto& o : v_) if (o.on) {
             const double el = t - o.t0; if (el < 0) continue;

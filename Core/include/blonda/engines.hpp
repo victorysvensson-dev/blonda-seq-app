@@ -45,6 +45,9 @@ struct ModSet {
     float xc = 1, xr = 0, xd = 0, xp = .5f, xa = 1;
     Row rows[24]; int nrows = 0;
 };
+// a modulation source's value at absolute time T for a note (lfo / rnd -1..1, env / stp / vel 0..1), as modSrc() in the page;
+// t0 the note's start, modT0 the song's start (free LFOs and the steps follow it)
+float modSrcOf(const ModSet& M, int s, double T, double t0, float len, float vel, float rnd, double bpm, double modT0);
 // the engine's params by name (for modulated params): a float or an int field, or none
 bool engField(EngineParams& E, AnalogP& A, Eng e, const char* k, float** f, int** i);
 

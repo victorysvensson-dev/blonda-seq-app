@@ -107,11 +107,11 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
 #undef NF
 #undef NI
     {   // S.mods (web piece 187): modulation per engine; _modMeta (sent by the page) has each target's range and step
-        static const char* kE[10] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris"};
+        static const char* kE[12] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx"};   // enkel and msx after the Eng order
         static const char* kX[5] = {"x.cut", "x.res", "x.drv", "x.pan", "x.amp"};
         static const char* kS[6] = {"l1", "l2", "env", "stp", "rnd", "vel"};
         const json::Value& MS = S["mods"]; const json::Value& MM = S["_modMeta"];
-        for (int e = 0; e < 10; ++e) {
+        for (int e = 0; e < 12; ++e) {
             ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type != json::Value::Object) continue;
             for (int q = 0; q < 2; ++q) { const json::Value& L = j[q ? "l2" : "l1"]; M.l[q].rate = (int)L["rate"].numOr(M.l[q].rate); M.l[q].shape = (int)L["shape"].numOr(M.l[q].shape); M.l[q].retrig = (int)L["retrig"].numOr(0); }
             const json::Value& En = j["env"]; M.ea = (float)En["a"].numOr(M.ea); M.ed = (float)En["d"].numOr(M.ed); M.es = (float)En["s"].numOr(M.es); M.er = (float)En["r"].numOr(M.er);
@@ -147,6 +147,8 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         for (int k = 0; k < kMel; ++k) {
             const char* id = kTrackIds[melT(k)];
             enkT[k] = enkel; knobs(enkT[k], S["enkT"][id]);
+            { static const char* kn[12] = {"drv", "br", "tejp", "ton", "len", "tail", "vol", "a", "d", "s", "r", "eko"}; uint16_t m = 0;
+              for (int q = 0; q < 12; ++q) if (S["enkT"][id][kn[q]].type == json::Value::Number) m |= (uint16_t)(1u << q); enkMask[k] = m; }
             const std::string v = S["enk"][id].strOr(""); bool ok = false; for (auto* p : poly) if (v == p) ok = true; for (auto* p : subs) if (v == p) ok = true;
             enk[k] = ok ? v : (k == 0 ? "s:sinus" : "juno");
             smpk[k] = (int)S["smpk"][id].numOr(std::string(id) == "syn6" ? 1 : 0);
@@ -163,7 +165,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
                 M.sl.push_back(s); M.bufs.push_back(x["buf"].strOr("")); if (M.sl.size() >= 48) break; } }
     }
     for (int k = 0; k < kMel; ++k) { MsxMeta& M = msx[k]; M = MsxMeta{}; const json::Value& j = S["_msx"][kMelIds[k]]; if (j.type != json::Value::Object) continue;
-        M.valid = true; M.loop = j["loop"].numOr(0) != 0; M.stereo = j["ch"].numOr(1) > 1; M.att = (float)j["att"].numOr(.03); M.dec = (float)j["dec"].numOr(.5); M.sus = (float)j["sus"].numOr(1); M.rel = (float)j["rel"].numOr(.25);
+        M.valid = true; M.loop = j["loop"].numOr(0) != 0; M.stereo = j["ch"].numOr(1) > 1; M.att = (float)j["att"].numOr(.03); M.dec = (float)j["dec"].numOr(.5); M.sus = (float)j["sus"].numOr(1); M.rel = (float)j["rel"].numOr(.25); M.ka = (float)j["ka"].numOr(.03); M.kd = (float)j["kd"].numOr(.5); M.ks = (float)j["ks"].numOr(1); M.kr = (float)j["kr"].numOr(.25);
         if (j["rg"].type == json::Value::Array) for (const auto& x : j["rg"].arr) { MsxMeta::Rg r{(int)x["lo"].numOr(0), (int)x["hi"].numOr(127), (int)x["root"].numOr(60), x["loopS"].numOr(0), x["loopE"].numOr(0), x["sr"].numOr(48000), x["buf"].strOr("")};
             M.rg.push_back(r); if (M.rg.size() >= 64) break; } }
     smpMeta.clear();
@@ -445,7 +447,8 @@ void Seq3::applyParams() {
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
-        msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune;
+        msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune; msx_[k].bpm = P_.bpm; msx_[k].mod = P_.mods[11].rowsAny ? &P_.mods[11] : nullptr;
+        X.mod = P_.mods[10].rowsAny ? &P_.mods[10] : nullptr; X.shared = P_.enkel; X.mask = P_.enkMask[k]; X.bpm = P_.bpm;
     }
     stxAny_ = false; for (int k = 0; k < kMel; ++k) if (stxOn_[k]) stxAny_ = true;
     stxBus_.K = P_.enkel; stxBus_.st = &stxSt_; stxBus_.apply();
@@ -626,7 +629,7 @@ void Seq3::renderMotor(int k, long long b0, int n, float* L, float* R) {
 }
 
 void Seq3::play() { if (playing_) { stop(); return; } for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
-    for (int k = 0; k < kMel; ++k) mel_[k].modT0 = mel_[k].now() + (nextT_ - (double)frame_ / sr_) - .01;   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
+    for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
 void Seq3::stop() { if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
@@ -768,7 +771,7 @@ void Seq3::dispatch(long long blockStart, int frames) {
             } else if (P_.inst[k] == "bris") {
                 Bris& B = bris_[k]; const int nn = B.params.vmode > .5f && B.params.vmode < 1.5f ? 1 : n;
                 for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
-            } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off);   // Simple / Sampler: the Starter's engine
+            } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);   // Simple / Sampler: the Starter's engine
             else if (msxOn_[k]) msx_[k].trigger(ev.vel, ev.note, len, iv, n, off);    // Sample+
             else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
         }

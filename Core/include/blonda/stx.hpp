@@ -10,6 +10,7 @@
 // and is asked for (StxWant). Not yet: glides, Simple's modulation, the Starter's own layers and its stack.
 #pragma once
 #include "convolver.hpp"
+#include "engines.hpp"
 #include "dsp.hpp"
 #include "sampler.hpp"
 #include "wg.hpp"
@@ -43,7 +44,7 @@ struct StxWant {
 
 // Sample+ (web piece 233, TEX.play): a multisampled instrument – regions (root, key range, loop) and the envelope knobs
 struct MsxRegion { int lo = 0, hi = 127, root = 60; double loopS = 0, loopE = 0; const SampleData* buf = nullptr; };   // loop in engine frames
-struct MsxInst { bool valid = false, loop = false; float att = .03f, dec = .5f, sus = 1, rel = .25f; std::array<MsxRegion, 64> rg{}; int nrg = 0; };
+struct MsxInst { bool valid = false, loop = false; float att = .03f, dec = .5f, sus = 1, rel = .25f, ka = .03f, kd = .5f, ks = 1, kr = .25f; std::array<MsxRegion, 64> rg{}; int nrg = 0; };
 
 // the Starter's own state (web S.stx) as far as the tracks hear it: its knobs (echo, room, pump, volume …) and the two sample slots
 struct StxSlice { int n = 60; float a = 0, b = 0; bool whole = false; const SampleData* buf = nullptr; };   // kit: own buffer; else a range of the slot's buffer
@@ -73,27 +74,32 @@ public:
     float tone = .5f, decay = .5f, tune = 0;   // the track's sound box (S.params[id])
     const StxState* st = nullptr;
     StxWant* want = nullptr;         // where a missing instrument note is asked for
+    // Simple's modulation (web 187 + enkelVoice): S.mods.enkel moves the shared knobs for the note (× range, step), the
+    // track's own knobs stay, then enkelVoice adds the same rows once more to the note's knobs (0..1)
+    const ModSet* mod = nullptr; StxKnobs shared; uint16_t mask = 0; float bpm = 120; double modT0 = 0;
+    double now() const { return now_; }
     // a step's notes (chord intervals), length in seconds, offset in this block
-    void trigger(float vel, int note, float len, const int* iv, int n, int offset);
+    void trigger(float vel, int note, float len, const int* iv, int n, int offset, const Glide* gl = nullptr);   // gl: the top line's glide (web GL)
     void process(float* L, float* R, int frames);   // adds the lane output
     void dropSample(const SampleData* s) { for (auto& v : sv_) if (v.buf == s) v.on = false; }   // nothing plays it after this
     float level() const { return level_; }
     bool routeP() const { return !sampler && sound.compare(0, 2, "s:") != 0; }   // glue input: chords → P, subs and samples → D
 private:
-    struct Pend { int off; float vel; int note; float len; int iv[6]; int n; };
+    struct Pend { int off; float vel; int note; float len; int iv[6]; int n; bool hasGl; Glide gl; };
     std::array<Pend, 8> pend_{}; int nPend_ = 0;
     std::array<wg::Graph, kVoices> g_{}; std::array<double, kVoices> t0_{}; std::array<bool, kVoices> cut_{}; std::array<uint32_t, kVoices> age_{}; uint32_t ages_ = 0;
     struct SmpV { bool on = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, len = 0; float pv = 0; float hpc[5]{}; float z[2][2]{}; float ck = 1, ckTo = 1, ckStep = 0; double ckT = 0; double end = 0;
         // a rendered instrument note (web E.free for INS): lowpass, the envelope (attack, decay to sustain, release at the note's end), pan, lane or sub
-        bool ins = false, mono = true, toLane = false; float lpc[5]{}; float lz[2][2]{}; float e = 0, pk = 0, at = 0, sl = 1, dtau = 1, rtau = .1f, pl = 1, pr = 1, pan = 0; double nEnd = 0; };
+        bool ins = false, mono = true, toLane = false; float lpc[5]{}; float lz[2][2]{}; float e = 0, pk = 0, at = 0, sl = 1, dtau = 1, rtau = .1f, pl = 1, pr = 1, pan = 0; double nEnd = 0, rateTo = 1; };
     std::array<SmpV, 8> sv_{};
     float sr_ = 48000; int k_ = 0; double now_ = 0; Noise rng_; int leadSide_ = 1;
     // the lane: the role's EQ (keys / lead / pad), then the level
     int nEq_ = 0; float eqc_[2][5]{}; float eqz_[2][2][2]{}; float level_ = 1;
     int newGraph();
-    void note(double t, int n, float vel, float dur, float ton, float lenK, float pan);
+    int note(double t, int n, float vel, float dur, float ton, float lenK, float pan, int fromN = -1);   // the voice: graph index, or -(sampler voice + 1); fromN: glide from
     void sampleNote(double t, int n, float vel, float dur);
-    bool insNote(double t, int ii, int n, float vel, float dur, float ton, float lenK, float pan);
+    int insNote(double t, int ii, int n, float vel, float dur, float ton, float lenK, float pan, int fromN);   // -(voice + 1), or 0 when nothing rendered
+    void cutVoice(int h, double at, float fd);
     void stepCut(double t);
 };
 
@@ -102,6 +108,8 @@ class MsxTrack {
 public:
     void prepare(float sr, int k) { sr_ = sr; k_ = k; for (auto& v : v_) v = V{}; nPend_ = 0; now_ = 0; }
     const StxState* st = nullptr; float tune = 0;
+    const ModSet* mod = nullptr; float bpm = 120; double modT0 = 0;   // S.mods.msx: the envelope knobs per note
+    double now() const { return now_; }
     void trigger(float vel, int note, float len, const int* iv, int n, int offset);
     void process(float* L, float* R, int frames);   // adds into the track's channel (stereo)
     void dropSample(const SampleData* s) { for (auto& v : v_) if (v.buf == s) v.on = false; }
@@ -110,7 +118,8 @@ private:
     std::array<Pend, 8> pend_{}; int nPend_ = 0;
     struct V { bool on = false, loop = false, jumped = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, end = 0, stop = 0, loopS = 0, loopE = 0; float lv = 0, att = 0, sus = 1, dec = 1, rel = 1, e = 0; bool decays = false; };
     std::array<V, 24> v_{}; float sr_ = 48000; int k_ = 0; double now_ = 0;
-    void voice(const MsxInst& I, double t, float v, int n, float len);
+    void voice(const MsxInst& I, double t, float v, int n, float len, float att, float dec, float sus, float rel);
+    Noise rng_;
 };
 
 // the shared chain (glue) and the Starter's echo, room and pump, fed by every Simple / sampler track
