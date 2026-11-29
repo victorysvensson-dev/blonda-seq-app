@@ -202,7 +202,7 @@ addEventListener('load',()=>setTimeout(async()=>{const N=window.__blonda,post=m=
   /* the C++ engine: on, a pad and the sequencer, its output level measured in the app (then off again) */
   try{r.nativeAudio=window.NATIVE?await tmo(NATIVE.test(),8000):'no NATIVE'}catch(e){r.nativeAudio=String(e)}
   post({t:'step',s:'report'});
-  r.errors=N.errs;
+  r.errors=N.errs;r.wkVia=window.__wkVia||'';
  }catch(e){r.fatal=String(e)}
  post({t:'selftest',r})},3500));
 """#

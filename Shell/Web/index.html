@@ -3595,8 +3595,14 @@ const DRV_H=4;function driveCurve(amt){const n=8192,c=new Float32Array(n),k=1+am
    froze after the start tap). So a running realtime context is held suspended while its modules load and resumed after them;
    a resume() asked for meanwhile waits. If something else takes over resume() meanwhile (native audio), it is left to that. */
 const WKL=new WeakMap();
+/* (v327) worklet modules load from a data: URL. A blob: URL makes WebKit's worklet thread ask the main thread for the blob's
+   origin while it loads; if the main thread is just then stopping the audio output (it waits for the render thread, which
+   waits for the worklet thread) all three freeze – seen in the app's self-test. A data: URL needs no such lookup. If a browser
+   refuses it, the blob URL is used and the refusal goes to the error log. */
+function wkAdd(c,src){return c.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(src)).then(r=>{if(!window.__wkVia)window.__wkVia='data';return r},e=>{window.__wkVia='blob';globalThis.__el&&globalThis.__el(new Error('worklet data: URL refused, using blob: '+(e&&e.message||e)));
+  return c.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'application/javascript'})))})}
 function wkLoad(c,key,src){let m=WKL.get(c);if(!m){m={p:{},n:0};WKL.set(c,m)}if(m.p[key])return m.p[key];
-  const AC=window.AudioContext||window.webkitAudioContext,add=()=>c.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'application/javascript'})));
+  const AC=window.AudioContext||window.webkitAudioContext,add=()=>wkAdd(c,src);
   if(!AC||!(c instanceof AC))return m.p[key]=add();
   if(m.n++===0){const sd=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state');m.run=(sd&&sd.get?sd.get.call(c):c.state)==='running';m.want=false;m.r0=c.resume;
     let done;m.done=new Promise(r=>done=r);m.fin=done;m.wrap=function(){m.want=true;return m.done};c.resume=m.wrap;
