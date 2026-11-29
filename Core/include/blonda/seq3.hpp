@@ -81,7 +81,10 @@ struct Project {
     std::array<LoopSlot, 4> loops;
     std::array<MotorState, kMel> motor;
     int world = 0;   // web: S.world (colour world, the sound does not change)
-    float glitchAmt = 0; int glitchMask = 0x7F;   // BLONDA GLITCH: auto chance per step, which effects auto may pick (bits 0..6)
+    float glitchAmt = 0; int glitchMask = 0x7F;
+    std::array<int, 8> glitchPar{-1, -1, -1, -1, -1, -1, -1, -1};   // S.glitch.par[fx]: the chosen value index per effect (-1 none)
+    struct GfxBlock { int s = 0, fx = 0; float len = 1, sl = .5f; int v = -1; };   // a written glitch (S.gfx[pattern]): step, effect, steps, slice, own value
+    std::array<std::vector<GfxBlock>, kPatterns> gfx;   // BLONDA GLITCH: auto chance per step, which effects auto may pick (bits 0..6)
     std::array<SampleEdit, kTracks> se; std::array<ChopMap, kTracks> chop;
     std::unordered_map<std::string, SampleMeta> smpMeta;   // _smpMeta, sent by the page with the project (app only; not saved)
     Cell cells[kPatterns][kTracks][kSteps];
@@ -241,6 +244,12 @@ public:
     void glitchHold(int fx) { glitch_.hold(fx, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
     // several pads at once: src = the playing source (stutter … halv, 0 none), mods = bits 6 (crush) and 7 (gate) layered on top
     void glitchHoldSet(int src, int mods) { glitch_.holdSet(src, mods, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
+    // the page's pads (web gxSend): slices in steps, p the source's value, gate slice in steps, crush bits
+    void glitchPads(int src, int mods, float slSteps, float p, float gateSteps, int bits) { const double sd = 60.0 / P_.bpm / 4 * sr_; heldPads_ = src > 0 || mods != 0;
+        glitch_.holdSet(src, mods, frame_, std::max(64, (int)std::lround(slSteps * sd)), p, gateSteps > 0 ? std::max(32, (int)std::lround(gateSteps * sd)) : 0, bits); }
+    bool heldPads_ = false;
+    // a value per effect (web GXP / gxArgs): the slice in steps and the effect's value for value index i (-1: slDef, p 0)
+    static void glitchArgs(int fx, int i, float slDef, float& sl, float& p);
     int glitchMaskNow() const { return glitch_.activeMask(); }
     void setGlitchAmt(float a) { P_.glitchAmt = std::max(0.f, std::min(1.f, a)); }
     void setGlitchMask(int m) { P_.glitchMask = m & 0x7F; }
@@ -261,10 +270,17 @@ public:
     }
     // live notes from the keyboard / MIDI (lengthSec <= 0: held until noteOff)
     void liveNote(int track, int note, float vel, bool on);
+    // a live note at an engine frame (note repeat and other notes the page plays ahead): kept until its block, drums land on the frame
+    void liveNoteAt(int track, int note, float vel, bool on, long long f);
     void render(float* L, float* R, int frames);
     int currentStep() const { return audible_; }   // the step you hear right now (-1 when stopped)
     double timeSec() const { return (double)frame_ / sr_; }
     long long frame() const { return frame_; }
+private:
+    struct LiveAt { long long f = 0; int tr = 0, note = 0; float vel = 0; bool on = false; };
+    std::array<LiveAt, 64> liveAt_{}; int liveN_ = 0; long long liveF_ = -1;
+    void liveDue(long long end);
+public:
     // MIDI out: what the last render scheduled (audio thread; the Host copies it into its queue after every block)
     int midiOutCount() const { return outN_; }
     const MidiOutEv* midiOut() const { return mout_; }

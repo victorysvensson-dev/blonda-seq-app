@@ -23,9 +23,10 @@ public:
     void reset() { std::fill(L_.begin(), L_.end(), 0.f); std::fill(R_.begin(), R_.end(), 0.f); ev_ = Ev{}; next_ = Ev{}; held_ = 0; md_[0] = md_[1] = Mod{}; }
 
     // a glitch that starts at frame `start` and lasts `len` frames; `slice` = the repeated piece (stutter/roll/gate)
-    void queue(int fx, long long start, long long len, int slice) {
+    // p = the effect's value as the page's GXP: reverse speed, how fast the stop is, half's speed, crush bits (0 = default)
+    void queue(int fx, long long start, long long len, int slice, float p = 0) {
         if (fx <= GxNone || fx >= GxCount || len <= 0) return;
-        next_ = Ev{fx, start, start + len, std::max(32, std::min(slice, kRing / 2))};
+        next_ = Ev{fx, start, start + len, std::max(32, std::min(slice, kRing / 2))}; next_.p = p;
     }
     // hold (pads): fx > 0 starts now and lasts until hold(0)
     void hold(int fx, long long now, int slice) {
@@ -34,13 +35,13 @@ public:
     }
     // several pads held at once (web: gxSend): src = the last held of stutter/roll/reverse/stop/half (0 none),
     // mods bit 6 = crush, bit 7 = gate, played on top of whatever sounds
-    void holdSet(int src, int mods, long long now, int slice) {
+    void holdSet(int src, int mods, long long now, int slice, float p = 0, int gateSlice = 0, int crushBits = 0) {
         if (src < GxNone || src > GxHalf) src = 0;
-        if (src != held_) { if (src) { held_ = src; ev_ = Ev{src, now, (long long)1 << 62, std::max(32, std::min(slice, kRing / 2))}; ev_.pos = 0; ev_.cur = ev_.slice; next_ = Ev{}; }
+        if (src != held_) { if (src) { held_ = src; ev_ = Ev{src, now, (long long)1 << 62, std::max(32, std::min(slice, kRing / 2))}; ev_.pos = 0; ev_.cur = ev_.slice; ev_.p = p; next_ = Ev{}; }
                             else { held_ = 0; if (ev_.fx) ev_.end = std::max(ev_.start + 1, now + xf_); } }
         for (int k = 0; k < 2; ++k) {
             const bool want = (mods >> (6 + k)) & 1; Mod& m = md_[k];
-            if (want && !(m.on && m.end > ((long long)1 << 61))) { m = Mod{}; m.on = true; m.start = now; m.end = (long long)1 << 62; m.slice = std::max(32, std::min(slice, kRing / 2)); }
+            if (want && !(m.on && m.end > ((long long)1 << 61))) { m = Mod{}; m.on = true; m.start = now; m.end = (long long)1 << 62; m.slice = std::max(32, std::min(k == 1 && gateSlice > 0 ? gateSlice : slice, kRing / 2)); m.bits = k == 0 ? crushBits : 0; }
             else if (!want && m.on && m.end > ((long long)1 << 61)) m.end = now + xf_;
         }
     }
@@ -66,7 +67,9 @@ public:
     }
 
 private:
-    struct Mod { bool on = false; long long start = 0, end = 0; int slice = 0, pos = 0; float hL = 0, hR = 0; };
+    struct Mod { bool on = false; long long start = 0, end = 0; int slice = 0, pos = 0; float hL = 0, hR = 0; int bits = 0; };
+    // crush: bits → (levels, hold) as the page's CR table; anything else = 4 bits
+    static void crushOf(int bits, float& lv, int& hold) { switch (bits) { case 2: lv = 2; hold = 15; break; case 3: lv = 4; hold = 11; break; case 6: lv = 32; hold = 5; break; case 8: lv = 128; hold = 3; break; default: lv = 12; hold = 7; } }
     Mod md_[2];
     std::atomic<int> shownMask_{0};
     // crush (6) and gate (7) held as layers on top of the output
@@ -75,7 +78,7 @@ private:
             Mod& m = md_[k]; if (!m.on) continue; if (f >= m.end) { m.on = false; continue; } if (f < m.start) continue;
             const long long dm = f - m.start; const float em = (float)std::min<long long>(std::min<long long>(dm, m.end - f), xf_) / (float)xf_;
             const float a = L, b = R; float wa, wb;
-            if (k == 0) { if (m.pos-- <= 0) { m.pos = 7; m.hL = std::round(a * 12.f) / 12.f; m.hR = std::round(b * 12.f) / 12.f; } wa = m.hL; wb = m.hR; }
+            if (k == 0) { if (m.pos-- <= 0) { float lv; int hd; crushOf(m.bits, lv, hd); m.pos = hd; m.hL = std::round(a * lv) / lv; m.hR = std::round(b * lv) / lv; } wa = m.hL; wb = m.hR; }
             else { const int h = std::max(16, m.slice / 2); const bool g = (dm / h) % 2; wa = g ? 0.f : a; wb = g ? 0.f : b; }
             L = a + (wa - a) * em; R = b + (wb - b) * em; mask |= 1 << (6 + k);
         }
@@ -91,9 +94,9 @@ private:
                     if (++ev_.pos >= ev_.cur) { ev_.pos = 0; if (++ev_.reps >= 2) { ev_.reps = 0; ev_.cur = std::max<long long>(ev_.slice / 8, ev_.cur / 2); } }
                     break;
                 }
-                case GxReverse: readFrac((double)ev_.start - 1 - (double)d, wL, wR); break;
+                case GxReverse: readFrac((double)ev_.start - 1 - (double)d * (ev_.p > 0 ? ev_.p : 1), wL, wR); break;
                 case GxStop: {   // tape stop: speed falls from 1 to 0 over the glitch
-                    const double len = held_ ? sr_ * .9 : (double)std::max<long long>(1, ev_.end - ev_.start);
+                    const double pp = ev_.p > 0 ? ev_.p : 1; const double len = held_ ? sr_ * .9 * pp : std::max(1.0, (double)(ev_.end - ev_.start) * std::min(1.0, pp));
                     const double u = std::min(1.0, d / len); ev_.rpos += std::max(0.0, 1.0 - u);
                     readFrac((double)ev_.start + ev_.rpos - 1, wL, wR);   // falls behind the write head as it slows
                     if (u >= 1) { wL = wR = 0; }
@@ -102,10 +105,11 @@ private:
                 case GxHalf: {   // everything at half speed, continuously (not a looped half-bar): the read point falls behind by half the held time
                     if (ev_.h0 == 0) ev_.h0 = ev_.start;
                     long long dd = f - ev_.h0;
-                    if (dd * .5 > kRing * .7) { ev_.h0 = f; dd = 0; }   // held so long the ring would run out: start over from now
-                    readFrac((double)ev_.h0 + dd * .5, wL, wR); break; }
+                    const double hr = ev_.p > 0 ? ev_.p : .5;
+                    if (dd * hr > kRing * .7) { ev_.h0 = f; dd = 0; }   // held so long the ring would run out: start over from now
+                    readFrac((double)ev_.h0 + dd * hr, wL, wR); break; }
                 case GxCrush: {
-                    if (ev_.pos-- <= 0) { ev_.pos = 7; ev_.hL = std::round(inL * 12.f) / 12.f; ev_.hR = std::round(inR * 12.f) / 12.f; }
+                    if (ev_.pos-- <= 0) { float lv; int hd; crushOf((int)ev_.p, lv, hd); ev_.pos = hd; ev_.hL = std::round(inL * lv) / lv; ev_.hR = std::round(inR * lv) / lv; }
                     wL = ev_.hL; wR = ev_.hR; break;
                 }
                 case GxGate: { const int half = std::max(16, ev_.slice / 2); if ((d / half) % 2) { wL = wR = 0; } break; }
@@ -117,7 +121,7 @@ private:
             }
     }
 
-    struct Ev { int fx = 0; long long start = 0, end = 0; int slice = 0; long long pos = 0, cur = 0; int reps = 0; double rpos = 0; float hL = 0, hR = 0; long long h0 = 0; };
+    struct Ev { int fx = 0; long long start = 0, end = 0; int slice = 0; long long pos = 0, cur = 0; int reps = 0; double rpos = 0; float hL = 0, hR = 0; long long h0 = 0; float p = 0; };   // p: the effect's value (0 = its default)
     void read(long long p, float& l, float& r) const { const int i = (int)(p & (kRing - 1)); l = L_[i]; r = R_[i]; }
     void readFrac(double p, float& l, float& r) const {
         const double fl = std::floor(p); const float fr = (float)(p - fl); const long long i0 = (long long)fl;

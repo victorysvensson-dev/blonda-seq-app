@@ -188,6 +188,12 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     if (S["_smpMeta"].type == json::Value::Object) for (const auto& kv : S["_smpMeta"].obj) { SampleMeta m; m.norm = (float)kv.second["norm"].numOr(1); m.bpm = (float)kv.second["bpm"].numOr(120); m.bars = (int)kv.second["bars"].numOr(1); smpMeta[kv.first] = m; }
     world = (int)S["world"].numOr(0);
     glitchAmt = (float)S["glitch"]["amt"].numOr(0); glitchMask = (int)S["glitch"]["mask"].numOr(0x7F) & 0x7F;
+    glitchPar.fill(-1); if (S["glitch"]["par"].type == json::Value::Object) for (const auto& kv : S["glitch"]["par"].obj) { const int fx = std::atoi(kv.first.c_str()); if (fx >= 1 && fx <= 7 && kv.second.type == json::Value::Number) glitchPar[fx] = (int)kv.second.num; }
+    else if (S["glitch"]["par"].type == json::Value::Array) { const auto& a = S["glitch"]["par"].arr; for (int fx = 1; fx <= 7 && fx < (int)a.size(); ++fx) if (a[fx].type == json::Value::Number) glitchPar[fx] = (int)a[fx].num; }
+    for (auto& g : gfx) g.clear();
+    if (S["gfx"].type == json::Value::Object) for (const auto& kv : S["gfx"].obj) { const int pi = std::atoi(kv.first.c_str()); if (pi < 0 || pi >= kPatterns || kv.second.type != json::Value::Array) continue;
+        for (const auto& b : kv.second.arr) { GfxBlock g; g.s = (int)b["s"].numOr(0); g.fx = (int)b["fx"].numOr(0); g.len = (float)b["len"].numOr(1); g.sl = (float)b["sl"].numOr(.5); g.v = b["v"].type == json::Value::Number ? (int)b["v"].num : -1;
+            if (g.fx >= 1 && g.fx <= 7) gfx[pi].push_back(g); } }
     chordKeys = (int)S["chord"]["keys"].numOr(1); chordPad = (int)S["chord"]["pad"].numOr(1);
     for (int i = 0; i < kTracks; ++i) kit[i] = isDrumT(i) ? S["dk"][kTrackIds[i]].strOr(S["dk"].has(kTrackIds[i]) ? "" : drumDefaultKit(i)) : std::string();
     for (int i = 0; i < kTracks; ++i) { if (!isDrumT(i)) continue;   // sample editor + chop (web: S.se, S.chop)
@@ -707,8 +713,12 @@ void Seq3::scheduleStep(long long) {
     outPush({(long long)std::llround(nextT_ * sr_), 1, -1, ps, 0, (float)sd});   // MIDI clock: 6 ticks per step
     for (int b = 1; b < 3; ++b) { const PumpParams& c = P_.bus[b].pump; if (c.src == 1 && step_ % std::max(1, c.rate) == 0) pumpHit(b, nextT_); }   // web beatPump
     const double t = nextT_ + ((ps % 2) ? P_.master.swing * sd * .66 : 0.0);
+    // BLONDA GLITCH written fills (web gxFill, S.gfx[pattern]): a block starting on this step, unless pads are held
+    if (!heldPads_ && P_.pat >= 0 && P_.pat < kPatterns) for (const auto& g : P_.gfx[P_.pat]) if (g.s == ps) {
+        const int vi = g.v >= 0 ? g.v : P_.glitchPar[g.fx]; float sl, p; glitchArgs(g.fx, vi, g.sl > 0 ? g.sl : .5f, sl, p);
+        glitch_.queue(g.fx, (long long)std::llround(nextT_ * sr_), (long long)std::llround(g.len * sd * sr_), (int)std::lround(sl * sd * sr_), p); }
     // BLONDA GLITCH auto: on the 8ths, a random effect from the chosen ones, 1–4 steps long, now and then
-    if (P_.glitchAmt > 0 && P_.glitchMask && ps % 2 == 0) {
+    if (!heldPads_ && P_.glitchAmt > 0 && P_.glitchMask && ps % 2 == 0) {
         const long long fs = (long long)std::llround(nextT_ * sr_);
         if (!glitch_.busy(fs) && prob_.uni() < P_.glitchAmt * .4f) {
             int pick[7], np = 0; for (int b = 0; b < 7; ++b) if (P_.glitchMask & (1 << b)) pick[np++] = b + 1;
@@ -800,7 +810,7 @@ void Seq3::dispatch(long long blockStart, int frames) {
 }
 
 void Seq3::liveNote(int track, int note, float vel, bool on) {
-    if (!isMelT(track)) { if (track < 0 || track >= kTracks) return; if (on) { liveCall_ = true; trigger(track, frame_, vel, note >= 1000 ? note : 1000, 1, -1); liveCall_ = false; } return; }   // note 1000 + k: chop slice k
+    if (!isMelT(track)) { if (track < 0 || track >= kTracks) return; if (on) { liveCall_ = true; trigger(track, liveF_ >= 0 ? liveF_ : frame_, vel, note >= 1000 ? note : 1000, 1, -1); liveCall_ = false; } return; }   // note 1000 + k: chop slice k
     const int k = melK(track);
     if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
@@ -810,12 +820,25 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     else mel_[k].releaseLive(note);
 }
 
+void Seq3::liveNoteAt(int track, int note, float vel, bool on, long long f) {
+    if (f <= frame_ || liveN_ >= (int)liveAt_.size()) { liveNote(track, note, vel, on); return; }   // already due (or the queue is full): now
+    liveAt_[liveN_++] = LiveAt{f, track, note, vel, on};
+}
+void Seq3::liveDue(long long end) {   // the queued live notes that fall before `end`, in time order
+    while (liveN_ > 0) {
+        int b = -1; for (int i = 0; i < liveN_; ++i) if (liveAt_[i].f < end && (b < 0 || liveAt_[i].f < liveAt_[b].f)) b = i;
+        if (b < 0) return;
+        const LiveAt a = liveAt_[b]; liveAt_[b] = liveAt_[--liveN_];
+        liveF_ = std::max(a.f, frame_); liveNote(a.tr, a.note, a.vel, a.on); liveF_ = -1;
+    }
+}
+
 // ---------------------------------------------------------------- render
 void Seq3::render(float* L, float* R, int frames) {
     while (frames > 0) {
         const int n = std::min(frames, 128);
         const long long b0 = frame_;
-        schedule(b0); dispatch(b0, n); knobRun(b0 + n);
+        schedule(b0); liveDue(b0 + n); dispatch(b0, n); knobRun(b0 + n);
         while (arrR_ < arrW_ && arrQ_[arrR_ & 7].f < b0 + n) {   // a new section's mutes, on its first bar
             const int idx = arrQ_[arrR_++ & 7].idx; if (idx >= 0 && idx < (int)P_.arr.size()) arrMute_ = P_.arr[idx].m; applyParams(); }
         // instruments into their channels
@@ -1016,6 +1039,15 @@ bool Seq3::arrStep(double t) {
     arrActive_ = true; arrIdx_ = idx; arrLp_ = sec.lp; queued_ = -1; P_.pat = sec.p;
     if (chg && arrW_ - arrR_ < (int)arrQ_.size()) arrQ_[arrW_++ & 7] = {(long long)std::llround(t * sr_), idx};
     return true;
+}
+
+
+void Seq3::glitchArgs(int fx, int i, float slDef, float& sl, float& p) {
+    static const float kSl[8][5] = {{}, {4, 2, 1, .5f, .25f}, {2, 1, .5f}, {}, {}, {}, {}, {2, 1, .5f, .25f}};
+    static const float kP[8][5] = {{}, {}, {}, {1, .5f, 2}, {.35f, .65f, 1}, {.5f, .25f, .75f}, {2, 3, 4, 6, 8}, {}};
+    static const int kN[8] = {0, 5, 3, 3, 3, 3, 5, 4};
+    sl = slDef; p = 0; if (fx < 1 || fx > 7 || i < 0) return; i = std::min(i, kN[fx] - 1);
+    if (kSl[fx][0] > 0) sl = kSl[fx][i]; if (kP[fx][0] > 0) p = kP[fx][i];
 }
 
 }

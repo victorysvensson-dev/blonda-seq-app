@@ -71,7 +71,8 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
  N.native={get state(){return st},sub(f){subs.add(f);f(st);return()=>subs.delete(f)},
    on(json){post({t:'native',op:'on',json})},off(){post({t:'native',op:'off'})},
    project(json){post({t:'native',op:'project',json})},play(on,delay,pre,at){const m={t:'native',op:'play',on:!!on,delay:+delay||0,pre:pre==null?.06:+pre};if(at!=null)m.at=+at;post(m)},
-   note(t,n,v,on){post({t:'native',op:'note',tr:t|0,n:n|0,v:+v||0,on:!!on})},
+   note(t,n,v,on,at){const m={t:'native',op:'note',tr:t|0,n:n|0,v:+v||0,on:!!on};if(at!=null)m.at=+at;post(m)},
+   glitch(src,mods,sl,p,gs,cb){post({t:'native',op:'glitch',src:src|0,mods:mods|0,sl:+sl||0,p:+p||0,gs:+gs||0,cb:cb|0})},
    sample(id,l,r){post({t:'native',op:'sample',id:String(id),l,r})}}}
 Object.defineProperty(navigator,'requestMIDIAccess',{configurable:true,value:function(){return new Promise(res=>{if(access){res(access);return}waiting.push(res);post({t:'midi-open'})})}});
 /* the page asks whether MIDI is already allowed before connecting by itself – in the app it always is */
@@ -187,7 +188,8 @@ addEventListener('load',()=>setTimeout(async()=>{const N=window.__blonda,post=m=
   post({t:'step',s:'start'});
   r.syncPill=(document.querySelector('#syncPill span')||{}).textContent||null;
   /* start the sound like a tap on the intro button, so the screenshot shows the app and the page's own audio is checked */
-  try{const b=document.getElementById('startBtn');if(b)b.click();await new Promise(s=>setTimeout(s,2500));const st=document.getElementById('start');
+  /* finer steps here: a run on the iPhone simulator has now and then stopped after 'start' without the page reporting – these show where */
+  try{const b=document.getElementById('startBtn');post({t:'step',s:'start: tap'});if(b)b.click();post({t:'step',s:'start: tapped, waiting'});await new Promise(s=>setTimeout(s,2500));post({t:'step',s:'start: waited'});const st=document.getElementById('start');
     r.started=!!(st&&st.hidden);const A=window.__seq&&__seq.Aref&&__seq.Aref();const c=A&&A.out&&A.out.context;r.pageAudio=c?{state:c.state,sr:c.sampleRate,base:Math.round((c.baseLatency||0)*1000),out:Math.round((c.outputLatency||0)*1000)}:null}catch(e){r.startErr=String(e)}
   post({t:'step',s:'recLive'});
   /* last (as in use: the app is started and playing before sampling): the recorder for real for a second (simulators: the microphone is granted by CI; the Mac runner would ask) */

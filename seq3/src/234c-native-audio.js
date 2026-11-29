@@ -104,7 +104,14 @@
     if(!SCHED)live(i,note,vel,len,t)}}
   /* played live (pads, auditions, the keyboard): straight to the C++ engine; a synth note is let go after its length */
   function live(i,note,vel,len,t){if(!K.on)return;const tr=TRACKS[i];if(!tr)return;const n=note==null?60:Math.round(note),d=Math.max(0,(t||0)-(ctx?ctx.currentTime:0));
-    const go=()=>{NA.note(i,n,vel==null?.8:vel,true);if(tr.mel)setTimeout(()=>NA.note(i,n,0,false),Math.max(30,len*1000))};if(d>.01)setTimeout(go,d*1000);else go()}
+    const v=vel==null?.8:vel;
+    /* ahead of time (note repeat, notes the page plays a little ahead): sent at once with the time on the engine's clock, so it lands exactly */
+    if(d>.003&&VC.off!=null){const te=t-VC.off;NA.note(i,n,v,true,te);if(tr.mel)NA.note(i,n,0,false,te+Math.max(.03,len));return}
+    const go=()=>{NA.note(i,n,v,true);if(tr.mel)setTimeout(()=>NA.note(i,n,0,false),Math.max(30,len*1000))};if(d>.01)setTimeout(go,d*1000);else go()}
+  /* the glitch pads: the engine plays them too (the same choice as gxSend: last held of 1–5 plays, crush/gate on top) */
+  if(typeof gxSend==='function'){const _g=gxSend,stp=(fx,d)=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.sl&&i!=null?P.sl[i]:d},val=fx=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.p&&i!=null?P.p[i]:0};
+    gxSend=function(){const r=_g.apply(this,arguments);if(K.on){const src=[...GX.hs].reverse().find(f=>f<=5)||0;let m=0;GX.hs.forEach(f=>{if(f>5)m|=1<<f});
+      NA.glitch(src,m,src?stp(src,1):1,src?val(src):0,stp(7,1),val(6)|0)}return r}}
   {const _p=play;play=function(){const r=_p.apply(this,arguments);pushPlay();return r};
     /* buttons made before this piece hold the original: give them this one, so the engine hears play at once */
     document.querySelectorAll('*').forEach(el=>{if(el.onclick===_p)el.onclick=play})}
@@ -124,7 +131,6 @@
       if(nz(m.rack))l.push('master FX rack ('+m.rack.length+')');
       const tr=Object.keys(S.tfx||{}).filter(k=>nz(S.tfx[k].rack));if(tr.length)l.push('track FX racks ('+tr.join(', ')+')');
       if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.(bris|bris6|grime)\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris / the Starter');
-      if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
       if(S.mods&&S.mods.msx&&Array.isArray(S.mods.msx.rows)&&S.mods.msx.rows.some(r=>r&&r.amt&&String(r.dst).startsWith('x.'))&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='msx'))l.push('sample+ filter/drive/pan/level modulation');
       if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');

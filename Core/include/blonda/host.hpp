@@ -24,7 +24,7 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, Region, BusFlag, BusPump, StxSt };
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Region, BusFlag, BusPump, StxSt };
     struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; };
 
     ~Host() { shutdown(); }
@@ -108,6 +108,8 @@ public:
     }
     void noteOn(int track, int note, float vel) { Cmd c; c.type = NoteOn; c.a = track; c.b = note; c.f = vel; send(c); }
     void noteOff(int track, int note) { Cmd c; c.type = NoteOff; c.a = track; c.b = note; send(c); }
+    /// a live note on an engine frame (see blockFrame()): played on that frame, at once if it has passed
+    void noteAt(int track, int note, float vel, bool on, long long frame) { Cmd c; c.type = NoteAt; c.a = track; c.b = note; c.c = on ? 1 : 0; c.f = vel; c.d = (double)frame; send(c); }
     // from the MIDI thread (a second producer, so it gets its own queue; notes never allocate)
     void midiNoteOn(int track, int note, float vel) { Cmd c; c.type = NoteOn; c.a = track; c.b = note; c.f = vel; midi_.push(c); }
     void midiNoteOff(int track, int note) { Cmd c; c.type = NoteOff; c.a = track; c.b = note; midi_.push(c); }
@@ -179,6 +181,8 @@ public:
     void glitchHold(int fx) { Cmd c; c.type = GlitchHold; c.a = fx; send(c); }
     /// several pads at once: `src` the playing source (1 stutter … 5 halv, 0 none), `mods` bit 6 crush, bit 7 gate
     void glitchHoldSet(int src, int mods) { Cmd c; c.type = GlitchSet; c.a = src; c.b = mods; send(c); }
+    /// the page's glitch pads: slices in steps, p the source's value, the gate's slice in steps, crush bits
+    void glitchPads(int src, int mods, float slSteps, float p, float gateSteps, int bits) { Cmd c; c.type = GlitchPads; c.a = src; c.b = mods; c.c = bits; c.f = slSteps; c.g = p; c.d = gateSteps; send(c); }
     int glitchActiveMask() const { return glitchMask_.load(std::memory_order_relaxed); }   // bit fx = sounding now
     float glitchAmt() const { return ui.glitchAmt; }
     void setGlitchAmt(float a) { ui.glitchAmt = std::max(0.f, std::min(1.f, a)); Cmd c; c.type = GlitchAmt; c.f = ui.glitchAmt; send(c); }
@@ -553,6 +557,7 @@ public:
                 case Mute: if (e) e->setMute(c.a, c.b != 0); break;
                 case NoteOn: if (e) e->liveNote(c.a, c.b, c.f, true); break;
                 case NoteOff: if (e) e->liveNote(c.a, c.b, 0, false); break;
+                case NoteAt: if (e) e->liveNoteAt(c.a, c.b, c.c ? c.f : 0, c.c != 0, (long long)c.d); break;
                 case Param: if (e) e->setParam(c.a, c.b, c.c, c.f); break;
                 case Solo: if (e) e->setSoloOn(c.a, c.b != 0); break;
                 case BusFlag: if (e) { if (c.b) e->setBusSolo(c.a, c.c != 0); else e->setBusMute(c.a, c.c != 0); } break;
@@ -571,6 +576,7 @@ public:
                 case GlitchAmt: if (e) e->setGlitchAmt(c.f); break;
                 case GlitchMask: if (e) e->setGlitchMask(c.a); break;
                 case GlitchSet: if (e) e->glitchHoldSet(c.a, c.b); break;
+                case GlitchPads: if (e) e->glitchPads(c.a, c.b, c.f, c.g, (float)c.d, c.c); break;
                 case Region: if (e) e->setRegion(c.a, c.reg); break;
                 case MotPreset: if (e) e->setMotorPreset(c.a, c.b); break;
                 case MotParam: if (e) e->setMotorParam(c.a, c.b, c.f); break;

@@ -315,7 +315,12 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             na.addSample(sid, left: l, right: r)
         case "note":
             let t = (b["tr"] as? NSNumber)?.intValue ?? -1, n = (b["n"] as? NSNumber)?.intValue ?? 60
-            if (b["on"] as? Bool) ?? false { na.noteOn(track: t, note: n, velocity: (b["v"] as? NSNumber)?.floatValue ?? 0.8) } else { na.noteOff(track: t, note: n) }
+            if let at = (b["at"] as? NSNumber)?.doubleValue { na.note(track: t, note: n, velocity: (b["v"] as? NSNumber)?.floatValue ?? 0, on: (b["on"] as? Bool) ?? false, atEngineTime: at) }   // ahead of time: on the engine's clock
+            else if (b["on"] as? Bool) ?? false { na.noteOn(track: t, note: n, velocity: (b["v"] as? NSNumber)?.floatValue ?? 0.8) } else { na.noteOff(track: t, note: n) }
+        case "glitch":
+            // the page's glitch pads: source effect, mods bitmask, slice and gate slice in steps, the source's value, crush bits
+            let num = { (k: String) -> Double in (b[k] as? NSNumber)?.doubleValue ?? 0 }
+            na.glitchPads(Int(num("src")), mods: Int(num("mods")), slice: Float(num("sl")), value: Float(num("p")), gate: Float(num("gs")), bits: Int(num("cb")))
         default:
             break
         }
