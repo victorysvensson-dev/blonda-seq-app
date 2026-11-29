@@ -76,7 +76,16 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             // if the page never reports, the app still writes what it knows, so a hang can be told apart from a crash
             DispatchQueue.main.asyncAfter(deadline: .now() + 270) { [weak self] in
                 guard let self, !self.testDone else { return }
-                self.finishSelfTest(["fatal": "the page did not report within 270 s"])
+                // is the page's JavaScript still answering (frozen timers) or is its thread stuck? Ask it, wait at most 5 s
+                var answered = false
+                self.web.evaluateJavaScript("JSON.stringify({ready:document.readyState,hidden:document.hidden,audio:(function(){try{var A=window.__seq&&__seq.Aref&&__seq.Aref(),c=A&&A.out&&A.out.context;return c?c.state:null}catch(e){return String(e)}})(),t:Math.round(performance.now())})") { [weak self] r, e in
+                    guard let self, !answered else { return }; answered = true
+                    self.finishSelfTest(["fatal": "the page did not report within 270 s", "jsAnswer": (r as? String) ?? ("error: " + (e?.localizedDescription ?? "none"))])
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                    guard let self, !answered else { return }; answered = true
+                    self.finishSelfTest(["fatal": "the page did not report within 270 s", "jsAnswer": "no answer in 5 s: the page's thread is stuck"])
+                }
             }
         }
     }
