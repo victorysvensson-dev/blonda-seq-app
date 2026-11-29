@@ -1,0 +1,51 @@
+// BLONDA fx – the SEQ.3 page's FX rack (web piece 213 + its worklet BFX_SRC in piece 212), ported effect for effect.
+// One Fx = one effect in a rack (master, or a mixer channel between its make-up gain and its pump / fader).
+// Made (and its delay lines allocated) off the audio thread; process() allocates nothing.
+#pragma once
+#include <array>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace blonda {
+
+// the effects, in the page's ORDER
+enum FxType : int { FxChorus, FxFlanger, FxPhaser, FxTremolo, FxAutopan, FxVibrato, FxRotary, FxPlate, FxHall, FxRoom, FxSpring, FxShimmer,
+                    FxPingpong, FxTapeecho, FxOverdrive, FxDistortion, FxFuzz, FxAutowah, FxAutofilter, FxRingmod, FxTypes };
+// every knob name any effect has (the page's p keys)
+enum FxKey : int { FkRate, FkDepth, FkDelay, FkVoices, FkWidth, FkMix, FkManual, FkFeedback, FkStereo, FkCenter, FkStages, FkSync, FkShape, FkSpeed,
+                   FkDrive, FkDecay, FkPredelay, FkSize, FkDamp, FkTone, FkMod, FkLowcut, FkEarly, FkTension, FkDrip, FkShimmer, FkTime, FkWow,
+                   FkLevel, FkSens, FkFreq, FkRange, FkReso, FkMode, FkType, FkDrift, FkKeys };
+
+int fxTypeOf(const std::string& t);          // -1 if unknown
+int fxKeyOf(const std::string& k);           // -1 if unknown
+bool fxHasKey(int type, int key);            // does this effect have that knob
+float fxDefault(int type, int key);          // the page's default (DEFS)
+bool fxDiscrete(int type, int key);          // opts / int knobs: jump, never glide
+
+/// one effect as the project has it (S.master.rack[i], S.tfx[id].rack[i])
+struct FxEntry { std::string id; int type = -1; bool on = true; std::array<float, FkKeys> p{}; std::array<bool, FkKeys> has{}; };
+
+class Fx {
+public:
+    Fx(int type, double sr, const FxEntry& e, double bpm);
+    ~Fx();
+    int type() const { return type_; }
+    /// new knob values / bypass / tempo (from the project; no allocation)
+    void set(const FxEntry& e, double bpm);
+    /// in place, n <= 128 (the page's render quantum: knobs glide once per call)
+    void process(float* L, float* R, int n);
+    struct Impl;
+private:
+    int type_;
+    Impl* m_;
+};
+
+/// a rack: up to eight effects in order
+struct FxRack {
+    int n = 0; Fx* fx[8] = {};
+    ~FxRack() { for (int i = 0; i < n; ++i) delete fx[i]; }
+    void process(float* L, float* R, int frames) { for (int i = 0; i < n; ++i) fx[i]->process(L, R, frames); }
+};
+
+}  // namespace blonda

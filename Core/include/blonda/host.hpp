@@ -24,8 +24,8 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Region, BusFlag, BusPump, StxSt };
-    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; };
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, Region, BusFlag, BusPump, StxSt };
+    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kTracks + 1>* racks = nullptr; };
 
     ~Host() { shutdown(); }
 
@@ -35,6 +35,7 @@ public:
         Project p; if (!p.loadJSON(json, err)) return false;
         base_ = json; hist_.clear(); redo_.clear();   // undo does not reach into another project
         ui = p; auto* e = new Seq3(); e->setWant(&want_); e->prepare(sampleRate); e->load(p);   // allocations happen here, not in audio
+        { rackSig_.fill(std::string()); std::array<FxRack*, kTracks + 1> r{}; buildRacks(p, r); e->swapRacks(r); for (auto* x : r) delete x; }
         Cmd c; c.type = Swap; c.engine = e; send(c); bindSig_.clear(); rebindSamples(); return true;
     }
     void togglePlay() { Cmd c; c.type = Play; send(c); }
@@ -44,6 +45,7 @@ public:
         auto* p = new Project(); if (!p->loadJSON(json, err)) { delete p; return false; }
         ui = *p; base_ = json;
         Cmd c; c.type = Update; c.proj = p; send(c);
+        { auto* r = new std::array<FxRack*, kTracks + 1>{}; if (buildRacks(ui, *r)) { Cmd f; f.type = Racks; f.racks = r; send(f); } else delete r; }
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i)) { Cmd r; r.type = Region; r.a = i; r.reg = regionFor(ui, i); send(r); }
         rebindSamples();
         return true;
@@ -518,7 +520,7 @@ public:
     long long blockFrame() const { return blockFrame_.load(std::memory_order_relaxed); }
     int currentStep() const { return step_.load(std::memory_order_relaxed); }
     bool isPlaying() const { return playing_.load(std::memory_order_relaxed); }
-    void collect() { Cmd c; while (retire_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; } }   // free what audio handed back
+    void collect() { Cmd c; while (retire_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } } }   // free what audio handed back
     // call after the audio callback can no longer run
     void shutdown() {
         collect(); Cmd c; while (toAudio_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.proj; delete c.stx; if (c.type == Drop) delete c.smp; }
@@ -549,6 +551,7 @@ public:
                     startIn_ = -1;
                     if (e) { if (c.a && !e->playing()) { e->setPreroll(preroll_); e->play(); } else if (!c.a && e->playing()) e->stop(); } break;
                 case Update: { if (e) e->adopt(*c.proj); Cmd r; r.type = Update; r.proj = c.proj; retire_.push(r); break; }
+                case Racks: { if (e) e->swapRacks(*c.racks); Cmd r; r.type = Racks; r.racks = c.racks; retire_.push(r); break; }
                 case StxSt: { if (e) e->setStxState(*c.stx); Cmd r; r.type = StxSt; r.stx = c.stx; retire_.push(r); break; }
                 case BPM: if (e) e->setBPM(c.f); break;
                 case SetCell: if (e) e->setCell(c.a, c.b, c.c, c.cell); break;
@@ -679,7 +682,19 @@ private:
     std::array<int, kTracks> rot_{};
     int diceStyle_ = -1; std::pair<int, int> diceProg_{0, 8};
     std::vector<Snap> hist_, redo_;
-    void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; } }
+    void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } } }
+    // FX racks: what each target's rack holds (ids and effects); a target whose list changed gets new effects, made here
+    std::array<std::string, kTracks + 1> rackSig_;
+    bool buildRacks(const Project& p, std::array<FxRack*, kTracks + 1>& out) {
+        bool any = false;
+        for (int t = 0; t <= kTracks; ++t) {
+            std::string sig; for (const auto& e : p.racks[t]) { sig += e.id; sig += ':'; sig += std::to_string(e.type); sig += ','; }
+            if (sig == rackSig_[t]) continue; rackSig_[t] = sig; any = true;
+            auto* R = new FxRack(); for (const auto& e : p.racks[t]) if (R->n < 8) R->fx[R->n++] = new blonda::Fx(e.type, sampleRate, e, p.bpm);
+            out[t] = R;
+        }
+        return any;
+    }
     Seq3* engine_ = nullptr;   // touched only by the audio thread (and shutdown)
     StxWant want_;             // instrument notes the audio thread asked for (read by takeWants)
     int insGen_ = 0;           // bumps with every instrument note added (rebinds the Starter's state)

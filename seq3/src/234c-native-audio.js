@@ -128,8 +128,6 @@
   function missing(){const NO={grime:1},l=[];try{TRACKS.forEach((t,i)=>{const e=t.mel&&S.inst[t.id];if(e&&NO[e]&&!isMuted(i))l.push(String(t.name).toLowerCase()===e?t.name:t.name+' ('+e+')')})}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* project features the C++ engine doesn't play yet (it plays the project without them) */
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
-      if(nz(m.rack))l.push('master FX rack ('+m.rack.length+')');
-      const tr=Object.keys(S.tfx||{}).filter(k=>nz(S.tfx[k].rack));if(tr.length)l.push('track FX racks ('+tr.join(', ')+')');
       if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.(bris|bris6|grime)\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris / the Starter');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
       if(S.mods&&S.mods.msx&&Array.isArray(S.mods.msx.rows)&&S.mods.msx.rows.some(r=>r&&r.amt&&String(r.dst).startsWith('x.'))&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='msx'))l.push('sample+ filter/drive/pan/level modulation');
@@ -144,7 +142,7 @@
   function paint(){const el=document.getElementById('naSt');if(el)el.innerHTML=stat();const b=document.getElementById('naBtn');if(b){b.textContent=K.on?'ON':'OFF';b.classList.toggle('on',K.on)}}
   NA.sub(s=>{K.st=s;follow(s);if(s.want){String(s.want).split(',').forEach(x=>{if(x&&!SQ.have.has(x)&&!SQ.have.has(x+':m'))SQ.want.add(x)});s.want=''}if(SQ.want.size&&!SQ.busy)pumpSamples();paint()});
   window.NATIVE={
-    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · samples, loops and the Starter not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
+    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · the Starter module not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
     bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!K.on)}},
     on:()=>K.on,
     /* the keyboard holds notes: on at key down, off at key up */

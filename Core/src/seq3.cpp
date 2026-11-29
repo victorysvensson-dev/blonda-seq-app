@@ -188,6 +188,12 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     if (S["_smpMeta"].type == json::Value::Object) for (const auto& kv : S["_smpMeta"].obj) { SampleMeta m; m.norm = (float)kv.second["norm"].numOr(1); m.bpm = (float)kv.second["bpm"].numOr(120); m.bars = (int)kv.second["bars"].numOr(1); smpMeta[kv.first] = m; }
     world = (int)S["world"].numOr(0);
     glitchAmt = (float)S["glitch"]["amt"].numOr(0); glitchMask = (int)S["glitch"]["mask"].numOr(0x7F) & 0x7F;
+    for (auto& r : racks) r.clear();
+    auto rackOf = [](const json::Value& a, std::vector<FxEntry>& out) { if (a.type != json::Value::Array) return;
+        for (const auto& e : a.arr) { if (out.size() >= 8) break; FxEntry f; f.type = fxTypeOf(e["t"].strOr("")); if (f.type < 0) continue; f.id = e["id"].strOr(""); f.on = e["on"].numOr(1) != 0;
+            if (e["p"].type == json::Value::Object) for (const auto& kv : e["p"].obj) { const int k = fxKeyOf(kv.first); if (k >= 0 && kv.second.type == json::Value::Number) { f.p[k] = (float)kv.second.num; f.has[k] = true; } }
+            out.push_back(f); } };
+    rackOf(S["master"]["rack"], racks[0]); for (int i = 0; i < kTracks; ++i) rackOf(S["tfx"][kTrackIds[i]]["rack"], racks[1 + i]);
     gxEx.fill(false); gxExStx = gxExLp = false;
     if (S["gxEx"].type == json::Value::Object) for (const auto& kv : S["gxEx"].obj) { if (!(kv.second.type == json::Value::Number ? kv.second.num != 0 : kv.second.type == json::Value::Bool ? kv.second.b : false)) continue;
         if (kv.first == "@stx") gxExStx = true; else if (kv.first == "@lp") gxExLp = true; else for (int i = 0; i < kTracks; ++i) if (kv.first == kTrackIds[i]) gxEx[i] = true; }
@@ -462,6 +468,7 @@ void Seq3::applyParams() {
     { bool any = P_.gxExStx || P_.gxExLp; for (int i = 0; i < kTracks; ++i) any = any || P_.gxEx[i];
       if (any && !gxKeep_) for (auto& b : kb_) { b.lv.snap(b.lv.target); b.gate.snap(b.gate.target); b.dpre.snap(b.dpre.target); b.dpost.snap(b.dpost.target); b.lpf.snap(b.lpf.target); b.hpf.snap(b.hpf.target); b.mk.snap(b.mk.target); }
       gxKeep_ = any; }
+    rackParams();
     // mastering (web applyMastering): glue .5 = the old fixed comp (-12 dB, 1.8:1)
     if (!dynBypass_) { comp_.threshold = -24 * m.glue; comp_.ratio = 1 + 1.6f * m.glue; }
     eqLg_.setTau(.03f, sr_); eqLg_.target = m.eqL; eqMg_.setTau(.03f, sr_); eqMg_.target = m.eqM; eqHg_.setTau(.03f, sr_); eqHg_.target = m.eqH;
@@ -833,6 +840,15 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     else mel_[k].releaseLive(note);
 }
 
+void Seq3::swapRacks(std::array<FxRack*, kTracks + 1>& r) {
+    for (int t = 0; t <= kTracks; ++t) if (r[t]) std::swap(rack_[t], r[t]);
+    rackParams();
+}
+void Seq3::rackParams() {   // the project's knobs into the racks; a rack whose effects no longer match waits for its new rack
+    for (int t = 0; t <= kTracks; ++t) { FxRack* R = rack_[t]; if (!R) continue; const auto& E = P_.racks[t]; if ((int)E.size() != R->n) continue;
+        bool same = true; for (int k = 0; k < R->n; ++k) same = same && R->fx[k]->type() == E[k].type; if (!same) continue;
+        for (int k = 0; k < R->n; ++k) R->fx[k]->set(E[k], P_.bpm); }
+}
 void Seq3::liveNoteAt(int track, int note, float vel, bool on, long long f) {
     if (f <= frame_ || liveN_ >= (int)liveAt_.size()) { liveNote(track, note, vel, on); return; }   // already due (or the queue is full): now
     liveAt_[liveN_++] = LiveAt{f, track, note, vel, on};
@@ -895,10 +911,12 @@ void Seq3::render(float* L, float* R, int frames) {
                 for (int c = 0; c < 2; ++c) { float v = (c ? cr : cl)[x]; v = runBQ(s.lpc, &s.bq[c][0], v); v = runBQ(s.hpc, &s.bq[c][2], v); if (s.crushBits) v = crushCurve(v, s.crushBits); (c ? cr : cl)[x] = v; }
             }
             s.comp.process(cl, cr, n);
+            FxRack* rk = rack_[1 + i]; const bool hasRack = rk && rk->n > 0;
+            if (hasRack) { for (int x = 0; x < n; ++x) { const float m = s.mk.next(); cl[x] *= m; cr[x] *= m; } rk->process(cl, cr, n); }   // web: the rack sits between make-up gain and pump / fader
             for (int x = 0; x < n; ++x) {
                 const double t = (double)(b0 + x) / sr_;
                 const float bg = gate_[isMelT(i) ? 1 : 0][x];
-                const float g = s.mk.next() * s.pg.valueAt(t) * s.g.next(), se = s.se.next() * bg, ss = s.ss.next() * bg, pan = s.pan.next();
+                const float g = (hasRack ? 1.f : s.mk.next()) * s.pg.valueAt(t) * s.g.next(), se = s.se.next() * bg, ss = s.ss.next() * bg, pan = s.pan.next();
                 float l = cl[x] * g, r = cr[x] * g;
                 dInL_[x] += l * se; dInR_[x] += r * se; rInL_[x] += l * ss; rInR_[x] += r * ss;
                 panStereo(l, r, pan);   // Chrome's per-track compressor always outputs stereo, so every panner sees two channels
@@ -978,6 +996,9 @@ void Seq3::render(float* L, float* R, int frames) {
                 (c ? busR_ : busL_)[x] = v;
             }
             shLi_ = shLi_ + 1 >= 112 ? 0 : shLi_ + 1;
+        }
+        if (rack_[0] && rack_[0]->n > 0) rack_[0]->process(busL_.data(), busR_.data(), n);   // the master's FX rack, before the mastering EQ (web A.mst.fxIn)
+        for (int x = 0; x < n; ++x) {
             // mastering EQ (110 Hz shelf, 1.5 kHz peak, 8 kHz shelf) and M/S width
             const float gl = eqLg_.next(), gm = eqMg_.next(), gh = eqHg_.next(), w = width_.next();
             if (std::fabs(gl - lastEq_[0]) > 1e-3f) { designEQ(3, 110, 1, gl, sr_, eqC_[0]); lastEq_[0] = gl; }

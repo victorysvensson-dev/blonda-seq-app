@@ -9,6 +9,7 @@
 #include "dynamics.hpp"
 #include "engines.hpp"
 #include "glitch.hpp"
+#include "bfx.hpp"
 #include "json.hpp"
 #include <unordered_map>
 #include "sampler.hpp"
@@ -82,6 +83,7 @@ struct Project {
     std::array<MotorState, kMel> motor;
     int world = 0;   // web: S.world (colour world, the sound does not change)
     float glitchAmt = 0; int glitchMask = 0x7F;
+    std::array<std::vector<FxEntry>, kTracks + 1> racks;   // FX racks: [0] the master's (S.master.rack), [1 + i] channel i's (S.tfx[id].rack)
     std::array<bool, kTracks> gxEx{}; bool gxExStx = false, gxExLp = false;   // S.gxEx: sounds kept out of the glitch (a track, '@stx' the Starter, '@lp' the loops)
     std::array<int, 8> glitchPar{-1, -1, -1, -1, -1, -1, -1, -1};   // S.glitch.par[fx]: the chosen value index per effect (-1 none)
     struct GfxBlock { int s = 0, fx = 0; float len = 1, sl = .5f; int v = -1; };   // a written glitch (S.gfx[pattern]): step, effect, steps, slice, own value
@@ -225,7 +227,7 @@ public:
     void setFx(int field, float v);
     // a new reverb built off the audio thread (space size); returns the old one to free elsewhere (nullptr if built in)
     Convolver* swapReverb(Convolver* c);
-    ~Seq3() { if (rev_ != &revA_) delete rev_; }
+    ~Seq3() { if (rev_ != &revA_) delete rev_; for (auto* r : rack_) delete r; }
     // samples (pointers owned by the Host; see sampler.hpp)
     void setLoop(int k, const SampleData* smp, float srcBpm, int bars, float norm);
     void setLoopOn(int k, bool on);
@@ -273,6 +275,9 @@ public:
     void liveNote(int track, int note, float vel, bool on);
     // a live note at an engine frame (note repeat and other notes the page plays ahead): kept until its block, drums land on the frame
     void liveNoteAt(int track, int note, float vel, bool on, long long f);
+    /// FX racks made off the audio thread (Host): racks[t] non-null replaces target t (0 master, 1 + i channel i); the old ones are
+    /// put back into `racks` for the caller to free
+    void swapRacks(std::array<FxRack*, kTracks + 1>& racks);
     void render(float* L, float* R, int frames);
     int currentStep() const { return audible_; }   // the step you hear right now (-1 when stopped)
     double timeSec() const { return (double)frame_ / sr_; }
@@ -380,6 +385,8 @@ private:
     // what is kept out of the glitch (web 186): copies of the three buses (same settings and pump) that only the kept sounds go
     // through; the glitch works on the mix minus the copy and adds the copy back clean
     std::array<BusRt, 3> kb_; std::vector<float> keepL_, keepR_; bool gxKeep_ = false;
+    std::array<FxRack*, kTracks + 1> rack_{};   // the racks playing (owned here, freed by the Host)
+    void rackParams();   // knob values / bypass from the project into the racks (no allocation)
     // shaped pump (web pumpHit with a curve): dip to `floor` in 4 ms, then floor + (1-floor)·u^p over `rel`
     struct PumpEnv { struct E { double t0; float start, floor, rel, p; }; E e[8]; int n = 0;
         float at(double t) const { int k = -1; for (int i = 0; i < n; ++i) if (e[i].t0 <= t) k = i; if (k < 0) return n ? e[0].start : 1.f; const E& v = e[k]; const double d = t - v.t0;
