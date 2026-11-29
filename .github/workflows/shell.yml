@@ -119,7 +119,12 @@ jobs:
               # a launch that hung (the simulator, not the app) gets one more try
               if [ $rc -ne 0 ]; then rc=0; T 120 xcrun simctl launch --terminate-running-process $U se.blonda.seq3 -selftest >> ../shell-out/${n}_launch_$k.txt 2>&1 || rc=$?; echo "second launch exit $rc" >> ../shell-out/${n}_launch_$k.txt; fi
               # wait for the app's report (the simulators here have no GPU, so the animated app is slow – give it time)
-              for i in $(seq 1 150); do [ -f "$D/Documents/selftest.json" ] && break; sleep 2; done
+              for i in $(seq 1 150); do [ -f "$D/Documents/selftest.json" ] && break
+                # still no report after ~200 s: the page may be stuck – take a stack sample of this simulator's web content
+                # processes (they are processes on the Mac), so the summary shows where it hangs
+                if [ $i -eq 100 ]; then for P in $(ps -axo pid=,command= | grep -i 'WebContent' | grep -i 'CoreSimulator' | grep -v grep | awk '{print $1}'); do
+                  T 30 sample $P 3 -file ../shell-out/${n}_webstack_${k}_$P.txt >/dev/null 2>&1 || echo "sample $P failed" >> ../shell-out/${n}_launch_$k.txt; done; fi
+                sleep 2; done
               T 20 xcrun simctl spawn $U launchctl list 2>/dev/null | grep -i seq3 >> ../shell-out/${n}_launch_$k.txt || echo "app process: not running" >> ../shell-out/${n}_launch_$k.txt
               echo "$n run $k: report after $(( $(date +%s) - t0 )) s"
               if [ -f "$D/Documents/selftest.json" ]; then mv "$D/Documents/selftest.json" ../shell-out/${n}_selftest_$k.json

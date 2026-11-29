@@ -19,6 +19,17 @@ def check(dev, run, r):
         lines.append(f"  info: last self-test step {r.get('lastStep')}, page process ended at {r.get('webCrashes')}")
     if r.get('jsAnswer'):
         lines.append(f"  info: the page when asked after the hang: {r.get('jsAnswer')}")
+    import glob
+    for f in sorted(glob.glob(os.path.join(d, f"{dev}_webstack_{run}_*.txt"))):   # a stack sample of the stuck page (CI takes it at ~200 s)
+        try:
+            txt = open(f, errors='replace').read().splitlines()
+            i = next((k for k, l in enumerate(txt) if l.startswith('Call graph:')), None)
+            lines.append(f"  info: stack sample {os.path.basename(f)} (main thread, deepest frames):")
+            if i is not None:
+                block = [l for l in txt[i + 1:i + 120] if l.strip()][:60]
+                for l in block[:2] + block[-25:]: lines.append('    ' + l.strip()[:160])
+        except Exception as e:
+            lines.append(f"  info: stack sample {f} unreadable: {e}")
     need(r.get('secure') is True, f"secure context ({r.get('origin')})")
     need(str(r.get('ver', '')).startswith('v'), f"page loaded, version {r.get('ver')}")
     need(r.get('lang') == 'en', f"English ({r.get('lang')})")
