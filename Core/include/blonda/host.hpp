@@ -34,7 +34,7 @@ public:
     bool load(const std::string& json, std::string* err) {
         Project p; if (!p.loadJSON(json, err)) return false;
         base_ = json; hist_.clear(); redo_.clear();   // undo does not reach into another project
-        ui = p; auto* e = new Seq3(); e->prepare(sampleRate); e->load(p);   // allocations happen here, not in audio
+        ui = p; auto* e = new Seq3(); e->setWant(&want_); e->prepare(sampleRate); e->load(p);   // allocations happen here, not in audio
         Cmd c; c.type = Swap; c.engine = e; send(c); bindSig_.clear(); rebindSamples(); return true;
     }
     void togglePlay() { Cmd c; c.type = Play; send(c); }
@@ -58,6 +58,7 @@ public:
         for (const auto& m : ui.smpMeta) sig += m.first + "=" + std::to_string(m.second.norm) + "," + std::to_string(m.second.bpm) + "," + std::to_string(m.second.bars) + ";";
         for (int q = 0; q < 2; ++q) { const auto& M = ui.stxSlots[q]; sig += "s" + std::to_string(q) + M.id + (M.valid ? "v" : "-") + std::to_string(M.sl.size()) + std::to_string(M.lv) + std::to_string(M.norm);
             for (const auto& b : M.bufs) sig += (bank_.count(b) ? "+" : "-"); }
+        sig += "i" + std::to_string(insGen_) + ";";
         { const StxState& S = ui.stx; sig += std::to_string(S.ton) + std::to_string(S.eko) + std::to_string(S.rum) + std::to_string(S.pump) + std::to_string(S.vol) + std::to_string(S.fo) + std::to_string(S.drv) + std::to_string(S.tejp); }
         if (sig == bindSig_) return; bindSig_ = sig;
         {   // the Starter's state with the sample slots' buffers (bank pointers; the bank keeps them alive)
@@ -69,6 +70,11 @@ public:
                 for (size_t i = 0; i < M.sl.size() && Q.nsl < 48; ++i) { StxSlice s = M.sl[i]; s.buf = M.kit ? find(M.bufs[i]) : nullptr; if (M.kit && !s.buf) continue; Q.sl[Q.nsl++] = s; }
                 Q.valid = Q.nsl > 0 && (M.kit || Q.buf);
             }
+            // the rendered instrument notes: "ins:<name>:<note>" (":m" mono)
+            for (const auto& kv : bank_) { const std::string& id = kv.first; if (id.compare(0, 4, "ins:") != 0) continue;
+                const size_t a = id.find(':', 4); if (a == std::string::npos) continue; const int ii = stxInsIndex(id.substr(4, a - 4)); if (ii < 0) continue;
+                const int n = std::atoi(id.c_str() + a + 1); if (n < 0 || n > 127) continue;
+                S->ins[ii].b[n] = kv.second; S->ins[ii].mono[n] = id.size() > 2 && id.compare(id.size() - 2, 2, ":m") == 0; S->ins[ii].count++; }
             Cmd c; c.type = StxSt; c.stx = S; send(c);
         }
         auto meta = [&](const std::string& id) { auto it = ui.smpMeta.find(id); return it == ui.smpMeta.end() ? SampleMeta{} : it->second; };
@@ -363,12 +369,12 @@ public:
     void addSample(const std::string& id, const float* L, const float* R, int frames) {
         auto* d = new SampleData(); d->frames = std::max(0, frames); d->L.assign(L, L + d->frames); d->R.assign(R, R + d->frames);
         auto it = bank_.find(id); if (it != bank_.end()) dropPtr(it->second);
-        bank_[id] = d;
+        bank_[id] = d; if (id.compare(0, 4, "ins:") == 0) ++insGen_;
     }
     bool hasSample(const std::string& id) const { return bank_.count(id) != 0; }
     void removeSample(const std::string& id) {
         auto it = bank_.find(id); if (it == bank_.end()) return;
-        dropPtr(it->second); bank_.erase(it);
+        dropPtr(it->second); bank_.erase(it); if (id.compare(0, 4, "ins:") == 0) ++insGen_;
         for (auto& L : ui.loops) if (L.sid == id) L.sid.clear();
         for (auto& k : ui.kit) if (k == "smp:" + id) k.clear();
     }
@@ -661,6 +667,18 @@ private:
     std::vector<Snap> hist_, redo_;
     void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; } }
     Seq3* engine_ = nullptr;   // touched only by the audio thread (and shutdown)
+    StxWant want_;             // instrument notes the audio thread asked for (read by takeWants)
+    int insGen_ = 0;           // bumps with every instrument note added (rebinds the Starter's state)
+public:
+    /// the instrument notes the engine played without having them rendered: "ins:<name>:<note>" joined by ","
+    /// (the page renders and sends them; meanwhile the nearest rendered note plays pitched)
+    std::string takeWants() {
+        std::string out; uint16_t x; bool seen[kStxIns * 128] = {};
+        while (want_.pop(x)) { if (x >= kStxIns * 128 || seen[x]) continue; seen[x] = true; if (!out.empty()) out += ',';
+            out += "ins:"; out += stxInsDefs()[x / 128].nm; out += ':'; out += std::to_string(x % 128); }
+        return out;
+    }
+private:
     std::string base_;
     std::unordered_map<std::string, SampleData*> bank_;
     std::string bindSig_;

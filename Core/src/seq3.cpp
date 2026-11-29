@@ -440,7 +440,7 @@ void Seq3::applyParams() {
         M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
-        X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_;
+        X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
     }
     stxAny_ = false; for (int k = 0; k < kMel; ++k) if (stxOn_[k]) stxAny_ = true;
     stxBus_.K = P_.enkel; stxBus_.st = &stxSt_; stxBus_.apply();
@@ -498,6 +498,7 @@ void Seq3::dropSample(const SampleData* smp) {
     for (auto& v : lvox_) if (v.s == smp) v.active = false;
     for (auto& R : loopRt_) if (R.s == smp) R.s = nullptr;
     for (int i = 0; i < kTracks; ++i) if (dsmp_[i] == smp) dsmp_[i] = nullptr;
+    for (auto& I : stxSt_.ins) for (int n = 0; n < 128; ++n) if (I.b[n] == smp) I.b[n] = nullptr;
     for (auto& Q : stxSt_.smp) { if (Q.buf == smp) { Q.buf = nullptr; Q.valid = false; } for (int i = 0; i < Q.nsl; ++i) if (Q.sl[i].buf == smp) { Q.sl[i].buf = nullptr; Q.valid = false; } }
     for (auto& T : stx_) T.dropSample(smp);
 }

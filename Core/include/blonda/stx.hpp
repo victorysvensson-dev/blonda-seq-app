@@ -5,20 +5,41 @@
 //   voices → lane (the role's EQ, level) → the track's channel strip → glue input P (Simple chords) or D (Simple subs,
 //   the sampler) → glue → synth bus;  glue air → the Starter's echo and room (sends cut with the bar) → pump → volume → synth bus
 //
-// Not yet: the rendered instruments (rhodes, flygel …: the page renders them into buffers), glides, the Starter's own
-// layers and its stack. Those notes fall back to "juno" (the page's fallback sound) and the panel says what is missing.
+// The rendered instruments (rhodes, flygel … web piece 159): the page renders each note into a buffer and sends it like a
+// sample ("ins:<name>:<note>", ":m" when mono); a note not here yet plays the nearest one pitched to it (as the page does)
+// and is asked for (StxWant). Not yet: glides, Simple's modulation, the Starter's own layers and its stack.
 #pragma once
 #include "convolver.hpp"
 #include "dsp.hpp"
 #include "sampler.hpp"
 #include "wg.hpp"
 #include <array>
+#include <atomic>
+#include <cstdint>
 #include <string>
 
 namespace blonda {
 
 // Simple's knobs (web S.eng.enkel, a track's S.enkT[id] over them)
 struct StxKnobs { float drv = .2f, br = .7f, tejp = .45f, ton = .34f, len = .5f, tail = .3f, vol = .72f, a = .5f, d = .5f, s = .5f, r = .5f, eko = 1.f; };
+
+// the rendered instruments (web INS): name, its release and peak, poly or sub
+struct StxInsDef { const char* nm; float rel, pk; bool sub; };
+constexpr int kStxIns = 12;
+inline const StxInsDef* stxInsDefs() {
+    static const StxInsDef d[kStxIns] = {{"rhodes", .16f, .24f, false}, {"flygel", .12f, .34f, false}, {"gitarr", .07f, .5f, false}, {"marimba", .05f, .36f, false},
+        {"vibrafon", .25f, .22f, false}, {"kalimba", .06f, .29f, false}, {"fingerbas", .06f, .74f, true}, {"dx-piano", .18f, .29f, false},
+        {"dx-klocka", .3f, .3f, false}, {"dx-mallet", .06f, .36f, false}, {"korn", .9f, .34f, false}, {"dx-bas", .05f, .82f, true}};
+    return d;
+}
+inline int stxInsIndex(const std::string& nm) { for (int i = 0; i < kStxIns; ++i) if (nm == stxInsDefs()[i].nm) return i; return -1; }
+struct StxIns { const SampleData* b[128]{}; bool mono[128]{}; int count = 0; };
+// notes the audio thread wants rendered (instrument index × 128 + note): one writer (audio), one reader (the app)
+struct StxWant {
+    std::atomic<uint32_t> w{0}, r{0}; uint16_t v[256]{};
+    void push(uint16_t x) { const uint32_t i = w.load(std::memory_order_relaxed); if (i - r.load(std::memory_order_acquire) >= 256) return; v[i & 255] = x; w.store(i + 1, std::memory_order_release); }
+    bool pop(uint16_t& x) { const uint32_t i = r.load(std::memory_order_relaxed); if (i == w.load(std::memory_order_acquire)) return false; x = v[i & 255]; r.store(i + 1, std::memory_order_release); return true; }
+};
 
 // the Starter's own state (web S.stx) as far as the tracks hear it: its knobs (echo, room, pump, volume …) and the two sample slots
 struct StxSlice { int n = 60; float a = 0, b = 0; bool whole = false; const SampleData* buf = nullptr; };   // kit: own buffer; else a range of the slot's buffer
@@ -31,6 +52,7 @@ struct StxState {
     bool on = false;    // the Starter is playing (web S.stx.on)
     bool eng = false;   // the page has built the Starter's engine (web STX.E): only then are its echo and room on the tracks' chain
     std::array<StxSlot, 2> smp{};
+    std::array<StxIns, kStxIns> ins{};   // the rendered instrument notes the page has sent
 };
 
 // one synth track on Simple or the sampler: its voices and its lane (EQ + level), rendered into the track's channel
@@ -45,6 +67,7 @@ public:
     float shared_vol = .72f;         // S.eng.enkel.vol (the lane level uses the shared one)
     float tone = .5f, decay = .5f, tune = 0;   // the track's sound box (S.params[id])
     const StxState* st = nullptr;
+    StxWant* want = nullptr;         // where a missing instrument note is asked for
     // a step's notes (chord intervals), length in seconds, offset in this block
     void trigger(float vel, int note, float len, const int* iv, int n, int offset);
     void process(float* L, float* R, int frames);   // adds the lane output
@@ -55,7 +78,9 @@ private:
     struct Pend { int off; float vel; int note; float len; int iv[6]; int n; };
     std::array<Pend, 8> pend_{}; int nPend_ = 0;
     std::array<wg::Graph, kVoices> g_{}; std::array<double, kVoices> t0_{}; std::array<bool, kVoices> cut_{}; std::array<uint32_t, kVoices> age_{}; uint32_t ages_ = 0;
-    struct SmpV { bool on = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, len = 0; float pv = 0; float hpc[5]{}; float z[2][2]{}; float ck = 1, ckTo = 1, ckStep = 0; double ckT = 0; double end = 0; };
+    struct SmpV { bool on = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, len = 0; float pv = 0; float hpc[5]{}; float z[2][2]{}; float ck = 1, ckTo = 1, ckStep = 0; double ckT = 0; double end = 0;
+        // a rendered instrument note (web E.free for INS): lowpass, the envelope (attack, decay to sustain, release at the note's end), pan, lane or sub
+        bool ins = false, mono = true, toLane = false; float lpc[5]{}; float lz[2][2]{}; float e = 0, pk = 0, at = 0, sl = 1, dtau = 1, rtau = .1f, pl = 1, pr = 1, pan = 0; double nEnd = 0; };
     std::array<SmpV, 8> sv_{};
     float sr_ = 48000; int k_ = 0; double now_ = 0; Noise rng_; int leadSide_ = 1;
     // the lane: the role's EQ (keys / lead / pad), then the level
@@ -63,6 +88,7 @@ private:
     int newGraph();
     void note(double t, int n, float vel, float dur, float ton, float lenK, float pan);
     void sampleNote(double t, int n, float vel, float dur);
+    bool insNote(double t, int ii, int n, float vel, float dur, float ton, float lenK, float pan);
     void stepCut(double t);
 };
 

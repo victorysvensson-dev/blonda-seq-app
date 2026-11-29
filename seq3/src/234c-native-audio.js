@@ -29,7 +29,15 @@
      the engine's bank and the engine binds them where the project uses them. */
   function needIds(){const s=new Set();try{Object.values(S.dk||{}).forEach(k=>{if(typeof k==='string'&&k.startsWith('smp:'))s.add(k.slice(4))});
     (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)})}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
-  const SQ={have:new Set(),busy:false};
+  const SQ={have:new Set(),busy:false,want:new Set()};
+  /* Simple's rendered instruments (rhodes, flygel …): the notes the C++ engine plays are rendered here at its rate and sent like
+     samples ("ins:<name>:<note>", ":m" when mono). A coarse set goes first so the engine always has a note within a few
+     semitones to pitch (as the page does while a note renders); the engine then asks for the exact notes it played. */
+  function insItems(){const out=[];if(typeof INS==='undefined'||typeof insRender!=='function')return out;const used=new Set();
+    TRACKS.forEach(t=>{if(t.mel&&S.inst[t.id]==='enkel'&&S.enk){const e=String(S.enk[t.id]||''),nm=e.startsWith('s:')?e.slice(2):e;if(INS[nm])used.add(nm)}});
+    used.forEach(nm=>{const lo=INS[nm].kind==='sub'?24:36,hi=INS[nm].kind==='sub'?60:88;for(let n=lo;n<=hi;n+=4)out.push([nm,n])});
+    SQ.want.forEach(id=>{const m=/^ins:([^:]+):(\d+)$/.exec(id);if(m&&INS[m[1]]&&used.has(m[1]))out.unshift([m[1],+m[2]])});
+    return out.map(([nm,n])=>({base:'ins:'+nm+':'+n,get:()=>{const ch=insRender(nm,n,K.st.sr,0);return ch&&ch[0]&&ch[0].length?ch:null}}))}
   const b64=f=>{const u=new Uint8Array(f.buffer,f.byteOffset,f.byteLength);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
   async function pcm(buf,sr){if(buf.sampleRate===sr){const L=buf.getChannelData(0);return [L,buf.numberOfChannels>1?buf.getChannelData(1):L]}
     const oc=new OfflineAudioContext(2,Math.max(1,Math.ceil(buf.duration*sr)),sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0);
@@ -37,6 +45,9 @@
   async function pumpSamples(){if(SQ.busy||!K.on||!(K.st.sr>0))return;SQ.busy=true;
     try{const list=needIds().map(id=>({id,get:async()=>{const sm=SMP.get(id);return sm?await ensureBuf(sm):null}}));
       stxSlots().forEach(s=>{if(s)s.bufs.forEach(b=>list.push({id:b.id,get:async()=>b.buf}))});
+      for(const it of insItems()){if(!K.on)break;if(SQ.have.has(it.base)||SQ.have.has(it.base+':m'))continue;let ch=null;try{ch=it.get()}catch(e){globalThis.__el&&globalThis.__el(e)}
+        SQ.want.delete(it.base);if(!ch){SQ.have.add(it.base);continue}const mono=ch.length<2,id=it.base+(mono?':m':'');
+        NA.sample(id,b64(ch[0]),b64(mono?ch[0]:ch[1]));SQ.have.add(id);paint();await new Promise(r=>setTimeout(r,0))}
       for(const it of list){if(!K.on)break;if(SQ.have.has(it.id))continue;const buf=await it.get();if(!buf)continue;
       const [L,R]=await pcm(buf,K.st.sr);NA.sample(it.id,b64(L),b64(R));SQ.have.add(it.id);paint()}}
     catch(e){globalThis.__el&&globalThis.__el(e)}finally{SQ.busy=false}}
@@ -100,7 +111,6 @@
       if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
       if(S.mods&&S.mods.enkel&&Array.isArray(S.mods.enkel.rows)&&S.mods.enkel.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='enkel'))l.push('simple modulation');
-      const INSN=typeof INS!=='undefined'?Object.keys(INS):[];TRACKS.forEach(t=>{if(t.mel&&S.inst[t.id]==='enkel'&&S.enk&&INSN.includes(S.enk[t.id]))l.push(t.name+' ('+S.enk[t.id]+', plays as juno for now)')});
       if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
       }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}
@@ -110,7 +120,7 @@
     const pk=s.peak>0?Math.round(20*Math.log10(s.peak)):null;
     return `on · C++ engine${s.sr?' · '+Math.round(s.sr/100)/10+' kHz':''} · load <b>${Math.round((s.load||0)*100)} %</b> · out <b>${pk==null||pk<-90?'silent':pk+' dB'}</b>${VC.off!=null?'':' · syncing the clock'}${missing()}${s.playing?' · playing':''}${s.restarts?' · rebuilt '+s.restarts+'×':''}${SQ.have.size?' · samples '+SQ.have.size:''}`}
   function paint(){const el=document.getElementById('naSt');if(el)el.innerHTML=stat();const b=document.getElementById('naBtn');if(b){b.textContent=K.on?'ON':'OFF';b.classList.toggle('on',K.on)}}
-  NA.sub(s=>{K.st=s;follow(s);paint()});
+  NA.sub(s=>{K.st=s;follow(s);if(s.want){String(s.want).split(',').forEach(x=>{if(x&&!SQ.have.has(x)&&!SQ.have.has(x+':m'))SQ.want.add(x)});s.want=''}if(SQ.want.size&&!SQ.busy)pumpSamples();paint()});
   window.NATIVE={
     panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · samples, loops and the Starter not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
     bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!K.on)}},

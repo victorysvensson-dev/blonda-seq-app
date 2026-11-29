@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-29 · SEQ.3 v308 (iPad test): native audio plays Simple's rendered instruments (rhodes, flygel, gitarr, marimba, vibrafon, kalimba, fingerbas, dx-piano, dx-klocka, dx-mallet, korn, dx-bas): the page renders the notes at the engine's rate and sends them; the engine asks for each note it plays that it does not have yet and meanwhile plays the nearest one pitched (as the page does)
 - 2026-11-29 · SEQ.3 v307 (iPad test): native audio plays the Simple engine (enkel: all 17 synth recipes, per-track chain, the Starter's shared glue with drive, filter, chorus, tape, echo, room, pump) and the Sampler (smp: the Starter's two sample slots, kits and sliced samples; the page sends the slot sounds). Echo/room only once the page has built the Starter engine, as on the web. Not yet: Simple's rendered instruments (play as juno), Simple modulation and glides
 - 2026-11-28 · SEQ.3 v306 (iPad test): native audio gets the project's samples (drum one-shots, loops) from the page, once each, resampled to the engine's rate; same level as the page (within 0.1 dB)
 - 2026-11-28 · SEQ.3 v305 (iPad test): native audio plays the synth modulation (S.mods: LFOs, mod envelope, steps, random, velocity → efter chain and engine params), within 0.1 dB of the page; not yet on bris

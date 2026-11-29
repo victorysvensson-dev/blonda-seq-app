@@ -307,6 +307,8 @@ private:
   public:
     // the Host binds the sample slots' buffers (UI thread builds the state, the audio thread swaps it in)
     void setStxState(const StxState& s) { stxSt_ = s; }
+    void setWant(StxWant* w) { want_ = w; }   // the host's queue of instrument notes to render
+    StxWant* want_ = nullptr;
   private:
     // mixing
     dunk::Dunk dunk_; std::array<int, kTracks> dunkCh_{}; std::array<bool, kTracks> dunkTail_{};

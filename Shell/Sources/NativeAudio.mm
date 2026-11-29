@@ -97,6 +97,7 @@
     _host->rebindSamples();
 }
 - (BOOL)hasSample:(NSString*)sid { return _host->hasSample(sid.UTF8String); }
+- (NSString*)takeWants { return [NSString stringWithUTF8String:_host->takeWants().c_str()] ?: @""; }
 - (void)playAtEngineTime:(double)t { _host->setPlayingAtFrame((long long)llround(t * _host->sampleRate)); }
 - (double)engineTime { return (double)_host->blockFrame() / _host->sampleRate; }
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)vel { _host->noteOn((int)track, (int)note, vel); }

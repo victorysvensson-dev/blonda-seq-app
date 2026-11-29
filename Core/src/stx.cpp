@@ -65,6 +65,7 @@ void StxTrack::stepCut(double t) {
 // one Simple note: the page's E.free for a recipe (the oscillators of the sound, its filter and envelope)
 void StxTrack::note(double t, int nn, float vel, float dur, float ton, float lenK, float pan) {
     const std::string& snd = sound; const bool sub = snd.compare(0, 2, "s:") == 0; std::string nm = sub ? snd.substr(2) : snd;
+    { const int ii = stxInsIndex(nm); if (ii >= 0 && insNote(t, ii, nn, vel, dur, ton, lenK, pan)) return; if (ii >= 0) nm = sub ? "sinus" : "keys"; }   // nothing rendered yet: the page's fallback recipe
     if (sub) { if (nm != "sinus" && nm != "808" && nm != "kort" && nm != "moog") nm = "sinus"; }
     else { static const char* rec[] = {"juno", "keys", "plock", "orgel", "mjuk", "glas", "klocka", "k\xC3\xB6r", "sinus", "mallet", "stack", "r\xC3\xB6st", "moln"}; bool ok = false; for (auto* r : rec) if (nm == r) ok = true; if (!ok) nm = "juno"; }
     const float f = f0((float)nn), len = std::max(0.f, std::min(1.f, lenK)), tl = K.tail, v = vel;
@@ -145,6 +146,26 @@ void StxTrack::note(double t, int nn, float vel, float dur, float ton, float len
 }
 
 // a sampler note: the page's E.freeSmp – the slice (or kit sound) nearest the note, pitched to it
+// a rendered instrument note (web E.free, INS branch): the note's own buffer, else the nearest within 7 semitones pitched to it
+bool StxTrack::insNote(double t, int ii, int n, float vel, float dur, float ton, float lenK, float pan) {
+    if (!st || n < 0 || n > 127) return false; const StxIns& I = st->ins[ii]; const StxInsDef& D = stxInsDefs()[ii];
+    const SampleData* bf = I.b[n]; bool mono = I.mono[n]; double pr = 1;
+    if (!bf) { if (want) want->push((uint16_t)(ii * 128 + n));
+        for (int dd = 1; dd <= 7 && !bf; ++dd) for (int m : {n - dd, n + dd}) if (m >= 0 && m < 128 && I.b[m]) { bf = I.b[m]; mono = I.mono[m]; pr = std::exp2((n - m) / 12.0); break; } }
+    if (!bf || bf->frames < 2) return false;
+    const float tl = K.tail, ring = D.rel + lenK * .6f + tl * .45f, base = 160.f * std::exp2(.34f * 6.6f);
+    int s = 0; double oe = 1e18; for (int i = 0; i < (int)sv_.size(); ++i) { if (!sv_[i].on) { s = i; break; } if (sv_[i].t0 < oe) { oe = sv_[i].t0; s = i; } }
+    SmpV& V = sv_[s]; V = SmpV{}; V.on = true; V.ins = true; V.buf = bf; V.mono = mono; V.pos = 0; V.rate = pr; V.t0 = t; V.toLane = !D.sub && sound.compare(0, 2, "s:") != 0;
+    bq(0, std::min(19000.f, base * 2.6f * std::exp2((ton - .5f) * 3) * (.55f + vel * .75f)), .45f, 0, sr_, V.lpc);
+    V.pk = D.pk * vel; V.at = envT(K.a, .001f, .001f, 2.5f); V.sl = envS(K.s, 1); V.dtau = envT(K.d, .35f, .01f, 4); V.rtau = envT(K.r, std::max(.02f, ring / 3), .004f, 2.5f);
+    V.e = V.at > .0015f ? 0.f : V.pk; V.nEnd = t + dur; V.end = t + dur + V.rtau * 6 + .1; V.len = V.end - t;
+    pan = std::max(-1.f, std::min(1.f, pan));   // StereoPanner: a mono buffer pans equal power, a stereo one keeps its sides
+    V.pan = pan;
+    if (mono) { const float x = (pan + 1) * .5f; V.pl = std::cos(x * kPi * .5f); V.pr = std::sin(x * kPi * .5f); }
+    else { const float x = pan <= 0 ? pan + 1 : pan; V.pl = std::cos(x * kPi * .5f); V.pr = std::sin(x * kPi * .5f); }
+    return true;
+}
+
 void StxTrack::sampleNote(double t, int n, float vel, float dur) {
     if (!st || slot < 0 || slot > 1) return; const StxSlot& Q = st->smp[slot]; if (!Q.valid || Q.nsl <= 0) return;
     int cand[48]; int nc = 0; for (int i = 0; i < Q.nsl; ++i) if (!Q.kit || dur >= .5f || !Q.sl[i].whole) cand[nc++] = i;
@@ -186,7 +207,22 @@ void StxTrack::process(float* L, float* R, int frames) {
         }
         float l = 0, r = 0; for (auto& g : g_) if (g.active()) g.tick(t, l, r);
         if (subPath) { sbL[i] += l; sbR[i] += r; } else { inL[i] += l; inR[i] += r; }
-        for (auto& V : sv_) if (V.on) {
+        for (auto& V : sv_) if (V.on && V.ins) {   // a rendered instrument note
+            const double el = t - V.t0; if (el < 0) continue; if (t >= V.end) { V.on = false; continue; }
+            if (t < V.nEnd) { if (el < V.at && V.at > .0015f) V.e = V.pk * (float)(el / V.at); else if (V.sl < .999f) V.e += (V.pk * V.sl - V.e) * (1 - std::exp(-(float)dt / V.dtau)); else V.e = V.pk; }
+            else V.e *= std::exp(-(float)dt / V.rtau);
+            if (V.ckStep > 0 && t >= V.ckT) V.ck = std::max(0.f, V.ck - V.ckStep);
+            const int i0 = (int)V.pos; if (i0 + 1 >= V.buf->frames) { V.on = false; continue; } const float fr = (float)(V.pos - i0); V.pos += V.rate;
+            const float g = V.e * V.ck;
+            float a = run(V.lpc, V.lz[0], V.buf->L[i0] * (1 - fr) + V.buf->L[i0 + 1] * fr) * g, b = a;
+            if (!V.mono) b = run(V.lpc, V.lz[1], V.buf->R[i0] * (1 - fr) + V.buf->R[i0 + 1] * fr) * g;
+            float l, r;
+            if (V.mono) { l = a * V.pl; r = a * V.pr; }
+            else if (V.pan <= 0) { l = a + b * V.pl; r = b * V.pr; }   // the spec's stereo law
+            else { l = a * V.pl; r = b + a * V.pr; }
+            if (V.toLane) { inL[i] += l; inR[i] += r; } else { sbL[i] += l; sbR[i] += r; }
+        }
+        for (auto& V : sv_) if (V.on && !V.ins) {
             const double el = t - V.t0; if (el < 0) continue; if (t >= V.end) { V.on = false; continue; }
             float g = 0; const double hold = std::max(.004, V.len - .016);
             if (el < .003) g = V.pv * (float)(el / .003); else if (el < hold) g = V.pv; else if (el < V.len) g = V.pv * (float)(1 - (el - hold) / (V.len - hold)); else g = 0;
