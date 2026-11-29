@@ -116,9 +116,10 @@ public:
 private:
     struct Pend { int off; float vel; int note; float len; int iv[6]; int n; };
     std::array<Pend, 8> pend_{}; int nPend_ = 0;
-    struct V { bool on = false, loop = false, jumped = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, end = 0, stop = 0, loopS = 0, loopE = 0; float lv = 0, att = 0, sus = 1, dec = 1, rel = 1, e = 0; bool decays = false; };
+    struct V { bool on = false, loop = false, jumped = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, end = 0, stop = 0, loopS = 0, loopE = 0; float lv = 0, att = 0, sus = 1, dec = 1, rel = 1, e = 0; bool decays = false; int ch = -1; };
+    std::array<ModChain, 12> ch_{};   // the efter chain per note (S.mods.msx x.* rows)
     std::array<V, 24> v_{}; float sr_ = 48000; int k_ = 0; double now_ = 0;
-    void voice(const MsxInst& I, double t, float v, int n, float len, float att, float dec, float sus, float rel);
+    void voice(const MsxInst& I, double t, float v, int n, float len, float att, float dec, float sus, float rel, int ch = -1);
     Noise rng_;
 };
 

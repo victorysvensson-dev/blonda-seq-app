@@ -388,12 +388,12 @@ void MsxTrack::trigger(float vel, int note, float len, const int* iv, int n, int
     if (nPend_ >= (int)pend_.size()) return; Pend& p = pend_[nPend_++]; p.off = offset; p.vel = vel; p.note = note; p.len = len; p.n = std::max(1, std::min(n, 6));
     for (int i = 0; i < p.n; ++i) p.iv[i] = n > 0 ? iv[i] : 0;
 }
-void MsxTrack::voice(const MsxInst& I, double t, float v, int n, float len, float att, float dec, float sus, float rel) {
+void MsxTrack::voice(const MsxInst& I, double t, float v, int n, float len, float att, float dec, float sus, float rel, int ch) {
     const MsxRegion* R = nullptr; for (int i = 0; i < I.nrg; ++i) if (n >= I.rg[i].lo && n <= I.rg[i].hi) { R = &I.rg[i]; break; }
     if (!R && I.nrg) R = &I.rg[0];
     if (!R || !R->buf || R->buf->frames < 2) return;
     int s = 0; double oe = 1e18; for (int i = 0; i < (int)v_.size(); ++i) { if (!v_[i].on) { s = i; break; } if (v_[i].t0 < oe) { oe = v_[i].t0; s = i; } }
-    V& o = v_[s]; o = V{}; o.on = true; o.buf = R->buf; o.rate = std::exp2((n - R->root + tune) / 12.0); o.t0 = t;
+    V& o = v_[s]; o = V{}; o.on = true; o.ch = ch; o.buf = R->buf; o.rate = std::exp2((n - R->root + tune) / 12.0); o.t0 = t;
     o.loop = I.loop && R->loopE > R->loopS + 64 * sr_ / 48000.0; o.loopS = R->loopS; o.loopE = std::min(R->loopE, (double)R->buf->frames - 1);
     const float L = std::max(.02f, len); o.end = t + L; o.lv = std::max(.05f, v) * 1.1f; o.att = att; o.rel = rel;
     o.sus = std::max(0.f, std::min(1.f, sus)); o.dec = std::max(.005f, dec);
@@ -409,12 +409,18 @@ void MsxTrack::process(float* L, float* R, int frames) {
         if (I && I->valid) for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) {
             const Pend& P = pend_[k]; const float v = P.vel / (P.n > 1 ? std::sqrt((float)P.n) : 1.f);
             float ka = I->ka, kd = I->kd, ks = I->ks, kr = I->kr;   // the engine's knobs, moved by S.mods.msx for this note (× range, step)
-            if (mod && mod->rowsAny) { const float rnd = rng_.uni() * 2 - 1, nl = std::max(.05f, P.len);
+            const float rnd = (mod && (mod->rowsAny || mod->xOn)) ? rng_.uni() * 2 - 1 : 0.f;   // one random value per note (the page's n.rnd)
+            if (mod && mod->rowsAny) { const float nl = std::max(.05f, P.len);
                 for (int q = 0; q < mod->nrows; ++q) { const ModSet::Row& R = mod->rows[q]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue;
                     float* f = !std::strcmp(R.dst, "att") ? &ka : !std::strcmp(R.dst, "dec") ? &kd : !std::strcmp(R.dst, "sus") ? &ks : !std::strcmp(R.dst, "rel") ? &kr : nullptr; if (!f) continue;
                     float x = std::max(0.f, std::min(R.max, *f + R.amt * modSrcOf(*mod, R.src, t, t, nl, P.vel, rnd, bpm, modT0) * R.max)); if (R.step > 0) x = std::round(x / R.step) * R.step; *f = x; } }
             const float att = .001f + ka * ka * 2, dec = .02f + kd * kd * 4, rel = .02f + kr * kr * 4;   // ENVT
-            for (int j = 0; j < P.n; ++j) voice(*I, t, v, P.note + P.iv[j], P.len, att, dec, ks, rel);
+            int ch = -1;
+            if (mod && mod->xOn) {   // the efter chain for this note: a free slot, or the oldest (its voices then skip it)
+                double oe = 1e18; for (int c = 0; c < (int)ch_.size(); ++c) { if (!ch_[c].on) { ch = c; break; } if (ch_[c].t0 < oe) { oe = ch_[c].t0; ch = c; } }
+                for (auto& o : v_) if (o.ch == ch) { if (ch_[ch].on) o.ch = -1; else o.on = false; }   // a chain that ended had cut its voices off (the page disconnects it)
+                modChainBuild(ch_[ch], *mod, t, P.len, P.vel, rnd, bpm, modT0); }
+            for (int j = 0; j < P.n; ++j) voice(*I, t, v, P.note + P.iv[j], P.len, att, dec, ks, rel, ch);
         }
         for (auto& o : v_) if (o.on) {
             const double el = t - o.t0; if (el < 0) continue;
@@ -426,9 +432,10 @@ void MsxTrack::process(float* L, float* R, int frames) {
             const int i0 = (int)o.pos; if (i0 + 1 >= o.buf->frames) { o.on = false; continue; }
             const float fr = (float)(o.pos - i0);
             const float a = o.buf->L[i0] * (1 - fr) + o.buf->L[i0 + 1] * fr, b = o.buf->R[i0] * (1 - fr) + o.buf->R[i0 + 1] * fr;
-            L[i] += a * o.e; R[i] += b * o.e;
+            if (o.ch >= 0) { ch_[o.ch].inL += a * o.e; ch_[o.ch].inR += b * o.e; } else { L[i] += a * o.e; R[i] += b * o.e; }
             o.pos += o.rate; if (o.loop && o.pos >= o.loopE) o.pos -= (o.loopE - o.loopS);
         }
+        for (auto& c : ch_) if (c.on) { float l = c.inL, r = c.inR; c.inL = c.inR = 0; modChainTick(c, t, sr_, l, r); L[i] += l; R[i] += r; }
     }
     nPend_ = 0; now_ += frames * dt;
 }

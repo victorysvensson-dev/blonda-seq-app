@@ -24,6 +24,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Grime** (alla 13 ljud, växt, vokaler, fold, wob, dyk, glid) | 154 | ensam på bas-spåret i mixen inom 0,1 dB i alla band; ljuden ett och ett: nivå inom 0,25 dB, de flesta nollar −22 till −48 dB, de med kraftig FM (growl, jaws, neuro, skrik) −10 dB |
 | Modulation på **bris**: bris egna rattar, lästa när tonen börjar | 187 | modulationens effekt på banden som webben (+17 / +45 dB i diskanten båda), klangkurvan följer bättre med än utan |
 | Rattrörelser på **bris** (`e.bris.*`) | 169 | klangkurvan följer webben (korrelation 0,93), medelklangen 2466 / 2461 Hz |
+| Modulation på **Sample+**: efterkedjan per ton (filter, drive, pan, nivå) | 187, 233 | nivå −0,04 dB, stereobredd −5,1 / −5,0 dB, banden inom 0,2 dB (8 kHz 0,8) |
 | Spelar live: pads, klaviatur, note repeat (tonerna skickas i förväg med tiden på motorns klocka) | 140, 221 | trumslag på exakt sampel, synthar inom 128 sampel |
 | **Modulation per synthmotor** (2 LFO, mod-envelope, steg, slump, velocity; efterkedjan filter/drive/pan/nivå och motorns egna parametrar) | 187 | analog, acid, fm, sub, sh101, mini: inom 0,1 dB (nivå, envelope, band); super, pluck, chip: samma små skillnader som utan modulation (slump per ton, chip-envelopen) |
 | **Simple (enkel)**: de 17 syntrecepten (13 poly, 4 subbar), rösterna, kedjan per spår (LEQ, nivå) och Starterns delade kedja (drive, filter, chorus, tejp, eko, rum, pump) | 165, 181 | per röst inom 0,5 dB; ensamt spår inom 0,5 dB (bas, pad), keys/lead inom cirka 1 dB över 6 s (chorus-LFO:ns fas och Chromes oscillatorstart skiljer per körning) |
@@ -44,7 +45,6 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Starter** (egen synthmodul, skriver synthar) | 158, 181, 191 | `stx`, `stxw`, `stxSnap` | Starter-spåret tyst |
 | **Clips** (sessionsrutnät) | 184 | `clips` | – |
 | Modulation på **grime** (dess egna kurvor inne i tonen) | 154, 187 | `mods.grime` | grime utan modulationen |
-| Modulation på **Sample+**: efterkedjan (filter, drive, pan, nivå) | 187, 233 | `mods.msx` med `x.`-mål | utan efterkedjan (envelope-rattarna moduleras) |
 | **Stämmor** (ackordmodul) | 207 | – | – |
 | Chip: nya envelopen (upp till 64 steg) | 108 | – | cirka 1 dB för starkt |
 
@@ -59,4 +59,4 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 3. ~~Starterns motor (Simple och Sampler)~~ klar i v307; ~~Sample+ (`msx`)~~ klar i v309.
 4. **Simple (enkel)**: ~~recepten och kedjan~~ klart i v307; ~~instrumenten~~ klart i v308, ~~modulation och glid~~ i v310; sedan Starter-modulen.
 5. ~~Inspelade rattrörelser~~ klart i v311, ~~arrangemang~~ i v312, ~~glitch-sekvens och pads~~ i v313; ~~note repeat~~ i v313, ~~spår utanför glitch~~ i v314.
-6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319.
+6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319, ~~Sample+:s efterkedja~~ i v320.

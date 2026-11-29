@@ -557,4 +557,48 @@ void MelodicTrack::modTick(ModVoice& V, double t, float& l, float& r) {
     const float g = V.amp0 + val(ModSet::XAMP); l = io[0] * g; r = io[1] * g;
 }
 
+
+void modChainBuild(ModChain& V, const ModSet& M, double t, float len, float vel, float rnd, double bpm, double modT0) {
+    const float nlen = std::max(.05f, len); const double dur = std::min(12.0, std::max(.3, (double)len) * 1.5 + 3.5);
+    V = ModChain{}; V.on = true; V.t0 = t; V.dur = dur; V.end = t + dur + 1.5;   // the page disconnects the chain 1.5 s after
+    V.n = std::max(2, (int)std::ceil(dur * 100)); if (V.n > 1201) V.n = 1201;
+    V.base = std::min(20000.f, 20.f * std::exp2(M.xc * 10.f)); V.q0 = .5f + M.xr * 14.f;
+    for (int x = 0; x < 5; ++x) {
+        bool any = false; for (int k = 0; k < M.nrows; ++k) if (M.rows[k].x == x && M.rows[k].amt) any = true;
+        V.has[x] = any; if (!any) continue;
+        for (int i = 0; i < V.n; ++i) { const double T = t + i / 100.0; float s = 0; for (int k = 0; k < M.nrows; ++k) { const ModSet::Row& R = M.rows[k]; if (R.x == x && R.amt) s += R.amt * modSrcOf(M, R.src, T, t, nlen, vel, rnd, bpm, modT0); } V.cv[x][i] = s; }
+    }
+    V.drvOn = M.xd > .001f || V.has[ModSet::XDRV];
+    { const float a = std::max(.05f, M.xd), k = 1.f + std::round(a * 20.f) / 20.f * 6.f; V.dk = k; V.dkn = 1.f / std::tanh(k); }
+    V.pre0 = 1 + M.xd * 4; V.post = 1 / (1 + M.xd * 2); V.pan0 = M.xp * 2 - 1; V.amp0 = M.xa;
+}
+void modChainTick(ModChain& V, double t, float sr_, float& l, float& r) {
+    if (t >= V.end) { V.on = false; l = r = 0; return; }
+    auto valAt = [&](int x, double T) {
+        if (!V.has[x]) return 0.f; const double pos = std::max(0.0, std::min((double)(V.n - 1), (V.n - 1) * (T - V.t0) / V.dur)); const int i0 = (int)pos; const float fr = (float)(pos - i0);
+        const float* c = V.cv[x]; return i0 + 1 < V.n ? c[i0] + (c[i0 + 1] - c[i0]) * fr : c[V.n - 1]; };
+    auto val = [&](int x) { return valAt(x, t); };
+    auto coefs = [&](double T, float* co) {
+        const float f = clampf(V.base * std::exp2(valAt(ModSet::XCUT, T) * 10.f), 0.f, sr_ * .5f);
+        if (V.has[ModSet::XRES] || V.iq < 0) { const float q = V.q0 + valAt(ModSet::XRES, T) * 14.f; V.iq = 1.f / (2.f * std::pow(10.f, q / 20.f)); }
+        if (f >= sr_ * .5f - 1e-3f) { co[0] = 1; co[1] = co[2] = co[3] = co[4] = 0; return; }
+        const float w = kTwoPi * std::max(f, 1e-3f) / sr_, cs = std::cos(w), sn = std::sin(w), al = sn * V.iq, a0 = 1 + al;
+        co[0] = (1 - cs) * .5f / a0; co[1] = (1 - cs) / a0; co[2] = co[0]; co[3] = -2 * cs / a0; co[4] = (1 - al) / a0; };
+    const bool moving = V.has[ModSet::XCUT] || V.has[ModSet::XRES];
+    if (V.cnt == 0) { V.iq = -1; coefs(t, V.co); for (int k = 0; k < 5; ++k) V.dco[k] = 0; }
+    if (moving) {
+        if ((V.cnt & 3) == 0) { float nx[5]; coefs(t + 4.0 / sr_, nx); for (int k = 0; k < 5; ++k) V.dco[k] = (nx[k] - V.co[k]) * .25f; }
+        else for (int k = 0; k < 5; ++k) V.co[k] += V.dco[k];
+    }
+    ++V.cnt;
+    float io[2] = {l, r};
+    for (int c = 0; c < 2; ++c) { const float x = io[c], y = V.co[0] * x + V.z[c][0]; V.z[c][0] = V.co[1] * x - V.co[3] * y + V.z[c][1]; V.z[c][1] = V.co[2] * x - V.co[4] * y; io[c] = y; }
+    if (V.drvOn) { const float pre = V.pre0 + val(ModSet::XDRV) * 4.f;
+        for (int c = 0; c < 2; ++c) io[c] = std::tanh(V.dk * clampf(io[c] * pre, -1.f, 1.f) * kDriveH) * V.dkn * (1.f / kDriveH) * V.post; }
+    { if (V.cnt == 1 || V.has[ModSet::XPAN]) { V.pp = clampf(V.pan0 + val(ModSet::XPAN) * 2.f, -1.f, 1.f); const float x = V.pp <= 0 ? V.pp + 1 : V.pp; V.pgl = std::cos(x * kPi * .5f); V.pgr = std::sin(x * kPi * .5f); }
+      const float p = V.pp, gl = V.pgl, gr = V.pgr;
+      if (p <= 0) { const float L = io[0] + io[1] * gl, R = io[1] * gr; io[0] = L; io[1] = R; } else { const float L = io[0] * gl, R = io[1] + io[0] * gr; io[0] = L; io[1] = R; } }
+    const float g = V.amp0 + val(ModSet::XAMP); l = io[0] * g; r = io[1] * g;
+}
+
 } // namespace blonda

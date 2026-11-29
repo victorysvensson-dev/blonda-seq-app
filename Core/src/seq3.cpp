@@ -515,7 +515,7 @@ void Seq3::applyParams() {
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
-        msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune; msx_[k].bpm = P_.bpm; msx_[k].mod = P_.mods[11].rowsAny ? &P_.mods[11] : nullptr;
+        msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune; msx_[k].bpm = P_.bpm; msx_[k].mod = (P_.mods[11].rowsAny || P_.mods[11].xOn) ? &P_.mods[11] : nullptr;
         X.mod = P_.mods[10].rowsAny ? &P_.mods[10] : nullptr; X.shared = P_.enkel; X.mask = P_.enkMask[k]; X.bpm = P_.bpm;
     }
     stxAny_ = false; for (int k = 0; k < kMel; ++k) if (stxOn_[k]) stxAny_ = true;
@@ -960,7 +960,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
-            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || (msxOn_[melK(i)] && P_.msx[melK(i)].stereo))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i)));
+            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i)));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
             for (int x = 0; x < n; ++x) {

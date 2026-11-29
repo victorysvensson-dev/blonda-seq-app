@@ -55,6 +55,18 @@ float modSrcOf(const ModSet& M, int s, double T, double t0, float len, float vel
 // the engine's params by name (for modulated params): a float or an int field, or none
 bool engField(EngineParams& E, AnalogP& A, Eng e, const char* k, float** f, int** i);
 
+// the "efter" chain of one note (lowpass, drive, pan, level, each with its curve), as the page's modChain(): for engines that
+// are not web graphs (Sample+). Same maths as MelodicTrack's own chain.
+struct ModChain {
+    bool on = false, drvOn = false; double t0 = 0, dur = 0, end = 0; int n = 0;
+    float base = 20000, q0 = .5f, pre0 = 1, post = 1, dk = 1, dkn = 1, pan0 = 0, amp0 = 1;
+    bool has[5] = {}; float cv[5][1201];
+    float co[5] = {1, 0, 0, 0, 0}, dco[5] = {}, z[2][2] = {}, iq = 1, pp = 0, pgl = 1, pgr = 1; int cnt = 0;
+    float inL = 0, inR = 0;   // what the note's voices add this sample
+};
+void modChainBuild(ModChain& V, const ModSet& M, double t, float len, float vel, float rnd, double bpm, double modT0);
+void modChainTick(ModChain& V, double t, float sr, float& l, float& r);
+
 // One melodic track: plays any of the engines, keeps the per-track mono state (slides, glide, legato).
 class MelodicTrack {
 public:

@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-29 · SEQ.3 v320 (iPad test): native audio plays Sample+'s modulated filter, drive, pan and level per note
 - 2026-11-29 · SEQ.3 v319 (iPad test): native audio plays recorded knob moves on bris
 - 2026-11-29 · SEQ.3 v318 (iPad test): native audio plays the modulation of bris's own knobs (read when each note starts, as the page)
 - 2026-11-29 · SEQ.3 v317 (iPad test): native audio plays the grime engine (no longer analog); oscillators that start between render blocks follow Chrome more exactly
