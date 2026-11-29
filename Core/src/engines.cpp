@@ -361,6 +361,71 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         last.has = true; last.t = t; last.key = key; last.graph = gi; last.gnode = g; last.age = age_[gi]; last.f0r = 1;
         LV.kind = L_MINI; LV.nf = 3; for (int k = 0; k < 3; ++k) LV.f[k] = (int16_t)fs[k]; LV.q = (int16_t)fs[2]; LV.c0 = liveCents(LV); LV.q0 = liveQ(LV);
         break; }
+
+    // ------------------------------------------------------------------ Grime (grimeVoice, web piece 154; without its modulation curves)
+    case Eng::Grime: {
+        const GrimeP& E = EP.grime; static const float GR_RATE[6] = {4, 2, 4.f / 3, 1, 2.f / 3, .5f}, GR_TR[5] = {16, 8, 4, 2, 1}, GR_RAT[7] = {0, .5f, 1, 1.5f, 2, 3, 4};
+        static const float GR_F1[5] = {300, 430, 760, 520, 300}, GR_F2[5] = {800, 880, 1220, 1760, 2260};
+        auto ri = [](float x) { return (int)std::floor(x + .5f); };   // JS Math.round
+        const float fr = hz(note + 12.f * E.oct + p.tune), sd = 60.f / bpm / 4.f, L = std::max(.05f, len); const double end = t + L + .35;
+        Last& last = grLast_; float from = 0;
+        if (last.has && t >= last.t - 1e-4) { if (last.end > t - .003 && E.glide > .01f) from = last.f;
+            if (last.graph >= 0 && last.gnode >= 0 && age_[last.graph] == last.age && g_[last.graph].active()) { Param& lp = g_[last.graph].param(last.gnode, P0); lp.cancelAndHold(t); lp.setTargetAtTime(0.f, t, .006f); } }
+        const float uni = E.uni, vol = E.vol;
+        const WaveId w1 = E.wave == 1 ? W_SQUARE : E.wave == 2 ? W_SINE : W_SAW;
+        const int o1 = G.osc(w1, fr, t, end), o2 = G.osc(W_SAW, fr, t, end), o3 = uni > .01f ? G.osc(E.wave == 1 ? W_SQUARE : W_SAW, fr, t, end) : -1, sb = G.osc(W_SINE, fr, t, end), fm = G.osc(W_SINE, fr, t, end);
+        const int fmg = G.gain(0), g1 = G.gain(E.wave == 2 ? .62f : .48f * (1 - uni * .25f)), g2 = G.gain(E.wave == 2 ? 0.f : .34f * (1 - uni * .2f)), g3 = o3 >= 0 ? G.gain(.3f * uni) : -1, gs = G.gain(E.sub * .95f);
+        G.param(o2, P1).setDefault(9 + E.growl * 6 + uni * 14); if (o3 >= 0) G.param(o3, P1).setDefault(-(11 + uni * 24));
+        const float glT = .008f + E.glide * E.glide * .55f, dvT = .03f + E.dt * E.dt * 1.4f, up = std::exp2(E.dive * 2);
+        auto pitch = [&](int o, float m) { Param& prm = G.param(o, P0); const float f = fr * m; prm.setDefault(440.f);   // createOscillator()'s 440 until the note's own value (Chrome's first partial quantum reads it)
+            if (E.dive > .01f) { prm.setValueAtTime(f * up, t); prm.exponentialRampToValueAtTime(f, t + dvT); } else if (from) { prm.setValueAtTime(from * m, t); prm.exponentialRampToValueAtTime(f, t + glT); } else prm.setValueAtTime(f, t);
+            glide(prm, f, t); };
+        const int rr = ri((float)E.ratio); const float rat = (rr >= 0 && rr < 7 && GR_RAT[rr] > 0) ? GR_RAT[rr] : (E.wave == 2 ? 2.f : 1.f);
+        pitch(o1, 1); pitch(o2, 1); if (o3 >= 0) pitch(o3, 1); const float sm = fr * .5f >= 40 ? .5f : 1.f; pitch(sb, sm); pitch(fm, rat);
+        // the growl grows: a curve from 0 to 1 over "växttid" (the page's values at i/100 s, spread over the note as setValueCurveAtTime)
+        const float grTau = .1f + E.grT * E.grT * 3, gw = E.grow; const double dur = end - t; const int gN0 = std::max(2, (int)std::ceil(dur * 100)), gN = std::min(gN0, Graph::kCurveN);
+        auto grAt = [&](int i) { const double idx = gN == gN0 ? i : (double)i * (gN0 - 1) / (gN - 1); return gw * (1 - std::exp(-(idx / 100) / (grTau / 2.2))); };
+        const bool grC = gw > .01f;
+        auto grCurve = [&](float scale) { float* pts; const int c = G.curve(gN, t, dur, end + .05, false, pts); if (c >= 0) for (int i = 0; i < gN; ++i) pts[i] = (float)grAt(i) * scale; return c; };
+        const float fmBase = fr * E.growl * (E.wave == 2 ? 5 : 2.2f); G.param(fmg, P0).setDefault(fmBase);
+        if (grC) { const int c = grCurve(fr * (E.wave == 2 ? 4 : 2.4f)); if (c >= 0) G.connectParam(c, fmg, P0); }
+        G.connect(fm, fmg); G.connectParam(fmg, o1, P0); G.connectParam(fmg, o2, P0); if (o3 >= 0) G.connectParam(fmg, o3, P0);
+        const int pre = G.gain(1 + E.drive * 3), ws = G.shaper(C_DRIVE, E.drive, 2), post = G.gain(1 / (1 + E.drive * 1.6f));
+        if (grC) { const int c = grCurve(1.6f); if (c >= 0) G.connectParam(c, pre, P0); }
+        G.connect(o1, g1); G.connect(o2, g2); if (o3 >= 0) { G.connect(o3, g3); G.connect(g3, pre); } G.connect(g1, pre); G.connect(g2, pre); G.connect(pre, ws); G.connect(ws, post);
+        int src = post; const float fo = E.fold;
+        if (fo > .01f || grC) { const int fw = G.shaper(C_FOLD, std::max(.15f, fo), 2), fd = G.gain(1 - fo * .75f), fwet = G.gain(fo * .9f), fmix = G.gain(1);
+            G.connect(post, fd); G.connect(post, fw); G.connect(fw, fwet); G.connect(fd, fmix); G.connect(fwet, fmix);
+            if (grC) { const int c = grCurve(.45f); if (c >= 0) G.connectParam(c, fwet, P0); } src = fmix; }
+        const int f1 = G.biquad(BQ_LP, 350, .7f), f2 = G.biquad(BQ_LP, 350, .5f + E.res * 15); G.connect(src, f1); G.connect(f1, f2);
+        const float base = 35 * std::exp2(E.cut * 9) * std::pow(std::max(.5f, fr / 110), .5f), ctr = std::min(16000.f, base * std::exp2(E.wob * 2.2f)), pk = std::min(17000.f, ctr * std::exp2(E.env * 5)), tau = .02f + E.dec * .5f;
+        for (int f : {f1, f2}) { Param& pf = G.param(f, P0); pf.setValueAtTime(pk, t); pf.setTargetAtTime(ctr, t + .003, tau); }
+        if (grC) { const int c = grCurve(1500); if (c >= 0) { G.connectParam(c, f1, P2); G.connectParam(c, f2, P2); } }
+        // the LFO, restarted on the note so the wobble is on the grid
+        const int rti = ri((float)E.rate); const float hzL = 1.f / (sd * ((rti >= 0 && rti < 6) ? GR_RATE[rti] : 2.f)); int lfo;
+        if (E.shape == 3) { int n = 0; for (double tt = t; tt < end && n < Graph::kCurveN; tt += 1.0 / hzL) ++n; float* pts; lfo = G.curve(std::max(1, n), t, std::max(1, n) / (double)hzL, end, true, pts);
+            if (lfo >= 0) for (int k = 0; k < n; ++k) { const double x = std::sin(k * 12.9898 + note) * 43758.5453, fx = std::fmod(std::fmod(x, 1.0) + 1, 1.0); pts[k] = (float)(fx * 2 - 1); } else lfo = G.constant(0, t, end); }
+        else lfo = G.osc(E.shape == 1 ? W_SQUARE : E.shape == 2 ? W_SAW : W_SINE, hzL, t, end);
+        const int lfg = G.gain(E.wob * 2600); G.connect(lfo, lfg); G.connectParam(lfg, f1, P2); G.connectParam(lfg, f2, P2);
+        const int vca = G.gain(1 - E.amp * .45f), lag = G.gain(E.amp * .45f); G.connect(lfo, lag); G.connectParam(lag, vca, P0);
+        // the vowel bank: two band-passes beside the lowpass; "prata" moves the vowel with its own LFO
+        const float fmx = E.form;
+        if (fmx > .01f) { const int ti = ri((float)E.trate); const float tp = sd * ((ti >= 0 && ti < 5) ? GR_TR[ti] : 4.f), tk = E.talk;
+            float* p1; float* p2; const int c1 = G.curve(gN, t, dur, end + .05, false, p1), c2 = G.curve(gN, t, dur, end + .05, false, p2);
+            for (int i = 0; i < gN && p1 && p2; ++i) { const double idx = gN == gN0 ? i : (double)i * (gN0 - 1) / (gN - 1), tt = idx / 100;
+                const float vv = E.vowel + tk * .5f * (float)std::sin(2 * kPi * tt / tp) + (grC ? (float)grAt(i) * .5f : 0.f);
+                const float x = clampf(vv, 0.f, 1.f) * 4; const int k = std::min(3, (int)std::floor(x)); const float u = x - k;
+                p1[i] = GR_F1[k] + (GR_F1[k + 1] - GR_F1[k]) * u; p2[i] = GR_F2[k] + (GR_F2[k + 1] - GR_F2[k]) * u; }
+            const int b1 = G.biquad(BQ_BP, 0, 5 + E.res * 6), b2 = G.biquad(BQ_BP, 0, 7 + E.res * 8), bg2 = G.gain(.75f), fg = G.gain(fmx * 2.1f), dry = G.gain(1 - fmx * .6f);
+            if (c1 >= 0) G.connectParam(c1, b1, P0); if (c2 >= 0) G.connectParam(c2, b2, P0);   // the page's setValueCurveAtTime on the frequency
+            G.connect(src, b1); G.connect(src, b2); G.connect(b1, fg); G.connect(b2, bg2); G.connect(bg2, fg); G.connect(fg, vca); G.connect(f2, dry); G.connect(dry, vca); }
+        else G.connect(f2, vca);
+        const int g = G.gain(0); const float pk2 = .42f * v * vol; G.connect(vca, g); G.connect(sb, gs); G.connect(gs, g);
+        const int hp = G.biquad(BQ_HP, 28, .6f); G.connect(g, hp); G.toOut(hp);
+        Param& pg = G.param(g, P0); pg.setValueAtTime(0, t); pg.linearRampToValueAtTime(pk2, t + .004); pg.setValueAtTime(pk2, t + L); pg.setTargetAtTime(0, t + L, .025f);
+        G.finalize(end + .02);
+        last.has = true; last.t = t; last.f = fr; last.graph = gi; last.gnode = g; last.age = age_[gi]; last.end = t + L;
+        break; }
     }
 }
 
@@ -375,6 +440,8 @@ bool engField(EngineParams& E, AnalogP& A, Eng e, const char* k, float** f, int*
 #define I(o, n) if (std::strcmp(k, #n) == 0) { *i = &o.n; return true; }
     switch (e) {
     case Eng::Analog: { auto& o = A; I(o, wave) F(o, a) F(o, d) F(o, s) F(o, r) F(o, cut) F(o, res) F(o, env) break; }
+    case Eng::Grime: { auto& o = E.grime; I(o, wave) F(o, cut) F(o, res) F(o, wob) I(o, rate) I(o, shape) F(o, amp) F(o, env) F(o, dec) F(o, dive) F(o, dt) F(o, glide) F(o, sub) F(o, drive) F(o, growl) F(o, vol)
+        I(o, oct) F(o, uni) I(o, ratio) F(o, fold) F(o, form) F(o, vowel) F(o, talk) I(o, trate) F(o, grow) F(o, grT) break; }
     case Eng::Acid: { auto& o = E.acid; F(o, cut) F(o, res) F(o, env) F(o, dec) F(o, acc) F(o, drive) F(o, dtone) F(o, st) I(o, slide) break; }
     case Eng::Sub: { auto& o = E.sub; F(o, decay) F(o, punch) F(o, drive) F(o, tone) F(o, glide) F(o, click) break; }
     case Eng::FM: { auto& o = E.fm; F(o, ratio) F(o, index) F(o, decay) F(o, bell) F(o, rel) F(o, bright) break; }

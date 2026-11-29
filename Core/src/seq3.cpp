@@ -113,6 +113,8 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     { auto& o = eng.mini; const auto& j = E["mini"]; NI(o, j, o1r) NI(o, j, o1w) NI(o, j, o2r) NI(o, j, o2w) NF(o, j, o2f) NI(o, j, o3r) NI(o, j, o3w) NF(o, j, o3f) NI(o, j, o3lfo)
       NF(o, j, m1) NI(o, j, m1on) NF(o, j, m2) NI(o, j, m2on) NF(o, j, m3) NI(o, j, m3on) NF(o, j, mn) NI(o, j, mnon) NI(o, j, ncol) NF(o, j, cut) NF(o, j, emph) NF(o, j, contour)
       NF(o, j, fA) NF(o, j, fD) NF(o, j, fS) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NI(o, j, decSw) NI(o, j, kt1) NI(o, j, kt2) NF(o, j, glide) NI(o, j, glideOn) NF(o, j, modmix) NI(o, j, oscMod) NI(o, j, filtMod) NF(o, j, modAmt) NF(o, j, vol) }
+    { auto& o = eng.grime; const auto& j = E["grime"]; NI(o, j, wave) NF(o, j, cut) NF(o, j, res) NF(o, j, wob) NI(o, j, rate) NI(o, j, shape) NF(o, j, amp) NF(o, j, env) NF(o, j, dec) NF(o, j, dive) NF(o, j, dt)
+      NF(o, j, glide) NF(o, j, sub) NF(o, j, drive) NF(o, j, growl) NF(o, j, vol) NI(o, j, oct) NF(o, j, uni) NI(o, j, ratio) NF(o, j, fold) NF(o, j, form) NF(o, j, vowel) NF(o, j, talk) NI(o, j, trate) NF(o, j, grow) NF(o, j, grT) }
     { auto& o = bris; const auto& j = E["bris"]; NF(o, j, wave) NF(o, j, pw) NF(o, j, det) NF(o, j, sub) NF(o, j, noise) NF(o, j, glide) NF(o, j, drift) NF(o, j, cut) NF(o, j, res) NF(o, j, fenv) NF(o, j, kt) NF(o, j, fvel)
       NF(o, j, fA) NF(o, j, fD) NF(o, j, fS) NF(o, j, fR) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NF(o, j, aR) NF(o, j, lfoW) NF(o, j, lfoR) NF(o, j, lfoSync) NF(o, j, lfoDest) NF(o, j, lfoAmt)
       NF(o, j, cho) NF(o, j, choMix) NF(o, j, dly) NF(o, j, dlyT) NF(o, j, dlyFb) NF(o, j, vmode) NF(o, j, vol) }
@@ -508,8 +510,8 @@ void Seq3::applyParams() {
     for (int k = 0; k < kMel; ++k) {
         const std::string& in = P_.inst[k]; MelodicTrack& M = mel_[k];
         M.engine = in == "acid" ? Eng::Acid : in == "sub" ? Eng::Sub : in == "fm" ? Eng::FM : in == "pluck" ? Eng::Pluck : in == "chip" ? Eng::Chip : in == "super" ? Eng::Super :
-                   in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : Eng::Analog;
-        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
+                   in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : in == "grime" ? Eng::Grime : Eng::Analog;
+        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = M.engine == Eng::Grime ? nullptr : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
@@ -1105,8 +1107,8 @@ bool Seq3::motSet(const char* key, float v) {
             return false;
         }
         if (!std::strcmp(b, "msx")) { for (auto& I : stxSt_.msx) { if (!std::strcmp(c, "att")) I.ka = v; else if (!std::strcmp(c, "dec")) I.kd = v; else if (!std::strcmp(c, "sus")) I.ks = v; else if (!std::strcmp(c, "rel")) I.kr = v; } return false; }
-        static const char* en[9] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini"};
-        for (int e = 1; e < 9; ++e) if (!std::strcmp(b, en[e])) { float* f; int* ip; if (!engField(P_.eng, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
+        static const char* en[10] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "grime"};
+        for (int e = 1; e < 10; ++e) if (!std::strcmp(b, en[e])) { float* f; int* ip; if (!engField(P_.eng, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
             if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; }
         return false;   // bris and the others: not yet
     }

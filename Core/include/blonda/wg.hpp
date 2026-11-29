@@ -58,9 +58,9 @@ void warmWaves();
 const float* noiseBuffer(int& length, float sampleRate);
 
 // ---------------------------------------------------------------- graph
-enum NodeType : uint8_t { N_OSC, N_GAIN, N_BIQUAD, N_SHAPER, N_DELAY, N_CONST, N_NOISE, N_PAN, N_KS, N_SH };
+enum NodeType : uint8_t { N_OSC, N_GAIN, N_BIQUAD, N_SHAPER, N_DELAY, N_CONST, N_NOISE, N_PAN, N_KS, N_SH, N_CURVE };
 enum BqType : uint8_t { BQ_LP, BQ_HP, BQ_BP, BQ_HS };
-enum CurveType : uint8_t { C_DIST, C_DRIVE, C_CRUSH };
+enum CurveType : uint8_t { C_DIST, C_DRIVE, C_CRUSH, C_FOLD };   // C_FOLD: grime's wavefolder sin(x·g·π/2)
 enum ParamId : uint8_t { P0 = 0, P1 = 1, P2 = 2, P3 = 3 };
 // param slots per node type: OSC {freq, detune}; GAIN {gain}; BIQUAD {freq, Q, detune, gain}; DELAY {time};
 // CONST {offset}; PAN {pan}; KS {playbackRate}
@@ -80,6 +80,11 @@ public:
     int pan(float p);
     int sampleHold(float rate, double start, double stop, uint32_t seed);   // constant source stepping to random values
     int karplus(float freq, float damp, float bright, float body, float len, double start, uint32_t seed);
+    // a ConstantSource playing setValueCurveAtTime(points, start, dur) (linear between points, the last held), or with
+    // step = true a value held for dur/n each (setValueAtTime steps); silent before start and from stop. Returns the
+    // node, and `pts` to fill (n points, at most kCurveN); -1 when the curve memory is used up
+    int curve(int n, double start, double dur, double stop, bool step, float*& pts);
+    static constexpr int kCurveN = 601, kCurves = 8;
     void connect(int from, int to);
     void connectParam(int from, int to, ParamId p);
     void toOut(int from);
@@ -125,7 +130,7 @@ private:
         uint32_t rng = 1; float shv = 0, shLeft = 0, rate = 0;
         // karplus
         float* ring = nullptr; int ringN = 0, idx = 0; float fb = 0, norm = 1; long len = 0, pos = 0; float fadeN = 0; float ksPrev = 0, ksCur = 0, ksFrac = 0;
-        const float* buf = nullptr; int bufLen = 0; double bufPos = 0;
+        const float* buf = nullptr; int bufLen = 0; double bufPos = 0; const float* cv = nullptr; int cvN = 0; double cvDur = 0; bool cvStep = false;
         double qEnd = 0, qStart = 0; const Wave* wv = nullptr; bool muted = false; float qLive = -1.f;
         uint64_t delayedIn = 0; uint16_t delayedMod = 0; float* hist = nullptr; int hpos = 0;  /* cycle edges read 128 frames back (Chrome) */ uint8_t arpN = 0; float arp[6]{}; float arpBase = 0; double arpT0 = 0, arpStep = 1, arpEnd = 0;
     };
@@ -141,6 +146,7 @@ private:
     std::array<float, 2 * 8192> dlPool_{}; int dlUsed_ = 0;
     std::array<float, 8 * 1200> ringPool_{}; int ringUsed_ = 0;
     std::array<float, 6 * 256> histPool_{}; int histUsed_ = 0;
+    std::array<float, kCurves * kCurveN> curvePool_{}; int curveUsed_ = 0;
     inline float srcOut(int src, int c, bool delayed) const { const Node& s = nodes_[src]; if (delayed && s.hist) return s.hist[c * 128 + s.hpos]; return s.out[c]; }
 };
 

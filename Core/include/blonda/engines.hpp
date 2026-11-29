@@ -7,7 +7,7 @@
 
 namespace blonda {
 
-enum class Eng : uint8_t { Analog, Acid, Sub, FM, Pluck, Chip, Super, SH101, Mini };
+enum class Eng : uint8_t { Analog, Acid, Sub, FM, Pluck, Chip, Super, SH101, Mini, Grime };   // Grime has no S.mods slot here (its modulation is not ported)
 
 struct TrackSound { float tone = 0.5f, tune = 0.f, decay = 0.4f; };
 
@@ -25,9 +25,13 @@ struct MiniP { int o1r = 3, o1w = 2, o2r = 3, o2w = 2; float o2f = .08f; int o3r
                float cut = .4f, emph = .35f, contour = .5f, fA = .02f, fD = .42f, fS = .45f, aA = .01f, aD = .45f, aS = .85f; int decSw = 1, kt1 = 1, kt2 = 0;
                float glide = .15f; int glideOn = 0; float modmix = 0; int oscMod = 0, filtMod = 0; float modAmt = .3f, vol = .8f; };
 
+// Grime (web piece 154): mono bass, wobble, dives, glides, the growl that grows, a vowel bank
+struct GrimeP { int wave = 0; float cut = .15f, res = .25f, wob = .78f; int rate = 1, shape = 0; float amp = .6f, env = .12f, dec = .3f, dive = 0, dt = .2f, glide = .3f, sub = .55f, drive = .5f, growl = .06f, vol = .8f;
+                int oct = 1; float uni = 0; int ratio = 0; float fold = 0, form = 0, vowel = .45f, talk = 0; int trate = 2; float grow = 0, grT = .45f; };
+
 // Sequencer glide chain (the web's GL): note slides to later notes; `at` in steps from the note start.
 
-struct EngineParams { AnalogP analog; AcidP acid; SubP sub; FMP fm; PluckP pluck; SuperP super_; ChipP chip; SH101P sh101; MiniP mini; };
+struct EngineParams { AnalogP analog; AcidP acid; SubP sub; FMP fm; PluckP pluck; SuperP super_; ChipP chip; SH101P sh101; MiniP mini; GrimeP grime; };
 
 // Modulation for one engine, as the web's S.mods[engine] (piece 187): two LFOs, a mod envelope, a 16-step "steg",
 // a random value per note and the velocity; rows link a source to a target with an amount (-1..1 of the target's range).
@@ -85,8 +89,8 @@ private:
     float sr_ = 48000; double now_ = 0; bool bass_ = false; Noise rng_;
     std::array<Pending, 16> pend_{}; int nPend_ = 0;
     // mono state, like acidLast / subLast / shLast / mgLast
-    struct Last { bool has = false; double t = 0; float f = 0, gate = 0, key = 0; int graph = -1; int gnode = -1; uint32_t age = 0; float f0r = 1; };
-    Last acidLast_, subLast_, shLast_, mgLast_;
+    struct Last { bool has = false; double t = 0; float f = 0, gate = 0, key = 0; int graph = -1; int gnode = -1; uint32_t age = 0; float f0r = 1; double end = 0; };
+    Last acidLast_, subLast_, shLast_, mgLast_, grLast_;
     void killLast(Last& L, double t, float tau);
     // the efter chain of one voice (one graph): curves for the five targets, like modChain() in the page
     struct ModVoice {

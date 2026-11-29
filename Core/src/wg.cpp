@@ -41,7 +41,7 @@ const float* noiseBuffer(int& length, float sampleRate) {
 
 // ---------------------------------------------------------------- graph building
 void Graph::reset(float sampleRate) {
-    sr_ = sampleRate; n_ = 0; nOut_ = 0; decUsed_ = latUsed_ = dlUsed_ = ringUsed_ = histUsed_ = 0; active_ = false; end_ = 0; master_.reset(1.f);
+    sr_ = sampleRate; n_ = 0; nOut_ = 0; decUsed_ = latUsed_ = dlUsed_ = ringUsed_ = histUsed_ = curveUsed_ = 0; active_ = false; end_ = 0; master_.reset(1.f);
 }
 
 template <class NodeT> static void initNode(NodeT& nd, NodeType type) {
@@ -53,9 +53,10 @@ template <class NodeT> static void initNode(NodeT& nd, NodeType type) {
 
 int Graph::osc(WaveId w, float freq, double start, double stop) {
     if (n_ >= kNodes) { return kNodes - 1; } Node& nd = nodes_[n_]; initNode(nd, N_OSC); nd.sub = w; nd.wv = w == W_SINE ? nullptr : &wave(w); nd.p[0].reset(freq); nd.p[1].reset(0.f); nd.start = start; nd.stop = stop;
-    // Chrome quirk: an oscillator started mid render-quantum runs its first partial quantum at the quantum-start
-    // frequency (modulation inputs not applied yet). This shifts FM phase relationships, so emulate it.
-    { const long long f0 = (long long)std::llround(start * sr_), q0 = (f0 / 128) * 128; nd.qStart = (double)q0 / sr_; nd.qEnd = f0 % 128 ? (double)(q0 + 128) / sr_ - 0.5 / sr_ : start; }
+    // Chrome quirk: an oscillator started mid render-quantum (offset o frames) runs its first min(o, 128 - o) frames at the
+    // quantum-start frequency (modulation inputs not applied yet); measured in Chromium (SEQ.3 v317). This shifts FM phase
+    // relationships, so emulate it.
+    { const long long f0 = (long long)std::llround(start * sr_), q0 = (f0 / 128) * 128, o = f0 - q0; nd.qStart = (double)q0 / sr_; nd.qEnd = o ? (double)(f0 + std::min(o, 128 - o)) / sr_ - 0.5 / sr_ : start; }
     return n_++;
 }
 int Graph::gain(float g) { if (n_ >= kNodes) { return kNodes - 1; } Node& nd = nodes_[n_]; initNode(nd, N_GAIN); nd.p[0].reset(g); return n_++; }
@@ -66,6 +67,7 @@ int Graph::shaper(CurveType c, float amount, int oversample) {
     if (n_ >= kNodes) { return kNodes - 1; } Node& nd = nodes_[n_]; initNode(nd, N_SHAPER); nd.sub = c; nd.amt = amount; nd.os = oversample;
     if (c == C_DIST) { const int k = (int)std::lround(amount * 20.f); const float g = 1.f + k / 20.f * 38.f, gn = g * .75f; nd.k1 = g; nd.k1n = 1.f / std::tanh(g); nd.k2 = gn; nd.k2n = 1.f / std::tanh(gn); }
     else if (c == C_DRIVE) { const float k = 1.f + std::round(amount * 20.f) / 20.f * 6.f; nd.k1 = k; nd.k1n = 1.f / (std::tanh(k) * kDriveH); }
+    else if (c == C_FOLD) { const int k = (int)std::lround(amount * 20.f); nd.k1 = 1.f + k / 20.f * 5.f; }
     else { nd.k1 = std::pow(2.f, amount) / 2.f; }   // crush: amount = bits
     if (oversample > 1) {
         // Chrome: 2x adds 128 frames, 4x adds 192. Our half-band chain adds 16 (2x) / 24 (4x); pad the rest.
@@ -105,6 +107,11 @@ int Graph::karplus(float fr, float damp, float bright, float body, float lenP, d
     nd.norm = m > 0 ? 1.f / m : 1.f; nd.fb = .985f + damp * .0145f; nd.idx = 0; nd.len = (long)std::floor(sr_ * (.4f + lenP * 2.6f));
     nd.fadeN = (float)std::min<long>(nd.len, (long)std::floor(sr_ * .04f)); nd.pos = 0; nd.ksFrac = 0; nd.ksPrev = 0; nd.ksCur = 0; nd.stop = start + (double)nd.len / sr_;
     return n_++;
+}
+int Graph::curve(int n, double start, double dur, double stop, bool step, float*& pts) {
+    if (n_ >= kNodes || n < 1 || n > kCurveN || curveUsed_ + kCurveN > (int)curvePool_.size()) { pts = nullptr; return -1; }
+    Node& nd = nodes_[n_]; initNode(nd, N_CURVE); nd.start = start; nd.stop = stop; float* c = &curvePool_[curveUsed_]; curveUsed_ += kCurveN;
+    nd.cv = c; nd.cvN = n; nd.cvDur = std::max(1e-4, dur); nd.cvStep = step; pts = c; return n_++;
 }
 void Graph::connect(int a, int b) { Node& nd = nodes_[b]; if (nd.nIn < kIn) nd.in[nd.nIn++] = (int16_t)a; }
 void Graph::connectParam(int a, int b, ParamId p) { Node& nd = nodes_[b]; if (nd.nMod[p] < kMods) nd.mod[p][nd.nMod[p]++] = (int16_t)a; }
@@ -195,6 +202,8 @@ void Graph::processNode(Node& nd, double t) {
             u = clampf(u, -1.f, 1.f);
             if (nd.sub == C_DIST) return u >= 0 ? std::tanh(nd.k1 * u) * nd.k1n : std::tanh(nd.k2 * u) * nd.k2n;
             if (nd.sub == C_DRIVE) return std::tanh(nd.k1 * kDriveH * clampf(u, -1.f, 1.f)) * nd.k1n;   // web driveCurve: headroom DRV_H
+            if (nd.sub == C_FOLD) { const float pos = (u + 1.f) * .5f * 1023.f; const int i0 = (int)pos; const float fr = pos - i0;   // grFoldCurve: 1024 points, interpolated
+                auto cv = [&](int i) { return std::sin((i / 1023.f * 2.f - 1.f) * nd.k1 * kPi * .5f); }; return i0 >= 1023 ? cv(1023) : cv(i0) + (cv(i0 + 1) - cv(i0)) * fr; }
             // crushCurve: 2048-point staircase, linearly interpolated by the WaveShaper
             const float pos = (u + 1.f) * 0.5f * 2047.f; const int i0 = (int)pos; const float fr = pos - i0;
             auto cv = [&](int i) { const float x = i / 2047.f * 2.f - 1.f; return std::round(x * nd.k1) / nd.k1; };
@@ -225,6 +234,12 @@ void Graph::processNode(Node& nd, double t) {
         }
         nd.dlW = (nd.dlW + 1) % nd.dlSize; break; }
     case N_CONST: nd.out[0] = (t < nd.start || t >= nd.stop) ? 0.f : evalParam(nd, 0, t); break;
+    case N_CURVE: {
+        if (t < nd.start || t >= nd.stop || !nd.cv) { nd.out[0] = 0; break; }
+        const double u = (t - nd.start) / nd.cvDur;
+        if (nd.cvStep) { const int k = std::min(nd.cvN - 1, (int)std::floor(u * nd.cvN + 1e-9)); nd.out[0] = nd.cv[k]; break; }
+        if (u >= 1 || nd.cvN == 1) { nd.out[0] = nd.cv[nd.cvN - 1]; break; }
+        const double x = u * (nd.cvN - 1); const int i = (int)x; const float f = (float)(x - i); nd.out[0] = nd.cv[i] + (nd.cv[i + 1] - nd.cv[i]) * f; break; }
     case N_SH: {
         if (t < nd.start || t >= nd.stop) { nd.out[0] = 0; break; }
         if (nd.shLeft <= 0) { nd.rng ^= nd.rng << 13; nd.rng ^= nd.rng >> 17; nd.rng ^= nd.rng << 5; nd.shv = (float)(int32_t)nd.rng / 2147483648.f; nd.shLeft += 1.f; }
