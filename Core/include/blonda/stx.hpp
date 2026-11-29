@@ -56,6 +56,9 @@ struct StxState {
     float ton = .34f, len = .5f, drv = .2f, tejp = .45f, eko = .15f, rum = .12f, br = .7f, pump = .35f, tail = .3f, vol = .72f, fo = 3.4f;
     bool on = false;    // the Starter is playing (web S.stx.on)
     bool eng = false;   // the page has built the Starter's engine (web STX.E): only then are its echo and room on the tracks' chain
+    uint32_t fx = 0;    // the fx written into the loop (web S.stx.fx), a bit per id
+    uint64_t steps = 0; // which of the loop's 64 steps have a Starter event (web plan.steps, sent by the page as _stxPl)
+    int8_t lx[4] = {-1, -1, -1, -1};   // the last hit of each bar's rhythm (web stxRh(P)[b].lastIndexOf('x')), for the echo throw
     std::array<StxSlot, 2> smp{};
     std::array<StxIns, kStxIns> ins{};   // the rendered instrument notes the page has sent
     std::array<MsxInst, 8> msx{};          // Sample+: each synth track's multisampled instrument (web S.ms[id])
@@ -123,6 +126,28 @@ private:
     Noise rng_;
 };
 
+// the Starter's fx on the synth bus (web 181 busFx): a lowpass (the filter sweep), a short delay (the tape dip) and the Starter's
+// fx worklet (STX_SRC: stutter, roll, rev, tape stop, gate), written into the loop (S.stx.fx) or held live
+class StxBusFx {
+public:
+    void prepare(float sr);
+    void clear();                          // web 'clr' (stop): queued and held fx gone, filter and dip back
+    // one 16th of the Starter (web E.tick for the fx): gs = global step, t = its time (seconds), fx = the written fx (bit per id)
+    void tick(double t, int gs, double sd, uint32_t fx);
+    void live(int fx, bool on, double sd, long long now);   // held from the page (web E.live)
+    void process(float* L, float* R, int n, long long b0);   // in place, on the synth bus input
+private:
+    float sr_ = 48000;
+    WebParam flt_{20000.f}, dip_{0.f}; float fc_[5]{}, fz_[2][2]{}, lastF_ = -1;
+    std::vector<float> dl_[2]; int dw_ = 0;
+    double dipT0_ = -1, dipLen_ = 0, dipV0_ = 0;   // the dip curve (64 points as the page's setValueCurveAtTime), from its value at the start
+    // the worklet
+    struct Ev { int fx = 0; long long start = 0, len = 0; int sl = 64; double pos = 0; long long src = 0; bool hasSrc = false; };
+    std::vector<float> bL_, bR_; int N_ = 0; std::array<Ev, 16> q_{}; int nq_ = 0; Ev cur_{}, live_{}; bool hasCur_ = false, hasLive_ = false;
+    int xf_ = 144; float gs_ = 1, ef_ = 0, es_ = 0, rf_ = 0, rs_ = 0; long long on_ = -(1LL << 40);
+    float dipAt(double t);
+};
+
 // the shared chain (glue) and the Starter's echo, room and pump, fed by every Simple / sampler track
 class StxBus {
 public:
@@ -130,7 +155,9 @@ public:
     StxKnobs K;              // S.eng.enkel
     const StxState* st = nullptr;
     void apply();            // after the knobs changed (targets of the smoothed gains, curves)
-    void tick(double t, int gstep, double stepDur);   // every step: echo time, bar reset of the echo send, the beat pump
+    void tick(double t, int gstep, double stepDur);   // every step: echo time, bar reset of the echo send, the beat pump, the phrase gates, the echo throw
+    void live6(bool on, double t);   // the echo throw held on the page (web E.live(6))
+    void kill(double t);             // web E.kill: the gates and the echo pump back to 1
     // inputs (stereo, the tracks after their strips) and the output added into the synth bus
     void process(const float* pL, const float* pR, const float* dL, const float* dR, float* outL, float* outR, int n, double t0);
 private:
@@ -152,6 +179,9 @@ private:
     OS2 osD_[2], osT_[2];
     Convolver room_; std::vector<float> rIn_[2], rOut_[2];
     WebParam pumpE_{1.f}, pumpG_{1.f};
+    WebParam eG_{1.f}, rG_{1.f};   // the echo and room cut with the phrase (web E.eG / E.rG)
+    WebParam eSO_{0.f}; double eSEnd_ = -1;   // the echo send while the throw or the bar reset times it (else the knob's smoothed value)
+    static void compact(WebParam& g, double t) { if (g.count() > 18) { const float v = g.valueAt(t); g.reset(v); } }
 };
 
 } // namespace blonda

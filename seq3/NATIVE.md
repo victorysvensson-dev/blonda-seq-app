@@ -36,16 +36,17 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Simple: modulation och glid**: `mods.enkel` flyttar rattarna per ton som sidan gör (två gånger: motorns rattar, sedan tonens), glid i tonerna (från förra tonens höjd, den förra klipps) | 181, 187 | med modulation −11,9 / −11,7 dB; glidlinje −5,3 / −5,3 dB |
 | **Sample+ (msx)**: det multisamplade instrumentet per spår (regioner, loop, attack · decay · sustain · release); sidan skickar regionerna | 233 | testinstrument −15,0 / −14,8 dB, med loop och envelope −15,6 / −15,4 dB |
 | **Sampler (smp)**: Starterns två sampelplatser, kit och skivade sampel, tonval som sidan | 165, 181 | kit −28,6 / −28,2 dB, skivat sampel −17,8 / −17,5 dB |
+| **Startern på syntbussen**: effekterna inskrivna i loopen och hållna live (stutter, roll, rev, tejpstopp, gate, filtersvep, dipp), eko-kastet och frasgrindarna på Starterns eko och rum | 158, 165, 181 | varje effekt inom cirka 1 dB per band, nivå inom 0,2 dB (118 och 170 bpm); grindarna närmare webben i tysta partier (−0,2 dB mot +0,3 dB utan) |
 
 ## Saknas i C++ (spelas inte, eller fel)
 
 | Del | Webbens bit | Projektnyckel | Hörs som |
 |---|---|---|---|
 | Modulation på **bris**: efterkedjan (filter, drive, pan, nivå) och pitch | 187 | `mods.bris` med `x.`-mål | utan efterkedjan (bris egna rattar moduleras) |
-| Arrangemangets **Starter av/på per del** (Startern finns inte i C++ än) | 182 | `arr.secs[].stx` | – |
+| Arrangemangets **Starter av/på per del** (Starterns effekter och grindar följer inte delen än) | 182 | `arr.secs[].stx` | – |
 | Rattrörelser på **bris6** och Starterns egna lager | 169 | `mot` (`e.bris6.*`, `x.*` utom `x.k.*`) | spelas inte |
-| **Starter** (egen synthmodul, skriver synthar) | 158, 181, 191 | `stx`, `stxw`, `stxSnap` | Starter-spåret tyst |
-| Clips: Starter-kolumnen (Startern finns inte i C++ än) | 184 | `clips.sc[].stx` | – |
+| **Starter**: atmosfärbädden och svällningen (sug, fx 9) | 165, 181 | `stx.k.atm`, `stx.fx[9]` | spelas inte (Starterns toner spelas, de ligger i spåren) |
+| Clips: Starter-kolumnen (Starterns effekter och grindar följer inte kolumnen än) | 184 | `clips.sc[].stx` | – |
 | **Stämmor** (ackordmodul) | 207 | – | – |
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.

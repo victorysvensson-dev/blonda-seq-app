@@ -3,7 +3,7 @@
    version, ported) plays the project; the page stays the editor. The page sends its project whenever it changes
    (checked five times a second), and play / stop. Its own sound is cut off (nothing is built in Web Audio for the
    sequencer), but it keeps its clock for the screen (the playhead, the pads lighting up) and for MIDI out.
-   Switched in the MIDI panel (beta: always off at the start). Not yet in the C++ engine: samples and loops (silent), the Starter,
+   Switched in the MIDI panel (beta: always off at the start). Not yet in the C++ engine: samples and loops (silent), the Starter's atmosphere and swell,
    Grime, live glitch from the page. ================= */
 (()=>{const N=window.BLONDA_NATIVE;if(!N||!N.native)return;const NA=N.native,LS='blonda.native';
   const K={on:false,last:'',st:{},muted:false,sent:null};
@@ -15,6 +15,7 @@
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
     if(S.enkT)o.enkT=S.enkT;
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{if(o._stxE&&S.stx&&S.stx.on)o._stxPl=stxNatPl()}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(typeof ARR!=='undefined')o._arrStart=ARR.startBar||0}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -108,6 +109,9 @@
     /* ahead of time (note repeat, notes the page plays a little ahead): sent at once with the time on the engine's clock, so it lands exactly */
     if(d>.003&&VC.off!=null){const te=t-VC.off;NA.note(i,n,v,true,te);if(tr.mel)NA.note(i,n,0,false,te+Math.max(.03,len));return}
     const go=()=>{NA.note(i,n,v,true);if(tr.mel)setTimeout(()=>NA.note(i,n,0,false),Math.max(30,len*1000))};if(d>.01)setTimeout(go,d*1000);else go()}
+  /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
+  if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;
+    E.live=function(fx,on){const r=lv.apply(this,arguments);try{if(K.on&&NA.stxLive)NA.stxLive(fx,on)}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}return E}}
   /* the glitch pads: the engine plays them too (the same choice as gxSend: last held of 1–5 plays, crush/gate on top) */
   if(typeof gxSend==='function'){const _g=gxSend,stp=(fx,d)=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.sl&&i!=null?P.sl[i]:d},val=fx=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.p&&i!=null?P.p[i]:0};
     gxSend=function(){const r=_g.apply(this,arguments);if(K.on){const src=[...GX.hs].reverse().find(f=>f<=5)||0;let m=0;GX.hs.forEach(f=>{if(f>5)m|=1<<f});
@@ -135,7 +139,7 @@
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
       if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.bris6\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris6 / the Starter');
       {const B=S.mods&&S.mods.bris,X=B&&B.x||{},xd={cut:1,res:0,drv:0,pan:.5,amp:1};if(B&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris')&&((Array.isArray(B.rows)&&B.rows.some(r=>r&&r.amt&&(String(r.dst).startsWith('x.')||r.dst==='pitch')))||Object.keys(xd).some(k=>X[k]!=null&&Math.abs(X[k]-xd[k])>.001)))l.push('bris filter/drive/pan/level modulation')}
-      if(S.stx&&S.stx.on)l.push('Starter');
+      if(S.stx&&S.stx.on){const x=[];if(+(S.stx.k&&S.stx.k.atm||0)>0)x.push('atmosphere');if(S.stx.fx&&S.stx.fx[9])x.push('swell');if(x.length)l.push('the Starter\'s '+x.join(' and '))}
       }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}
   function stat(){const s=K.st;if(!K.on)return `off · web audio · page busy <b>${Math.round(W.busy*100)} %</b> · dropouts <b>${W.drops}</b>`;if(s.err)return 'error: '+String(s.err).replace(/[<>&]/g,'');
@@ -146,7 +150,7 @@
   function paint(){const el=document.getElementById('naSt');if(el)el.innerHTML=stat();const b=document.getElementById('naBtn');if(b){b.textContent=K.on?'ON':'OFF';b.classList.toggle('on',K.on)}}
   NA.sub(s=>{K.st=s;follow(s);if(s.want){String(s.want).split(',').forEach(x=>{if(x&&!SQ.have.has(x)&&!SQ.have.has(x+':m'))SQ.want.add(x)});s.want=''}if(SQ.want.size&&!SQ.busy)pumpSamples();paint()});
   window.NATIVE={
-    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · the Starter module not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
+    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · the Starter's atmosphere and swell not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
     bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!K.on)}},
     on:()=>K.on,
     /* the keyboard holds notes: on at key down, off at key up */

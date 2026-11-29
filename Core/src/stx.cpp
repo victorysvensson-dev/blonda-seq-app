@@ -283,6 +283,7 @@ void StxTrack::process(float* L, float* R, int frames) {
 void StxBus::prepare(float sr) {
     sr_ = sr;
     for (int c = 0; c < 2; ++c) { cL_[c].init((int)(sr * .06)); cR_[c].init((int)(sr * .06)); wow_[c].init((int)(sr * .3)); osD_[c] = OS2{}; osT_[c] = OS2{}; rIn_[c].assign(128, 0.f); rOut_[c].assign(128, 0.f); }
+    eG_.reset(1.f); rG_.reset(1.f); eSO_.reset(0.f); eSEnd_ = -1;
     eDl_.init((int)(sr * 2.05)); eDr_.init((int)(sr * 2.05)); phCh_ = phW1_ = phW2_ = 0; eFb_ = 0;
     std::memset(fltZ_, 0, sizeof fltZ_); std::memset(chHpZ_, 0, sizeof chHpZ_); std::memset(tlpZ_, 0, sizeof tlpZ_); std::memset(airZ_, 0, sizeof airZ_); std::memset(sHpZ_, 0, sizeof sHpZ_); std::memset(eLpZ_, 0, sizeof eLpZ_);
     bq(1, 240, .5f, 0, sr, chHp_); bq(3, 7000, 1, 3, sr, air_); bq(1, 300, 1, 0, sr, sHp_); bq(0, 2300, 1, 0, sr, eLp_);
@@ -317,14 +318,35 @@ void StxBus::tick(double t, int gs, double sd) {
     const StxState S = st ? *st : StxState{};
     if (!S.on && !(S.pump > .01f && S.eng)) return;   // web: the Starter's tick runs only while it plays, or for its pump once it exists
     eTime_.set((float)std::min(1.9, sd * 3), .05f, sr_);
-    const int s = ((gs % 16) + 16) % 16;
-    if (s == 0 && S.eng) eS_.v = eS_.to = S.eko * .7f;   // the echo send resets at the bar
+    const int s = ((gs % 16) + 16) % 16, Lg = ((gs % 64) + 64) % 64, b = Lg >> 4;
+    if (s == 0 && S.eng) { eS_.v = eS_.to = S.eko * .7f;   // the echo send resets at the bar
+        if (eSEnd_ >= 0) { compact(eSO_, t); eSO_.cancelAndHold(t); eSO_.setValueAtTime(S.eko * .7f, t); eSEnd_ = std::max(eSEnd_, t); } }
     if (s % 4 == 0 && S.pump > .01f) {             // the beat pump (on the Starter's echo/room and on the tracks' shared chain)
         for (WebParam* g : {&pumpE_, &pumpG_}) {
-            if (g->count() > 18) { const float v = g->valueAt(t); g->reset(v); }
+            compact(*g, t);
             g->cancelAndHold(t); g->setTargetAtTime(1 - std::min(.85f, S.pump * .9f), t, .003f); g->setTargetAtTime(1, t + .016, (float)(sd * 4 * .16));
         }
     }
+    if (!S.on || !S.eng) return;
+    // the echo throw (fx 6): on the last hit of bars 1 and 3 the echo send jumps to .95 for most of a step
+    if ((S.fx & (1u << 6)) && (b == 0 || b == 2) && s == S.lx[b]) {
+        if (eSEnd_ < 0) eSO_.reset(eS_.v);
+        compact(eSO_, t); eSO_.setValueAtTime(.95f, t); eSO_.setValueAtTime(S.eko * .7f, t + sd * .9); eSEnd_ = std::max(eSEnd_, t + sd * .9);
+    }
+    // the phrase gates: the echo and room fade out when the phrase stops, and come back when it starts
+    const bool ev0 = (S.steps >> Lg) & 1, pv = (S.steps >> ((Lg + 63) % 64)) & 1;
+    if (!ev0 && pv) { const bool thr = (S.fx & (1u << 6)) && (b == 0 || b == 2) && S.lx[b] == s - 1; const float tl = S.tail;
+        compact(rG_, t); rG_.setTargetAtTime(0, t, .035f + tl * .5f); if (!thr) { compact(eG_, t); eG_.setTargetAtTime(0, t, .045f + tl * .6f); } }
+    else if (ev0 && !pv) for (WebParam* g : {&eG_, &rG_}) { compact(*g, t); g->cancelAndHold(t); g->setTargetAtTime(1, t, .006f); }
+}
+void StxBus::live6(bool on, double t) {
+    const StxState S = st ? *st : StxState{};
+    if (eSEnd_ < 0) eSO_.reset(eS_.v);
+    compact(eSO_, t); eSO_.cancelAndHold(t); eSO_.setTargetAtTime(on ? .95f : S.eko * .7f, t, on ? .01f : .08f); eSEnd_ = on ? 1e18 : t + .8;
+    for (WebParam* g : {&eG_, &rG_}) { compact(*g, t); g->cancelAndHold(t); g->setTargetAtTime(1, t, .01f); }
+}
+void StxBus::kill(double t) {
+    for (WebParam* g : {&eG_, &rG_, &pumpE_}) { compact(*g, t); g->cancelAndHold(t); g->setTargetAtTime(1, t, .02f); }
 }
 
 void StxBus::process(const float* pL, const float* pR, const float* dL, const float* dR, float* outL, float* outR, int n, double t0) {
@@ -335,7 +357,7 @@ void StxBus::process(const float* pL, const float* pR, const float* dL, const fl
     for (int i = 0; i < n; ++i) {
         const double t = t0 + i * dt;
         const float preV = preV_.next(), postV = postV_.next(), dpre = dpre_.next(), dpost = dpost_.next(), tpre = tpre_.next(), tpost = tpost_.next();
-        const float snd = snd_.next(), cw = cw_.next(), chD = chD_.next(), eS = eS_.next(), rS = rS_.next(), eVol = eVol_.next(), eT = eTime_.next();
+        const float snd = snd_.next(), cw = cw_.next(), chD = chD_.next(), eS0 = eS_.next(), rS = rS_.next(), eVol = eVol_.next(), eT = eTime_.next();
         const float lfoCh = std::sin(kTwo * (float)phCh_), w1 = std::sin(kTwo * (float)phW1_), w2 = std::sin(kTwo * (float)phW2_);
         phCh_ += .52 * dt; phW1_ += .47 * dt; phW2_ += 1.9 * dt; if (phCh_ > 1) phCh_ -= 1; if (phW1_ > 1) phW1_ -= 1; if (phW2_ > 1) phW2_ -= 1;
         float mix[2], chIn[2];
@@ -371,13 +393,14 @@ void StxBus::process(const float* pL, const float* pR, const float* dL, const fl
         if (tapeOn_) for (int c = 0; c < 2; ++c) osT_[c].li = osT_[c].li + 1 >= 112 ? 0 : osT_[c].li + 1;
         // the Starter's echo and room, fed from the air (the "eko" knob), through its 300 Hz highpass
         float hs[2]; for (int c = 0; c < 2; ++c) hs[c] = run(sHp_, sHpZ_[c], air[c] * snd);
+        float eS = eS0; if (eSEnd_ >= 0) { eS = eSO_.valueAt(t); if (t > eSEnd_) { eS_.v = eS; eSEnd_ = -1; } }   // the throw / bar reset, timed
         const float ein = (hs[0] + hs[1]) * .5f * eS; const double ed = std::max(1.0, (double)eT * sr_);
         eDl_.push(ein + .28f * eFb_); const float dlo = eDl_.read(ed); const float fl = run(eLp_, eLpZ_, dlo); eDr_.push(fl); const float dro = eDr_.read(ed); eFb_ = dro;
         float eo[2] = {dlo * .75f, dro * .75f};
         rIn_[0][i] = hs[0] * rS; rIn_[1][i] = hs[1] * rS;
-        const float pe = pumpE_.empty() ? 1.f : pumpE_.valueAt(t);
-        outL[i] += eo[0] * pe * eVol; outR[i] += eo[1] * pe * eVol;
-        rOut_[0][i] = pe * eVol;   // keep the pump × volume for the room, added after the block's convolution
+        const float pe = pumpE_.empty() ? 1.f : pumpE_.valueAt(t), eg = eG_.empty() ? 1.f : eG_.valueAt(t), rg = rG_.empty() ? 1.f : rG_.valueAt(t);
+        outL[i] += eo[0] * pe * eVol * eg; outR[i] += eo[1] * pe * eVol * eg;
+        rOut_[0][i] = pe * eVol * rg;   // keep the pump × volume for the room, added after the block's convolution
     }
     float cl[128] = {}, cr[128] = {}; room_.process(rIn_[0].data(), rIn_[1].data(), cl, cr, n);
     for (int i = 0; i < n; ++i) { outL[i] += cl[i] * .6f * rOut_[0][i]; outR[i] += cr[i] * .6f * rOut_[0][i]; }
@@ -439,5 +462,73 @@ void MsxTrack::process(float* L, float* R, int frames) {
     }
     nPend_ = 0; now_ += frames * dt;
 }
+
+// ---------------------------------------------------------------- the Starter's fx on the synth bus (web 181 busFx + STX_SRC)
+static void bfxLP(float f, float qdb, float sr, float* c) { f = std::max(1.f, std::min(sr * .5f - 1, f)); const float w = 6.28318530718f * f / sr, cs = std::cos(w), al = std::sin(w) / (2 * std::pow(10.f, qdb / 20)), a0 = 1 + al;
+    c[0] = (1 - cs) * .5f / a0; c[1] = (1 - cs) / a0; c[2] = c[0]; c[3] = -2 * cs / a0; c[4] = (1 - al) / a0; }
+void StxBusFx::prepare(float sr) {
+    sr_ = sr; N_ = (int)std::ceil(sr * 6); bL_.assign(N_, 0.f); bR_.assign(N_, 0.f); for (auto& d : dl_) d.assign((size_t)(sr * .25f) + 4, 0.f); dw_ = 0;
+    xf_ = (int)std::lround(sr * .003); rf_ = std::exp(-1.f / (sr * .04f)); rs_ = std::exp(-1.f / (sr * .35f)); clear(); flt_.reset(20000.f); dip_.reset(0.f); dipT0_ = -1; lastF_ = -1;
+}
+void StxBusFx::clear() { nq_ = 0; hasCur_ = hasLive_ = false; }   // web 'clr' reaches only the worklet; the bus filter and dip keep going
+float StxBusFx::dipAt(double t) {   // the 64-point curve .02·sin(π·u^.7)² over the dip, read linearly (setValueCurveAtTime); then its last value (0)
+    if (dipT0_ < 0 || t < dipT0_) return dip_.valueAt(t);
+    const double u = (t - dipT0_) / std::max(1e-4, dipLen_); if (u >= 1) return 0.f;
+    const double x = u * 63; const int i = (int)x; const double f = x - i;
+    auto cv = [](int k) { const double uu = k / 63.0, w = std::sin(3.14159265358979 * std::pow(uu, .7)); return .02 * w * w; };
+    return (float)(cv(i) + (cv(std::min(63, i + 1)) - cv(i)) * f);
+}
+void StxBusFx::tick(double t, int gs, double sd, uint32_t fx) {
+    const int Lg = ((gs % 64) + 64) % 64, b = Lg >> 4, s = Lg & 15;
+    struct D { int id, b, s; float len, sl; };
+    static const D kFx[] = {{1, 1, 12, 4, .5f}, {2, 3, 8, 4, 1}, {3, 2, 14, 2, 1}, {4, 3, 13, 3, 1}, {8, 1, 4, 4, 1}, {5, 2, 8, 4, .5f}, {7, 3, 8, 8, 1}};   // web STX_FX (sug and eko-kast are elsewhere)
+    for (const D& d : kFx) {
+        if (!(fx & (1u << d.id)) || d.b != b || d.s != s) continue;
+        if (d.id == 7) { flt_.cancelAndHold(t); flt_.setValueAtTime(20000.f, t); flt_.exponentialRampToValueAtTime(260.f, t + d.len * sd); flt_.setValueAtTime(20000.f, t + d.len * sd + .02); continue; }
+        if (d.id == 8) { dipV0_ = dipAt(t); dip_.reset((float)dipV0_); dipT0_ = t + .001; dipLen_ = d.len * sd; continue; }
+        if (nq_ < (int)q_.size()) { Ev e; e.fx = d.id; e.start = (long long)std::llround(t * sr_); e.len = (long long)std::llround(d.len * sd * sr_); e.sl = (int)std::lround(d.sl * sd * sr_);
+            int k = nq_++; q_[k] = e; while (k > 0 && q_[k - 1].start > q_[k].start) { std::swap(q_[k - 1], q_[k]); --k; } }
+    }
+}
+void StxBusFx::live(int fx, bool on, double sd, long long now) {
+    const double t = (double)now / sr_;
+    if (fx == 7) { flt_.cancelAndHold(t); flt_.setTargetAtTime(on ? 260.f : 20000.f, t, on ? .35f : .06f); return; }
+    if (fx == 8) { const float v = dipAt(t); dipT0_ = -1; dip_.reset(v); dip_.setTargetAtTime(on ? .06f : 0.f, t, on ? .18f : .12f); return; }
+    if (fx < 1 || fx > 5) return;
+    if (on) { live_ = Ev{}; live_.fx = fx; live_.start = now; live_.len = 1LL << 50; live_.sl = std::max(64, (int)std::lround(sd * ((fx == 1 || fx == 5) ? .5 : 1) * sr_)); hasLive_ = true; }
+    else if (hasLive_) live_.len = now - live_.start + xf_;
+}
+void StxBusFx::process(float* L, float* R, int n, long long b0) {
+    const int DL = (int)dl_[0].size(); auto md = [&](long long p) { long long r = p % N_; return (int)(r < 0 ? r + N_ : r); };
+    for (int x = 0; x < n; ++x) {
+        const long long f = b0 + x; const double t = (double)f / sr_;
+        // lowpass (Q .6 dB), then the dip delay (linear read, as a DelayNode)
+        const float fr = flt_.valueAt(t); if (std::fabs(fr - lastF_) > .5f) { bfxLP(fr, .6f, sr_, fc_); lastF_ = fr; }
+        const float dt = std::max(0.f, std::min(.2f, dipAt(t))) * sr_;
+        float io[2] = {L[x], R[x]};
+        for (int c = 0; c < 2; ++c) { const float v = io[c], y = fc_[0] * v + fz_[c][0]; fz_[c][0] = fc_[1] * v - fc_[3] * y + fz_[c][1]; fz_[c][1] = fc_[2] * v - fc_[4] * y;
+            float* d = dl_[c].data(); d[dw_] = y; double rp = dw_ - dt; while (rp < 0) rp += DL; const int i0 = (int)rp; const float ff = (float)(rp - i0); io[c] = d[i0] + (d[(i0 + 1) % DL] - d[i0]) * ff; }
+        dw_ = (dw_ + 1) % DL;
+        // the fx worklet
+        const float a = io[0], bb = io[1]; const int w = (int)(f % N_); bL_[w] = a; bR_[w] = bb;
+        { const float v = std::max(std::fabs(a), std::fabs(bb)); ef_ = v > ef_ ? v : ef_ * rf_; es_ = v > es_ ? es_ + (v - es_) * .002f : es_ * rs_; if (ef_ > .004f && ef_ > es_ * 1.9f && f - on_ > sr_ * .06f) on_ = f; }
+        Ev* e = nullptr;
+        if (hasLive_) { if (f - live_.start >= live_.len) hasLive_ = false; else e = &live_; }
+        if (!e) { if (hasCur_ && f - cur_.start >= cur_.len) hasCur_ = false;
+            while (!hasCur_ && nq_ > 0 && q_[0].start <= f) { const Ev q = q_[0]; for (int k = 1; k < nq_; ++k) q_[k - 1] = q_[k]; --nq_; if (f - q.start < q.len) { cur_ = q; cur_.pos = 0; hasCur_ = true; } }
+            if (hasCur_) e = &cur_; }
+        if (e && !e->hasSrc) { e->src = (f - on_ < sr_ * 1.5f && on_ <= e->start) ? on_ - 64 : e->start; e->hasSrc = true;  }
+        if (!e) { L[x] = a; R[x] = bb; continue; }
+        const long long k = f - e->start; const float em = std::max(0.f, std::min(1.f, (float)std::min(k, e->len - k) / xf_)); float wa = a, wb = bb;
+        if (e->fx == 1 || e->fx == 2) { int sl = e->sl; if (e->fx == 2) sl = std::max(48, (int)std::lround(e->sl * std::pow(.5, std::floor(3.0 * k / std::min((double)e->len, sr_ * 8.0)))));
+            const long long j = k % sl; const float fd = std::min(1.f, (float)std::min(j, (long long)sl - j) / 32); const long long p = e->src + j; wa = bL_[md(p)] * fd * 1.12f; wb = bR_[md(p)] * fd * 1.12f; }
+        else if (e->fx == 3) { const long long p = std::min(e->start - 1, e->src + e->len) - k; wa = bL_[md(p)]; wb = bR_[md(p)]; }
+        else if (e->fx == 4) { const double Ln = std::min((double)e->len, sr_ * 2.0), r = std::max(0.0, 1 - k / Ln); e->pos += r * r; const double p = e->src + e->pos; const long long i = (long long)std::floor(p); const float fr2 = (float)(p - i);
+            const float g = (float)std::min(1.0, r * 4); wa = (bL_[md(i)] + (bL_[md(i + 1)] - bL_[md(i)]) * fr2) * g; wb = (bR_[md(i)] + (bR_[md(i + 1)] - bR_[md(i)]) * fr2) * g; }
+        else if (e->fx == 5) { const int h = std::max(32, e->sl >> 1); const float tg = ((k / h) % 2) ? 0.f : 1.f; gs_ += (tg - gs_) * .12f; wa = a * gs_; wb = bb * gs_; }
+        L[x] = a + (wa - a) * em; R[x] = bb + (wb - bb) * em;
+    }
+}
+
 
 } // namespace blonda

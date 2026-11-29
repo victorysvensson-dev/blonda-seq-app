@@ -172,7 +172,11 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         SF(ton) SF(len) SF(drv) SF(tejp) SF(eko) SF(rum) SF(br) SF(pump) SF(tail) SF(vol)
 #undef SF
         stx.fo = (float)S["stx"]["fo"].numOr(3.4);
-        stx.on = S["stx"]["on"].type == json::Value::Bool && S["stx"]["on"].b; stx.eng = S["_stxE"].type == json::Value::Bool && S["_stxE"].b;
+        { const json::Value& o = S["stx"]["on"]; stx.on = (o.type == json::Value::Bool && o.b) || (o.type == json::Value::Number && o.num != 0); }
+        stx.eng = S["_stxE"].type == json::Value::Bool && S["_stxE"].b;   // the page keeps stx.on as 1 / 0
+        { const json::Value& Q = S["_stxPl"]; const std::string st = Q["st"].strOr(""); for (int k = 0; k < 64 && k < (int)st.size(); ++k) if (st[k] == '1') stx.steps |= 1ull << k;   // the plan's steps and each bar's last hit (from the page)
+          if (Q["lx"].type == json::Value::Array) for (int k = 0; k < 4 && k < (int)Q["lx"].arr.size(); ++k) stx.lx[k] = (int8_t)Q["lx"].arr[k].numOr(-1); }
+        { const json::Value& F = S["stx"]["fx"]; if (F.type == json::Value::Object) for (int k = 1; k <= 9; ++k) { const json::Value& v = F[std::to_string(k)]; if ((v.type == json::Value::Number && v.num != 0) || (v.type == json::Value::Bool && v.b)) stx.fx |= 1u << k; } }
         for (int q = 0; q < 2; ++q) { StxSlotMeta& M = stxSlots[q]; M = StxSlotMeta{}; const json::Value& j = S["_stxSmp"][q]; if (j.type != json::Value::Object) continue;
             M.valid = true; M.id = j["id"].strOr(""); M.kit = j["kit"].numOr(0) != 0; M.ett = j["ett"].numOr(0) != 0; M.bass = j["bass"].numOr(0) != 0; M.lv = (float)j["lv"].numOr(.7); M.norm = (float)j["norm"].numOr(1);
             if (j["sl"].type == json::Value::Array) for (const auto& x : j["sl"].arr) { StxSlice s; s.n = (int)x["n"].numOr(60); s.a = (float)x["a"].numOr(0); s.b = (float)x["b"].numOr(0); s.whole = x["whole"].numOr(0) != 0;
@@ -382,6 +386,7 @@ void Seq3::prepare(float sampleRate) {
     for (auto& m : mot_) m.prepare(sr_);
     for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); stx_[k].prepare(sr_, k); msx_[k].prepare(sr_, k); }
     stxBus_.prepare(sr_);
+    stxFx_.prepare(sr_);
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
@@ -709,7 +714,7 @@ void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = 
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
-void Seq3::stop() { clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
+void Seq3::stop() { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)frame_ / sr_); clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
     knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)
@@ -823,6 +828,7 @@ void Seq3::scheduleStep(long long) {
         }
     }
     if (stxAny_) stxBus_.tick(t, gstep_, sd);   // the Starter's echo time, bar reset and beat pump
+    if (P_.stx.eng && P_.stx.on) stxFx_.tick(std::max(nowT_, t), gstep_, sd, P_.stx.fx);   // the Starter's fx written into the loop, on the synth bus
     if ((P_.pat >= 0 && P_.pat < kPatterns && !P_.motP[P_.pat].empty()) || (P_.stx.on && !P_.motX.empty()))   // recorded knob moves: four times a step
         for (int q = 0; q < 4; ++q) { if (knobW_ - knobR_ >= (int)knobQ_.size()) break; knobQ_[knobW_++ & 63] = {(long long)std::llround((t + q * sd / 4) * sr_), P_.pat, ps * 4 + q, (int)(((gstep_ % 64) + 64) % 64) * 4 + q}; }
     curStep_ = ps; marks_[markW_++ & 31] = {(long long)std::llround(nextT_ * sr_), ps}; nextT_ += sd; step_ = (step_ + 1) % 16; ++gstep_; if (step_ == 0) ++bar_;
@@ -1006,6 +1012,8 @@ void Seq3::render(float* L, float* R, int frames) {
             stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), tmpL_.data(), tmpR_.data(), n, (double)b0 / sr_);
             for (int x = 0; x < n; ++x) { bus_[1].L[x] += tmpL_[x]; bus_[1].R[x] += tmpR_[x]; kb_[1].L[x] += tmpL_[x]; kb_[1].R[x] += tmpR_[x]; } }
         renderLoops(b0, n);   // web: loopBus -> loopar bus -> dry
+        if (stxWasOn_ && !P_.stx.on) { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)b0 / sr_); } stxWasOn_ = P_.stx.on;   // web: turning the Starter off kills its fx
+        if (P_.stx.eng) stxFx_.process(bus_[1].L.data(), bus_[1].R.data(), n, (long long)b0);   // web 181 busFx: filter → dip → the Starter's fx, at the synth bus input
         for (int b = 0; b < 3; ++b) processBus(b, n);
         if (gxKeep_) for (auto& B : kb_) runBus(B, n);
         // trummor + loopar -> dry; synth -> duck (pump) -> dry

@@ -104,6 +104,7 @@
 - (void)noteOff:(NSInteger)track note:(NSInteger)note { _host->noteOff((int)track, (int)note); }
 - (void)note:(NSInteger)track note:(NSInteger)note velocity:(float)vel on:(BOOL)on atEngineTime:(double)t { _host->noteAt((int)track, (int)note, vel, on, (long long)llround(t * _host->sampleRate)); }
 - (void)clipQueue:(NSString*)json { _host->clipQueue(std::string(json.UTF8String ?: "")); }
+- (void)stxLive:(NSInteger)fx on:(BOOL)on { _host->stxLive((int)fx, on); }
 - (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb { _host->glitchPads((int)src, (int)mods, sl, p, gs, (int)cb); }
 - (double)peak { return _peak->load(std::memory_order_relaxed); }
 - (double)sampleRate { return _engine.isRunning ? _host->sampleRate : 0; }

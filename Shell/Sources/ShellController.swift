@@ -329,6 +329,9 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         case "clips":
             // the clip grid's queue (applied by the engine on its next bar)
             if let j = b["json"] as? String { na.clipQueue(j) }
+        case "stxlive":
+            // a Starter fx button held / let go on the page
+            na.stxLive((b["fx"] as? NSNumber)?.intValue ?? 0, on: (b["on"] as? Bool) ?? false)
         case "glitch":
             // the page's glitch pads: source effect, mods bitmask, slice and gate slice in steps, the source's value, crush bits
             let num = { (k: String) -> Double in (b[k] as? NSNumber)?.doubleValue ?? 0 }

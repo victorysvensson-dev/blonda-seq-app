@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-29 · SEQ.3 v325 (iPad test): native audio plays the Starter's fx on the synth bus (written into the loop and held live: stutter, roll, rev, tape stop, gate, filter sweep, dip), the echo throw and the phrase gates on its echo and room; fixes the Starter counting as off in native (its knob moves now play too)
 - 2026-11-29 · SEQ.3 v324 (iPad test): native audio plays clips (the session grid: scenes, each track its own pattern, loops on/off)
 - 2026-11-29 · SEQ.3 v323 (iPad test): native audio plays grime's modulation (the curves inside the note, the other knobs per note, the efter chain)
 - 2026-11-29 · SEQ.3 v322 (iPad test): every audio worklet loads once, when the sound starts, with the sound held paused meanwhile – WebKit could freeze the page when a worklet registered while audio was running (found with a stack sample from the iPhone simulator)

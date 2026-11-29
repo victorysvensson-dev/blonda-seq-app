@@ -35,6 +35,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// the clip grid's queue as JSON (see Host::clipQueue)
 - (void)clipQueue:(NSString*)json;
 /// the page's glitch pads (src 0 = none, mods bit 6 crush / bit 7 gate; slice and gate in steps; value 0 = default; bits 0 = default)
+/// a Starter fx held on the page (1–5, 7, 8)
+- (void)stxLive:(NSInteger)fx on:(BOOL)on;
 - (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb;
 /// loudest sample the engine sent to the speakers lately (0..1+), and the rate it runs at
 @property (nonatomic, readonly) double peak;

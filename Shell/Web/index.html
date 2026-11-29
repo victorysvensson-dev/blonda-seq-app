@@ -2916,7 +2916,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v324</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v325</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -8185,7 +8185,9 @@ async function stxRender(bars,bpm,over){const P0=JSON.parse(JSON.stringify(stx()
 window.__withCtx=async(c,fn)=>{const o=ctx,oA=A;ctx=c;A=Object.assign({},A);try{return await fn()}finally{ctx=o;A=oA}};
 window.__brisVoice=(...a)=>brisVoice(...a);/* (v251) added to the Bris card's own (load, step …) instead of replacing it – replacing it meant a preset picked from the full synth, the keyboard or MIDI changed the sound but not the name on the card */
 window.__bris=Object.assign(window.__bris||{},{pre:()=>typeof BR_PRE!=='undefined'?BR_PRE:null,def:()=>BR_DEF,E:()=>engE('bris')});
-window.__stxLoad=id=>stxSmpLoad(id);window.__stx={render:stxRender,STX,stx,PRE:STX_PRE,load:stxLoadPre,planOf:stxPlan,follow:(id,n)=>stxFollow(stx(),id,n),plan:()=>stxPlanCached()};
+window.__stxLoad=id=>stxSmpLoad(id);/* for the C++ engine: which of the loop's 64 steps have a Starter event, and each bar's last hit (its phrase gates and echo throw) */
+function stxNatPl(){const pl=stxPlanCached(),R=stxRh(stx());let st='';for(let i=0;i<64;i++)st+=pl.steps[i]?'1':'0';return {st,lx:[0,1,2,3].map(b=>(R[b]||'').lastIndexOf('x'))}}
+window.__stx={render:stxRender,STX,stx,PRE:STX_PRE,load:stxLoadPre,planOf:stxPlan,follow:(id,n)=>stxFollow(stx(),id,n),plan:()=>stxPlanCached(),natPl:stxNatPl};
 /* test only: render with taps before the drive (inS), before the tape (mix) and at the output: peak / rms in dB each */
 window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())),P=Object.assign(P0,over||{},{on:1});const sr=48000,sd=60/bpm/4,n=bars*16,len=Math.ceil((n*sd+1)*sr);
   const oc=new OfflineAudioContext(6,len,sr),mg=oc.createChannelMerger(6);mg.connect(oc.destination);const out=oc.createGain(),E=stxEngine(oc,out);try{E.useFx(await stxFxNode(oc))}catch(e){globalThis.__el&&globalThis.__el(e)}E.apply(P);
@@ -11200,7 +11202,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v324</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v325</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15163,7 +15165,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
    version, ported) plays the project; the page stays the editor. The page sends its project whenever it changes
    (checked five times a second), and play / stop. Its own sound is cut off (nothing is built in Web Audio for the
    sequencer), but it keeps its clock for the screen (the playhead, the pads lighting up) and for MIDI out.
-   Switched in the MIDI panel (beta: always off at the start). Not yet in the C++ engine: samples and loops (silent), the Starter,
+   Switched in the MIDI panel (beta: always off at the start). Not yet in the C++ engine: samples and loops (silent), the Starter's atmosphere and swell,
    Grime, live glitch from the page. ================= */
 (()=>{const N=window.BLONDA_NATIVE;if(!N||!N.native)return;const NA=N.native,LS='blonda.native';
   const K={on:false,last:'',st:{},muted:false,sent:null};
@@ -15175,6 +15177,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
     if(S.enkT)o.enkT=S.enkT;
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{if(o._stxE&&S.stx&&S.stx.on)o._stxPl=stxNatPl()}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(typeof ARR!=='undefined')o._arrStart=ARR.startBar||0}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -15268,6 +15271,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     /* ahead of time (note repeat, notes the page plays a little ahead): sent at once with the time on the engine's clock, so it lands exactly */
     if(d>.003&&VC.off!=null){const te=t-VC.off;NA.note(i,n,v,true,te);if(tr.mel)NA.note(i,n,0,false,te+Math.max(.03,len));return}
     const go=()=>{NA.note(i,n,v,true);if(tr.mel)setTimeout(()=>NA.note(i,n,0,false),Math.max(30,len*1000))};if(d>.01)setTimeout(go,d*1000);else go()}
+  /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
+  if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;
+    E.live=function(fx,on){const r=lv.apply(this,arguments);try{if(K.on&&NA.stxLive)NA.stxLive(fx,on)}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}return E}}
   /* the glitch pads: the engine plays them too (the same choice as gxSend: last held of 1–5 plays, crush/gate on top) */
   if(typeof gxSend==='function'){const _g=gxSend,stp=(fx,d)=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.sl&&i!=null?P.sl[i]:d},val=fx=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.p&&i!=null?P.p[i]:0};
     gxSend=function(){const r=_g.apply(this,arguments);if(K.on){const src=[...GX.hs].reverse().find(f=>f<=5)||0;let m=0;GX.hs.forEach(f=>{if(f>5)m|=1<<f});
@@ -15295,7 +15301,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
       if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.bris6\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris6 / the Starter');
       {const B=S.mods&&S.mods.bris,X=B&&B.x||{},xd={cut:1,res:0,drv:0,pan:.5,amp:1};if(B&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris')&&((Array.isArray(B.rows)&&B.rows.some(r=>r&&r.amt&&(String(r.dst).startsWith('x.')||r.dst==='pitch')))||Object.keys(xd).some(k=>X[k]!=null&&Math.abs(X[k]-xd[k])>.001)))l.push('bris filter/drive/pan/level modulation')}
-      if(S.stx&&S.stx.on)l.push('Starter');
+      if(S.stx&&S.stx.on){const x=[];if(+(S.stx.k&&S.stx.k.atm||0)>0)x.push('atmosphere');if(S.stx.fx&&S.stx.fx[9])x.push('swell');if(x.length)l.push('the Starter\'s '+x.join(' and '))}
       }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}
   function stat(){const s=K.st;if(!K.on)return `off · web audio · page busy <b>${Math.round(W.busy*100)} %</b> · dropouts <b>${W.drops}</b>`;if(s.err)return 'error: '+String(s.err).replace(/[<>&]/g,'');
@@ -15306,7 +15312,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   function paint(){const el=document.getElementById('naSt');if(el)el.innerHTML=stat();const b=document.getElementById('naBtn');if(b){b.textContent=K.on?'ON':'OFF';b.classList.toggle('on',K.on)}}
   NA.sub(s=>{K.st=s;follow(s);if(s.want){String(s.want).split(',').forEach(x=>{if(x&&!SQ.have.has(x)&&!SQ.have.has(x+':m'))SQ.want.add(x)});s.want=''}if(SQ.want.size&&!SQ.busy)pumpSamples();paint()});
   window.NATIVE={
-    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · the Starter module not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
+    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · the Starter's atmosphere and swell not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
     bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!K.on)}},
     on:()=>K.on,
     /* the keyboard holds notes: on at key down, off at key up */

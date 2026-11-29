@@ -253,6 +253,7 @@ public:
     void setKit(int i, int idx) { if (!isDrumT(i) || idx < 0 || idx >= kNumKits) return; dsmp_[i] = nullptr; P_.kit[i] = kKitNames[idx]; drums_[i].setKit(kKitNames[idx]); }
     void setGlideT(float v) { P_.glideT = v; }
     // BLONDA GLITCH (master): hold an effect (0 = let go), auto chance, which effects auto uses
+    void stxLive(int fx, bool on) { if (!P_.stx.eng) return; if (fx == 6) stxBus_.live6(on, (double)frame_ / sr_); else stxFx_.live(fx, on, stepDur(), frame_); }   // web E.live: the bus fx (1–5 worklet, 7 filter, 8 dip)
     void glitchHold(int fx) { glitch_.hold(fx, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
     // several pads at once: src = the playing source (stutter … halv, 0 none), mods = bits 6 (crush) and 7 (gate) layered on top
     void glitchHoldSet(int src, int mods) { glitch_.holdSet(src, mods, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
@@ -344,7 +345,7 @@ private:
     std::vector<Ev> evq_; std::vector<Glide> glides_; int glideN_ = 0;
     // instruments
     std::array<DrumTrack, kTracks> drums_; std::array<MelodicTrack, kMel> mel_; std::array<Bris, kMel> bris_;
-    std::array<StxTrack, kMel> stx_; std::array<MsxTrack, kMel> msx_; std::array<bool, kMel> msxOn_{}; StxBus stxBus_; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
+    std::array<StxTrack, kMel> stx_; std::array<MsxTrack, kMel> msx_; std::array<bool, kMel> msxOn_{}; StxBus stxBus_; StxBusFx stxFx_; bool stxWasOn_ = false; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
     std::array<float, 128> stxPL_{}, stxPR_{}, stxDL_{}, stxDR_{};
   public:
     // the Host binds the sample slots' buffers (UI thread builds the state, the audio thread swaps it in)
