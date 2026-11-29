@@ -15,9 +15,17 @@
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
     if(S.enkT)o.enkT=S.enkT;
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
     return JSON.stringify(o)};
   /* the Starter's sample slots for the sampler tracks: each slot's slices (or kit sounds) and the buffers they play */
+  /* Sample+ (msx): each synth track's multisampled instrument – its regions (sent as samples msx:<id>:<i>), loop and envelope */
+  function msxInst(id){try{return window.TEX&&TEX.instruments&&S.ms?TEX.instruments.get(S.ms[id]):null}catch(e){return null}}
+  function msxMeta(){const out={};TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions||!I.regions.length)return;
+      const E=(typeof engE==='function'?engE('msx'):(S.eng&&S.eng.msx))||{},kn=(k,d)=>E[k]??d,f=v=>.001+v*v*2,g=v=>.02+v*v*4;
+      out[t.id]={id:I.meta.id,loop:I.meta.loop?1:0,ch:Math.max(...I.regions.map(r=>r.buf?r.buf.numberOfChannels:1)),att:f(kn('att',.03)),dec:g(kn('dec',.5)),sus:kn('sus',1),rel:g(kn('rel',.25)),
+        rg:I.regions.map((r,i)=>({lo:r.lo,hi:r.hi,root:r.root,loopS:r.loopS||0,loopE:r.loopE||0,sr:r.sr||(r.buf&&r.buf.sampleRate)||48000,buf:'msx:'+I.meta.id+':'+i}))}});return out}
+  function msxBufs(){const out=[];TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions)return;I.regions.forEach((r,i)=>{if(r.buf)out.push({id:'msx:'+I.meta.id+':'+i,buf:r.buf})})});return out}
   function stxSlots(){const used=TRACKS.some(t=>t.mel&&S.inst[t.id]==='smp');if(!used||typeof stx!=='function'||typeof STX==='undefined')return [null,null];const P=stx();
     return [0,1].map(q=>{const Q=P.smp&&P.smp[q];if(!Q||!Q.id)return null;stxSmpLoad(Q.id);const D=STX.sb[Q.id];if(!D||!D.sl||!D.sl.length)return null;
       let sm=null;try{sm=SMP.get(Q.id)}catch(e){globalThis.__el&&globalThis.__el(e)}const kit=!!D.kit,base='stx:'+Q.id,bufs=[];
@@ -45,6 +53,7 @@
   async function pumpSamples(){if(SQ.busy||!K.on||!(K.st.sr>0))return;SQ.busy=true;
     try{const list=needIds().map(id=>({id,get:async()=>{const sm=SMP.get(id);return sm?await ensureBuf(sm):null}}));
       stxSlots().forEach(s=>{if(s)s.bufs.forEach(b=>list.push({id:b.id,get:async()=>b.buf}))});
+      msxBufs().forEach(b=>list.push({id:b.id,get:async()=>b.buf}));
       for(const it of insItems()){if(!K.on)break;if(SQ.have.has(it.base)||SQ.have.has(it.base+':m'))continue;let ch=null;try{ch=it.get()}catch(e){globalThis.__el&&globalThis.__el(e)}
         SQ.want.delete(it.base);if(!ch){SQ.have.add(it.base);continue}const mono=ch.length<2,id=it.base+(mono?':m':'');
         NA.sample(id,b64(ch[0]),b64(mono?ch[0]:ch[1]));SQ.have.add(id);paint();await new Promise(r=>setTimeout(r,0))}
@@ -102,7 +111,7 @@
    setInterval(()=>{const now=performance.now(),dt=now-(W.t||now);W.busy=dt>0?Math.min(1,W.lag/dt):0;W.lag=0;
      const run=!!(ctx&&ctx.state==='running');if(run){const ct=ctx.currentTime*1000;if(W.run&&W.t&&dt>200&&dt<3000&&(dt-(ct-W.ct))>40)W.drops++;W.ct=ct}W.run=run&&!document.hidden;W.t=now;if(!K.on)paint()},1000)}
   /* tracks whose engine the C++ engine doesn't have yet (they play as 'analog' there) */
-  function missing(){const NO={grime:1,msx:1},l=[];try{TRACKS.forEach((t,i)=>{const e=t.mel&&S.inst[t.id];if(e&&NO[e]&&!isMuted(i))l.push(String(t.name).toLowerCase()===e?t.name:t.name+' ('+e+')')})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  function missing(){const NO={grime:1},l=[];try{TRACKS.forEach((t,i)=>{const e=t.mel&&S.inst[t.id];if(e&&NO[e]&&!isMuted(i))l.push(String(t.name).toLowerCase()===e?t.name:t.name+' ('+e+')')})}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* project features the C++ engine doesn't play yet (it plays the project without them) */
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
       if(nz(m.rack))l.push('master FX rack ('+m.rack.length+')');
@@ -110,6 +119,7 @@
       if(S.mot&&Object.keys(S.mot).some(k=>{const v=S.mot[k];return v&&(nz(v)||Object.keys(v).length)}))l.push('recorded knob moves');
       if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
+      if(S.mods&&S.mods.msx&&Array.isArray(S.mods.msx.rows)&&S.mods.msx.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='msx'))l.push('sample+ modulation');
       if(S.mods&&S.mods.enkel&&Array.isArray(S.mods.enkel.rows)&&S.mods.enkel.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='enkel'))l.push('simple modulation');
       if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
       }catch(e){globalThis.__el&&globalThis.__el(e)}

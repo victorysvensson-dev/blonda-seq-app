@@ -67,6 +67,8 @@ struct Project {
     // the Starter's engine for Simple / Sampler tracks: S.eng.enkel, S.enkT[id] over it, S.enk[id] (sound), S.smpk[id] (slot), S.stx (+ _stxSmp from the page)
     StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx;
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
+    struct MsxMeta { bool valid = false, loop = false, stereo = false; float att = .03f, dec = .5f, sus = 1, rel = .25f; struct Rg { int lo, hi, root; double loopS, loopE, sr; std::string buf; }; std::vector<Rg> rg; };
+    std::array<MsxMeta, kMel> msx;          // Sample+: each synth track's instrument as the page has it (regions by sample id, bound by the Host)
     std::array<StxSlotMeta, 2> stxSlots;   // the page's slicing of the two sample slots (buffers by sample id, bound by the Host)   // S.mods per engine: analog acid sub fm pluck chip super sh101 mini bris (Eng order, bris last)
     int chordKeys = 1, chordPad = 1; std::array<std::string, kTracks> kit{};
     bool song = false; std::array<int, 8> chain{{-1, -1, -1, -1, -1, -1, -1, -1}}; float glideT = .07f;
@@ -302,7 +304,7 @@ private:
     std::vector<Ev> evq_; std::vector<Glide> glides_; int glideN_ = 0;
     // instruments
     std::array<DrumTrack, kTracks> drums_; std::array<MelodicTrack, kMel> mel_; std::array<Bris, kMel> bris_;
-    std::array<StxTrack, kMel> stx_; StxBus stxBus_; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
+    std::array<StxTrack, kMel> stx_; std::array<MsxTrack, kMel> msx_; std::array<bool, kMel> msxOn_{}; StxBus stxBus_; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
     std::array<float, 128> stxPL_{}, stxPR_{}, stxDL_{}, stxDR_{};
   public:
     // the Host binds the sample slots' buffers (UI thread builds the state, the audio thread swaps it in)

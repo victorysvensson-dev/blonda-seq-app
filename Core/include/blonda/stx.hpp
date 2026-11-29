@@ -41,6 +41,10 @@ struct StxWant {
     bool pop(uint16_t& x) { const uint32_t i = r.load(std::memory_order_relaxed); if (i == w.load(std::memory_order_acquire)) return false; x = v[i & 255]; r.store(i + 1, std::memory_order_release); return true; }
 };
 
+// Sample+ (web piece 233, TEX.play): a multisampled instrument – regions (root, key range, loop) and the envelope knobs
+struct MsxRegion { int lo = 0, hi = 127, root = 60; double loopS = 0, loopE = 0; const SampleData* buf = nullptr; };   // loop in engine frames
+struct MsxInst { bool valid = false, loop = false; float att = .03f, dec = .5f, sus = 1, rel = .25f; std::array<MsxRegion, 64> rg{}; int nrg = 0; };
+
 // the Starter's own state (web S.stx) as far as the tracks hear it: its knobs (echo, room, pump, volume …) and the two sample slots
 struct StxSlice { int n = 60; float a = 0, b = 0; bool whole = false; const SampleData* buf = nullptr; };   // kit: own buffer; else a range of the slot's buffer
 struct StxSlot {
@@ -53,6 +57,7 @@ struct StxState {
     bool eng = false;   // the page has built the Starter's engine (web STX.E): only then are its echo and room on the tracks' chain
     std::array<StxSlot, 2> smp{};
     std::array<StxIns, kStxIns> ins{};   // the rendered instrument notes the page has sent
+    std::array<MsxInst, 8> msx{};          // Sample+: each synth track's multisampled instrument (web S.ms[id])
 };
 
 // one synth track on Simple or the sampler: its voices and its lane (EQ + level), rendered into the track's channel
@@ -90,6 +95,22 @@ private:
     void sampleNote(double t, int n, float vel, float dur);
     bool insNote(double t, int ii, int n, float vel, float dur, float ton, float lenK, float pan);
     void stepCut(double t);
+};
+
+// a synth track on Sample+: the instrument's regions played pitched, its envelope (attack, decay to sustain, release)
+class MsxTrack {
+public:
+    void prepare(float sr, int k) { sr_ = sr; k_ = k; for (auto& v : v_) v = V{}; nPend_ = 0; now_ = 0; }
+    const StxState* st = nullptr; float tune = 0;
+    void trigger(float vel, int note, float len, const int* iv, int n, int offset);
+    void process(float* L, float* R, int frames);   // adds into the track's channel (stereo)
+    void dropSample(const SampleData* s) { for (auto& v : v_) if (v.buf == s) v.on = false; }
+private:
+    struct Pend { int off; float vel; int note; float len; int iv[6]; int n; };
+    std::array<Pend, 8> pend_{}; int nPend_ = 0;
+    struct V { bool on = false, loop = false, jumped = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, end = 0, stop = 0, loopS = 0, loopE = 0; float lv = 0, att = 0, sus = 1, dec = 1, rel = 1, e = 0; bool decays = false; };
+    std::array<V, 24> v_{}; float sr_ = 48000; int k_ = 0; double now_ = 0;
+    void voice(const MsxInst& I, double t, float v, int n, float len);
 };
 
 // the shared chain (glue) and the Starter's echo, room and pump, fed by every Simple / sampler track

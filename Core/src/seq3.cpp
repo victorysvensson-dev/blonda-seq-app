@@ -162,6 +162,10 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             if (j["sl"].type == json::Value::Array) for (const auto& x : j["sl"].arr) { StxSlice s; s.n = (int)x["n"].numOr(60); s.a = (float)x["a"].numOr(0); s.b = (float)x["b"].numOr(0); s.whole = x["whole"].numOr(0) != 0;
                 M.sl.push_back(s); M.bufs.push_back(x["buf"].strOr("")); if (M.sl.size() >= 48) break; } }
     }
+    for (int k = 0; k < kMel; ++k) { MsxMeta& M = msx[k]; M = MsxMeta{}; const json::Value& j = S["_msx"][kMelIds[k]]; if (j.type != json::Value::Object) continue;
+        M.valid = true; M.loop = j["loop"].numOr(0) != 0; M.stereo = j["ch"].numOr(1) > 1; M.att = (float)j["att"].numOr(.03); M.dec = (float)j["dec"].numOr(.5); M.sus = (float)j["sus"].numOr(1); M.rel = (float)j["rel"].numOr(.25);
+        if (j["rg"].type == json::Value::Array) for (const auto& x : j["rg"].arr) { MsxMeta::Rg r{(int)x["lo"].numOr(0), (int)x["hi"].numOr(127), (int)x["root"].numOr(60), x["loopS"].numOr(0), x["loopE"].numOr(0), x["sr"].numOr(48000), x["buf"].strOr("")};
+            M.rg.push_back(r); if (M.rg.size() >= 64) break; } }
     smpMeta.clear();
     if (S["_smpMeta"].type == json::Value::Object) for (const auto& kv : S["_smpMeta"].obj) { SampleMeta m; m.norm = (float)kv.second["norm"].numOr(1); m.bpm = (float)kv.second["bpm"].numOr(120); m.bars = (int)kv.second["bars"].numOr(1); smpMeta[kv.first] = m; }
     world = (int)S["world"].numOr(0);
@@ -325,7 +329,7 @@ void Seq3::prepare(float sampleRate) {
     dunk_.prepare(sr_);
     drums_[T_HAT].chokeTarget = &drums_[T_OHAT];
     for (auto& m : mot_) m.prepare(sr_);
-    for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); stx_[k].prepare(sr_, k); }
+    for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); stx_[k].prepare(sr_, k); msx_[k].prepare(sr_, k); }
     stxBus_.prepare(sr_);
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
@@ -441,6 +445,7 @@ void Seq3::applyParams() {
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
+        msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune;
     }
     stxAny_ = false; for (int k = 0; k < kMel; ++k) if (stxOn_[k]) stxAny_ = true;
     stxBus_.K = P_.enkel; stxBus_.st = &stxSt_; stxBus_.apply();
@@ -499,6 +504,8 @@ void Seq3::dropSample(const SampleData* smp) {
     for (auto& R : loopRt_) if (R.s == smp) R.s = nullptr;
     for (int i = 0; i < kTracks; ++i) if (dsmp_[i] == smp) dsmp_[i] = nullptr;
     for (auto& I : stxSt_.ins) for (int n = 0; n < 128; ++n) if (I.b[n] == smp) I.b[n] = nullptr;
+    for (auto& M : stxSt_.msx) for (int i = 0; i < M.nrg; ++i) if (M.rg[i].buf == smp) { M.rg[i].buf = nullptr; }
+    for (auto& m : msx_) m.dropSample(smp);
     for (auto& Q : stxSt_.smp) { if (Q.buf == smp) { Q.buf = nullptr; Q.valid = false; } for (int i = 0; i < Q.nsl; ++i) if (Q.sl[i].buf == smp) { Q.sl[i].buf = nullptr; Q.valid = false; } }
     for (auto& T : stx_) T.dropSample(smp);
 }
@@ -762,6 +769,7 @@ void Seq3::dispatch(long long blockStart, int frames) {
                 Bris& B = bris_[k]; const int nn = B.params.vmode > .5f && B.params.vmode < 1.5f ? 1 : n;
                 for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
             } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off);   // Simple / Sampler: the Starter's engine
+            else if (msxOn_[k]) msx_[k].trigger(ev.vel, ev.note, len, iv, n, off);    // Sample+
             else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
         }
         evq_.erase(evq_.begin() + e);
@@ -774,6 +782,7 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
     if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0); } return; }
+    if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0); } return; }
     if (on) { const int iv[1] = {0}; mel_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0, nullptr, true); }
     else mel_[k].releaseLive(note);
 }
@@ -791,7 +800,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && isDunk(i)) { dunkTail_[i] = true; dunk_.renderTrack(i, chL_[i].data(), chR_[i].data(), n); }
         dunk_.advance(n);
         renderSamples(b0, n);
-        for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n); bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); }
+        for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n); bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
         if (stxAny_) { std::memset(stxPL_.data(), 0, sizeof(float) * n); std::memset(stxPR_.data(), 0, sizeof(float) * n); std::memset(stxDL_.data(), 0, sizeof(float) * n); std::memset(stxDR_.data(), 0, sizeof(float) * n); }
         for (int k = 0; k < kMel; ++k) renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data());
         std::memset(busL_.data(), 0, sizeof(float) * n); std::memset(busR_.data(), 0, sizeof(float) * n);
@@ -804,7 +813,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
-            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)])) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i)));
+            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || (msxOn_[melK(i)] && P_.msx[melK(i)].stereo))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i)));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
             for (int x = 0; x < n; ++x) {

@@ -59,6 +59,8 @@ public:
         for (int q = 0; q < 2; ++q) { const auto& M = ui.stxSlots[q]; sig += "s" + std::to_string(q) + M.id + (M.valid ? "v" : "-") + std::to_string(M.sl.size()) + std::to_string(M.lv) + std::to_string(M.norm);
             for (const auto& b : M.bufs) sig += (bank_.count(b) ? "+" : "-"); }
         sig += "i" + std::to_string(insGen_) + ";";
+        for (int k = 0; k < kMel; ++k) { const auto& M = ui.msx[k]; if (!M.valid) continue; sig += "m" + std::to_string(k) + (M.loop ? "L" : "") + std::to_string(M.att) + std::to_string(M.dec) + std::to_string(M.sus) + std::to_string(M.rel);
+            for (const auto& r : M.rg) sig += r.buf + (bank_.count(r.buf) ? "+" : "-"); }
         { const StxState& S = ui.stx; sig += std::to_string(S.ton) + std::to_string(S.eko) + std::to_string(S.rum) + std::to_string(S.pump) + std::to_string(S.vol) + std::to_string(S.fo) + std::to_string(S.drv) + std::to_string(S.tejp); }
         if (sig == bindSig_) return; bindSig_ = sig;
         {   // the Starter's state with the sample slots' buffers (bank pointers; the bank keeps them alive)
@@ -75,6 +77,12 @@ public:
                 const size_t a = id.find(':', 4); if (a == std::string::npos) continue; const int ii = stxInsIndex(id.substr(4, a - 4)); if (ii < 0) continue;
                 const int n = std::atoi(id.c_str() + a + 1); if (n < 0 || n > 127) continue;
                 S->ins[ii].b[n] = kv.second; S->ins[ii].mono[n] = id.size() > 2 && id.compare(id.size() - 2, 2, ":m") == 0; S->ins[ii].count++; }
+            // Sample+: each track's regions with their buffers (the loop points from the instrument's rate to the engine's)
+            for (int k = 0; k < kMel && k < (int)S->msx.size(); ++k) { const auto& M = ui.msx[k]; MsxInst& I = S->msx[k]; I = MsxInst{}; if (!M.valid) continue;
+                I.loop = M.loop; I.att = M.att; I.dec = M.dec; I.sus = M.sus; I.rel = M.rel;
+                for (const auto& r : M.rg) { if (I.nrg >= 64) break; auto it = bank_.find(r.buf); if (it == bank_.end()) continue; MsxRegion& g = I.rg[I.nrg++];
+                    const double q = sampleRate / std::max(1.0, r.sr); g.lo = r.lo; g.hi = r.hi; g.root = r.root; g.loopS = r.loopS * q; g.loopE = r.loopE * q; g.buf = it->second; }
+                I.valid = I.nrg > 0; }
             Cmd c; c.type = StxSt; c.stx = S; send(c);
         }
         auto meta = [&](const std::string& id) { auto it = ui.smpMeta.find(id); return it == ui.smpMeta.end() ? SampleMeta{} : it->second; };

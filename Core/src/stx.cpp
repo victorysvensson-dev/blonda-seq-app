@@ -346,4 +346,48 @@ void StxBus::process(const float* pL, const float* pR, const float* dL, const fl
     for (int i = 0; i < n; ++i) { outL[i] += cl[i] * .6f * rOut_[0][i]; outR[i] += cr[i] * .6f * rOut_[0][i]; }
 }
 
+// ---- Sample+ (web 233 TEX.play / voice) ----
+void MsxTrack::trigger(float vel, int note, float len, const int* iv, int n, int offset) {
+    if (nPend_ >= (int)pend_.size()) return; Pend& p = pend_[nPend_++]; p.off = offset; p.vel = vel; p.note = note; p.len = len; p.n = std::max(1, std::min(n, 6));
+    for (int i = 0; i < p.n; ++i) p.iv[i] = n > 0 ? iv[i] : 0;
+}
+void MsxTrack::voice(const MsxInst& I, double t, float v, int n, float len) {
+    const MsxRegion* R = nullptr; for (int i = 0; i < I.nrg; ++i) if (n >= I.rg[i].lo && n <= I.rg[i].hi) { R = &I.rg[i]; break; }
+    if (!R && I.nrg) R = &I.rg[0];
+    if (!R || !R->buf || R->buf->frames < 2) return;
+    int s = 0; double oe = 1e18; for (int i = 0; i < (int)v_.size(); ++i) { if (!v_[i].on) { s = i; break; } if (v_[i].t0 < oe) { oe = v_[i].t0; s = i; } }
+    V& o = v_[s]; o = V{}; o.on = true; o.buf = R->buf; o.rate = std::exp2((n - R->root + tune) / 12.0); o.t0 = t;
+    o.loop = I.loop && R->loopE > R->loopS + 64 * sr_ / 48000.0; o.loopS = R->loopS; o.loopE = std::min(R->loopE, (double)R->buf->frames - 1);
+    const float L = std::max(.02f, len); o.end = t + L; o.lv = std::max(.05f, v) * 1.1f; o.att = I.att; o.rel = I.rel;
+    o.sus = std::max(0.f, std::min(1.f, I.sus)); o.dec = std::max(.005f, I.dec);
+    o.decays = o.sus < 1 && o.end > t + o.att;   // else the page sets the full level at the note's end
+    const double dur = R->buf->frames / (double)sr_ / o.rate;
+    o.stop = o.loop ? o.end + o.rel * 2 : std::min(o.end + o.rel * 2, t + dur + .02);
+}
+void MsxTrack::process(float* L, float* R, int frames) {
+    const double dt = 1.0 / sr_; frames = std::min(frames, 128);
+    const MsxInst* I = st && k_ >= 0 && k_ < (int)st->msx.size() ? &st->msx[k_] : nullptr;
+    for (int i = 0; i < frames; ++i) {
+        const double t = now_ + i * dt;
+        if (I && I->valid) for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) {
+            const Pend& P = pend_[k]; const float v = P.vel / (P.n > 1 ? std::sqrt((float)P.n) : 1.f);
+            for (int j = 0; j < P.n; ++j) voice(*I, t, v, P.note + P.iv[j], P.len);
+        }
+        for (auto& o : v_) if (o.on) {
+            const double el = t - o.t0; if (el < 0) continue;
+            if (t >= o.stop) { o.on = false; continue; }
+            // the envelope: a ramp to the level over the attack, then toward level × sustain (τ decay/3) held at the note's end,
+            // then toward 0 (τ release/4); a note shorter than its attack jumps to the level at its end (as the page's events do)
+            if (t < o.end) { if (el < o.att) o.e = o.lv * (float)(el / std::max(1e-6f, o.att)); else if (o.decays) o.e += (o.lv * o.sus - o.e) * (1 - std::exp(-(float)dt / (o.dec / 3))); else o.e = o.lv; }
+            else { if (!o.jumped) { o.jumped = true; if (!o.decays) o.e = o.lv; } o.e *= std::exp(-(float)dt / (o.rel / 4)); }
+            const int i0 = (int)o.pos; if (i0 + 1 >= o.buf->frames) { o.on = false; continue; }
+            const float fr = (float)(o.pos - i0);
+            const float a = o.buf->L[i0] * (1 - fr) + o.buf->L[i0 + 1] * fr, b = o.buf->R[i0] * (1 - fr) + o.buf->R[i0 + 1] * fr;
+            L[i] += a * o.e; R[i] += b * o.e;
+            o.pos += o.rate; if (o.loop && o.pos >= o.loopE) o.pos -= (o.loopE - o.loopS);
+        }
+    }
+    nPend_ = 0; now_ += frames * dt;
+}
+
 } // namespace blonda
