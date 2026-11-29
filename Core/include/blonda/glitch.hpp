@@ -49,17 +49,20 @@ public:
     bool busy(long long f) const { return (ev_.fx && f < ev_.end) || (next_.fx != 0); }
     int active() const { return shown_.load(std::memory_order_relaxed); }
 
-    void process(float* L, float* R, int n, long long b0) {
+    // kL/kR (may be null): what is kept out of the glitch (web: its second input) – taken out first, added back clean after
+    void process(float* L, float* R, int n, long long b0, const float* kL = nullptr, const float* kR = nullptr) {
         int show = 0, mask = 0;
         for (int x = 0; x < n; ++x) {
             const long long f = b0 + x;
             const int wi = (int)(f & (kRing - 1));
+            if (kL) { L[x] -= kL[x]; R[x] -= kR[x]; }
             const float inL = L[x], inR = R[x];
             L_[wi] = inL; R_[wi] = inR;
             if (next_.fx && f >= next_.start && (!ev_.fx || f >= ev_.end)) { ev_ = next_; ev_.pos = 0; ev_.cur = ev_.slice; next_ = Ev{}; }
             if (ev_.fx && f >= ev_.end) ev_ = Ev{};
             if (ev_.fx && f >= ev_.start) source(L[x], R[x], inL, inR, f), show = ev_.fx;
             layers(L[x], R[x], f, mask);
+            if (kL) { L[x] += kL[x]; R[x] += kR[x]; }
         }
         shown_.store(show ? show : (ev_.fx && b0 + n >= ev_.start ? ev_.fx : 0), std::memory_order_relaxed);
         if (ev_.fx && b0 + n >= ev_.start) mask |= 1 << ev_.fx;

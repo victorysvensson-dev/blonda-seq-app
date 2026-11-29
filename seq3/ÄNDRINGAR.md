@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-29 · SEQ.3 v314 (iPad test): native audio keeps the sounds chosen in the glitch card (tracks, Starter, loops) out of the glitch, as the page: the glitch works on the rest and they pass clean
 - 2026-11-29 · SEQ.3 v313 (iPad test): native audio plays the written glitches (glitch sequence), the glitch pads live and each effect's chosen value (speed, stop length, bits, slice); note repeat and other notes played ahead land exactly on the engine's clock instead of by timer
 - 2026-11-29 · SEQ.3 v312 (iPad test): native audio plays the arrangement (DAW mode): sections in order from the chosen bar, each section's pattern, its mutes landing exactly on its bar, loops on/off per section, loop or stop at the end
 - 2026-11-29 · SEQ.3 v311 (iPad test): native audio plays the recorded knob moves (S.mot) itself, four values a step on the exact sample (engines, Simple, Sample+, analog per track, track sound, track FX, master, the Starter's x.k knobs); the page still turns its knobs on screen but no longer sends those turns back while playing (at stop it sends the last values). Not yet: moves on bris and the Starter's own layers

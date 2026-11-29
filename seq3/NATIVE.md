@@ -16,7 +16,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | Synthmotorer analog, acid, fm, sub, pluck, super, sh101, mini, chip, bris | 105–109 | inom 1 dB (chip cirka 1 dB, se nedan) |
 | Kanalremsor, bussar (trummor, synth, loopar), master (filter, eko, space, tape, pump, swing, volym) | 104, 148 | hela mixen: alla oktavband inom 1 dB (31 Hz 1,7 dB), samma stereobredd |
 | Mastring: 3-bands-EQ, glue, width, loud | 148 | ingår i mixmätningen |
-| Glitch (mängd, mask, värde per effekt), skrivna glitchar (glitch-sekvensen) och padsen live | 146, 176 | skrivna glitchar: kurvan följer webben (korrelation 0,97) |
+| Glitch (mängd, mask, värde per effekt), skrivna glitchar (glitch-sekvensen), padsen live och ljud som hålls utanför (`gxEx`) | 146, 176, 186 | skrivna glitchar: kurvan följer webben (korrelation 0,97); utanför-glitch: effekten följer webben (0,8–0,87), allt utanför = helt orört (webben 0,3 dB kvar) |
 | DUNK | 233b | median 0,12 dB per slag |
 | Sampel på trumspår och loopar (sidan skickar ljuden till appen, en gång per ljud) | 118 | trumsampel −8,86 / −8,89 dB, mix −9,01 / −9,12 dB |
 | Spelar live: pads, klaviatur, note repeat (tonerna skickas i förväg med tiden på motorns klocka) | 140, 221 | trumslag på exakt sampel, synthar inom 128 sampel |
@@ -39,7 +39,6 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Master-EQ, 8 band** | 211 | `master.eqHP*`, `eqP1*`, `eqP2*`, `eqP4*`, `eqLP*`, frekvenserna `eqLf/eqMf/eqHf` | EQ:n utöver de tre gamla banden |
 | **Multiband-kompressor** | 212 | `master.mb*` | – |
 | Rattrörelser på **bris** och Starterns egna lager | 169 | `mot` (`e.bris.*`, `x.*` utom `x.k.*`) | spelas inte |
-| Spår som inte går genom glitch | 186 | `gxEx` | allt går genom glitch |
 | **Starter** (egen synthmodul, skriver synthar) | 158, 181, 191 | `stx`, `stxw`, `stxSnap` | Starter-spåret tyst |
 | **Clips** (sessionsrutnät) | 184 | `clips` | – |
 | **Motorn grime** | 154 | `inst` | spelas som analog |
@@ -57,5 +56,5 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 2. ~~Sampel till C++~~ klar i v306 (trumsampel, loopar).
 3. ~~Starterns motor (Simple och Sampler)~~ klar i v307; ~~Sample+ (`msx`)~~ klar i v309.
 4. **Simple (enkel)**: ~~recepten och kedjan~~ klart i v307; ~~instrumenten~~ klart i v308, ~~modulation och glid~~ i v310; sedan Starter-modulen.
-5. ~~Inspelade rattrörelser~~ klart i v311, ~~arrangemang~~ i v312, ~~glitch-sekvens och pads~~ i v313; ~~note repeat~~ i v313; kvar: spår utanför glitch.
+5. ~~Inspelade rattrörelser~~ klart i v311, ~~arrangemang~~ i v312, ~~glitch-sekvens och pads~~ i v313; ~~note repeat~~ i v313, ~~spår utanför glitch~~ i v314.
 6. FX-racket (20 effekter), master-EQ 8 band, multiband, grime, bris-modulation.

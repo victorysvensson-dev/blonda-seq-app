@@ -188,6 +188,9 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     if (S["_smpMeta"].type == json::Value::Object) for (const auto& kv : S["_smpMeta"].obj) { SampleMeta m; m.norm = (float)kv.second["norm"].numOr(1); m.bpm = (float)kv.second["bpm"].numOr(120); m.bars = (int)kv.second["bars"].numOr(1); smpMeta[kv.first] = m; }
     world = (int)S["world"].numOr(0);
     glitchAmt = (float)S["glitch"]["amt"].numOr(0); glitchMask = (int)S["glitch"]["mask"].numOr(0x7F) & 0x7F;
+    gxEx.fill(false); gxExStx = gxExLp = false;
+    if (S["gxEx"].type == json::Value::Object) for (const auto& kv : S["gxEx"].obj) { if (!(kv.second.type == json::Value::Number ? kv.second.num != 0 : kv.second.type == json::Value::Bool ? kv.second.b : false)) continue;
+        if (kv.first == "@stx") gxExStx = true; else if (kv.first == "@lp") gxExLp = true; else for (int i = 0; i < kTracks; ++i) if (kv.first == kTrackIds[i]) gxEx[i] = true; }
     glitchPar.fill(-1); if (S["glitch"]["par"].type == json::Value::Object) for (const auto& kv : S["glitch"]["par"].obj) { const int fx = std::atoi(kv.first.c_str()); if (fx >= 1 && fx <= 7 && kv.second.type == json::Value::Number) glitchPar[fx] = (int)kv.second.num; }
     else if (S["glitch"]["par"].type == json::Value::Array) { const auto& a = S["glitch"]["par"].arr; for (int fx = 1; fx <= 7 && fx < (int)a.size(); ++fx) if (a[fx].type == json::Value::Number) glitchPar[fx] = (int)a[fx].num; }
     for (auto& g : gfx) g.clear();
@@ -359,6 +362,8 @@ void Seq3::prepare(float sampleRate) {
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
     for (auto& b : bus_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
+    for (auto& b : kb_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
+    keepL_.assign(maxB, 0); keepR_.assign(maxB, 0);
     for (auto& g : gate_) g.assign(maxB, 1.f);
     dlL_.assign((size_t)(2.5 * sr_), 0); dlR_.assign((size_t)(2.5 * sr_), 0); dlW_ = 0;
     for (auto& b : rpBuf_) for (auto& c : b) c.assign((size_t)(4.1 * sr_), 0.f);
@@ -448,12 +453,15 @@ void Seq3::applyParams() {
     fb_.setTau(.05f, sr_); fb_.target = X.echoFb; dRet_.setTau(.03f, sr_); dRet_.target = X.echoOn ? m.echo : 0.f; rRet_.setTau(.03f, sr_); rRet_.target = X.spaceOn ? m.space * .7f : 0.f;
     dlTime_.setTau(.05f, sr_); dlTime_.target = 60.f / P_.bpm * X.echoTime; out_.setTau(.03f, sr_); out_.target = m.vol;
     // buses (web applyBuses)
-    for (int b = 0; b < 3; ++b) { BusRt& B = bus_[b]; const BusParams& o = P_.bus[b]; const float on = busOn(b) ? 1.f : 0.f, f = o.filter, dr = o.drive, g = o.glue;
+    for (int bb = 0; bb < 6; ++bb) { const int b = bb % 3; BusRt& B = bb < 3 ? bus_[b] : kb_[b]; const BusParams& o = P_.bus[b]; const float on = busOn(b) ? 1.f : 0.f, f = o.filter, dr = o.drive, g = o.glue;
         B.lv.setTau(.012f, sr_); B.lv.target = on * o.lv; B.gate.setTau(.012f, sr_); B.gate.target = on;
         B.lpf.setTau(.03f, sr_); B.lpf.target = f < 0 ? 200.f * std::pow(100.f, 1 + f) : 20000.f; B.hpf.setTau(.03f, sr_); B.hpf.target = f > 0 ? 20.f * std::pow(100.f, f * 1.15f) : 10.f;
         B.driveOn = dr > .005f; B.driveK = 1 + dr * 6; { const float h = B.driveOn ? kDriveH : 1.f;   // as the page: the curve's headroom taken out before, given back after
           B.dpre.setTau(.03f, sr_); B.dpre.target = (1 + dr * .8f) / h; B.dpost.setTau(.03f, sr_); B.dpost.target = h / (1 + dr * .75f); }
         B.comp.threshold = -30 * g; B.comp.ratio = 1 + 3 * g; B.mk.setTau(.03f, sr_); B.mk.target = 1 + g * .5f; }
+    { bool any = P_.gxExStx || P_.gxExLp; for (int i = 0; i < kTracks; ++i) any = any || P_.gxEx[i];
+      if (any && !gxKeep_) for (auto& b : kb_) { b.lv.snap(b.lv.target); b.gate.snap(b.gate.target); b.dpre.snap(b.dpre.target); b.dpost.snap(b.dpost.target); b.lpf.snap(b.lpf.target); b.hpf.snap(b.hpf.target); b.mk.snap(b.mk.target); }
+      gxKeep_ = any; }
     // mastering (web applyMastering): glue .5 = the old fixed comp (-12 dB, 1.8:1)
     if (!dynBypass_) { comp_.threshold = -24 * m.glue; comp_.ratio = 1 + 1.6f * m.glue; }
     eqLg_.setTau(.03f, sr_); eqLg_.target = m.eqL; eqMg_.setTau(.03f, sr_); eqMg_.target = m.eqM; eqHg_.setTau(.03f, sr_); eqHg_.target = m.eqH;
@@ -589,7 +597,12 @@ void Seq3::killLoops(int slot) {
     for (auto& v : lvox_) if (v.active && (slot == -1 ? v.slot >= 0 : v.slot == slot)) { if (v.start > frame_) v.active = false; else v.killing = true; }
 }
 void Seq3::processBus(int b, int n) {
-    BusRt& B = bus_[b]; float* l = B.L.data(); float* r = B.R.data();
+    runBus(bus_[b], n);
+    float pk = 0; for (int x = 0; x < n; ++x) pk = std::max(pk, std::max(std::fabs(bus_[b].L[x]), std::fabs(bus_[b].R[x])));
+    busPk_[b] = pk;
+}
+void Seq3::runBus(BusRt& B, int n) {
+    float* l = B.L.data(); float* r = B.R.data();
     const float kn = 1.f / std::tanh(B.driveK);
     for (int x = 0; x < n; ++x) {
         const float dpre = B.dpre.next(), dpost = B.dpost.next(), lf = B.lpf.next(), hf = B.hpf.next();
@@ -607,8 +620,7 @@ void Seq3::processBus(int b, int n) {
         if (B.driveOn) B.li = B.li + 1 >= 112 ? 0 : B.li + 1;
     }
     B.comp.process(l, r, n);
-    float pk = 0; for (int x = 0; x < n; ++x) { const float g = B.mk.next() * B.lv.next(); l[x] *= g; r[x] *= g; pk = std::max(pk, std::max(std::fabs(l[x]), std::fabs(r[x]))); }
-    busPk_[b] = pk;
+    for (int x = 0; x < n; ++x) { const float g = B.mk.next() * B.lv.next(); l[x] *= g; r[x] *= g; }
 }
 
 void Seq3::renderLoops(long long b0, int n) {
@@ -623,7 +635,8 @@ void Seq3::renderLoops(long long b0, int n) {
             if (v.killing) { v.g = v.g == 0 ? 1 : v.g * kc; if (v.g < 1e-4f) { v.active = false; break; } env *= v.g; }
             if (v.pos < S.frames - 1) {
                 const float gg = env * v.lv;
-                bus_[2].L[x] += hermiteAt(S.L.data(), S.frames, v.pos) * gg; bus_[2].R[x] += hermiteAt(S.R.data(), S.frames, v.pos) * gg;
+                const float a = hermiteAt(S.L.data(), S.frames, v.pos) * gg, b = hermiteAt(S.R.data(), S.frames, v.pos) * gg;
+                bus_[2].L[x] += a; bus_[2].R[x] += b; if (gxKeep_ && P_.gxExLp) { kb_[2].L[x] += a; kb_[2].R[x] += b; }
             }
             v.pos += v.rate;
         }
@@ -857,6 +870,7 @@ void Seq3::render(float* L, float* R, int frames) {
         std::memset(tmpL_.data(), 0, sizeof(float) * n); std::memset(tmpR_.data(), 0, sizeof(float) * n);
         for (int b = 0; b < 3; ++b) { BusRt& B = bus_[b]; std::memset(B.L.data(), 0, sizeof(float) * n); std::memset(B.R.data(), 0, sizeof(float) * n);
             float* g = gate_[b].data(); for (int x = 0; x < n; ++x) g[x] = B.gate.next(); }   // a muted bus mutes its sends too
+        if (gxKeep_) for (auto& B : kb_) { std::memset(B.L.data(), 0, sizeof(float) * n); std::memset(B.R.data(), 0, sizeof(float) * n); B.gate.next(); }
         // channel strips
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
@@ -888,17 +902,24 @@ void Seq3::render(float* L, float* R, int frames) {
                 float l = cl[x] * g, r = cr[x] * g;
                 dInL_[x] += l * se; dInR_[x] += r * se; rInL_[x] += l * ss; rInR_[x] += r * ss;
                 panStereo(l, r, pan);   // Chrome's per-track compressor always outputs stereo, so every panner sees two channels
+                if (gxKeep_ && P_.gxEx[i]) { BusRt& K = kb_[isMelT(i) ? 1 : 0]; K.L[x] += l; K.R[x] += r; }   // web: the strip's output into the bus copy
                 if (isMelT(i) && stxOn_[melK(i)]) { if (stx_[melK(i)].routeP()) { stxPL_[x] += l; stxPR_[x] += r; } else { stxDL_[x] += l; stxDR_[x] += r; } continue; }   // into the Starter's shared chain
                 BusRt& B = bus_[isMelT(i) ? 1 : 0]; B.L[x] += l; B.R[x] += r;
             }
         }
-        if (stxAny_) stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), bus_[1].L.data(), bus_[1].R.data(), n, (double)b0 / sr_);   // → the synth bus
+        if (stxAny_ && !(gxKeep_ && P_.gxExStx)) stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), bus_[1].L.data(), bus_[1].R.data(), n, (double)b0 / sr_);   // → the synth bus
+        else if (stxAny_) {   // the Starter kept out of the glitch: its output into the synth bus and its copy
+            std::memset(tmpL_.data(), 0, sizeof(float) * n); std::memset(tmpR_.data(), 0, sizeof(float) * n);
+            stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), tmpL_.data(), tmpR_.data(), n, (double)b0 / sr_);
+            for (int x = 0; x < n; ++x) { bus_[1].L[x] += tmpL_[x]; bus_[1].R[x] += tmpR_[x]; kb_[1].L[x] += tmpL_[x]; kb_[1].R[x] += tmpR_[x]; } }
         renderLoops(b0, n);   // web: loopBus -> loopar bus -> dry
         for (int b = 0; b < 3; ++b) processBus(b, n);
+        if (gxKeep_) for (auto& B : kb_) runBus(B, n);
         // trummor + loopar -> dry; synth -> duck (pump) -> dry
         for (int b = 1; b < 3; ++b) penv_[b].prune((double)b0 / sr_);
         for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float d = duck_.valueAt(t) * penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);
-            busL_[x] = bus_[0].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d; }
+            busL_[x] = bus_[0].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d;
+            if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
         // live throw (web: dry -> perf -> dIn + rIn)
         for (int x = 0; x < n; ++x) { const float g = perf_.next(); if (g > 1e-5f) { dInL_[x] += busL_[x] * g; dInR_[x] += busR_[x] * g; rInL_[x] += busL_[x] * g; rInR_[x] += busR_[x] * g; } }
         // echo: dIn -> delay -> bandpass 1800 -> feedback; return to bus
@@ -935,9 +956,10 @@ void Seq3::render(float* L, float* R, int frames) {
                 const float d = rpDry_.next(), w = rpWet_.next();
                 if (rpLoop_ && rpPh_ != 3 && w < 1e-4f && rpWet_.target == 0) rpLoop_ = false;
                 busL_[x] = inL * d + lL * w; busR_[x] = inR * d + lR * w;
+                if (gxKeep_) { keepL_[x] *= d; keepR_[x] *= d; }   // web: the copy follows the beat repeat's dry gain
             }
         }
-        glitch_.process(busL_.data(), busR_.data(), n, (long long)b0);   // BLONDA GLITCH (hold pads / auto)
+        glitch_.process(busL_.data(), busR_.data(), n, (long long)b0, gxKeep_ ? keepL_.data() : nullptr, gxKeep_ ? keepR_.data() : nullptr);   // BLONDA GLITCH (hold pads / auto)
         // master: pre -> tape drive (2x shaper, 128 latency) -> post -> tape LP -> crush -> filter -> comp -> limiter -> out
         const float dr = P_.fx.tapeOn ? P_.master.drive : 0.f, k = 1 + dr * 6, kn = 1.f / std::tanh(k);
         for (int x = 0; x < n; ++x) {

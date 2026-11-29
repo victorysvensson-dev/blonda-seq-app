@@ -82,6 +82,7 @@ struct Project {
     std::array<MotorState, kMel> motor;
     int world = 0;   // web: S.world (colour world, the sound does not change)
     float glitchAmt = 0; int glitchMask = 0x7F;
+    std::array<bool, kTracks> gxEx{}; bool gxExStx = false, gxExLp = false;   // S.gxEx: sounds kept out of the glitch (a track, '@stx' the Starter, '@lp' the loops)
     std::array<int, 8> glitchPar{-1, -1, -1, -1, -1, -1, -1, -1};   // S.glitch.par[fx]: the chosen value index per effect (-1 none)
     struct GfxBlock { int s = 0, fx = 0; float len = 1, sl = .5f; int v = -1; };   // a written glitch (S.gfx[pattern]): step, effect, steps, slice, own value
     std::array<std::vector<GfxBlock>, kPatterns> gfx;   // BLONDA GLITCH: auto chance per step, which effects auto may pick (bits 0..6)
@@ -375,6 +376,10 @@ private:
                    float up[2]{}; HalfbandDecimator dec[2]; std::array<float, 2 * 128> lat{}; int li = 0; bool driveOn = false; float driveK = 1; WebCompressor comp; };
     std::array<BusRt, 3> bus_; std::array<std::vector<float>, 3> gate_; bool dynBypass_ = false;
     void processBus(int b, int n);
+    void runBus(BusRt& B, int n);   // a bus's filters, drive, compressor and level
+    // what is kept out of the glitch (web 186): copies of the three buses (same settings and pump) that only the kept sounds go
+    // through; the glitch works on the mix minus the copy and adds the copy back clean
+    std::array<BusRt, 3> kb_; std::vector<float> keepL_, keepR_; bool gxKeep_ = false;
     // shaped pump (web pumpHit with a curve): dip to `floor` in 4 ms, then floor + (1-floor)·u^p over `rel`
     struct PumpEnv { struct E { double t0; float start, floor, rel, p; }; E e[8]; int n = 0;
         float at(double t) const { int k = -1; for (int i = 0; i < n; ++i) if (e[i].t0 <= t) k = i; if (k < 0) return n ? e[0].start : 1.f; const E& v = e[k]; const double d = t - v.t0;
