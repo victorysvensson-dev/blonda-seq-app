@@ -1,7 +1,13 @@
 /* ---------- minimised mini-views ---------- */
 .mini{display:none}
-.card.min .mini{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;overflow:visible;margin:0 4px 0 10px;padding:0 4px;height:22px}
-.card.min .cap .t{flex:none}
+.card.min .mini{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;overflow:hidden;margin:0 4px 0 10px;padding:0 4px;height:22px}
+/* (v327) the mini view only gets the room that is left and never runs under the buttons (narrow cards, three columns);
+   the title gives way last, with an ellipsis, so the buttons always stay inside the card */
+.card.min .cap .t{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.min .cap>:not(.t):not(.mini){flex-shrink:0}
+/* the synth card hides its title while its engine picker is shown; collapsed, the picker is hidden, so the title comes back */
+.card.syn.min .cap .t{display:block}
+.card.min .capr,.card.syn.min .cap .capr{flex:0 0 auto;width:auto;margin-left:auto}
 .card.min .capr>*:not(.cbtns):not(.grab){display:none}
 .card[data-card="pads"].min .led,.card[data-card="tracks"].min .led{width:11px}
 .card[data-card="pads"].min .mini,.card[data-card="tracks"].min .mini{gap:clamp(3px,1.2vw,7px)}
@@ -21,5 +27,11 @@
 .mini .bar{flex:0 1 60px;height:4px;border-radius:2px;background:rgba(127,127,127,.25);overflow:hidden}
 .mini .bar i{display:block;height:100%;background:currentColor;border-radius:2px}
 .mini .pl{display:flex;align-items:center;gap:4px;font-family:var(--f-mono);font-size:9px;opacity:.9}
-@media (max-width:560px){.card.min .cap .t{max-width:26vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card.min .cbtn.cfull{display:none}.card.min .mini .txt{display:none}.card.min .mini{margin-left:6px}}
+@media (max-width:560px){.card.min .cap .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card.min .cbtn.cfull{display:none}.card.min .mini .txt{display:none}.card.min .mini{margin-left:6px}}
 
+/* (v327) narrow cards whose header keeps its own controls when collapsed (the pattern's A–D, random kit, auto-mix): the mini
+   view would only get a sliver and cut the title, so it steps aside */
+.card.min{container-type:inline-size}
+@container (max-width:420px){.card[data-card="grid"].min .mini,.card[data-card="pads"].min .mini,.card[data-card="mixer"].min .mini{display:none}}
+/* the step card's title is a long hint; its mini view (the steps) keeps a share of the header */
+.card[data-card="steps"].min .mini{min-width:45%}
