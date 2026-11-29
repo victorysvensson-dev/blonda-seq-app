@@ -168,6 +168,13 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         M.valid = true; M.loop = j["loop"].numOr(0) != 0; M.stereo = j["ch"].numOr(1) > 1; M.att = (float)j["att"].numOr(.03); M.dec = (float)j["dec"].numOr(.5); M.sus = (float)j["sus"].numOr(1); M.rel = (float)j["rel"].numOr(.25); M.ka = (float)j["ka"].numOr(.03); M.kd = (float)j["kd"].numOr(.5); M.ks = (float)j["ks"].numOr(1); M.kr = (float)j["kr"].numOr(.25);
         if (j["rg"].type == json::Value::Array) for (const auto& x : j["rg"].arr) { MsxMeta::Rg r{(int)x["lo"].numOr(0), (int)x["hi"].numOr(127), (int)x["root"].numOr(60), x["loopS"].numOr(0), x["loopE"].numOr(0), x["sr"].numOr(48000), x["buf"].strOr("")};
             M.rg.push_back(r); if (M.rg.size() >= 64) break; } }
+    arr.clear(); arrOn = false; arrLoop = true; arrStart = (int)S["_arrStart"].numOr(0);
+    if (S["arr"].type == json::Value::Object && S["arr"]["secs"].type == json::Value::Array) { const json::Value& A = S["arr"]; arrOn = A["on"].numOr(0) != 0 || (A["on"].type == json::Value::Bool && A["on"].b);
+        arrLoop = A["loop"].type == json::Value::Bool ? A["loop"].b : A["loop"].numOr(1) != 0;
+        for (const auto& x : A["secs"].arr) { ArrSec q; q.p = std::max(0, std::min(kPatterns - 1, (int)x["p"].numOr(0))); q.bars = std::max(1, std::min(32, (int)x["bars"].numOr(4)));
+            auto flag = [&](const char* k) { const json::Value& v = x[k]; return v.type == json::Value::Bool ? v.b : v.numOr(1) != 0; }; q.stx = flag("stx"); q.lp = flag("lp");
+            if (x["m"].type == json::Value::Array) for (const auto& id : x["m"].arr) for (int i = 0; i < kTracks; ++i) if (id.type == json::Value::String && id.str == kTrackIds[i]) q.m[i] = true;
+            arr.push_back(q); } }
     for (auto& v : motP) v.clear(); motX.clear();
     if (S["mot"].type == json::Value::Object) for (const auto& g : S["mot"].obj) {
         std::vector<MotLane>* dst = nullptr; int n = 64;
@@ -637,10 +644,10 @@ void Seq3::renderMotor(int k, long long b0, int n, float* L, float* R) {
     motEnv_[k] = m.envelope();
 }
 
-void Seq3::play() { if (playing_) { stop(); return; } for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
+void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = arrW_; for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
-void Seq3::stop() { knobR_ = knobW_; if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
+void Seq3::stop() { knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)
 void Seq3::duckAt(WebParam& g, double t, float a, float base) {
@@ -678,14 +685,16 @@ void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide)
 }
 
 void Seq3::scheduleStep(long long) {
-    if (step_ == 0) {
+    bool arrPlays = false;
+    if (step_ == 0) { arrPlays = arrStep(nextT_); if (!playing_) return; }
+    if (step_ == 0 && !arrPlays) {
         if (P_.song && std::any_of(P_.chain.begin(), P_.chain.end(), [](int v) { return v >= 0; })) {
             auto first = [&] { for (int k = 0; k < 8; ++k) if (P_.chain[k] >= 0) return k; return -1; };
             auto next = [&](int i) { for (int k = 1; k <= 8; ++k) { int j = ((i < 0 ? -1 : i) + k + 8) % 8; if (P_.chain[j] >= 0) return j; } return first(); };
             chainIdx_ = songStart_ ? first() : next(chainIdx_); songStart_ = false; P_.pat = P_.chain[chainIdx_]; queued_ = -1;
         } else if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; }
     }
-    if (step_ == 0) {   // web loopsBar(t, bar): every N bars each loop restarts on the downbeat
+    if (step_ == 0 && (!arrPlays || arrLp_)) {   // web loopsBar(t, bar): every N bars each loop restarts on the downbeat (not in a section with loops off)
         const long long f0 = (long long)std::llround(nextT_ * sr_);
         for (int k = 0; k < 4; ++k) {
             const LoopRt& R = loopRt_[k]; const LoopSlot& o = P_.loops[k];
@@ -807,6 +816,8 @@ void Seq3::render(float* L, float* R, int frames) {
         const int n = std::min(frames, 128);
         const long long b0 = frame_;
         schedule(b0); dispatch(b0, n); knobRun(b0 + n);
+        while (arrR_ < arrW_ && arrQ_[arrR_ & 7].f < b0 + n) {   // a new section's mutes, on its first bar
+            const int idx = arrQ_[arrR_++ & 7].idx; if (idx >= 0 && idx < (int)P_.arr.size()) arrMute_ = P_.arr[idx].m; applyParams(); }
         // instruments into their channels
         for (int i = 0; i < kTracks; ++i) { std::memset(chL_[i].data(), 0, sizeof(float) * n); std::memset(chR_[i].data(), 0, sizeof(float) * n); }
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && trkOn(i)) drums_[i].process(chL_[i].data(), n);
@@ -991,6 +1002,20 @@ bool Seq3::motSet(const char* key, float v) {
                  : !std::strcmp(c, "drv") ? &S.drv : !std::strcmp(c, "tejp") ? &S.tejp : !std::strcmp(c, "br") ? &S.br : !std::strcmp(c, "len") ? &S.len : !std::strcmp(c, "tail") ? &S.tail : nullptr;
         if (f && setF(*f)) stxBus_.apply(); return false; }
     return false;
+}
+
+
+// ---- the arrangement (web 182 arrBar) ----
+bool Seq3::arrStep(double t) {
+    if (!P_.arrOn || P_.arr.empty()) { if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } return false; }
+    int tot = 0; for (const auto& q : P_.arr) tot += q.bars;
+    if (arrFresh_) { arrBar_ = std::max(0, std::min(tot - 1, P_.arrStart)); arrFresh_ = false; } else ++arrBar_;
+    if (arrBar_ >= tot) { if (P_.arrLoop) arrBar_ = 0; else { arrBar_ = tot - 1; stop(); return true; } }
+    int b = arrBar_, idx = (int)P_.arr.size() - 1; for (int i = 0; i < (int)P_.arr.size(); ++i) { if (b < P_.arr[i].bars) { idx = i; break; } b -= P_.arr[i].bars; }
+    const Project::ArrSec& sec = P_.arr[idx]; const bool chg = idx != arrIdx_ || !arrActive_;
+    arrActive_ = true; arrIdx_ = idx; arrLp_ = sec.lp; queued_ = -1; P_.pat = sec.p;
+    if (chg && arrW_ - arrR_ < (int)arrQ_.size()) arrQ_[arrW_++ & 7] = {(long long)std::llround(t * sr_), idx};
+    return true;
 }
 
 }

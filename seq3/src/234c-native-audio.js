@@ -15,6 +15,7 @@
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
     if(S.enkT)o.enkT=S.enkT;
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{if(typeof ARR!=='undefined')o._arrStart=ARR.startBar||0}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* recorded knob moves play in the C++ engine itself; the page still turns its knobs (so they are seen), but those turns

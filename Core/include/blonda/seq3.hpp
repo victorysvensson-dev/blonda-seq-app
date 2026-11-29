@@ -72,6 +72,9 @@ struct Project {
     // recorded knob moves (web S.mot, piece 169): per pattern 64 values (4 per step), the Starter's lanes 256 (its 4 bars); NaN = none
     struct MotLane { char key[48] = {}; float v[256]; int n = 64; };
     std::array<std::vector<MotLane>, kPatterns> motP; std::vector<MotLane> motX;
+    // the arrangement (web S.arr, DAW mode): sections that each play a pattern for some bars, with their own mutes and loops on/off
+    struct ArrSec { int p = 0, bars = 4; bool stx = true, lp = true; std::array<bool, kTracks> m{}; };
+    bool arrOn = false, arrLoop = true; std::vector<ArrSec> arr; int arrStart = 0;   // arrStart: the bar the page starts from (ARR.startBar)
     std::array<StxSlotMeta, 2> stxSlots;   // the page's slicing of the two sample slots (buffers by sample id, bound by the Host)   // S.mods per engine: analog acid sub fm pluck chip super sh101 mini bris (Eng order, bris last)
     int chordKeys = 1, chordPad = 1; std::array<std::string, kTracks> kit{};
     bool song = false; std::array<int, 8> chain{{-1, -1, -1, -1, -1, -1, -1, -1}}; float glideT = .07f;
@@ -292,7 +295,7 @@ private:
     static float web2lin(float);
     bool anySolo() const { if (P_.solo >= 0) return true; for (int v : P_.solos) if (v) return true; return false; }
     bool soloOn(int i) const { return P_.solo == i || P_.solos[i] != 0; }
-    bool isMuted(int i) const { return anySolo() ? !soloOn(i) : P_.mute[i] != 0; }
+    bool isMuted(int i) const { return (anySolo() ? !soloOn(i) : P_.mute[i] != 0) || (arrActive_ && arrMute_[i]); }
     int trkLen(int i) const { int v = P_.len[i]; return v >= 1 && v <= 16 ? v : 16; }
     // web trkOn(): drums in use are the first nd of 0–5,10–19; synths the first ns of 6–9,20–23
     bool trkOn(int i) const { if (isMelT(i)) return melK(i) < P_.trkNS; const int k = i < 6 ? i : i - 4; return k < P_.trkND; }
@@ -314,6 +317,9 @@ private:
     void setStxState(const StxState& s) { stxSt_ = s; }
     void setWant(StxWant* w) { want_ = w; }
     bool motSet(const char* key, float v);   // one recorded knob value (web motWrite): the project's param, true if the engine must re-apply
+    bool arrActive_ = false, arrFresh_ = true, arrLp_ = true; int arrBar_ = 0, arrIdx_ = -1; std::array<bool, kTracks> arrMute_{};
+    struct ArrEv { long long f; int idx; }; std::array<ArrEv, 8> arrQ_{}; int arrW_ = 0, arrR_ = 0;   // a section's mutes land on its bar
+    bool arrStep(double t);   // web arrBar: true while the arrangement plays
     struct KnobEv { long long f; int pat, idx, xidx; };
     std::array<KnobEv, 64> knobQ_{}; int knobW_ = 0, knobR_ = 0;
     void knobRun(long long upTo);   // the host's queue of instrument notes to render
