@@ -13,7 +13,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | Del | Webbens bit | Mätt |
 |---|---|---|
 | Trummor (alla 16 trumspår, kit, choke) | 102, 104, 156, 220 | per spår inom 0,5 dB |
-| Synthmotorer analog, acid, fm, sub, pluck, super, sh101, mini, chip, bris | 105–109 | inom 1 dB (chip cirka 1 dB, se nedan) |
+| Synthmotorer analog, acid, fm, sub, pluck, super, sh101, mini, chip, bris | 105–109 | inom 1 dB (chip: nivå inom 0,03 dB med nya envelopen, v321) |
 | Kanalremsor, bussar (trummor, synth, loopar), master (filter, eko, space, tape, pump, swing, volym) | 104, 148 | hela mixen: alla oktavband inom 1 dB (31 Hz 1,7 dB), samma stereobredd |
 | Mastring: 3-bands-EQ, glue, width, loud | 148 | ingår i mixmätningen |
 | Glitch (mängd, mask, värde per effekt), skrivna glitchar (glitch-sekvensen), padsen live och ljud som hålls utanför (`gxEx`) | 146, 176, 186 | skrivna glitchar: kurvan följer webben (korrelation 0,97); utanför-glitch: effekten följer webben (0,8–0,87), allt utanför = helt orört (webben 0,3 dB kvar) |
@@ -26,7 +26,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | Rattrörelser på **bris** (`e.bris.*`) | 169 | klangkurvan följer webben (korrelation 0,93), medelklangen 2466 / 2461 Hz |
 | Modulation på **Sample+**: efterkedjan per ton (filter, drive, pan, nivå) | 187, 233 | nivå −0,04 dB, stereobredd −5,1 / −5,0 dB, banden inom 0,2 dB (8 kHz 0,8) |
 | Spelar live: pads, klaviatur, note repeat (tonerna skickas i förväg med tiden på motorns klocka) | 140, 221 | trumslag på exakt sampel, synthar inom 128 sampel |
-| **Modulation per synthmotor** (2 LFO, mod-envelope, steg, slump, velocity; efterkedjan filter/drive/pan/nivå och motorns egna parametrar) | 187 | analog, acid, fm, sub, sh101, mini: inom 0,1 dB (nivå, envelope, band); super, pluck, chip: samma små skillnader som utan modulation (slump per ton, chip-envelopen) |
+| **Modulation per synthmotor** (2 LFO, mod-envelope, steg, slump, velocity; efterkedjan filter/drive/pan/nivå och motorns egna parametrar) | 187 | analog, acid, fm, sub, sh101, mini: inom 0,1 dB (nivå, envelope, band); super, pluck: samma små skillnader som utan modulation (slump per ton) |
 | **Simple (enkel)**: de 17 syntrecepten (13 poly, 4 subbar), rösterna, kedjan per spår (LEQ, nivå) och Starterns delade kedja (drive, filter, chorus, tejp, eko, rum, pump) | 165, 181 | per röst inom 0,5 dB; ensamt spår inom 0,5 dB (bas, pad), keys/lead inom cirka 1 dB över 6 s (chorus-LFO:ns fas och Chromes oscillatorstart skiljer per körning) |
 | **Simple: instrumenten** (rhodes, flygel, gitarr, marimba, vibrafon, kalimba, fingerbas, dx-piano, dx-klocka, dx-mallet, korn, dx-bas): sidan renderar tonerna och skickar dem; en ton som inte kommit än spelas av närmaste ton, tonhöjdsflyttad, som på webben | 159, 162, 165 | rhodes −10,3 / −10,2 dB, marimba −10,9 / −10,8 dB, fingerbas −8,7 / −8,7 dB |
 | **Inspelade rattrörelser** (`mot`): fyra värden per steg spelas i C++-motorn på rätt sampel: motorernas rattar, Simple, Sample+, analog per spår, spårens ljud (nivå, ton, tune, decay, pan, eko, space), spårens effekter, mastern, Starterns rattar (`x.k`). Sidan vrider sina rattar som förut men skickar inte tillbaka dem medan det spelar | 169 | analog cut + nivå: −20,6 / −20,6 dB (rörelserna ändrar nivån 3,2 dB) |
@@ -46,7 +46,6 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Clips** (sessionsrutnät) | 184 | `clips` | – |
 | Modulation på **grime** (dess egna kurvor inne i tonen) | 154, 187 | `mods.grime` | grime utan modulationen |
 | **Stämmor** (ackordmodul) | 207 | – | – |
-| Chip: nya envelopen (upp till 64 steg) | 108 | – | cirka 1 dB för starkt |
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.
 
@@ -59,4 +58,4 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 3. ~~Starterns motor (Simple och Sampler)~~ klar i v307; ~~Sample+ (`msx`)~~ klar i v309.
 4. **Simple (enkel)**: ~~recepten och kedjan~~ klart i v307; ~~instrumenten~~ klart i v308, ~~modulation och glid~~ i v310; sedan Starter-modulen.
 5. ~~Inspelade rattrörelser~~ klart i v311, ~~arrangemang~~ i v312, ~~glitch-sekvens och pads~~ i v313; ~~note repeat~~ i v313, ~~spår utanför glitch~~ i v314.
-6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319, ~~Sample+:s efterkedja~~ i v320.
+6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319, ~~Sample+:s efterkedja~~ i v320, ~~chip-envelopen~~ i v321.

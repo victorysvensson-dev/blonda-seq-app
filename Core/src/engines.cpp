@@ -257,9 +257,11 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         if (E.vib > 0) { const int l = G.osc(W_SINE, 5.5f, t, end), lg = G.gain(0); Param& pl = G.param(lg, P0); pl.setValueAtTime(0, t); pl.linearRampToValueAtTime(E.vib * 30, t + .18);
                          G.connect(l, lg); G.connectParam(lg, o, P1); }
         const int q = G.shaper(C_CRUSH, (float)std::lround(8 - E.crush * 5), 1), g = G.gain(1);
-        const float lvl = v * .42f; Param& pg = G.param(g, P0); pg.setValueAtTime(lvl, t);
-        for (int i = 1; i <= 8; ++i) pg.setValueAtTime(lvl * std::max(.25f, 1 - i / 8.f * (1 - std::exp(-gate / dec))), t + gate * i / 8.0);
-        // TODO: the page now steps every ~30 ms (8..64 steps) along exp(-x/dec); a node param holds 12 events, so this keeps the older 8 steps (about 1 dB louder)
+        // the page's envelope: a step every ~30 ms (8..64 steps) along exp(-x/dec), floored at .25, as a stepped curve into the gain; then .25 and a 30 ms fade
+        const float lvl = v * .42f; Param& pg = G.param(g, P0); pg.setDefault(0.f); pg.setValueAtTime(0.f, t);
+        { const int steps = std::max(8, std::min(64, (int)std::ceil(gate / .03f))); float* pts; const int c = G.curve(steps, t, gate, t + gate, true, pts);
+          if (c >= 0) { pts[0] = lvl; for (int i = 1; i < steps; ++i) pts[i] = lvl * std::max(.25f, std::exp(-(gate * i / steps) / dec)); G.connectParam(c, g, P0); }
+          else pg.setValueAtTime(lvl, t); }
         pg.setValueAtTime(lvl * .25f, t + gate); pg.linearRampToValueAtTime(0, t + gate + .03);
         G.connect(o, q); G.connect(q, g); G.toOut(g); G.finalize(end + .02);
         break; }
