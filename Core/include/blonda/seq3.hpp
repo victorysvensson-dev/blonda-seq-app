@@ -69,6 +69,9 @@ struct Project {
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
     struct MsxMeta { bool valid = false, loop = false, stereo = false; float att = .03f, dec = .5f, sus = 1, rel = .25f, ka = .03f, kd = .5f, ks = 1, kr = .25f; struct Rg { int lo, hi, root; double loopS, loopE, sr; std::string buf; }; std::vector<Rg> rg; };
     std::array<MsxMeta, kMel> msx;          // Sample+: each synth track's instrument as the page has it (regions by sample id, bound by the Host)
+    // recorded knob moves (web S.mot, piece 169): per pattern 64 values (4 per step), the Starter's lanes 256 (its 4 bars); NaN = none
+    struct MotLane { char key[48] = {}; float v[256]; int n = 64; };
+    std::array<std::vector<MotLane>, kPatterns> motP; std::vector<MotLane> motX;
     std::array<StxSlotMeta, 2> stxSlots;   // the page's slicing of the two sample slots (buffers by sample id, bound by the Host)   // S.mods per engine: analog acid sub fm pluck chip super sh101 mini bris (Eng order, bris last)
     int chordKeys = 1, chordPad = 1; std::array<std::string, kTracks> kit{};
     bool song = false; std::array<int, 8> chain{{-1, -1, -1, -1, -1, -1, -1, -1}}; float glideT = .07f;
@@ -309,7 +312,11 @@ private:
   public:
     // the Host binds the sample slots' buffers (UI thread builds the state, the audio thread swaps it in)
     void setStxState(const StxState& s) { stxSt_ = s; }
-    void setWant(StxWant* w) { want_ = w; }   // the host's queue of instrument notes to render
+    void setWant(StxWant* w) { want_ = w; }
+    bool motSet(const char* key, float v);   // one recorded knob value (web motWrite): the project's param, true if the engine must re-apply
+    struct KnobEv { long long f; int pat, idx, xidx; };
+    std::array<KnobEv, 64> knobQ_{}; int knobW_ = 0, knobR_ = 0;
+    void knobRun(long long upTo);   // the host's queue of instrument notes to render
     StxWant* want_ = nullptr;
   private:
     // mixing

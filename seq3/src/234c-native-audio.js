@@ -17,7 +17,12 @@
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
-    return JSON.stringify(o)};
+    /* recorded knob moves play in the C++ engine itself; the page still turns its knobs (so they are seen), but those turns
+       are not sent back: the project goes over with each moved knob's value from before it started moving (until stop) */
+    const mk=Object.keys(K.motBase||{});if(!mk.length)return JSON.stringify(o);
+    const J=JSON.parse(JSON.stringify(o));mk.forEach(key=>{try{const q=key.split('.'),v=K.motBase[key],root={e:'eng',s:'synth',p:'params',f:'tfx',m:'master',x:'stx'}[q[0]];if(!root||!J[root])return;
+      let x=J[root];const path=q[0]==='m'?[q[1]]:q.slice(1);for(let i=0;i<path.length-1;i++){if(x[path[i]]==null)return;x=x[path[i]]}x[path[path.length-1]]=v}catch(e){globalThis.__el&&globalThis.__el(e)}});
+    return JSON.stringify(J)};
   /* the Starter's sample slots for the sampler tracks: each slot's slices (or kit sounds) and the buffers they play */
   /* Sample+ (msx): each synth track's multisampled instrument – its regions (sent as samples msx:<id>:<i>), loop and envelope */
   function msxInst(id){try{return window.TEX&&TEX.instruments&&S.ms?TEX.instruments.get(S.ms[id]):null}catch(e){return null}}
@@ -26,6 +31,7 @@
       out[t.id]={id:I.meta.id,loop:I.meta.loop?1:0,ch:Math.max(...I.regions.map(r=>r.buf?r.buf.numberOfChannels:1)),att:f(kn('att',.03)),dec:g(kn('dec',.5)),sus:kn('sus',1),rel:g(kn('rel',.25)),ka:kn('att',.03),kd:kn('dec',.5),ks:kn('sus',1),kr:kn('rel',.25),
         rg:I.regions.map((r,i)=>({lo:r.lo,hi:r.hi,root:r.root,loopS:r.loopS||0,loopE:r.loopE||0,sr:r.sr||(r.buf&&r.buf.sampleRate)||48000,buf:'msx:'+I.meta.id+':'+i}))}});return out}
   function msxBufs(){const out=[];TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions)return;I.regions.forEach((r,i)=>{if(r.buf)out.push({id:'msx:'+I.meta.id+':'+i,buf:r.buf})})});return out}
+  {if(typeof motWrite==='function'&&typeof motGet==='function'){const _mw=motWrite;motWrite=function(key,v){if(K.on&&playing){if(!K.motBase)K.motBase={};if(!(key in K.motBase)){const b=motGet(key);if(b!=null)K.motBase[key]=b}}return _mw.apply(this,arguments)}}}
   function stxSlots(){const used=TRACKS.some(t=>t.mel&&S.inst[t.id]==='smp');if(!used||typeof stx!=='function'||typeof STX==='undefined')return [null,null];const P=stx();
     return [0,1].map(q=>{const Q=P.smp&&P.smp[q];if(!Q||!Q.id)return null;stxSmpLoad(Q.id);const D=STX.sb[Q.id];if(!D||!D.sl||!D.sl.length)return null;
       let sm=null;try{sm=SMP.get(Q.id)}catch(e){globalThis.__el&&globalThis.__el(e)}const kit=!!D.kit,base='stx:'+Q.id,bufs=[];
@@ -84,7 +90,7 @@
     else{NA.off();paint();if(VC.on){if(playing)stop();try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}setTimeout(()=>location.reload(),150)}else mute(false)}}
   /* play / stop: the buttons hold the page's own play() from before this piece, so wrapping it is not enough –
      the engine follows the page's 'playing' itself (checked every frame, and at once from the wrappers) */
-  function pushPlay(){if(!K.on||playing===K.sent)return;K.sent=playing;if(!playing){NA.play(false);return}sync(false);mute(true);const s=startIn();
+  function pushPlay(){if(!K.on||playing===K.sent)return;K.sent=playing;if(!playing){NA.play(false);K.motBase={};sync(false);return}sync(false);mute(true);const s=startIn();
     if(VC.off!=null)NA.play(true,0,.06,s.t-VC.off);else NA.play(true,s.d,s.pre)}   /* the first step on the engine's clock */
   /* in step with the screen: both engines play their first step .06 s after 'play', so the engine is told how long to wait.
      The page's first step is at startT; switched on in the middle, the engine starts at the page's next bar. */
@@ -116,7 +122,7 @@
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
       if(nz(m.rack))l.push('master FX rack ('+m.rack.length+')');
       const tr=Object.keys(S.tfx||{}).filter(k=>nz(S.tfx[k].rack));if(tr.length)l.push('track FX racks ('+tr.join(', ')+')');
-      if(S.mot&&Object.keys(S.mot).some(k=>{const v=S.mot[k];return v&&(nz(v)||Object.keys(v).length)}))l.push('recorded knob moves');
+      if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.(bris|bris6|grime)\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris / the Starter');
       if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
       if(S.mods&&S.mods.msx&&Array.isArray(S.mods.msx.rows)&&S.mods.msx.rows.some(r=>r&&r.amt&&String(r.dst).startsWith('x.'))&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='msx'))l.push('sample+ filter/drive/pan/level modulation');

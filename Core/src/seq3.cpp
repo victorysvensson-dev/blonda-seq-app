@@ -168,6 +168,15 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         M.valid = true; M.loop = j["loop"].numOr(0) != 0; M.stereo = j["ch"].numOr(1) > 1; M.att = (float)j["att"].numOr(.03); M.dec = (float)j["dec"].numOr(.5); M.sus = (float)j["sus"].numOr(1); M.rel = (float)j["rel"].numOr(.25); M.ka = (float)j["ka"].numOr(.03); M.kd = (float)j["kd"].numOr(.5); M.ks = (float)j["ks"].numOr(1); M.kr = (float)j["kr"].numOr(.25);
         if (j["rg"].type == json::Value::Array) for (const auto& x : j["rg"].arr) { MsxMeta::Rg r{(int)x["lo"].numOr(0), (int)x["hi"].numOr(127), (int)x["root"].numOr(60), x["loopS"].numOr(0), x["loopE"].numOr(0), x["sr"].numOr(48000), x["buf"].strOr("")};
             M.rg.push_back(r); if (M.rg.size() >= 64) break; } }
+    for (auto& v : motP) v.clear(); motX.clear();
+    if (S["mot"].type == json::Value::Object) for (const auto& g : S["mot"].obj) {
+        std::vector<MotLane>* dst = nullptr; int n = 64;
+        if (g.first == "x") { dst = &motX; n = 256; } else if (g.first.size() >= 2 && g.first[0] == 'p') { const int pi = std::atoi(g.first.c_str() + 1); if (pi >= 0 && pi < kPatterns) dst = &motP[pi]; }
+        if (!dst || g.second.type != json::Value::Object) continue;
+        for (const auto& L : g.second.obj) { if (L.second.type != json::Value::Array || L.first.size() >= 47) continue; MotLane m; std::snprintf(m.key, sizeof m.key, "%s", L.first.c_str()); m.n = n;
+            bool any = false; for (int i = 0; i < 256; ++i) { const json::Value& x = i < (int)L.second.arr.size() ? L.second.arr[i] : json::Value(); m.v[i] = x.type == json::Value::Number ? (float)x.num : NAN; if (x.type == json::Value::Number) any = true; }
+            if (any) dst->push_back(m); }
+    }
     smpMeta.clear();
     if (S["_smpMeta"].type == json::Value::Object) for (const auto& kv : S["_smpMeta"].obj) { SampleMeta m; m.norm = (float)kv.second["norm"].numOr(1); m.bpm = (float)kv.second["bpm"].numOr(120); m.bars = (int)kv.second["bars"].numOr(1); smpMeta[kv.first] = m; }
     world = (int)S["world"].numOr(0);
@@ -631,7 +640,7 @@ void Seq3::renderMotor(int k, long long b0, int n, float* L, float* R) {
 void Seq3::play() { if (playing_) { stop(); return; } for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
-void Seq3::stop() { if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
+void Seq3::stop() { knobR_ = knobW_; if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)
 void Seq3::duckAt(WebParam& g, double t, float a, float base) {
@@ -737,6 +746,8 @@ void Seq3::scheduleStep(long long) {
         }
     }
     if (stxAny_) stxBus_.tick(t, gstep_, sd);   // the Starter's echo time, bar reset and beat pump
+    if ((P_.pat >= 0 && P_.pat < kPatterns && !P_.motP[P_.pat].empty()) || (P_.stx.on && !P_.motX.empty()))   // recorded knob moves: four times a step
+        for (int q = 0; q < 4; ++q) { if (knobW_ - knobR_ >= (int)knobQ_.size()) break; knobQ_[knobW_++ & 63] = {(long long)std::llround((t + q * sd / 4) * sr_), P_.pat, ps * 4 + q, (int)(((gstep_ % 64) + 64) % 64) * 4 + q}; }
     curStep_ = ps; marks_[markW_++ & 31] = {(long long)std::llround(nextT_ * sr_), ps}; nextT_ += sd; step_ = (step_ + 1) % 16; ++gstep_; if (step_ == 0) ++bar_;
 }
 
@@ -795,7 +806,7 @@ void Seq3::render(float* L, float* R, int frames) {
     while (frames > 0) {
         const int n = std::min(frames, 128);
         const long long b0 = frame_;
-        schedule(b0); dispatch(b0, n);
+        schedule(b0); dispatch(b0, n); knobRun(b0 + n);
         // instruments into their channels
         for (int i = 0; i < kTracks; ++i) { std::memset(chL_[i].data(), 0, sizeof(float) * n); std::memset(chR_[i].data(), 0, sizeof(float) * n); }
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && trkOn(i)) drums_[i].process(chL_[i].data(), n);
@@ -932,4 +943,55 @@ void Seq3::render(float* L, float* R, int frames) {
     }
 }
 
-} // namespace blonda
+
+// ---- recorded knob moves (web 169: motPlay → motWrite) ----
+void Seq3::knobRun(long long upTo) {
+    bool re = false;
+    while (knobR_ < knobW_ && knobQ_[knobR_ & 63].f < upTo) {
+        const KnobEv e = knobQ_[knobR_++ & 63]; if (!playing_) continue;
+        if (e.pat >= 0 && e.pat < kPatterns) for (const auto& L : P_.motP[e.pat]) { const float v = L.v[e.idx & 63]; if (v == v) re |= motSet(L.key, v); }
+        if (P_.stx.on) for (const auto& L : P_.motX) { const float v = L.v[e.xidx & 255]; if (v == v) re |= motSet(L.key, v); }
+    }
+    if (re) applyParams();
+}
+// the keys MIDI learn knows: e.<engine>.<param>, s.<track>.<param>, p.<track>.<param>, f.<track>.<param>, m.<param>, x.k.<param>
+bool Seq3::motSet(const char* key, float v) {
+    auto part = [](const char*& s, char* out, int cap) { int n = 0; while (*s && *s != '.' && n < cap - 1) out[n++] = *s++; out[n] = 0; if (*s == '.') ++s; };
+    const char* s = key; char a[8], b[24], c[24]; part(s, a, sizeof a); part(s, b, sizeof b); part(s, c, sizeof c);
+    auto track = [&](const char* id) { for (int i = 0; i < kTracks; ++i) if (!std::strcmp(id, kTrackIds[i])) return i; return -1; };
+    auto setF = [&](float& f) { if (std::fabs(f - v) < 1e-6f) return false; f = v; return true; };
+    if (!std::strcmp(a, "e")) {
+        if (!std::strcmp(b, "enkel")) {   // the shared Simple knobs, and every track that does not set that knob itself
+            static const char* kn[12] = {"drv", "br", "tejp", "ton", "len", "tail", "vol", "a", "d", "s", "r", "eko"};
+            auto fld = [](StxKnobs& o, int q) -> float& { float* f[12] = {&o.drv, &o.br, &o.tejp, &o.ton, &o.len, &o.tail, &o.vol, &o.a, &o.d, &o.s, &o.r, &o.eko}; return *f[q]; };
+            for (int q = 0; q < 12; ++q) if (!std::strcmp(c, kn[q])) { bool ch = setF(fld(P_.enkel, q)); for (int k = 0; k < kMel; ++k) if (!(P_.enkMask[k] & (1u << q))) ch |= setF(fld(P_.enkT[k], q)); return ch; }
+            return false;
+        }
+        if (!std::strcmp(b, "msx")) { for (auto& I : stxSt_.msx) { if (!std::strcmp(c, "att")) I.ka = v; else if (!std::strcmp(c, "dec")) I.kd = v; else if (!std::strcmp(c, "sus")) I.ks = v; else if (!std::strcmp(c, "rel")) I.kr = v; } return false; }
+        static const char* en[9] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini"};
+        for (int e = 1; e < 9; ++e) if (!std::strcmp(b, en[e])) { float* f; int* ip; if (!engField(P_.eng, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
+            if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; }
+        return false;   // bris and the others: not yet
+    }
+    if (!std::strcmp(a, "s")) { const int i = track(b); if (i < 0 || !isMelT(i)) return false; float* f; int* ip; if (!engField(P_.eng, P_.synth[melK(i)], Eng::Analog, c, &f, &ip)) return false;
+        if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; }
+    if (!std::strcmp(a, "p")) { const int i = track(b); if (i < 0) return false; TrackParams& t = P_.params[i];
+        float* f = !std::strcmp(c, "level") ? &t.level : !std::strcmp(c, "tune") ? &t.tune : !std::strcmp(c, "decay") ? &t.decay : !std::strcmp(c, "tone") ? &t.tone : !std::strcmp(c, "pan") ? &t.pan : !std::strcmp(c, "echo") ? &t.echo : !std::strcmp(c, "space") ? &t.space : nullptr;
+        return f ? setF(*f) : false; }
+    if (!std::strcmp(a, "f")) { const int i = track(b); if (i < 0) return false; TrackFX& t = P_.tfx[i];
+        float* f = !std::strcmp(c, "drive") ? &t.drive : !std::strcmp(c, "filt") ? &t.filt : !std::strcmp(c, "reso") ? &t.reso : !std::strcmp(c, "crush") ? &t.crush : !std::strcmp(c, "comp") ? &t.comp : !std::strcmp(c, "pump") ? &t.pump : nullptr;
+        return f ? setF(*f) : false; }
+    if (!std::strcmp(a, "m")) { MasterParams& m = P_.master;
+        float* f = !std::strcmp(b, "filter") ? &m.filter : !std::strcmp(b, "echo") ? &m.echo : !std::strcmp(b, "space") ? &m.space : !std::strcmp(b, "drive") ? &m.drive : !std::strcmp(b, "pump") ? &m.pump
+                 : !std::strcmp(b, "swing") ? &m.swing : !std::strcmp(b, "vol") ? &m.vol : !std::strcmp(b, "eqL") ? &m.eqL : !std::strcmp(b, "eqM") ? &m.eqM : !std::strcmp(b, "eqH") ? &m.eqH
+                 : !std::strcmp(b, "glue") ? &m.glue : !std::strcmp(b, "width") ? &m.width : !std::strcmp(b, "loud") ? &m.loud : nullptr;
+        return f ? setF(*f) : false; }
+    if (!std::strcmp(a, "x") && !std::strcmp(b, "k")) {   // the Starter's knobs that its chain hears (echo, room, pump, volume …)
+        StxState& S = stxSt_; float* f = !std::strcmp(c, "eko") ? &S.eko : !std::strcmp(c, "rum") ? &S.rum : !std::strcmp(c, "pump") ? &S.pump : !std::strcmp(c, "vol") ? &S.vol : !std::strcmp(c, "ton") ? &S.ton
+                 : !std::strcmp(c, "drv") ? &S.drv : !std::strcmp(c, "tejp") ? &S.tejp : !std::strcmp(c, "br") ? &S.br : !std::strcmp(c, "len") ? &S.len : !std::strcmp(c, "tail") ? &S.tail : nullptr;
+        if (f && setF(*f)) stxBus_.apply(); return false; }
+    return false;
+}
+
+}
+
