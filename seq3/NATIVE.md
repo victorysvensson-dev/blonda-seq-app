@@ -26,6 +26,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | Rattrörelser på **bris** (`e.bris.*`) | 169 | klangkurvan följer webben (korrelation 0,93), medelklangen 2466 / 2461 Hz |
 | Modulation på **Sample+**: efterkedjan per ton (filter, drive, pan, nivå) | 187, 233 | nivå −0,04 dB, stereobredd −5,1 / −5,0 dB, banden inom 0,2 dB (8 kHz 0,8) |
 | Modulation på **grime**: kurvorna inne i tonen (cut, res, wob, growl, formant, vokal, drive, fold, sub, nivå, pitch), övriga rattar vid tonens start, efterkedjan | 154, 187 | ljuden med egen modulation: växer −22,8 dB null, sub-andas −45,6, neuro −8; varje mål för sig −22 till −36 dB |
+| **Clips** (sessionsrutnätet): scener, varje spår sitt eget mönster, loopar av/på; kön från sidan spelas på motorns nästa takt | 184 | hela mixen som webben (nivå inom 0,03 dB, banden som utan clips) |
 | Spelar live: pads, klaviatur, note repeat (tonerna skickas i förväg med tiden på motorns klocka) | 140, 221 | trumslag på exakt sampel, synthar inom 128 sampel |
 | **Modulation per synthmotor** (2 LFO, mod-envelope, steg, slump, velocity; efterkedjan filter/drive/pan/nivå och motorns egna parametrar) | 187 | analog, acid, fm, sub, sh101, mini: inom 0,1 dB (nivå, envelope, band); super, pluck: samma små skillnader som utan modulation (slump per ton) |
 | **Simple (enkel)**: de 17 syntrecepten (13 poly, 4 subbar), rösterna, kedjan per spår (LEQ, nivå) och Starterns delade kedja (drive, filter, chorus, tejp, eko, rum, pump) | 165, 181 | per röst inom 0,5 dB; ensamt spår inom 0,5 dB (bas, pad), keys/lead inom cirka 1 dB över 6 s (chorus-LFO:ns fas och Chromes oscillatorstart skiljer per körning) |
@@ -44,7 +45,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | Arrangemangets **Starter av/på per del** (Startern finns inte i C++ än) | 182 | `arr.secs[].stx` | – |
 | Rattrörelser på **bris6** och Starterns egna lager | 169 | `mot` (`e.bris6.*`, `x.*` utom `x.k.*`) | spelas inte |
 | **Starter** (egen synthmodul, skriver synthar) | 158, 181, 191 | `stx`, `stxw`, `stxSnap` | Starter-spåret tyst |
-| **Clips** (sessionsrutnät) | 184 | `clips` | – |
+| Clips: Starter-kolumnen (Startern finns inte i C++ än) | 184 | `clips.sc[].stx` | – |
 | **Stämmor** (ackordmodul) | 207 | – | – |
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.
@@ -58,4 +59,4 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 3. ~~Starterns motor (Simple och Sampler)~~ klar i v307; ~~Sample+ (`msx`)~~ klar i v309.
 4. **Simple (enkel)**: ~~recepten och kedjan~~ klart i v307; ~~instrumenten~~ klart i v308, ~~modulation och glid~~ i v310; sedan Starter-modulen.
 5. ~~Inspelade rattrörelser~~ klart i v311, ~~arrangemang~~ i v312, ~~glitch-sekvens och pads~~ i v313; ~~note repeat~~ i v313, ~~spår utanför glitch~~ i v314.
-6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319, ~~Sample+:s efterkedja~~ i v320, ~~chip-envelopen~~ i v321, ~~grime-modulationen~~ i v323.
+6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319, ~~Sample+:s efterkedja~~ i v320, ~~chip-envelopen~~ i v321, ~~grime-modulationen~~ i v323, ~~clips~~ i v324.

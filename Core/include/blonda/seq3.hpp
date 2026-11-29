@@ -81,7 +81,10 @@ struct Project {
     std::array<std::vector<MotLane>, kPatterns> motP; std::vector<MotLane> motX;
     // the arrangement (web S.arr, DAW mode): sections that each play a pattern for some bars, with their own mutes and loops on/off
     struct ArrSec { int p = 0, bars = 4; bool stx = true, lp = true; std::array<bool, kTracks> m{}; };
-    bool arrOn = false, arrLoop = true; std::vector<ArrSec> arr; int arrStart = 0;   // arrStart: the bar the page starts from (ARR.startBar)
+    bool arrOn = false, arrLoop = true; std::vector<ArrSec> arr; int arrStart = 0;
+    // clips (web 184): a session grid, a scene per row; a clip = one of the track's own patterns (-1 none); stx / lp = Starter, loops
+    struct ClipScene { std::array<int8_t, kTracks> c{}; bool stx = false, lp = false; };
+    bool clipsOn = false; std::array<ClipScene, 8> clipSc{};   // arrStart: the bar the page starts from (ARR.startBar)
     std::array<StxSlotMeta, 2> stxSlots;   // the page's slicing of the two sample slots (buffers by sample id, bound by the Host)   // S.mods per engine: analog acid sub fm pluck chip super sh101 mini bris (Eng order, bris last)
     int chordKeys = 1, chordPad = 1; std::array<std::string, kTracks> kit{};
     bool song = false; std::array<int, 8> chain{{-1, -1, -1, -1, -1, -1, -1, -1}}; float glideT = .07f;
@@ -281,6 +284,9 @@ public:
     void liveNote(int track, int note, float vel, bool on);
     // a live note at an engine frame (note repeat and other notes the page plays ahead): kept until its block, drums land on the frame
     void liveNoteAt(int track, int note, float vel, bool on, long long f);
+    /// clips: what the page has queued (absolute targets per column, -2 = untouched) and its last scene; applied on the next bar
+    struct ClipQ { std::array<int8_t, kTracks> c{}; int8_t stx = -2, lp = -2, scene = -1; int last = 0; bool has = false; };
+    void clipQueue(const ClipQ& q);
     /// FX racks made off the audio thread (Host): racks[t] non-null replaces target t (0 master, 1 + i channel i); the old ones are
     /// put back into `racks` for the caller to free
     void swapRacks(std::array<FxRack*, kTracks + 1>& racks);
@@ -394,6 +400,9 @@ private:
     double brisModT0_ = 0; Noise brisRng_;   // bris modulation (web piece 187): song start for free LFOs / steps, the per-note random value
     bool brisMod(int k, float vel, float len, long long frame, BrisParams& out);   // this note's settings moved by S.mods.bris
     std::array<FxRack*, kTracks + 1> rack_{};   // the racks playing (owned here, freed by the Host)
+    // clips playing: per track pattern (-1 = silent), loops on/off, the queue and the last scene (web CLX)
+    std::array<int8_t, kTracks> clipPlay_{}; bool clipLp_ = false, clipStx_ = false, clipActive_ = false; ClipQ clipQ_{}; int clipLast_ = 0;
+    bool clipBar();
     void rackParams();   // knob values / bypass from the project into the racks (no allocation)
     // shaped pump (web pumpHit with a curve): dip to `floor` in 4 ms, then floor + (1-floor)·u^p over `rel`
     struct PumpEnv { struct E { double t0; float start, floor, rel, p; }; E e[8]; int n = 0;

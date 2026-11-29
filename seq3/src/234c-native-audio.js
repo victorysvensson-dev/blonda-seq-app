@@ -112,6 +112,11 @@
   if(typeof gxSend==='function'){const _g=gxSend,stp=(fx,d)=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.sl&&i!=null?P.sl[i]:d},val=fx=>{const P=GXP[fx-1],i=gxParOf(fx,null);return P&&P.p&&i!=null?P.p[i]:0};
     gxSend=function(){const r=_g.apply(this,arguments);if(K.on){const src=[...GX.hs].reverse().find(f=>f<=5)||0;let m=0;GX.hs.forEach(f=>{if(f>5)m|=1<<f});
       NA.glitch(src,m,src?stp(src,1):1,src?val(src):0,stp(7,1),val(6)|0)}return r}}
+  /* clips: the engine keeps its own copy of the grid's queue and plays it on its own bar (the page does the same on its bar) */
+  if(typeof clQueue==='function'&&typeof CLX!=='undefined'){const send=()=>{if(!K.on||!NA.clips)return;try{const Q=CLX.q;
+      NA.clips(JSON.stringify(Q?{has:1,c:TRACKS.map((_,i)=>Q.c[i]===undefined?-2:Q.c[i]),stx:Q.stx===undefined?-2:+Q.stx,lp:Q.lp===undefined?-2:+Q.lp,scene:Q.scene===undefined?-1:Q.scene,last:CLX.last|0}:{has:0,last:CLX.last|0}))}catch(e){globalThis.__el&&globalThis.__el(e)}};
+    const _q=clQueue;clQueue=function(){const r=_q.apply(this,arguments);send();return r};
+    if(typeof window.arrBar==='function'){const _ab=window.arrBar;window.arrBar=function(){const r=_ab.apply(this,arguments);send();return r}}}
   {const _p=play;play=function(){const r=_p.apply(this,arguments);pushPlay();return r};
     /* buttons made before this piece hold the original: give them this one, so the engine hears play at once */
     document.querySelectorAll('*').forEach(el=>{if(el.onclick===_p)el.onclick=play})}
@@ -130,7 +135,7 @@
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
       if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.bris6\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris6 / the Starter');
       {const B=S.mods&&S.mods.bris,X=B&&B.x||{},xd={cut:1,res:0,drv:0,pan:.5,amp:1};if(B&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris')&&((Array.isArray(B.rows)&&B.rows.some(r=>r&&r.amt&&(String(r.dst).startsWith('x.')||r.dst==='pitch')))||Object.keys(xd).some(k=>X[k]!=null&&Math.abs(X[k]-xd[k])>.001)))l.push('bris filter/drive/pan/level modulation')}
-      if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
+      if(S.stx&&S.stx.on)l.push('Starter');
       }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}
   function stat(){const s=K.st;if(!K.on)return `off · web audio · page busy <b>${Math.round(W.busy*100)} %</b> · dropouts <b>${W.drops}</b>`;if(s.err)return 'error: '+String(s.err).replace(/[<>&]/g,'');

@@ -32,6 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)noteOff:(NSInteger)track note:(NSInteger)note NS_SWIFT_NAME(noteOff(track:note:));
 /// a live note at a time on the engine's clock (engineTime, seconds): note repeat and other notes played ahead
 - (void)note:(NSInteger)track note:(NSInteger)note velocity:(float)vel on:(BOOL)on atEngineTime:(double)t NS_SWIFT_NAME(note(track:note:velocity:on:atEngineTime:));
+/// the clip grid's queue as JSON (see Host::clipQueue)
+- (void)clipQueue:(NSString*)json;
 /// the page's glitch pads (src 0 = none, mods bit 6 crush / bit 7 gate; slice and gate in steps; value 0 = default; bits 0 = default)
 - (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb;
 /// loudest sample the engine sent to the speakers lately (0..1+), and the rate it runs at

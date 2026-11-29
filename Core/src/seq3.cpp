@@ -182,6 +182,10 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         M.valid = true; M.loop = j["loop"].numOr(0) != 0; M.stereo = j["ch"].numOr(1) > 1; M.att = (float)j["att"].numOr(.03); M.dec = (float)j["dec"].numOr(.5); M.sus = (float)j["sus"].numOr(1); M.rel = (float)j["rel"].numOr(.25); M.ka = (float)j["ka"].numOr(.03); M.kd = (float)j["kd"].numOr(.5); M.ks = (float)j["ks"].numOr(1); M.kr = (float)j["kr"].numOr(.25);
         if (j["rg"].type == json::Value::Array) for (const auto& x : j["rg"].arr) { MsxMeta::Rg r{(int)x["lo"].numOr(0), (int)x["hi"].numOr(127), (int)x["root"].numOr(60), x["loopS"].numOr(0), x["loopE"].numOr(0), x["sr"].numOr(48000), x["buf"].strOr("")};
             M.rg.push_back(r); if (M.rg.size() >= 64) break; } }
+    clipsOn = false; for (auto& sc : clipSc) { sc = ClipScene{}; sc.c.fill(-1); }
+    if (S["clips"].type == json::Value::Object) { const json::Value& C = S["clips"]; clipsOn = C["on"].numOr(0) != 0;
+        if (C["sc"].type == json::Value::Array) for (int r = 0; r < 8 && r < (int)C["sc"].arr.size(); ++r) { const json::Value& R = C["sc"].arr[r]; ClipScene& o = clipSc[r];
+            o.stx = R["stx"].numOr(0) != 0; o.lp = R["lp"].numOr(0) != 0; for (int i = 0; i < kTracks; ++i) { const int v = (int)R["c"][(size_t)i].numOr(-1); o.c[i] = (int8_t)(v >= 0 && v < kPatterns ? v : -1); } } }
     arr.clear(); arrOn = false; arrLoop = true; arrStart = (int)S["_arrStart"].numOr(0);
     if (S["arr"].type == json::Value::Object && S["arr"]["secs"].type == json::Value::Array) { const json::Value& A = S["arr"]; arrOn = A["on"].numOr(0) != 0 || (A["on"].type == json::Value::Bool && A["on"].b);
         arrLoop = A["loop"].type == json::Value::Bool ? A["loop"].b : A["loop"].numOr(1) != 0;
@@ -705,7 +709,8 @@ void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = 
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
-void Seq3::stop() { knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
+void Seq3::stop() { clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
+    knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)
 void Seq3::duckAt(WebParam& g, double t, float a, float base) {
@@ -744,7 +749,7 @@ void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide)
 
 void Seq3::scheduleStep(long long) {
     bool arrPlays = false;
-    if (step_ == 0) { arrPlays = arrStep(nextT_); if (!playing_) return; }
+    if (step_ == 0) { arrPlays = clipBar() || arrStep(nextT_); if (!playing_) return; }
     if (step_ == 0 && !arrPlays) {
         if (P_.song && std::any_of(P_.chain.begin(), P_.chain.end(), [](int v) { return v >= 0; })) {
             auto first = [&] { for (int k = 0; k < 8; ++k) if (P_.chain[k] >= 0) return k; return -1; };
@@ -752,7 +757,7 @@ void Seq3::scheduleStep(long long) {
             chainIdx_ = songStart_ ? first() : next(chainIdx_); songStart_ = false; P_.pat = P_.chain[chainIdx_]; queued_ = -1;
         } else if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; }
     }
-    if (step_ == 0 && (!arrPlays || arrLp_)) {   // web loopsBar(t, bar): every N bars each loop restarts on the downbeat (not in a section with loops off)
+    if (step_ == 0 && (!arrPlays || (clipActive_ ? clipLp_ : arrLp_))) {   // web loopsBar(t, bar): every N bars each loop restarts on the downbeat (not in a section with loops off)
         const long long f0 = (long long)std::llround(nextT_ * sr_);
         for (int k = 0; k < 4; ++k) {
             const LoopRt& R = loopRt_[k]; const LoopSlot& o = P_.loops[k];
@@ -780,10 +785,11 @@ void Seq3::scheduleStep(long long) {
             glitch_.queue(fx, fs, (long long)std::llround(ls * sd * sr_), (int)std::lround(sl * sd * sr_));
         }
     }
-    const int pat = std::min(3, std::max(0, P_.pat));
+    const int pat0 = std::min(3, std::max(0, P_.pat));
     for (int i = 0; i < kTracks; ++i) {
         const int L = trkLen(i), q = L < 16 ? gstep_ % L : ps;
         if (!trkOn(i)) continue;
+        const int pat = clipActive_ ? clipPlay_[i] : pat0; if (pat < 0 || pat >= kPatterns) continue;   // clips: each track its own pattern (web CLIPP)
         if (isMelT(i)) {
             const int k = melK(i); const auto& RR = P_.roll[pat][k];
             // glide targets: notes pointed to by an earlier note's g
@@ -1157,6 +1163,23 @@ bool Seq3::motSet(const char* key, float v) {
     return false;
 }
 
+
+// ---- clips (web 184: the arrBar wrapper) ----
+void Seq3::clipQueue(const ClipQ& q) {   // the page's queue (targets, so applying it again on the page's own bar changes nothing); an empty one keeps ours
+    if (q.has) clipQ_ = q; clipLast_ = q.last;
+}
+bool Seq3::clipBar() {
+    if (!P_.clipsOn || P_.arrOn) { if (clipActive_) { clipActive_ = false; clipPlay_.fill(-1); } return false; }
+    if (!clipActive_) { clipPlay_.fill(-1); clipLp_ = clipStx_ = false; }
+    bool idle = !clipQ_.has && !clipLp_ && !clipStx_; for (int i = 0; i < kTracks && idle; ++i) idle = clipPlay_[i] < 0;
+    if (idle) {   // nothing playing and nothing asked for: the last scene (or the first if that one is empty)
+        auto empty = [&](int r) { const auto& S = P_.clipSc[r]; if (S.stx || S.lp) return false; for (int i = 0; i < kTracks; ++i) if (S.c[i] >= 0) return false; return true; };
+        const int r = (clipLast_ < 0 || clipLast_ >= 8 || empty(clipLast_)) ? 0 : clipLast_; const auto& S = P_.clipSc[r];
+        clipQ_ = ClipQ{}; clipQ_.c = S.c; clipQ_.stx = S.stx; clipQ_.lp = S.lp; clipQ_.scene = (int8_t)r; clipQ_.has = true; }
+    if (clipQ_.has) { for (int i = 0; i < kTracks; ++i) if (clipQ_.c[i] != -2) clipPlay_[i] = clipQ_.c[i];
+        if (clipQ_.stx != -2) clipStx_ = clipQ_.stx > 0; if (clipQ_.lp != -2) clipLp_ = clipQ_.lp > 0; if (clipQ_.scene >= 0) clipLast_ = clipQ_.scene; clipQ_ = ClipQ{}; }
+    clipActive_ = true; return true;
+}
 
 // ---- the arrangement (web 182 arrBar) ----
 bool Seq3::arrStep(double t) {

@@ -72,6 +72,7 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
    on(json){post({t:'native',op:'on',json})},off(){post({t:'native',op:'off'})},
    project(json){post({t:'native',op:'project',json})},play(on,delay,pre,at){const m={t:'native',op:'play',on:!!on,delay:+delay||0,pre:pre==null?.06:+pre};if(at!=null)m.at=+at;post(m)},
    note(t,n,v,on,at){const m={t:'native',op:'note',tr:t|0,n:n|0,v:+v||0,on:!!on};if(at!=null)m.at=+at;post(m)},
+   clips(json){post({t:'native',op:'clips',json:String(json)})},
    glitch(src,mods,sl,p,gs,cb){post({t:'native',op:'glitch',src:src|0,mods:mods|0,sl:+sl||0,p:+p||0,gs:+gs||0,cb:cb|0})},
    sample(id,l,r){post({t:'native',op:'sample',id:String(id),l,r})}}}
 Object.defineProperty(navigator,'requestMIDIAccess',{configurable:true,value:function(){return new Promise(res=>{if(access){res(access);return}waiting.push(res);post({t:'midi-open'})})}});

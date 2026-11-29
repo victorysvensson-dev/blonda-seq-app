@@ -24,8 +24,8 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, Region, BusFlag, BusPump, StxSt };
-    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kTracks + 1>* racks = nullptr; };
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt };
+    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kTracks + 1>* racks = nullptr; Seq3::ClipQ* clip = nullptr; };
 
     ~Host() { shutdown(); }
 
@@ -183,6 +183,11 @@ public:
     void glitchHold(int fx) { Cmd c; c.type = GlitchHold; c.a = fx; send(c); }
     /// several pads at once: `src` the playing source (1 stutter … 5 halv, 0 none), `mods` bit 6 crush, bit 7 gate
     void glitchHoldSet(int src, int mods) { Cmd c; c.type = GlitchSet; c.a = src; c.b = mods; send(c); }
+    /// clips: the page's queue as JSON {c:[per track: -2 untouched, -1 stop, 0..3 pattern], stx, lp, scene, last}
+    void clipQueue(const std::string& js) { json::Value j; if (!json::parse(js, j)) return; auto* q = new Seq3::ClipQ(); q->c.fill(-2);
+        if (j["c"].type == json::Value::Array) for (int i = 0; i < kTracks && i < (int)j["c"].arr.size(); ++i) { const int v = (int)j["c"].arr[i].numOr(-2); q->c[i] = (int8_t)(v >= -2 && v < kPatterns ? v : -2); }
+        q->stx = (int8_t)j["stx"].numOr(-2); q->lp = (int8_t)j["lp"].numOr(-2); q->scene = (int8_t)j["scene"].numOr(-1); q->last = (int)j["last"].numOr(0); q->has = j["has"].numOr(0) != 0;
+        Cmd c; c.type = ClipQueue; c.clip = q; send(c); }
     /// the page's glitch pads: slices in steps, p the source's value, the gate's slice in steps, crush bits
     void glitchPads(int src, int mods, float slSteps, float p, float gateSteps, int bits) { Cmd c; c.type = GlitchPads; c.a = src; c.b = mods; c.c = bits; c.f = slSteps; c.g = p; c.d = gateSteps; send(c); }
     int glitchActiveMask() const { return glitchMask_.load(std::memory_order_relaxed); }   // bit fx = sounding now
@@ -520,7 +525,7 @@ public:
     long long blockFrame() const { return blockFrame_.load(std::memory_order_relaxed); }
     int currentStep() const { return step_.load(std::memory_order_relaxed); }
     bool isPlaying() const { return playing_.load(std::memory_order_relaxed); }
-    void collect() { Cmd c; while (retire_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } } }   // free what audio handed back
+    void collect() { Cmd c; while (retire_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } delete c.clip; } }   // free what audio handed back
     // call after the audio callback can no longer run
     void shutdown() {
         collect(); Cmd c; while (toAudio_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.proj; delete c.stx; if (c.type == Drop) delete c.smp; }
@@ -551,6 +556,7 @@ public:
                     startIn_ = -1;
                     if (e) { if (c.a && !e->playing()) { e->setPreroll(preroll_); e->play(); } else if (!c.a && e->playing()) e->stop(); } break;
                 case Update: { if (e) e->adopt(*c.proj); Cmd r; r.type = Update; r.proj = c.proj; retire_.push(r); break; }
+                case ClipQueue: { if (e) e->clipQueue(*c.clip); Cmd r; r.type = ClipQueue; r.clip = c.clip; retire_.push(r); break; }
                 case Racks: { if (e) e->swapRacks(*c.racks); Cmd r; r.type = Racks; r.racks = c.racks; retire_.push(r); break; }
                 case StxSt: { if (e) e->setStxState(*c.stx); Cmd r; r.type = StxSt; r.stx = c.stx; retire_.push(r); break; }
                 case BPM: if (e) e->setBPM(c.f); break;
@@ -682,7 +688,7 @@ private:
     std::array<int, kTracks> rot_{};
     int diceStyle_ = -1; std::pair<int, int> diceProg_{0, 8};
     std::vector<Snap> hist_, redo_;
-    void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } } }
+    void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } delete c.clip; } }
     // FX racks: what each target's rack holds (ids and effects); a target whose list changed gets new effects, made here
     std::array<std::string, kTracks + 1> rackSig_;
     bool buildRacks(const Project& p, std::array<FxRack*, kTracks + 1>& out) {
