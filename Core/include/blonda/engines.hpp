@@ -79,6 +79,7 @@ public:
     float bpm = 120.f;
     const ModSet* mod = nullptr;   // S.mods[engine], or none
     double modT0 = 0;              // web MOD_T0: free LFOs and the steps follow the song position from play
+    float testRnd = 9;             // tests only: a fixed per-note random value (-1..1); outside that range = random
     // intervals = chord voicing (semitones from note), len = note length in seconds (sequencer step length * steps)
     void trigger(float velocity, int note, float lenSec, const int* intervals, int nIntervals, int offset = 0, const Glide* glide = nullptr, bool live = false);
     // release a held live note (keyboard / MIDI): fades with the engine's release time, like the web keyboard
@@ -112,6 +113,8 @@ private:
         float co[5] = {1, 0, 0, 0, 0}, dco[5] = {}, z[2][2] = {}, iq = 1, pp = 0, pgl = 1, pgr = 1; int cnt = 0;
     };
     std::array<ModVoice, kGraphs> mv_{};
+    // the note being built under modulation (grime's curves inside the note need it): rnd, velocity, length; null = none
+    const ModSet* mcur_ = nullptr; float mRnd_ = 0, mVel_ = 0, mLen_ = 0;
     void modBuild(float v, int note, float len, const int* iv, int n, double t);
     float modSrc(int s, double T, double t0, float len, float vel, float rnd) const;
     void modTick(ModVoice& M, double t, float& l, float& r);

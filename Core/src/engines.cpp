@@ -389,39 +389,54 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         auto grAt = [&](int i) { const double idx = gN == gN0 ? i : (double)i * (gN0 - 1) / (gN - 1); return gw * (1 - std::exp(-(idx / 100) / (grTau / 2.2))); };
         const bool grC = gw > .01f;
         auto grCurve = [&](float scale) { float* pts; const int c = G.curve(gN, t, dur, end + .05, false, pts); if (c >= 0) for (int i = 0; i < gN; ++i) pts[i] = (float)grAt(i) * scale; return c; };
+        // the modulation's curves inside the note (web modCurveFor: the rows on one knob summed, × its range × scale, 100 points a second)
+        const ModSet* MC = mcur_;
+        auto mcHas = [&](const char* k) { if (!MC) return false; for (int q = 0; q < MC->nrows; ++q) if (MC->rows[q].amt && !std::strcmp(MC->rows[q].dst, k)) return true; return false; };
+        auto mcAt = [&](const char* k, int i) { const double idx = gN == gN0 ? i : (double)i * (gN0 - 1) / (gN - 1), T = t + idx / 100; float sum = 0;
+            for (int q = 0; q < MC->nrows; ++q) { const ModSet::Row& R = MC->rows[q]; if (!R.amt || std::strcmp(R.dst, k)) continue; sum += R.amt * modSrcOf(*MC, R.src, T, t, mLen_, mVel_, mRnd_, bpm, modT0) * R.max; } return sum; };
+        auto mcCurve = [&](const char* k, float sc, const char* k2 = nullptr, float sc2 = 0) -> int { const bool a = mcHas(k); if (!a && !(k2 && sc2 != 0)) return -1;
+            float* pts; const int c = G.curve(gN, t, dur, end + .05, false, pts); if (c < 0) return -1;
+            for (int i = 0; i < gN; ++i) pts[i] = (a ? mcAt(k, i) * sc : 0.f) + (k2 ? (float)grAt(i) * sc2 : 0.f); return c; };
+        auto mod = [&](int node, ParamId pid, const char* k, float sc) { if (!mcHas(k)) return; const int c = mcCurve(k, sc); if (c >= 0) G.connectParam(c, node, pid); };
+        if (mcHas("pitch")) { const int c = mcCurve("pitch", 2400); if (c >= 0) for (int o : {o1, o2, o3, fm, sb}) if (o >= 0) G.connectParam(c, o, P1); }
         const float fmBase = fr * E.growl * (E.wave == 2 ? 5 : 2.2f); G.param(fmg, P0).setDefault(fmBase);
         if (grC) { const int c = grCurve(fr * (E.wave == 2 ? 4 : 2.4f)); if (c >= 0) G.connectParam(c, fmg, P0); }
+        mod(fmg, P0, "growl", fr * (E.wave == 2 ? 5 : 2.2f));
         G.connect(fm, fmg); G.connectParam(fmg, o1, P0); G.connectParam(fmg, o2, P0); if (o3 >= 0) G.connectParam(fmg, o3, P0);
         const int pre = G.gain(1 + E.drive * 3), ws = G.shaper(C_DRIVE, E.drive, 2), post = G.gain(1 / (1 + E.drive * 1.6f));
         if (grC) { const int c = grCurve(1.6f); if (c >= 0) G.connectParam(c, pre, P0); }
+        mod(pre, P0, "drive", 3);
         G.connect(o1, g1); G.connect(o2, g2); if (o3 >= 0) { G.connect(o3, g3); G.connect(g3, pre); } G.connect(g1, pre); G.connect(g2, pre); G.connect(pre, ws); G.connect(ws, post);
         int src = post; const float fo = E.fold;
-        if (fo > .01f || grC) { const int fw = G.shaper(C_FOLD, std::max(.15f, fo), 2), fd = G.gain(1 - fo * .75f), fwet = G.gain(fo * .9f), fmix = G.gain(1);
+        if (fo > .01f || grC || mcHas("fold")) { const int fw = G.shaper(C_FOLD, std::max(.15f, fo), 2), fd = G.gain(1 - fo * .75f), fwet = G.gain(fo * .9f), fmix = G.gain(1);
             G.connect(post, fd); G.connect(post, fw); G.connect(fw, fwet); G.connect(fd, fmix); G.connect(fwet, fmix);
-            if (grC) { const int c = grCurve(.45f); if (c >= 0) G.connectParam(c, fwet, P0); } src = fmix; }
+            if (grC) { const int c = grCurve(.45f); if (c >= 0) G.connectParam(c, fwet, P0); } mod(fwet, P0, "fold", .9f); src = fmix; }
         const int f1 = G.biquad(BQ_LP, 350, .7f), f2 = G.biquad(BQ_LP, 350, .5f + E.res * 15); G.connect(src, f1); G.connect(f1, f2);
         const float base = 35 * std::exp2(E.cut * 9) * std::pow(std::max(.5f, fr / 110), .5f), ctr = std::min(16000.f, base * std::exp2(E.wob * 2.2f)), pk = std::min(17000.f, ctr * std::exp2(E.env * 5)), tau = .02f + E.dec * .5f;
         for (int f : {f1, f2}) { Param& pf = G.param(f, P0); pf.setValueAtTime(pk, t); pf.setTargetAtTime(ctr, t + .003, tau); }
-        if (grC) { const int c = grCurve(1500); if (c >= 0) { G.connectParam(c, f1, P2); G.connectParam(c, f2, P2); } }
+        { const int c = mcCurve("cut", 9 * 1200.f, grC ? "grow" : nullptr, grC ? 1500.f : 0.f); if (c >= 0) { G.connectParam(c, f1, P2); G.connectParam(c, f2, P2); } }   // the page sums the two curves
+        mod(f2, P1, "res", 15);
         // the LFO, restarted on the note so the wobble is on the grid
         const int rti = ri((float)E.rate); const float hzL = 1.f / (sd * ((rti >= 0 && rti < 6) ? GR_RATE[rti] : 2.f)); int lfo;
         if (E.shape == 3) { int n = 0; for (double tt = t; tt < end && n < Graph::kCurveN; tt += 1.0 / hzL) ++n; float* pts; lfo = G.curve(std::max(1, n), t, std::max(1, n) / (double)hzL, end, true, pts);
             if (lfo >= 0) for (int k = 0; k < n; ++k) { const double x = std::sin(k * 12.9898 + note) * 43758.5453, fx = std::fmod(std::fmod(x, 1.0) + 1, 1.0); pts[k] = (float)(fx * 2 - 1); } else lfo = G.constant(0, t, end); }
         else lfo = G.osc(E.shape == 1 ? W_SQUARE : E.shape == 2 ? W_SAW : W_SINE, hzL, t, end);
-        const int lfg = G.gain(E.wob * 2600); G.connect(lfo, lfg); G.connectParam(lfg, f1, P2); G.connectParam(lfg, f2, P2);
+        const int lfg = G.gain(E.wob * 2600); G.connect(lfo, lfg); G.connectParam(lfg, f1, P2); G.connectParam(lfg, f2, P2); mod(lfg, P0, "wob", 2600);
         const int vca = G.gain(1 - E.amp * .45f), lag = G.gain(E.amp * .45f); G.connect(lfo, lag); G.connectParam(lag, vca, P0);
         // the vowel bank: two band-passes beside the lowpass; "prata" moves the vowel with its own LFO
-        const float fmx = E.form;
-        if (fmx > .01f) { const int ti = ri((float)E.trate); const float tp = sd * ((ti >= 0 && ti < 5) ? GR_TR[ti] : 4.f), tk = E.talk;
+        const float fmx = E.form; const bool fmc = mcHas("form"), vcm = mcHas("vowel");
+        if (fmx > .01f || fmc) { const int ti = ri((float)E.trate); const float tp = sd * ((ti >= 0 && ti < 5) ? GR_TR[ti] : 4.f), tk = E.talk;
             float* p1; float* p2; const int c1 = G.curve(gN, t, dur, end + .05, false, p1), c2 = G.curve(gN, t, dur, end + .05, false, p2);
             for (int i = 0; i < gN && p1 && p2; ++i) { const double idx = gN == gN0 ? i : (double)i * (gN0 - 1) / (gN - 1), tt = idx / 100;
-                const float vv = E.vowel + tk * .5f * (float)std::sin(2 * kPi * tt / tp) + (grC ? (float)grAt(i) * .5f : 0.f);
+                const float vv = E.vowel + tk * .5f * (float)std::sin(2 * kPi * tt / tp) + (grC ? (float)grAt(i) * .5f : 0.f) + (vcm ? mcAt("vowel", i) : 0.f);
                 const float x = clampf(vv, 0.f, 1.f) * 4; const int k = std::min(3, (int)std::floor(x)); const float u = x - k;
                 p1[i] = GR_F1[k] + (GR_F1[k + 1] - GR_F1[k]) * u; p2[i] = GR_F2[k] + (GR_F2[k + 1] - GR_F2[k]) * u; }
             const int b1 = G.biquad(BQ_BP, 0, 5 + E.res * 6), b2 = G.biquad(BQ_BP, 0, 7 + E.res * 8), bg2 = G.gain(.75f), fg = G.gain(fmx * 2.1f), dry = G.gain(1 - fmx * .6f);
             if (c1 >= 0) G.connectParam(c1, b1, P0); if (c2 >= 0) G.connectParam(c2, b2, P0);   // the page's setValueCurveAtTime on the frequency
-            G.connect(src, b1); G.connect(src, b2); G.connect(b1, fg); G.connect(b2, bg2); G.connect(bg2, fg); G.connect(fg, vca); G.connect(f2, dry); G.connect(dry, vca); }
+            G.connect(src, b1); G.connect(src, b2); G.connect(b1, fg); G.connect(b2, bg2); G.connect(bg2, fg); G.connect(fg, vca); G.connect(f2, dry); G.connect(dry, vca);
+            if (fmc) { mod(fg, P0, "form", 2.1f); mod(dry, P0, "form", -.6f); } }
         else G.connect(f2, vca);
+        mod(vca, P0, "amp", .8f); mod(gs, P0, "sub", .95f);
         const int g = G.gain(0); const float pk2 = .42f * v * vol; G.connect(vca, g); G.connect(sb, gs); G.connect(gs, g);
         const int hp = G.biquad(BQ_HP, 28, .6f); G.connect(g, hp); G.toOut(hp);
         Param& pg = G.param(g, P0); pg.setValueAtTime(0, t); pg.linearRampToValueAtTime(pk2, t + .004); pg.setValueAtTime(pk2, t + L); pg.setTargetAtTime(0, t + L, .025f);
@@ -499,11 +514,13 @@ float modSrcOf(const ModSet& M, int s, double T, double t0, float len, float vel
 
 // a melodic note with modulation: the params it reads at the start, then the efter chain on its graph
 void MelodicTrack::modBuild(float v, int note, float len, const int* iv, int n, double t) {
-    const ModSet& M = *mod; const float nlen = std::max(.05f, len); const float rnd = rng_.next();   // Math.random()*2-1
+    const ModSet& M = *mod; const float nlen = std::max(.05f, len); const float rnd = testRnd >= -1 && testRnd <= 1 ? testRnd : rng_.next();   // Math.random()*2-1
     const double dur = std::min(12.0, std::max(.3, (double)len) * 1.5 + 3.5);
     EngineParams* p0 = params; AnalogP* a0 = analog; EngineParams cp = *params; AnalogP ca = *analog; bool changed = false;
+    static const char* kGrCont[10] = {"cut", "res", "wob", "growl", "form", "vowel", "drive", "fold", "sub", "amp"};   // web MOD_CONT.grime (+ pitch): curves inside the note
     for (int k = 0; k < M.nrows; ++k) {
         const ModSet::Row& R = M.rows[k]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue;
+        if (engine == Eng::Grime) { bool c = false; for (const char* q : kGrCont) c = c || !std::strcmp(R.dst, q); if (c) continue; }
         float* f; int* ip; if (!engField(cp, ca, engine, R.dst, &f, &ip)) continue;
         const float cur = f ? *f : (float)*ip; float x = clampf(cur + R.amt * modSrc(R.src, t, t, nlen, v, rnd) * R.max, 0.f, R.max);
         if (R.step > 0) x = std::round(x / R.step) * R.step;
@@ -511,8 +528,9 @@ void MelodicTrack::modBuild(float v, int note, float len, const int* iv, int n, 
         changed = true;
     }
     if (changed) { params = &cp; analog = &ca; }
+    mcur_ = &M; mRnd_ = rnd; mVel_ = v; mLen_ = nlen;
     build(v, note, len, iv, n, t);
-    params = p0; analog = a0; mv_[lastGraph_].on = false;
+    mcur_ = nullptr; params = p0; analog = a0; mv_[lastGraph_].on = false;
     if (changed) { Live& LV = live_[lastGraph_]; if (LV.kind >= 0) { LV.c0 = liveCents(LV); LV.q0 = liveQ(LV); LV.lc = 0; LV.lq = 0; } }   // knob follow: from the knob as it is, so it doesn't undo the modulation
     if (!M.xOn) return;
     ModVoice& V = mv_[lastGraph_]; V = ModVoice{}; V.on = true; V.t0 = t; V.dur = dur; V.end = t + dur + 1.5;   // the page disconnects the chain 1.5 s after

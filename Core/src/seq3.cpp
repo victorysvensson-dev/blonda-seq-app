@@ -121,11 +121,11 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
 #undef NF
 #undef NI
     {   // S.mods (web piece 187): modulation per engine; _modMeta (sent by the page) has each target's range and step
-        static const char* kE[12] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx"};   // enkel and msx after the Eng order
+        static const char* kE[13] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime"};   // enkel, msx, grime after the Eng order
         static const char* kX[5] = {"x.cut", "x.res", "x.drv", "x.pan", "x.amp"};
         static const char* kS[6] = {"l1", "l2", "env", "stp", "rnd", "vel"};
         const json::Value& MS = S["mods"]; const json::Value& MM = S["_modMeta"];
-        for (int e = 0; e < 12; ++e) {
+        for (int e = 0; e < 13; ++e) {
             ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type != json::Value::Object) continue;
             for (int q = 0; q < 2; ++q) { const json::Value& L = j[q ? "l2" : "l1"]; M.l[q].rate = (int)L["rate"].numOr(M.l[q].rate); M.l[q].shape = (int)L["shape"].numOr(M.l[q].shape); M.l[q].retrig = (int)L["retrig"].numOr(0); }
             const json::Value& En = j["env"]; M.ea = (float)En["a"].numOr(M.ea); M.ed = (float)En["d"].numOr(M.ed); M.es = (float)En["s"].numOr(M.es); M.er = (float)En["r"].numOr(M.er);
@@ -511,7 +511,7 @@ void Seq3::applyParams() {
         const std::string& in = P_.inst[k]; MelodicTrack& M = mel_[k];
         M.engine = in == "acid" ? Eng::Acid : in == "sub" ? Eng::Sub : in == "fm" ? Eng::FM : in == "pluck" ? Eng::Pluck : in == "chip" ? Eng::Chip : in == "super" ? Eng::Super :
                    in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : in == "grime" ? Eng::Grime : Eng::Analog;
-        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = M.engine == Eng::Grime ? nullptr : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
+        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = M.engine == Eng::Grime ? &P_.mods[12] : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;

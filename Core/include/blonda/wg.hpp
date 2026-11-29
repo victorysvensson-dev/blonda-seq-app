@@ -84,7 +84,7 @@ public:
     // step = true a value held for dur/n each (setValueAtTime steps); silent before start and from stop. Returns the
     // node, and `pts` to fill (n points, at most kCurveN); -1 when the curve memory is used up
     int curve(int n, double start, double dur, double stop, bool step, float*& pts);
-    static constexpr int kCurveN = 601, kCurves = 8;
+    static constexpr int kCurveN = 601, kCurves = 16;
     void connect(int from, int to);
     void connectParam(int from, int to, ParamId p);
     void toOut(int from);

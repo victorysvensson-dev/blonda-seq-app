@@ -70,7 +70,7 @@ struct Project {
     MasterParams master; FxParams fx;
     std::array<std::string, kMel> inst{"analog", "analog", "pluck", "pad", "bris", "fm", "sh101", "acid"};
     EngineParams eng; BrisParams bris; std::array<AnalogP, kMel> synth;
-    std::array<ModSet, 12> mods;   // + enkel (10), msx (11)
+    std::array<ModSet, 13> mods;   // + enkel (10), msx (11), grime (12)
     // the Starter's engine for Simple / Sampler tracks: S.eng.enkel, S.enkT[id] over it, S.enk[id] (sound), S.smpk[id] (slot), S.stx (+ _stxSmp from the page)
     StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<uint16_t, kMel> enkMask{}; /* which knobs the track sets itself */ std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx;
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
