@@ -128,7 +128,7 @@
   function missing(){const NO={},l=[];try{TRACKS.forEach((t,i)=>{const e=t.mel&&S.inst[t.id];if(e&&NO[e]&&!isMuted(i))l.push(String(t.name).toLowerCase()===e?t.name:t.name+' ('+e+')')})}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* project features the C++ engine doesn't play yet (it plays the project without them) */
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
-      if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.(bris|bris6)\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris / the Starter');
+      if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.bris6\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris6 / the Starter');
       {const B=S.mods&&S.mods.bris,X=B&&B.x||{},xd={cut:1,res:0,drv:0,pan:.5,amp:1};if(B&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris')&&((Array.isArray(B.rows)&&B.rows.some(r=>r&&r.amt&&(String(r.dst).startsWith('x.')||r.dst==='pitch')))||Object.keys(xd).some(k=>X[k]!=null&&Math.abs(X[k]-xd[k])>.001)))l.push('bris filter/drive/pan/level modulation')}
       if(S.mods&&S.mods.msx&&Array.isArray(S.mods.msx.rows)&&S.mods.msx.rows.some(r=>r&&r.amt&&String(r.dst).startsWith('x.'))&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='msx'))l.push('sample+ filter/drive/pan/level modulation');
       if(S.mods&&S.mods.grime&&Array.isArray(S.mods.grime.rows)&&S.mods.grime.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='grime'))l.push('grime modulation');

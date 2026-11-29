@@ -1128,7 +1128,14 @@ bool Seq3::motSet(const char* key, float v) {
         static const char* en[10] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "grime"};
         for (int e = 1; e < 10; ++e) if (!std::strcmp(b, en[e])) { float* f; int* ip; if (!engField(P_.eng, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
             if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; }
-        return false;   // bris and the others: not yet
+        if (!std::strcmp(b, "bris")) {   // web: engE('bris')[c] = v, brisApplyAll(): sounding voices follow (applyParams copies them over)
+            BrisParams& o = P_.bris;
+#define BK(f) if (!std::strcmp(c, #f)) return setF(o.f);
+            BK(wave) BK(pw) BK(det) BK(sub) BK(noise) BK(glide) BK(drift) BK(cut) BK(res) BK(fenv) BK(kt) BK(fvel) BK(fA) BK(fD) BK(fS) BK(fR) BK(aA) BK(aD) BK(aS) BK(aR)
+            BK(lfoW) BK(lfoR) BK(lfoSync) BK(lfoDest) BK(lfoAmt) BK(cho) BK(choMix) BK(dly) BK(dlyT) BK(dlyFb) BK(vmode) BK(vol)
+#undef BK
+            return false; }
+        return false;   // the others: not yet
     }
     if (!std::strcmp(a, "s")) { const int i = track(b); if (i < 0 || !isMelT(i)) return false; float* f; int* ip; if (!engField(P_.eng, P_.synth[melK(i)], Eng::Analog, c, &f, &ip)) return false;
         if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; }
