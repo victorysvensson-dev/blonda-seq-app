@@ -25,8 +25,8 @@ void Bris::reset() {
     choPh[0] = choPh[1] = 0; fxInit = false; nEvents = 0; now = 0;
 }
 
-void Bris::noteOn(int note, float velocity, int offset, int chordSize, float lengthSec, const Glide* glide) {
-    if (nEvents < (int)events.size()) { Event& e = events[nEvents++]; e = {offset, note, velocity, chordSize, true, lengthSec, {}}; if (glide) e.gl = *glide; }
+void Bris::noteOn(int note, float velocity, int offset, int chordSize, float lengthSec, const Glide* glide, const BrisParams* P) {
+    if (nEvents < (int)events.size()) { Event& e = events[nEvents++]; e = {offset, note, velocity, chordSize, true, lengthSec, {}}; if (glide) e.gl = *glide; e.own = P != nullptr; if (P) e.P = *P; }
 }
 void Bris::noteOff(int note, int offset) {
     if (nEvents < (int)events.size()) events[nEvents++] = {offset, note, 0.f, 1, false, 0.f, {}};
@@ -35,8 +35,8 @@ void Bris::allNotesOff() { for (auto& v : voices) if (v.used && v.held) { v.held
 
 int Bris::activeVoices() const { int n = 0; for (auto& v : voices) if (v.used && !v.stealing) ++n; return n; }
 
-void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide* G) {
-    const BrisParams& E = params;
+void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide* G, const BrisParams* P) {
+    const BrisParams& E = P ? *P : params;
     const int mode = (int)E.vmode;
     const int limit = mode == 1 ? 1 : 6;
     // steal oldest sounding voices beyond the limit (8 ms fade like the web version)
@@ -52,7 +52,7 @@ void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide*
         float q = 1e9f; for (int i = 0; i < kMaxVoices; ++i) { float a = voices[i].av * voices[i].steal; if (a < q) { q = a; slot = i; } }
     }
     Voice& v = voices[slot];
-    v = Voice{};
+    v = Voice{}; if (P) { v.own = true; v.P = *P; }
     v.used = true; v.held = true; v.note = note; v.vel = vel; v.age = ++ageCounter; v.chord = chord < 1 ? 1 : chord;
     rng.next(); v.nz.seed(rng.s ^ (ageCounter * 2654435761u));
     const float fr = mtof((float)note + trackTune);
@@ -92,7 +92,7 @@ void Bris::releaseNote(int note) {
 void Bris::runEvents(int frame) {
     for (int i = 0; i < nEvents; ++i) {
         if (events[i].frame != frame) continue;
-        if (events[i].on) startVoice(events[i].note, events[i].vel, events[i].chord, events[i].len, events[i].gl.n ? &events[i].gl : nullptr);
+        if (events[i].on) startVoice(events[i].note, events[i].vel, events[i].chord, events[i].len, events[i].gl.n ? &events[i].gl : nullptr, events[i].own ? &events[i].P : nullptr);
         else releaseNote(events[i].note);
     }
 }
@@ -101,7 +101,7 @@ static inline float pulseTab(const PulseTables& PT, BlepOsc& o, float dt, float 
 
 // One oversampled sample of one voice.
 float Bris::renderVoice(Voice& v) {
-    const BrisParams& E = params;
+    const BrisParams& E = v.own ? v.P : params;
     const float dtOs = 1.0f / osr;
 
     // ---- envelopes (shapes identical to the web version's linear ramp + setTargetAtTime)

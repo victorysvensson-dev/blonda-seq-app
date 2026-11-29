@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-29 · SEQ.3 v318 (iPad test): native audio plays the modulation of bris's own knobs (read when each note starts, as the page)
 - 2026-11-29 · SEQ.3 v317 (iPad test): native audio plays the grime engine (no longer analog); oscillators that start between render blocks follow Chrome more exactly
 - 2026-11-29 · SEQ.3 v316 (iPad test): native audio plays the 8-band master EQ and the multiband compressor, as the page; the self-test asks the page whether it still answers when a run hangs
 - 2026-11-29 · SEQ.3 v315 (iPad test): native audio plays the FX rack on the master and on every track, all 20 effects, as the page

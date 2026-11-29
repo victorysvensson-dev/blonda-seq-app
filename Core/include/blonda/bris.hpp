@@ -48,7 +48,8 @@ public:
     // offset = sample position inside the next process() block; chordSize = notes triggered together (level scaling).
     // lengthSec > 0: sequenced note with known length (envelopes follow the web version's scheduled timeline exactly).
     // lengthSec <= 0: live note (keyboard / MIDI) - scheduled like the web keyboard (24 steps) and faded out on noteOff.
-    void noteOn(int note, float velocity, int offset = 0, int chordSize = 1, float lengthSec = 0.f, const Glide* glide = nullptr);
+    // P: this note's own settings (the page's modulation, read when the note starts); null = the shared params
+    void noteOn(int note, float velocity, int offset = 0, int chordSize = 1, float lengthSec = 0.f, const Glide* glide = nullptr, const BrisParams* P = nullptr);
     void noteOff(int note, int offset = 0);
     void allNotesOff();
 
@@ -74,10 +75,11 @@ private:
         float lfoPh = 0, sh = 0; float shLeft = 0;
         // filter
         SvfLP f1, f2; int coefCount = 0;
+        bool own = false; BrisParams P;   // the note's own (modulated) settings
     };
-    struct Event { int frame; int note; float vel; int chord; bool on; float len; Glide gl; };
+    struct Event { int frame; int note; float vel; int chord; bool on; float len; Glide gl; bool own = false; BrisParams P; };
 
-    void startVoice(int note, float vel, int chord, float lenSec, const Glide* gl);
+    void startVoice(int note, float vel, int chord, float lenSec, const Glide* gl, const BrisParams* P = nullptr);
     void releaseNote(int note);
     float renderVoice(Voice& v);   // one oversampled sample
     void runEvents(int frame);

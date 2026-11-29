@@ -702,6 +702,7 @@ void Seq3::renderMotor(int k, long long b0, int n, float* L, float* R) {
 }
 
 void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = arrW_; for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
+    brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
 void Seq3::stop() { knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
@@ -850,8 +851,9 @@ void Seq3::dispatch(long long blockStart, int frames) {
                 for (int x = 0; x < n; ++x) { const int nn = std::max(0, std::min(127, ev.note + iv[x] + tr)); const uint32_t g = ++motGen_[k][nn];
                     motorEvent(k, f0, nn, ev.vel, true); motorEvent(k, f1, nn, 0, false, g); }
             } else if (P_.inst[k] == "bris") {
-                Bris& B = bris_[k]; const int nn = B.params.vmode > .5f && B.params.vmode < 1.5f ? 1 : n;
-                for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
+                Bris& B = bris_[k]; BrisParams mp; const bool md = brisMod(k, ev.vel, len, blockStart + off, mp);
+                const float vm = md ? mp.vmode : B.params.vmode; const int nn = vm > .5f && vm < 1.5f ? 1 : n;
+                for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr, md ? &mp : nullptr);
             } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);   // Simple / Sampler: the Starter's engine
             else if (msxOn_[k]) msx_[k].trigger(ev.vel, ev.note, len, iv, n, off);    // Sample+
             else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
@@ -890,6 +892,22 @@ void Seq3::processMb(int n) {
     M.cp[0].process(lo[0], lo[1], n); M.cp[1].process(mi[0], mi[1], n); M.cp[2].process(hi[0], hi[1], n);
     for (int x = 0; x < n; ++x) { const float d = M.dry.next(), w = M.wet.next(), g0 = M.mk[0].next(), g1 = M.mk[1].next(), g2 = M.mk[2].next();
         busL_[x] = busL_[x] * d + (lo[0][x] * g0 + mi[0][x] * g1 + hi[0][x] * g2) * w; busR_[x] = busR_[x] * d + (lo[1][x] * g0 + mi[1][x] * g1 + hi[1][x] * g2) * w; }
+}
+// the page's modulation wrapper for bris: rows on bris's own knobs are read when the note starts (a copy of S.eng.bris)
+bool Seq3::brisMod(int k, float vel, float len, long long frame, BrisParams& out) {
+    (void)k; const ModSet& M = P_.mods[9]; if (!M.rowsAny) return false;
+    bool any = false; for (int q = 0; q < M.nrows; ++q) { const ModSet::Row& R = M.rows[q]; if (R.amt && R.x == ModSet::XNONE && !R.pitch) any = true; }
+    if (!any) return false;
+    out = P_.bris; const double t = (double)frame / sr_; const float rnd = brisRng_.uni() * 2 - 1, nl = std::max(.05f, len);
+    auto field = [](BrisParams& o, const char* d) -> float* {
+#define BF(f) if (!std::strcmp(d, #f)) return &o.f;
+        BF(wave) BF(pw) BF(det) BF(sub) BF(noise) BF(glide) BF(drift) BF(cut) BF(res) BF(fenv) BF(kt) BF(fvel) BF(fA) BF(fD) BF(fS) BF(fR) BF(aA) BF(aD) BF(aS) BF(aR)
+        BF(lfoW) BF(lfoR) BF(lfoSync) BF(lfoDest) BF(lfoAmt) BF(cho) BF(choMix) BF(dly) BF(dlyT) BF(dlyFb) BF(vmode) BF(vol)
+#undef BF
+        return nullptr; };
+    for (int q = 0; q < M.nrows; ++q) { const ModSet::Row& R = M.rows[q]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue; float* f = field(out, R.dst); if (!f) continue;
+        float x = std::max(0.f, std::min(R.max, *f + R.amt * modSrcOf(M, R.src, t, t, nl, vel, rnd, P_.bpm, brisModT0_) * R.max)); if (R.step > 0) x = std::round(x / R.step) * R.step; *f = x; }
+    return true;
 }
 void Seq3::swapRacks(std::array<FxRack*, kTracks + 1>& r) {
     for (int t = 0; t <= kTracks; ++t) if (r[t]) std::swap(rack_[t], r[t]);

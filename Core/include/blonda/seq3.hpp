@@ -391,6 +391,8 @@ private:
     // what is kept out of the glitch (web 186): copies of the three buses (same settings and pump) that only the kept sounds go
     // through; the glitch works on the mix minus the copy and adds the copy back clean
     std::array<BusRt, 3> kb_; std::vector<float> keepL_, keepR_; bool gxKeep_ = false;
+    double brisModT0_ = 0; Noise brisRng_;   // bris modulation (web piece 187): song start for free LFOs / steps, the per-note random value
+    bool brisMod(int k, float vel, float len, long long frame, BrisParams& out);   // this note's settings moved by S.mods.bris
     std::array<FxRack*, kTracks + 1> rack_{};   // the racks playing (owned here, freed by the Host)
     void rackParams();   // knob values / bypass from the project into the racks (no allocation)
     // shaped pump (web pumpHit with a curve): dip to `floor` in 4 ms, then floor + (1-floor)·u^p over `rel`
