@@ -833,8 +833,9 @@ void Seq3::scheduleStep(long long) {
                 for (int k = 1; k * gap < sd - 1e-4; ++k) { v *= .8f; trigger(i, (long long)std::llround((tn + k * gap) * sr_), v, nn, 1, -1); } } }
         }
     }
-    if (stxAny_) stxBus_.tick(t, gstep_, sd);   // the Starter's echo time, bar reset and beat pump
-    if (P_.stx.eng && P_.stx.on) stxFx_.tick(std::max(nowT_, t), gstep_, sd, P_.stx.fx);   // the Starter's fx written into the loop, on the synth bus
+    const bool stxHere = clipActive_ ? clipStx_ : arrActive_ ? arrStx_ : true;   // web stxTick: an arrangement section or the clip grid can leave the Starter out
+    if (stxAny_ && stxHere) stxBus_.tick(t, gstep_, sd);   // the Starter's echo time, bar reset and beat pump
+    if (P_.stx.eng && P_.stx.on && stxHere) stxFx_.tick(std::max(nowT_, t), gstep_, sd, P_.stx.fx);   // the Starter's fx written into the loop, on the synth bus
     if ((P_.pat >= 0 && P_.pat < kPatterns && !P_.motP[P_.pat].empty()) || (P_.stx.on && !P_.motX.empty()))   // recorded knob moves: four times a step
         for (int q = 0; q < 4; ++q) { if (knobW_ - knobR_ >= (int)knobQ_.size()) break; knobQ_[knobW_++ & 63] = {(long long)std::llround((t + q * sd / 4) * sr_), P_.pat, ps * 4 + q, (int)(((gstep_ % 64) + 64) % 64) * 4 + q}; }
     curStep_ = ps; marks_[markW_++ & 31] = {(long long)std::llround(nextT_ * sr_), ps}; nextT_ += sd; step_ = (step_ + 1) % 16; ++gstep_; if (step_ == 0) ++bar_;
@@ -1203,7 +1204,7 @@ bool Seq3::arrStep(double t) {
     if (arrBar_ >= tot) { if (P_.arrLoop) arrBar_ = 0; else { arrBar_ = tot - 1; stop(); return true; } }
     int b = arrBar_, idx = (int)P_.arr.size() - 1; for (int i = 0; i < (int)P_.arr.size(); ++i) { if (b < P_.arr[i].bars) { idx = i; break; } b -= P_.arr[i].bars; }
     const Project::ArrSec& sec = P_.arr[idx]; const bool chg = idx != arrIdx_ || !arrActive_;
-    arrActive_ = true; arrIdx_ = idx; arrLp_ = sec.lp; queued_ = -1; P_.pat = sec.p;
+    arrActive_ = true; arrIdx_ = idx; arrLp_ = sec.lp; arrStx_ = sec.stx; queued_ = -1; P_.pat = sec.p;
     if (chg && arrW_ - arrR_ < (int)arrQ_.size()) arrQ_[arrW_++ & 7] = {(long long)std::llround(t * sr_), idx};
     return true;
 }

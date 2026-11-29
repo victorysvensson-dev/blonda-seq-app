@@ -352,7 +352,7 @@ private:
     void setStxState(const StxState& s) { stxSt_ = s; stxBus_.apply(); }   // the sends and gains follow the new state (eng, eko, rum, vol …)
     void setWant(StxWant* w) { want_ = w; }
     bool motSet(const char* key, float v);   // one recorded knob value (web motWrite): the project's param, true if the engine must re-apply
-    bool arrActive_ = false, arrFresh_ = true, arrLp_ = true; int arrBar_ = 0, arrIdx_ = -1; std::array<bool, kTracks> arrMute_{};
+    bool arrActive_ = false, arrFresh_ = true, arrLp_ = true, arrStx_ = true; int arrBar_ = 0, arrIdx_ = -1; std::array<bool, kTracks> arrMute_{};
     struct ArrEv { long long f; int idx; }; std::array<ArrEv, 8> arrQ_{}; int arrW_ = 0, arrR_ = 0;   // a section's mutes land on its bar
     bool arrStep(double t);   // web arrBar: true while the arrangement plays
     struct KnobEv { long long f; int pat, idx, xidx; };

@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-30 · SEQ.3 v329 (iPad test): native audio follows the Starter on/off per arrangement section and the clip grid's Starter column; the Starter's echo starts at the web's delay
 - 2026-11-29 · SEQ.3 v328 (iPad test): collapsed modules no longer overlap (mini views stay out of the buttons, titles give way with an ellipsis, narrow pattern / pads / mixer headers hide the mini view, the synth card shows its title)
 - 2026-11-29 · SEQ.3 v327 (iPad test): the preset lists' search field says "search…" (was Swedish); the English translation now covers placeholders and labels of input fields too; AudioWorklet modules load from data: URLs (a blob: URL could freeze the page in WebKit while the sound stopped)
 - 2026-11-29 · SEQ.3 v326 (iPad test): native audio plays the Starter's atmosphere bed (vinyl, rain, room) and its swell (written and held); fixes the Starter's room being silent in native, and its state (on, fx, plan) not following edits

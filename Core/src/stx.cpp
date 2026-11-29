@@ -296,7 +296,7 @@ void StxBus::prepare(float sr) {
         for (int i = 0; i < Lr; ++i) { const float t = i / sr; lp += (nz.next() - lp) * .2f; lp2 += (lp - lp2) * .35f; d[i] = lp2 * std::exp(-t / .17f) * (t < .01f ? t / .01f : 1.f); } }
       room_.setIR(a.data(), b.data(), Lr, sr, true); }
     preV_ = postV_ = dpre_ = dpost_ = tpre_ = tpost_ = snd_ = cw_ = chD_ = eS_ = rS_ = eVol_ = Sm{};
-    eTime_ = Sm{}; eTime_.v = eTime_.to = .5f; pumpE_.reset(1.f); pumpG_.reset(1.f);
+    eTime_ = Sm{}; eTime_.v = eTime_.to = 128.f / sr;   // web: a new DelayNode starts at 0, held to one render quantum inside the feedback loop, until the first tick sets it pumpE_.reset(1.f); pumpG_.reset(1.f);
     apply(); preV_.v = preV_.to; postV_.v = postV_.to; dpre_.v = dpre_.to; dpost_.v = dpost_.to; tpre_.v = tpre_.to; tpost_.v = tpost_.to; snd_.v = snd_.to; cw_.v = cw_.to; chD_.v = chD_.to; eS_.v = eS_.to; rS_.v = rS_.to; eVol_.v = eVol_.to;
     fltF_ = fltT_; tlpF_ = tlpT_; bq(0, fltF_, .6f, 0, sr_, flt_); bq(0, tlpF_, .5f, 0, sr_, tlp_);
 }
