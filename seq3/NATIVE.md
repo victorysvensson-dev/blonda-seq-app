@@ -37,6 +37,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Sample+ (msx)**: det multisamplade instrumentet per spår (regioner, loop, attack · decay · sustain · release); sidan skickar regionerna | 233 | testinstrument −15,0 / −14,8 dB, med loop och envelope −15,6 / −15,4 dB |
 | **Sampler (smp)**: Starterns två sampelplatser, kit och skivade sampel, tonval som sidan | 165, 181 | kit −28,6 / −28,2 dB, skivat sampel −17,8 / −17,5 dB |
 | **Startern på syntbussen**: effekterna inskrivna i loopen och hållna live (stutter, roll, rev, tejpstopp, gate, filtersvep, dipp), eko-kastet och frasgrindarna på Starterns eko och rum | 158, 165, 181 | varje effekt inom cirka 1 dB per band, nivå inom 0,2 dB (118 och 170 bpm); grindarna närmare webben i tysta partier (−0,2 dB mot +0,3 dB utan) |
+| **Starterns atmosfärbädd och svällning** (sug, fx 9, inskriven och hållen): bädden görs av sidan (seedad, samma varje gång) och skickas som sampel `atm:<sort>`; svällningen med Chromes sågtandstabeller och startegenheten | 161, 165, 181 | bädden ensam inom 0,3 dB (vinyl, regn, rum); svällningen ensam inom 0,1 dB, banden inom 1 dB |
 
 ## Saknas i C++ (spelas inte, eller fel)
 
@@ -45,7 +46,6 @@ Senast kontrollerad: v305 (2026-11-28).
 | Modulation på **bris**: efterkedjan (filter, drive, pan, nivå) och pitch | 187 | `mods.bris` med `x.`-mål | utan efterkedjan (bris egna rattar moduleras) |
 | Arrangemangets **Starter av/på per del** (Starterns effekter och grindar följer inte delen än) | 182 | `arr.secs[].stx` | – |
 | Rattrörelser på **bris6** och Starterns egna lager | 169 | `mot` (`e.bris6.*`, `x.*` utom `x.k.*`) | spelas inte |
-| **Starter**: atmosfärbädden och svällningen (sug, fx 9) | 165, 181 | `stx.k.atm`, `stx.fx[9]` | spelas inte (Starterns toner spelas, de ligger i spåren) |
 | Clips: Starter-kolumnen (Starterns effekter och grindar följer inte kolumnen än) | 184 | `clips.sc[].stx` | – |
 | **Stämmor** (ackordmodul) | 207 | – | – |
 

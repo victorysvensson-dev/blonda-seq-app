@@ -59,6 +59,12 @@ struct StxState {
     uint32_t fx = 0;    // the fx written into the loop (web S.stx.fx), a bit per id
     uint64_t steps = 0; // which of the loop's 64 steps have a Starter event (web plan.steps, sent by the page as _stxPl)
     int8_t lx[4] = {-1, -1, -1, -1};   // the last hit of each bar's rhythm (web stxRh(P)[b].lastIndexOf('x')), for the echo throw
+    float atm = 0; int atmK = 0;   // the atmosphere bed: its level knob (web S.stx.k.atm) and kind (0 vinyl, 1 regn, 2 rum; web P.atmK)
+    const SampleData* atmBuf = nullptr;
+    struct Sw { uint8_t nn = 0; float l = 0; uint8_t ns[8]{}; };
+    std::array<Sw, 64> sw{};   // the swell ("sug", fx 9) written into the loop: per step its notes and length in steps (web plan.sw)
+    Sw sw0{};                  // the first chord of the loop, for the swell held live
+    float lsAck = .8f;         // the swell's layer gain: (ls.ack.lv / .75)² · .8
     std::array<StxSlot, 2> smp{};
     std::array<StxIns, kStxIns> ins{};   // the rendered instrument notes the page has sent
     std::array<MsxInst, 8> msx{};          // Sample+: each synth track's multisampled instrument (web S.ms[id])
@@ -158,6 +164,8 @@ public:
     void tick(double t, int gstep, double stepDur);   // every step: echo time, bar reset of the echo send, the beat pump, the phrase gates, the echo throw
     void live6(bool on, double t);   // the echo throw held on the page (web E.live(6))
     void kill(double t);             // web E.kill: the gates and the echo pump back to 1
+    void live9(bool on, double t, double sd);   // the swell held on the page: the loop's first chord over a bar
+    void stopAtm(double t);          // the transport stopped: the atmosphere bed fades out (web 163)
     // inputs (stereo, the tracks after their strips) and the output added into the synth bus
     void process(const float* pL, const float* pR, const float* dL, const float* dR, float* outL, float* outR, int n, double t0);
 private:
@@ -181,6 +189,12 @@ private:
     WebParam pumpE_{1.f}, pumpG_{1.f};
     WebParam eG_{1.f}, rG_{1.f};   // the echo and room cut with the phrase (web E.eG / E.rG)
     WebParam eSO_{0.f}; double eSEnd_ = -1;   // the echo send while the throw or the bar reset times it (else the knob's smoothed value)
+    // the atmosphere bed (web E.atmSet): a looped buffer into the Starter's own output and its echo / room
+    WebParam atmG_{0.f}; int atmK_ = -1; long long atmPos_ = 0; bool atmOn_ = false;
+    // the swell (web E.swell): its voices, two detuned saws per note → highpass 500 → a lowpass sweep → its envelope
+    struct SwVoice { bool on = false; double t0 = 0, end = 0, qEnd = 0; float ph[2]{}, inc[2]{}; float hp[5]{}, hz[2]{}, lz[2]{}, lc[5]{}, lastF = -1; WebParam g{0.f}, lf{600.f}, ck{1.f}; bool cut = false; };
+    std::array<SwVoice, 12> sv_{}; float swHp_[5]{}, swHz_[2]{}; std::vector<float> sw_, atmL_, atmR_;
+    void swell(double t, const StxState::Sw& w, double dur);
     static void compact(WebParam& g, double t) { if (g.count() > 18) { const float v = g.valueAt(t); g.reset(v); } }
 };
 

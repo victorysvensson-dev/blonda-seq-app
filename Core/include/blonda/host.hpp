@@ -53,6 +53,7 @@ public:
     /// The SEQ.3 app: gives the engine the samples the project uses (drum one-shots, loops) that are in the bank, with the
     /// page's data for each (Project::smpMeta: norm, tempo, bars). Only sends when something changed; call after a sample
     /// arrives too.
+    static std::string atmId(int k) { static const char* n[] = {"vinyl", "regn", "rum"}; return std::string("atm:") + n[k >= 0 && k < 3 ? k : 0]; }
     void rebindSamples() {
         std::string sig;
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!sid.empty()) sig += "d" + std::to_string(i) + ":" + sid + (bank_.count(sid) ? "+" : "-") + ";"; }
@@ -63,7 +64,10 @@ public:
         sig += "i" + std::to_string(insGen_) + ";";
         for (int k = 0; k < kMel; ++k) { const auto& M = ui.msx[k]; if (!M.valid) continue; sig += "m" + std::to_string(k) + (M.loop ? "L" : "") + std::to_string(M.att) + std::to_string(M.dec) + std::to_string(M.sus) + std::to_string(M.rel) + std::to_string(M.ka) + std::to_string(M.kd) + std::to_string(M.ks) + std::to_string(M.kr);
             for (const auto& r : M.rg) sig += r.buf + (bank_.count(r.buf) ? "+" : "-"); }
-        { const StxState& S = ui.stx; sig += std::to_string(S.ton) + std::to_string(S.eko) + std::to_string(S.rum) + std::to_string(S.pump) + std::to_string(S.vol) + std::to_string(S.fo) + std::to_string(S.drv) + std::to_string(S.tejp); }
+        { const StxState& S = ui.stx; sig += std::to_string(S.ton) + std::to_string(S.eko) + std::to_string(S.rum) + std::to_string(S.pump) + std::to_string(S.vol) + std::to_string(S.fo) + std::to_string(S.drv) + std::to_string(S.tejp)
+            + std::to_string(S.tail) + std::to_string(S.br) + std::to_string(S.len) + (S.on ? "O" : "o") + (S.eng ? "E" : "e") + std::to_string(S.fx) + "p" + std::to_string(S.steps)
+            + std::to_string(S.lx[0]) + "," + std::to_string(S.lx[1]) + "," + std::to_string(S.lx[2]) + "," + std::to_string(S.lx[3]) + "a" + std::to_string(S.atm) + std::to_string(S.atmK)
+            + (bank_.count(atmId(S.atmK)) ? "+" : "-"); }   // everything StxBus reads from this copy
         if (sig == bindSig_) return; bindSig_ = sig;
         {   // the Starter's state with the sample slots' buffers (bank pointers; the bank keeps them alive)
             auto* S = new StxState(ui.stx);
@@ -74,6 +78,7 @@ public:
                 for (size_t i = 0; i < M.sl.size() && Q.nsl < 48; ++i) { StxSlice s = M.sl[i]; s.buf = M.kit ? find(M.bufs[i]) : nullptr; if (M.kit && !s.buf) continue; Q.sl[Q.nsl++] = s; }
                 Q.valid = Q.nsl > 0 && (M.kit || Q.buf);
             }
+            { auto it = bank_.find(atmId(S->atmK)); S->atmBuf = it == bank_.end() ? nullptr : it->second; }   // the atmosphere bed (rendered by the page)
             // the rendered instrument notes: "ins:<name>:<note>" (":m" mono)
             for (const auto& kv : bank_) { const std::string& id = kv.first; if (id.compare(0, 4, "ins:") != 0) continue;
                 const size_t a = id.find(':', 4); if (a == std::string::npos) continue; const int ii = stxInsIndex(id.substr(4, a - 4)); if (ii < 0) continue;

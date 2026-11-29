@@ -3,7 +3,7 @@
    version, ported) plays the project; the page stays the editor. The page sends its project whenever it changes
    (checked five times a second), and play / stop. Its own sound is cut off (nothing is built in Web Audio for the
    sequencer), but it keeps its clock for the screen (the playhead, the pads lighting up) and for MIDI out.
-   Switched in the MIDI panel (beta: always off at the start). Not yet in the C++ engine: samples and loops (silent), the Starter's atmosphere and swell,
+   Switched in the MIDI panel (beta: always off at the start). Not yet in the C++ engine: samples and loops (silent),
    Grime, live glitch from the page. ================= */
 (()=>{const N=window.BLONDA_NATIVE;if(!N||!N.native)return;const NA=N.native,LS='blonda.native';
   const K={on:false,last:'',st:{},muted:false,sent:null};
@@ -62,6 +62,8 @@
     try{const list=needIds().map(id=>({id,get:async()=>{const sm=SMP.get(id);return sm?await ensureBuf(sm):null}}));
       stxSlots().forEach(s=>{if(s)s.bufs.forEach(b=>list.push({id:b.id,get:async()=>b.buf}))});
       msxBufs().forEach(b=>list.push({id:b.id,get:async()=>b.buf}));
+      /* the Starter's atmosphere bed: the page makes it (seeded, the same every time) at the engine's rate */
+      try{const P=S.stx;if(P&&+(P.k&&P.k.atm||0)>0&&typeof insAtmos==='function'){const kind=INS_ATM.includes(P.atmK)?P.atmK:'vinyl';list.push({id:'atm:'+kind,get:async()=>insAtmos(new OfflineAudioContext(2,1,K.st.sr),kind)})}}catch(e){globalThis.__el&&globalThis.__el(e)}
       for(const it of insItems()){if(!K.on)break;if(SQ.have.has(it.base)||SQ.have.has(it.base+':m'))continue;let ch=null;try{ch=it.get()}catch(e){globalThis.__el&&globalThis.__el(e)}
         SQ.want.delete(it.base);if(!ch){SQ.have.add(it.base);continue}const mono=ch.length<2,id=it.base+(mono?':m':'');
         NA.sample(id,b64(ch[0]),b64(mono?ch[0]:ch[1]));SQ.have.add(id);paint();await new Promise(r=>setTimeout(r,0))}
@@ -139,7 +141,6 @@
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
       if(S.mot&&Object.keys(S.mot).some(g=>S.mot[g]&&Object.keys(S.mot[g]).some(k=>/^e\.bris6\.|^x\.(?!k\.)/.test(k))))l.push('knob moves on bris6 / the Starter');
       {const B=S.mods&&S.mods.bris,X=B&&B.x||{},xd={cut:1,res:0,drv:0,pan:.5,amp:1};if(B&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris')&&((Array.isArray(B.rows)&&B.rows.some(r=>r&&r.amt&&(String(r.dst).startsWith('x.')||r.dst==='pitch')))||Object.keys(xd).some(k=>X[k]!=null&&Math.abs(X[k]-xd[k])>.001)))l.push('bris filter/drive/pan/level modulation')}
-      if(S.stx&&S.stx.on){const x=[];if(+(S.stx.k&&S.stx.k.atm||0)>0)x.push('atmosphere');if(S.stx.fx&&S.stx.fx[9])x.push('swell');if(x.length)l.push('the Starter\'s '+x.join(' and '))}
       }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}
   function stat(){const s=K.st;if(!K.on)return `off · web audio · page busy <b>${Math.round(W.busy*100)} %</b> · dropouts <b>${W.drops}</b>`;if(s.err)return 'error: '+String(s.err).replace(/[<>&]/g,'');
@@ -150,7 +151,7 @@
   function paint(){const el=document.getElementById('naSt');if(el)el.innerHTML=stat();const b=document.getElementById('naBtn');if(b){b.textContent=K.on?'ON':'OFF';b.classList.toggle('on',K.on)}}
   NA.sub(s=>{K.st=s;follow(s);if(s.want){String(s.want).split(',').forEach(x=>{if(x&&!SQ.have.has(x)&&!SQ.have.has(x+':m'))SQ.want.add(x)});s.want=''}if(SQ.want.size&&!SQ.busy)pumpSamples();paint()});
   window.NATIVE={
-    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · the Starter's atmosphere and swell not yet · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
+    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · plays the Starter too · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
     bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!K.on)}},
     on:()=>K.on,
     /* the keyboard holds notes: on at key down, off at key up */

@@ -280,10 +280,13 @@ void StxTrack::process(float* L, float* R, int frames) {
 }
 
 // ============================================================================ the shared chain
+static void stxBQ(int hp, float f, float qdb, float sr, float* c);
 void StxBus::prepare(float sr) {
     sr_ = sr;
     for (int c = 0; c < 2; ++c) { cL_[c].init((int)(sr * .06)); cR_[c].init((int)(sr * .06)); wow_[c].init((int)(sr * .3)); osD_[c] = OS2{}; osT_[c] = OS2{}; rIn_[c].assign(128, 0.f); rOut_[c].assign(128, 0.f); }
     eG_.reset(1.f); rG_.reset(1.f); eSO_.reset(0.f); eSEnd_ = -1;
+    atmG_.reset(0.f); atmK_ = -1; atmPos_ = 0; atmOn_ = false; for (auto& v : sv_) v = SwVoice{}; sw_.assign(128, 0.f); atmL_.assign(128, 0.f); atmR_.assign(128, 0.f);
+    stxBQ(1, 110.f, .5f, sr, swHp_); swHz_[0] = swHz_[1] = 0; WebWaves::get();
     eDl_.init((int)(sr * 2.05)); eDr_.init((int)(sr * 2.05)); phCh_ = phW1_ = phW2_ = 0; eFb_ = 0;
     std::memset(fltZ_, 0, sizeof fltZ_); std::memset(chHpZ_, 0, sizeof chHpZ_); std::memset(tlpZ_, 0, sizeof tlpZ_); std::memset(airZ_, 0, sizeof airZ_); std::memset(sHpZ_, 0, sizeof sHpZ_); std::memset(eLpZ_, 0, sizeof eLpZ_);
     bq(1, 240, .5f, 0, sr, chHp_); bq(3, 7000, 1, 3, sr, air_); bq(1, 300, 1, 0, sr, sHp_); bq(0, 2300, 1, 0, sr, eLp_);
@@ -315,7 +318,7 @@ void StxBus::apply() {
 }
 
 void StxBus::tick(double t, int gs, double sd) {
-    const StxState S = st ? *st : StxState{};
+    static const StxState kNone{}; const StxState& S = st ? *st : kNone;
     if (!S.on && !(S.pump > .01f && S.eng)) return;   // web: the Starter's tick runs only while it plays, or for its pump once it exists
     eTime_.set((float)std::min(1.9, sd * 3), .05f, sr_);
     const int s = ((gs % 16) + 16) % 16, Lg = ((gs % 64) + 64) % 64, b = Lg >> 4;
@@ -327,7 +330,11 @@ void StxBus::tick(double t, int gs, double sd) {
             g->cancelAndHold(t); g->setTargetAtTime(1 - std::min(.85f, S.pump * .9f), t, .003f); g->setTargetAtTime(1, t + .016, (float)(sd * 4 * .16));
         }
     }
+    if (S.eng && (S.atm > 0 || atmOn_)) {   // web stxTick: E.atmSet(kind, atm²·.6, t) – a new kind starts its loop from the top
+        if (S.atmK != atmK_) { atmK_ = S.atmK; atmPos_ = 0; } atmOn_ = true;
+        compact(atmG_, t); atmG_.setTargetAtTime(S.atm * S.atm * .6f, t, .4f); }
     if (!S.on || !S.eng) return;
+    if ((S.fx & (1u << 9)) && S.sw[Lg].nn) swell(t, S.sw[Lg], S.sw[Lg].l * sd);   // the swell written into the loop
     // the echo throw (fx 6): on the last hit of bars 1 and 3 the echo send jumps to .95 for most of a step
     if ((S.fx & (1u << 6)) && (b == 0 || b == 2) && s == S.lx[b]) {
         if (eSEnd_ < 0) eSO_.reset(eS_.v);
@@ -340,11 +347,32 @@ void StxBus::tick(double t, int gs, double sd) {
     else if (ev0 && !pv) for (WebParam* g : {&eG_, &rG_}) { compact(*g, t); g->cancelAndHold(t); g->setTargetAtTime(1, t, .006f); }
 }
 void StxBus::live6(bool on, double t) {
-    const StxState S = st ? *st : StxState{};
+    static const StxState kNone{}; const StxState& S = st ? *st : kNone;
     if (eSEnd_ < 0) eSO_.reset(eS_.v);
     compact(eSO_, t); eSO_.cancelAndHold(t); eSO_.setTargetAtTime(on ? .95f : S.eko * .7f, t, on ? .01f : .08f); eSEnd_ = on ? 1e18 : t + .8;
     for (WebParam* g : {&eG_, &rG_}) { compact(*g, t); g->cancelAndHold(t); g->setTargetAtTime(1, t, .01f); }
 }
+static void stxBQ(int hp, float f, float qdb, float sr, float* c) { f = std::max(1.f, std::min(sr * .5f - 1, f)); const float w = 6.28318530718f * f / sr, cs = std::cos(w), al = std::sin(w) / (2 * std::pow(10.f, qdb / 20)), a0 = 1 + al;
+    if (hp) { c[0] = (1 + cs) * .5f / a0; c[1] = -(1 + cs) / a0; } else { c[0] = (1 - cs) * .5f / a0; c[1] = (1 - cs) / a0; } c[2] = c[0]; c[3] = -2 * cs / a0; c[4] = (1 - al) / a0; }
+static inline float stxRun(const float* c, float* z, float v) { const float y = c[0] * v + z[0]; z[0] = c[1] * v - c[3] * y + z[1]; z[1] = c[2] * v - c[4] * y; return y; }
+void StxBus::swell(double t, const StxState::Sw& w, double dur) {   // web E.swell(t, ns, dur)
+    static const StxState kNone{}; const StxState& S = st ? *st : kNone;
+    const double end = t + dur; const float k = 1.f / std::sqrt((float)std::max<int>(1, w.nn)), fd = .006f + S.tail * .045f;
+    for (auto& v : sv_) if (v.on && !v.cut && t > v.t0 + 1e-4) { v.cut = true; v.ck.reset(1.f); v.ck.setValueAtTime(1, t); v.ck.linearRampToValueAtTime(0, t + fd); v.end = std::min(v.end, t + fd); }   // E.choke('sw', t)
+    const float base = 160.f * std::pow(2.f, S.ton * 6.6f);
+    for (int q = 0; q < w.nn; ++q) {
+        SwVoice* v = nullptr; for (auto& x : sv_) if (!x.on) { v = &x; break; } if (!v) break;
+        *v = SwVoice{}; v->on = true; v->t0 = t; v->end = end;
+        { const long long f0 = (long long)std::llround(t * sr_), o = f0 % 128; v->qEnd = o ? (double)(f0 + std::min<long long>(o, 128 - o)) / sr_ - .5 / sr_ : t; }   // Chrome: the first frames of a mid-quantum start run at the default 440 Hz, no detune (as in wg)
+        const float f = 440.f * std::pow(2.f, (w.ns[q] + 12 - 69) / 12.f);
+        for (int o = 0; o < 2; ++o) v->inc[o] = f * std::pow(2.f, (o ? 9.f : -9.f) / 1200.f) / sr_;
+        stxBQ(1, 500.f, 1.f, sr_, v->hp);
+        v->lf.reset(600.f); v->lf.setValueAtTime(600.f, t); v->lf.exponentialRampToValueAtTime(std::min(9000.f, base * 3), end);
+        v->g.reset(0.f); v->g.setValueAtTime(.0004f, t); v->g.exponentialRampToValueAtTime(.11f * k, end - .012); v->g.linearRampToValueAtTime(0.f, end);
+    }
+}
+void StxBus::live9(bool on, double t, double sd) { static const StxState kNone{}; const StxState& S = st ? *st : kNone; if (on && S.sw0.nn) swell(t + .01, S.sw0, sd * 4); }
+void StxBus::stopAtm(double t) { if (atmOn_) { compact(atmG_, t); atmG_.setTargetAtTime(0.f, t, .3f); } }
 void StxBus::kill(double t) {
     for (WebParam* g : {&eG_, &rG_, &pumpE_}) { compact(*g, t); g->cancelAndHold(t); g->setTargetAtTime(1, t, .02f); }
 }
@@ -354,6 +382,22 @@ void StxBus::process(const float* pL, const float* pR, const float* dL, const fl
     if (std::fabs(fltT_ - fltF_) > .5f) { fltF_ += (fltT_ - fltF_) * std::min(1.f, 128.f / (.03f * sr_)); bq(0, fltF_, .6f, 0, sr_, flt_); }
     if (std::fabs(tlpT_ - tlpF_) > .5f) { tlpF_ += (tlpT_ - tlpF_) * std::min(1.f, 128.f / (.05f * sr_)); bq(0, tlpF_, .5f, 0, sr_, tlp_); }
     const double dt = 1.0 / sr_; const float kTwo = 2.f * kPi;
+    // the swell's voices (mono) → its layer gain → the layer EQ (highpass 110) → a centred panner, into the drive input after its pre gain
+    static const StxState kNone{}; const StxState& St = st ? *st : kNone;
+    bool swAny = false; for (auto& v : sv_) if (v.on) swAny = true;
+    if (swAny) { const WebWaves& W = WebWaves::get();
+        for (int i = 0; i < n; ++i) { const double t = t0 + i * dt; float m = 0;
+            for (auto& v : sv_) { if (!v.on || t < v.t0) continue; if (t > v.end + .1) { v.on = false; continue; }
+                if (((i & 15) == 0) || v.lastF < 0) { const float f = v.lf.valueAt(t); if (std::fabs(f - v.lastF) > .05f) { stxBQ(0, f, 1.f, sr_, v.lc); v.lastF = f; } }
+                float x = 0; const bool q = t < v.qEnd; for (int o = 0; o < 2; ++o) { const float in = q ? 440.f / sr_ : v.inc[o]; x += W.read(WebWaves::Saw, v.ph[o], in); v.ph[o] += in; if (v.ph[o] >= 1) v.ph[o] -= 1; }
+                x = stxRun(v.hp, v.hz, x); x = stxRun(v.lc, v.lz, x); m += x * v.g.valueAt(t) * v.ck.valueAt(t); }
+            sw_[i] = stxRun(swHp_, swHz_, m * St.lsAck) * .70710678f; } }
+    // the atmosphere bed, looped
+    const bool atm = atmOn_ && St.atmBuf && St.atmBuf->frames > 0;
+    if (atm) { const SampleData& B = *St.atmBuf; const int F = B.frames;
+        for (int i = 0; i < n; ++i) { const double t = t0 + i * dt; const float g = atmG_.valueAt(t); const int p = (int)(atmPos_ % F);
+            atmL_[i] = B.L[p] * g; atmR_[i] = (B.R.empty() ? B.L[p] : B.R[p]) * g; ++atmPos_; } }
+    else if (atmOn_) atmPos_ += n;
     for (int i = 0; i < n; ++i) {
         const double t = t0 + i * dt;
         const float preV = preV_.next(), postV = postV_.next(), dpre = dpre_.next(), dpost = dpost_.next(), tpre = tpre_.next(), tpost = tpost_.next();
@@ -362,7 +406,7 @@ void StxBus::process(const float* pL, const float* pR, const float* dL, const fl
         phCh_ += .52 * dt; phW1_ += .47 * dt; phW2_ += 1.9 * dt; if (phCh_ > 1) phCh_ -= 1; if (phW1_ > 1) phW1_ -= 1; if (phW2_ > 1) phW2_ -= 1;
         float mix[2], chIn[2];
         for (int c = 0; c < 2; ++c) {
-            float x = (c ? pR : pL)[i] * preV * dpre;
+            float x = ((c ? pR : pL)[i] * preV + (swAny ? sw_[i] : 0.f)) * dpre;
             if (drvOn_) {   // drive: softCurve(1 + drv·2.6, 0) on a 2x WaveShaper
                 OS2& o = osD_[c]; const float mid = .5f * (o.up + x); o.up = x;
                 auto f = [&](float u) { u = std::max(-1.f, std::min(1.f, u)); return std::tanh(drvG_ * 2 * u) / drvG_ / 2; };
@@ -392,14 +436,15 @@ void StxBus::process(const float* pL, const float* pR, const float* dL, const fl
         }
         if (tapeOn_) for (int c = 0; c < 2; ++c) osT_[c].li = osT_[c].li + 1 >= 112 ? 0 : osT_[c].li + 1;
         // the Starter's echo and room, fed from the air (the "eko" knob), through its 300 Hz highpass
-        float hs[2]; for (int c = 0; c < 2; ++c) hs[c] = run(sHp_, sHpZ_[c], air[c] * snd);
+        const float aL = atm ? atmL_[i] : 0.f, aR = atm ? atmR_[i] : 0.f;   // E.post: the bed, into the echo / room and straight out
+        float hs[2]; for (int c = 0; c < 2; ++c) hs[c] = run(sHp_, sHpZ_[c], air[c] * snd + (c ? aR : aL));
         float eS = eS0; if (eSEnd_ >= 0) { eS = eSO_.valueAt(t); if (t > eSEnd_) { eS_.v = eS; eSEnd_ = -1; } }   // the throw / bar reset, timed
         const float ein = (hs[0] + hs[1]) * .5f * eS; const double ed = std::max(1.0, (double)eT * sr_);
         eDl_.push(ein + .28f * eFb_); const float dlo = eDl_.read(ed); const float fl = run(eLp_, eLpZ_, dlo); eDr_.push(fl); const float dro = eDr_.read(ed); eFb_ = dro;
         float eo[2] = {dlo * .75f, dro * .75f};
         rIn_[0][i] = hs[0] * rS; rIn_[1][i] = hs[1] * rS;
         const float pe = pumpE_.empty() ? 1.f : pumpE_.valueAt(t), eg = eG_.empty() ? 1.f : eG_.valueAt(t), rg = rG_.empty() ? 1.f : rG_.valueAt(t);
-        outL[i] += eo[0] * pe * eVol * eg; outR[i] += eo[1] * pe * eVol * eg;
+        outL[i] += (eo[0] * eg + aL) * pe * eVol; outR[i] += (eo[1] * eg + aR) * pe * eVol;
         rOut_[0][i] = pe * eVol * rg;   // keep the pump × volume for the room, added after the block's convolution
     }
     float cl[128] = {}, cr[128] = {}; room_.process(rIn_[0].data(), rIn_[1].data(), cl, cr, n);

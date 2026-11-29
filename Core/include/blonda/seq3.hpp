@@ -253,7 +253,7 @@ public:
     void setKit(int i, int idx) { if (!isDrumT(i) || idx < 0 || idx >= kNumKits) return; dsmp_[i] = nullptr; P_.kit[i] = kKitNames[idx]; drums_[i].setKit(kKitNames[idx]); }
     void setGlideT(float v) { P_.glideT = v; }
     // BLONDA GLITCH (master): hold an effect (0 = let go), auto chance, which effects auto uses
-    void stxLive(int fx, bool on) { if (!P_.stx.eng) return; if (fx == 6) stxBus_.live6(on, (double)frame_ / sr_); else stxFx_.live(fx, on, stepDur(), frame_); }   // web E.live: the bus fx (1–5 worklet, 7 filter, 8 dip)
+    void stxLive(int fx, bool on) { if (!P_.stx.eng) return; if (fx == 6) stxBus_.live6(on, (double)frame_ / sr_); else if (fx == 9) stxBus_.live9(on, (double)frame_ / sr_, stepDur()); else stxFx_.live(fx, on, stepDur(), frame_); }   // web E.live: the bus fx (1–5 worklet, 7 filter, 8 dip)
     void glitchHold(int fx) { glitch_.hold(fx, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
     // several pads at once: src = the playing source (stutter … halv, 0 none), mods = bits 6 (crush) and 7 (gate) layered on top
     void glitchHoldSet(int src, int mods) { glitch_.holdSet(src, mods, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
@@ -349,7 +349,7 @@ private:
     std::array<float, 128> stxPL_{}, stxPR_{}, stxDL_{}, stxDR_{};
   public:
     // the Host binds the sample slots' buffers (UI thread builds the state, the audio thread swaps it in)
-    void setStxState(const StxState& s) { stxSt_ = s; }
+    void setStxState(const StxState& s) { stxSt_ = s; stxBus_.apply(); }   // the sends and gains follow the new state (eng, eko, rum, vol …)
     void setWant(StxWant* w) { want_ = w; }
     bool motSet(const char* key, float v);   // one recorded knob value (web motWrite): the project's param, true if the engine must re-apply
     bool arrActive_ = false, arrFresh_ = true, arrLp_ = true; int arrBar_ = 0, arrIdx_ = -1; std::array<bool, kTracks> arrMute_{};

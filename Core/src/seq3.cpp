@@ -174,7 +174,12 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         stx.fo = (float)S["stx"]["fo"].numOr(3.4);
         { const json::Value& o = S["stx"]["on"]; stx.on = (o.type == json::Value::Bool && o.b) || (o.type == json::Value::Number && o.num != 0); }
         stx.eng = S["_stxE"].type == json::Value::Bool && S["_stxE"].b;   // the page keeps stx.on as 1 / 0
-        { const json::Value& Q = S["_stxPl"]; const std::string st = Q["st"].strOr(""); for (int k = 0; k < 64 && k < (int)st.size(); ++k) if (st[k] == '1') stx.steps |= 1ull << k;   // the plan's steps and each bar's last hit (from the page)
+        stx.atm = (float)sk["atm"].numOr(0); { const std::string a = S["stx"]["atmK"].strOr("vinyl"); stx.atmK = a == "regn" ? 1 : a == "rum" ? 2 : 0; }
+        { const json::Value& L = S["stx"]["ls"]["ack"]["lv"]; const float lv = L.type == json::Value::Number ? (float)L.num : -1; stx.lsAck = lv >= 0 ? (lv / .75f) * (lv / .75f) * .8f : 1.f; }   // web: E.lg.sw starts at 1, apply sets it from ls.ack
+        { const json::Value& Q = S["_stxPl"];
+          auto swOf = [](const json::Value& ns, float l, StxState::Sw& o) { o = StxState::Sw{}; o.l = l; if (ns.type != json::Value::Array) return; for (const auto& x : ns.arr) { if (o.nn >= 8) break; o.ns[o.nn++] = (uint8_t)std::max(0., std::min(127., x.numOr(60))); } };
+          if (Q["sw"].type == json::Value::Array) for (const auto& e : Q["sw"].arr) { const int i = (int)e[0].numOr(-1); if (i >= 0 && i < 64) swOf(e[2], (float)e[1].numOr(4), stx.sw[i]); }
+          swOf(Q["f0"], 4, stx.sw0); const std::string st = Q["st"].strOr(""); for (int k = 0; k < 64 && k < (int)st.size(); ++k) if (st[k] == '1') stx.steps |= 1ull << k;   // the plan's steps and each bar's last hit (from the page)
           if (Q["lx"].type == json::Value::Array) for (int k = 0; k < 4 && k < (int)Q["lx"].arr.size(); ++k) stx.lx[k] = (int8_t)Q["lx"].arr[k].numOr(-1); }
         { const json::Value& F = S["stx"]["fx"]; if (F.type == json::Value::Object) for (int k = 1; k <= 9; ++k) { const json::Value& v = F[std::to_string(k)]; if ((v.type == json::Value::Number && v.num != 0) || (v.type == json::Value::Bool && v.b)) stx.fx |= 1u << k; } }
         for (int q = 0; q < 2; ++q) { StxSlotMeta& M = stxSlots[q]; M = StxSlotMeta{}; const json::Value& j = S["_stxSmp"][q]; if (j.type != json::Value::Object) continue;
@@ -528,6 +533,7 @@ void Seq3::applyParams() {
         X.mod = P_.mods[10].rowsAny ? &P_.mods[10] : nullptr; X.shared = P_.enkel; X.mask = P_.enkMask[k]; X.bpm = P_.bpm;
     }
     stxAny_ = false; for (int k = 0; k < kMel; ++k) if (stxOn_[k]) stxAny_ = true;
+    stxAny_ = stxAny_ || P_.stx.eng;   // the Starter's own output (the atmosphere bed, its echo and room) runs once it exists, with or without tracks
     stxBus_.K = P_.enkel; stxBus_.st = &stxSt_; stxBus_.apply();
 }
 
@@ -714,7 +720,7 @@ void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = 
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
-void Seq3::stop() { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)frame_ / sr_); clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
+void Seq3::stop() { stxFx_.clear(); if (P_.stx.eng) { stxBus_.kill((double)frame_ / sr_); stxBus_.stopAtm((double)frame_ / sr_); } clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
     knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)

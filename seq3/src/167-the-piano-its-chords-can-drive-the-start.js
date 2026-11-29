@@ -19,9 +19,11 @@ async function stxRender(bars,bpm,over){const P0=JSON.parse(JSON.stringify(stx()
 window.__withCtx=async(c,fn)=>{const o=ctx,oA=A;ctx=c;A=Object.assign({},A);try{return await fn()}finally{ctx=o;A=oA}};
 window.__brisVoice=(...a)=>brisVoice(...a);/* (v251) added to the Bris card's own (load, step …) instead of replacing it – replacing it meant a preset picked from the full synth, the keyboard or MIDI changed the sound but not the name on the card */
 window.__bris=Object.assign(window.__bris||{},{pre:()=>typeof BR_PRE!=='undefined'?BR_PRE:null,def:()=>BR_DEF,E:()=>engE('bris')});
-window.__stxLoad=id=>stxSmpLoad(id);/* for the C++ engine: which of the loop's 64 steps have a Starter event, and each bar's last hit (its phrase gates and echo throw) */
-function stxNatPl(){const pl=stxPlanCached(),R=stxRh(stx());let st='';for(let i=0;i<64;i++)st+=pl.steps[i]?'1':'0';return {st,lx:[0,1,2,3].map(b=>(R[b]||'').lastIndexOf('x'))}}
-window.__stx={render:stxRender,STX,stx,PRE:STX_PRE,load:stxLoadPre,planOf:stxPlan,follow:(id,n)=>stxFollow(stx(),id,n),plan:()=>stxPlanCached(),natPl:stxNatPl};
+window.__stxLoad=id=>stxSmpLoad(id);/* for the C++ engine: which of the loop's 64 steps have a Starter event, each bar's last hit (its phrase gates and echo throw),
+   the swell's notes per step and the loop's first chord (the swell held live) */
+function stxNatPl(){const pl=stxPlanCached(),R=stxRh(stx());let st='';for(let i=0;i<64;i++)st+=pl.steps[i]?'1':'0';const sw=[];(pl.sw||[]).forEach((w,i)=>{if(w&&w.ns)sw.push([i,w.l,w.ns])});
+  const f=pl.steps.find(Boolean);return {st,lx:[0,1,2,3].map(b=>(R[b]||'').lastIndexOf('x')),sw,f0:f&&f.ack?f.ack.ns:[]}}
+window.__stx={render:stxRender,STX,stx,PRE:STX_PRE,load:stxLoadPre,planOf:stxPlan,follow:(id,n)=>stxFollow(stx(),id,n),plan:()=>stxPlanCached(),natPl:stxNatPl,atm:(c,k)=>insAtmos(c,k)};
 /* test only: render with taps before the drive (inS), before the tape (mix) and at the output: peak / rms in dB each */
 window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())),P=Object.assign(P0,over||{},{on:1});const sr=48000,sd=60/bpm/4,n=bars*16,len=Math.ceil((n*sd+1)*sr);
   const oc=new OfflineAudioContext(6,len,sr),mg=oc.createChannelMerger(6);mg.connect(oc.destination);const out=oc.createGain(),E=stxEngine(oc,out);try{E.useFx(await stxFxNode(oc))}catch(e){globalThis.__el&&globalThis.__el(e)}E.apply(P);
