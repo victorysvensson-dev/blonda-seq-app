@@ -21,6 +21,8 @@ Senast kontrollerad: v305 (2026-11-28).
 | Sampel på trumspår och loopar (sidan skickar ljuden till appen, en gång per ljud) | 118 | trumsampel −8,86 / −8,89 dB, mix −9,01 / −9,12 dB |
 | Spelar live: pads, klaviatur | 140 | – |
 | **Modulation per synthmotor** (2 LFO, mod-envelope, steg, slump, velocity; efterkedjan filter/drive/pan/nivå och motorns egna parametrar) | 187 | analog, acid, fm, sub, sh101, mini: inom 0,1 dB (nivå, envelope, band); super, pluck, chip: samma små skillnader som utan modulation (slump per ton, chip-envelopen) |
+| **Simple (enkel)**: de 17 syntrecepten (13 poly, 4 subbar), rösterna, kedjan per spår (LEQ, nivå) och Starterns delade kedja (drive, filter, chorus, tejp, eko, rum, pump) | 165, 181 | per röst inom 0,5 dB; ensamt spår inom 0,5 dB (bas, pad), keys/lead inom cirka 1 dB över 6 s (chorus-LFO:ns fas och Chromes oscillatorstart skiljer per körning) |
+| **Sampler (smp)**: Starterns två sampelplatser, kit och skivade sampel, tonval som sidan | 165, 181 | kit −28,6 / −28,2 dB, skivat sampel −17,8 / −17,5 dB |
 
 ## Saknas i C++ (spelas inte, eller fel)
 
@@ -36,8 +38,8 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Note repeat** | 221 | `nrep` | – |
 | **Starter** (egen synthmodul, skriver synthar) | 158, 181, 191 | `stx`, `stxw`, `stxSnap` | Starter-spåret tyst |
 | **Clips** (sessionsrutnät) | 184 | `clips` | – |
-| **Sampler-motorn** (`smp` på synthspår, Starterns sampelplatser) och sample-kit | 181, 165, 233 | `smpk`, `stx` | tyst |
-| **Motorn Simple (enkel)** = Starterns ljudmotor: 11 syntrecept (juno, keys, plock, orgel, mjuk, glas, klocka, sinus, mallet, stack, moln), 12 instrument som renderas ton för ton (rhodes, flygel, gitarr, marimba, vibrafon, kalimba, fingerbas, dx-piano, dx-klocka, dx-mallet, korn, dx-bas), subbar och Starterns kedja (drive, filter, chorus, tejp, eko, rum, pump) | 159, 165, 181 | `inst`, `enk`, `enkT`, `eng.enkel` | spelas som analog |
+| **Simple: instrumenten** som renderas ton för ton (rhodes, flygel, gitarr, marimba, vibrafon, kalimba, fingerbas, dx-piano, dx-klocka, dx-mallet, korn, dx-bas) | 159 | `enk` | spelas som juno |
+| **Simple: modulation och glidningar** (rattarna per ton genom `mods.enkel`, Starterns glid i tonerna) | 181, 187 | `mods.enkel`, glid | utan modulation, utan glid |
 | **Motorer grime, msx** | 154, 105 | `inst` | spelas som analog |
 | **Stämmor** (ackordmodul) | 207 | – | – |
 | Chip: nya envelopen (upp till 64 steg) | 108 | – | cirka 1 dB för starkt |
@@ -50,7 +52,7 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 
 1. ~~Modulation (`mods`)~~ klar i v305 (utom bris).
 2. ~~Sampel till C++~~ klar i v306 (trumsampel, loopar).
-3. Starterns motor (Simple och Sampler går båda genom den): röster, sampelplatser, kedjan per spår och den delade kedjan; Sample+ (`msx`).
-4. **Simple (enkel)**: instrumenten via 2, de 11 recepten och Starterns kedja portade; sedan Starter-modulen.
+3. ~~Starterns motor (Simple och Sampler)~~ klar i v307 (röster, sampelplatser, kedjorna). Kvar: Sample+ (`msx`).
+4. **Simple (enkel)**: ~~recepten och kedjan~~ klart i v307; kvar: instrumenten (sidan renderar dem, skickas som sampel), modulation, glid; sedan Starter-modulen.
 5. Inspelade rattrörelser, arrangemang, note repeat, glitch-sekvens.
 6. FX-racket (20 effekter), master-EQ 8 band, multiband, grime, bris-modulation.

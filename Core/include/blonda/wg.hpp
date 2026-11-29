@@ -101,6 +101,11 @@ public:
         master_.cancelScheduledValues(at); master_.setValueAtTime(1.f, at); master_.setTargetAtTime(0.f, at, tau);
         if (freeAt < end_) end_ = freeAt;
     }
+    // a choke like the Starter's (the voice's choke gain: held at 1, then a linear fade to 0 over fd), freed after it
+    void cut(double at, float fd) {
+        master_.cancelAndHold(at); master_.setValueAtTime(1.f, at); master_.linearRampToValueAtTime(0.f, at + fd);
+        if (at + fd + .01 < end_) end_ = at + fd + .01;
+    }
     // render one frame at absolute time t, adds stereo into l/r
     void tick(double t, float& l, float& r);
     int nodeCount() const { return n_; }

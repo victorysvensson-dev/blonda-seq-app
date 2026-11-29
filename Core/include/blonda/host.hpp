@@ -24,8 +24,8 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, Region, BusFlag, BusPump };
-    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; };
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, Region, BusFlag, BusPump, StxSt };
+    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; };
 
     ~Host() { shutdown(); }
 
@@ -56,7 +56,21 @@ public:
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!sid.empty()) sig += "d" + std::to_string(i) + ":" + sid + (bank_.count(sid) ? "+" : "-") + ";"; }
         for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid; if (!sid.empty()) sig += "l" + std::to_string(k) + ":" + sid + (bank_.count(sid) ? "+" : "-") + std::to_string(ui.loops[k].bars) + ";"; }
         for (const auto& m : ui.smpMeta) sig += m.first + "=" + std::to_string(m.second.norm) + "," + std::to_string(m.second.bpm) + "," + std::to_string(m.second.bars) + ";";
+        for (int q = 0; q < 2; ++q) { const auto& M = ui.stxSlots[q]; sig += "s" + std::to_string(q) + M.id + (M.valid ? "v" : "-") + std::to_string(M.sl.size()) + std::to_string(M.lv) + std::to_string(M.norm);
+            for (const auto& b : M.bufs) sig += (bank_.count(b) ? "+" : "-"); }
+        { const StxState& S = ui.stx; sig += std::to_string(S.ton) + std::to_string(S.eko) + std::to_string(S.rum) + std::to_string(S.pump) + std::to_string(S.vol) + std::to_string(S.fo) + std::to_string(S.drv) + std::to_string(S.tejp); }
         if (sig == bindSig_) return; bindSig_ = sig;
+        {   // the Starter's state with the sample slots' buffers (bank pointers; the bank keeps them alive)
+            auto* S = new StxState(ui.stx);
+            for (int q = 0; q < 2; ++q) { const auto& M = ui.stxSlots[q]; StxSlot& Q = S->smp[q]; Q = StxSlot{}; if (!M.valid) continue;
+                Q.kit = M.kit; Q.ett = M.ett; Q.bass = M.bass; Q.lv = M.lv; Q.norm = M.norm; Q.nsl = 0;
+                auto find = [&](const std::string& id) -> const SampleData* { auto it = bank_.find(id); return it == bank_.end() ? nullptr : it->second; };
+                if (!M.kit) Q.buf = find(M.id);
+                for (size_t i = 0; i < M.sl.size() && Q.nsl < 48; ++i) { StxSlice s = M.sl[i]; s.buf = M.kit ? find(M.bufs[i]) : nullptr; if (M.kit && !s.buf) continue; Q.sl[Q.nsl++] = s; }
+                Q.valid = Q.nsl > 0 && (M.kit || Q.buf);
+            }
+            Cmd c; c.type = StxSt; c.stx = S; send(c);
+        }
         auto meta = [&](const std::string& id) { auto it = ui.smpMeta.find(id); return it == ui.smpMeta.end() ? SampleMeta{} : it->second; };
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!isDrumT(i)) continue; bindDrum(i, sid.empty() ? 1.f : meta(sid).norm); }
         for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid; if (sid.empty()) continue; const SampleMeta m = meta(sid);
@@ -486,10 +500,10 @@ public:
     long long blockFrame() const { return blockFrame_.load(std::memory_order_relaxed); }
     int currentStep() const { return step_.load(std::memory_order_relaxed); }
     bool isPlaying() const { return playing_.load(std::memory_order_relaxed); }
-    void collect() { Cmd c; while (retire_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; } }   // free what audio handed back
+    void collect() { Cmd c; while (retire_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; } }   // free what audio handed back
     // call after the audio callback can no longer run
     void shutdown() {
-        collect(); Cmd c; while (toAudio_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.proj; if (c.type == Drop) delete c.smp; }
+        collect(); Cmd c; while (toAudio_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.proj; delete c.stx; if (c.type == Drop) delete c.smp; }
         delete engine_; engine_ = nullptr;
         for (auto& kv : bank_) delete kv.second; bank_.clear();
     }
@@ -517,6 +531,7 @@ public:
                     startIn_ = -1;
                     if (e) { if (c.a && !e->playing()) { e->setPreroll(preroll_); e->play(); } else if (!c.a && e->playing()) e->stop(); } break;
                 case Update: { if (e) e->adopt(*c.proj); Cmd r; r.type = Update; r.proj = c.proj; retire_.push(r); break; }
+                case StxSt: { if (e) e->setStxState(*c.stx); Cmd r; r.type = StxSt; r.stx = c.stx; retire_.push(r); break; }
                 case BPM: if (e) e->setBPM(c.f); break;
                 case SetCell: if (e) e->setCell(c.a, c.b, c.c, c.cell); break;
                 case SetRoll: if (e) e->swapRoll(c.a, c.b, *c.roll); { Cmd r; r.type = SetRoll; r.roll = c.roll; retire_.push(r); } break;
@@ -644,7 +659,7 @@ private:
     std::array<int, kTracks> rot_{};
     int diceStyle_ = -1; std::pair<int, int> diceProg_{0, 8};
     std::vector<Snap> hist_, redo_;
-    void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; } }
+    void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; } }
     Seq3* engine_ = nullptr;   // touched only by the audio thread (and shutdown)
     std::string base_;
     std::unordered_map<std::string, SampleData*> bank_;

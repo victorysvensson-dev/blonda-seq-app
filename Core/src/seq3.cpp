@@ -134,6 +134,34 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             M.xOn = xRow || std::fabs(M.xc - 1) > .001f || std::fabs(M.xr) > .001f || std::fabs(M.xd) > .001f || std::fabs(M.xp - .5f) > .001f || std::fabs(M.xa - 1) > .001f;
         }
     }
+    {   // Simple / Sampler (the Starter's engine)
+        auto knobs = [](StxKnobs& o, const json::Value& j) {
+#define KF(f) o.f = (float)j[#f].numOr(o.f);
+            KF(drv) KF(br) KF(tejp) KF(ton) KF(len) KF(tail) KF(vol) KF(a) KF(d) KF(s) KF(r) KF(eko)
+#undef KF
+        };
+        enkel = StxKnobs{}; knobs(enkel, S["eng"]["enkel"]);
+        static const char* poly[] = {"juno", "keys", "plock", "orgel", "mjuk", "glas", "klocka", "k\xC3\xB6r", "sinus", "mallet", "stack", "r\xC3\xB6st", "moln",
+                                     "rhodes", "flygel", "gitarr", "marimba", "vibrafon", "kalimba", "dx-piano", "dx-klocka", "dx-mallet", "korn"};
+        static const char* subs[] = {"s:sinus", "s:808", "s:moog", "s:kort", "fingerbas", "dx-bas"};
+        for (int k = 0; k < kMel; ++k) {
+            const char* id = kTrackIds[melT(k)];
+            enkT[k] = enkel; knobs(enkT[k], S["enkT"][id]);
+            const std::string v = S["enk"][id].strOr(""); bool ok = false; for (auto* p : poly) if (v == p) ok = true; for (auto* p : subs) if (v == p) ok = true;
+            enk[k] = ok ? v : (k == 0 ? "s:sinus" : "juno");
+            smpk[k] = (int)S["smpk"][id].numOr(std::string(id) == "syn6" ? 1 : 0);
+        }
+        stx = StxState{}; const json::Value& sk = S["stx"]["k"];
+#define SF(f) stx.f = (float)sk[#f].numOr(stx.f);
+        SF(ton) SF(len) SF(drv) SF(tejp) SF(eko) SF(rum) SF(br) SF(pump) SF(tail) SF(vol)
+#undef SF
+        stx.fo = (float)S["stx"]["fo"].numOr(3.4);
+        stx.on = S["stx"]["on"].type == json::Value::Bool && S["stx"]["on"].b; stx.eng = S["_stxE"].type == json::Value::Bool && S["_stxE"].b;
+        for (int q = 0; q < 2; ++q) { StxSlotMeta& M = stxSlots[q]; M = StxSlotMeta{}; const json::Value& j = S["_stxSmp"][q]; if (j.type != json::Value::Object) continue;
+            M.valid = true; M.id = j["id"].strOr(""); M.kit = j["kit"].numOr(0) != 0; M.ett = j["ett"].numOr(0) != 0; M.bass = j["bass"].numOr(0) != 0; M.lv = (float)j["lv"].numOr(.7); M.norm = (float)j["norm"].numOr(1);
+            if (j["sl"].type == json::Value::Array) for (const auto& x : j["sl"].arr) { StxSlice s; s.n = (int)x["n"].numOr(60); s.a = (float)x["a"].numOr(0); s.b = (float)x["b"].numOr(0); s.whole = x["whole"].numOr(0) != 0;
+                M.sl.push_back(s); M.bufs.push_back(x["buf"].strOr("")); if (M.sl.size() >= 48) break; } }
+    }
     smpMeta.clear();
     if (S["_smpMeta"].type == json::Value::Object) for (const auto& kv : S["_smpMeta"].obj) { SampleMeta m; m.norm = (float)kv.second["norm"].numOr(1); m.bpm = (float)kv.second["bpm"].numOr(120); m.bars = (int)kv.second["bars"].numOr(1); smpMeta[kv.first] = m; }
     world = (int)S["world"].numOr(0);
@@ -297,7 +325,8 @@ void Seq3::prepare(float sampleRate) {
     dunk_.prepare(sr_);
     drums_[T_HAT].chokeTarget = &drums_[T_OHAT];
     for (auto& m : mot_) m.prepare(sr_);
-    for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); }
+    for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); stx_[k].prepare(sr_, k); }
+    stxBus_.prepare(sr_);
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
@@ -410,7 +439,11 @@ void Seq3::applyParams() {
                    in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : Eng::Analog;
         M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
+        StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
+        X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_;
     }
+    stxAny_ = false; for (int k = 0; k < kMel; ++k) if (stxOn_[k]) stxAny_ = true;
+    stxBus_.K = P_.enkel; stxBus_.st = &stxSt_; stxBus_.apply();
 }
 
 void Seq3::setPerform(bool on, float f, float fx) {
@@ -465,6 +498,8 @@ void Seq3::dropSample(const SampleData* smp) {
     for (auto& v : lvox_) if (v.s == smp) v.active = false;
     for (auto& R : loopRt_) if (R.s == smp) R.s = nullptr;
     for (int i = 0; i < kTracks; ++i) if (dsmp_[i] == smp) dsmp_[i] = nullptr;
+    for (auto& Q : stxSt_.smp) { if (Q.buf == smp) { Q.buf = nullptr; Q.valid = false; } for (int i = 0; i < Q.nsl; ++i) if (Q.sl[i].buf == smp) { Q.sl[i].buf = nullptr; Q.valid = false; } }
+    for (auto& T : stx_) T.dropSample(smp);
 }
 void Seq3::startSample(int i, long long f, float vel, int slice) {
     const SampleData* s = dsmp_[i]; if (!s || s->frames < 2) return;
@@ -690,6 +725,7 @@ void Seq3::scheduleStep(long long) {
                 for (int k = 1; k * gap < sd - 1e-4; ++k) { v *= .8f; trigger(i, (long long)std::llround((tn + k * gap) * sr_), v, nn, 1, -1); } } }
         }
     }
+    if (stxAny_) stxBus_.tick(t, gstep_, sd);   // the Starter's echo time, bar reset and beat pump
     curStep_ = ps; marks_[markW_++ & 31] = {(long long)std::llround(nextT_ * sr_), ps}; nextT_ += sd; step_ = (step_ + 1) % 16; ++gstep_; if (step_ == 0) ++bar_;
 }
 
@@ -724,7 +760,8 @@ void Seq3::dispatch(long long blockStart, int frames) {
             } else if (P_.inst[k] == "bris") {
                 Bris& B = bris_[k]; const int nn = B.params.vmode > .5f && B.params.vmode < 1.5f ? 1 : n;
                 for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
-            } else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
+            } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off);   // Simple / Sampler: the Starter's engine
+            else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
         }
         evq_.erase(evq_.begin() + e);
     }
@@ -735,6 +772,7 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     const int k = melK(track);
     if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
+    if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0); } return; }
     if (on) { const int iv[1] = {0}; mel_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0, nullptr, true); }
     else mel_[k].releaseLive(note);
 }
@@ -752,7 +790,8 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && isDunk(i)) { dunkTail_[i] = true; dunk_.renderTrack(i, chL_[i].data(), chR_[i].data(), n); }
         dunk_.advance(n);
         renderSamples(b0, n);
-        for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n); bris_[k].process(chL_[t].data(), chR_[t].data(), n); }
+        for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n); bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); }
+        if (stxAny_) { std::memset(stxPL_.data(), 0, sizeof(float) * n); std::memset(stxPR_.data(), 0, sizeof(float) * n); std::memset(stxDL_.data(), 0, sizeof(float) * n); std::memset(stxDR_.data(), 0, sizeof(float) * n); }
         for (int k = 0; k < kMel; ++k) renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data());
         std::memset(busL_.data(), 0, sizeof(float) * n); std::memset(busR_.data(), 0, sizeof(float) * n);
         std::memset(dInL_.data(), 0, sizeof(float) * n); std::memset(dInR_.data(), 0, sizeof(float) * n);
@@ -764,7 +803,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
-            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6")) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i)));
+            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)])) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i)));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
             for (int x = 0; x < n; ++x) {
@@ -791,9 +830,11 @@ void Seq3::render(float* L, float* R, int frames) {
                 float l = cl[x] * g, r = cr[x] * g;
                 dInL_[x] += l * se; dInR_[x] += r * se; rInL_[x] += l * ss; rInR_[x] += r * ss;
                 panStereo(l, r, pan);   // Chrome's per-track compressor always outputs stereo, so every panner sees two channels
+                if (isMelT(i) && stxOn_[melK(i)]) { if (stx_[melK(i)].routeP()) { stxPL_[x] += l; stxPR_[x] += r; } else { stxDL_[x] += l; stxDR_[x] += r; } continue; }   // into the Starter's shared chain
                 BusRt& B = bus_[isMelT(i) ? 1 : 0]; B.L[x] += l; B.R[x] += r;
             }
         }
+        if (stxAny_) stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), bus_[1].L.data(), bus_[1].R.data(), n, (double)b0 / sr_);   // → the synth bus
         renderLoops(b0, n);   // web: loopBus -> loopar bus -> dry
         for (int b = 0; b < 3; ++b) processBus(b, n);
         // trummor + loopar -> dry; synth -> duck (pump) -> dry

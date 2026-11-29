@@ -12,7 +12,18 @@
   const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
     try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}
+    /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
+    if(S.enkT)o.enkT=S.enkT;
+    try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
     return JSON.stringify(o)};
+  /* the Starter's sample slots for the sampler tracks: each slot's slices (or kit sounds) and the buffers they play */
+  function stxSlots(){const used=TRACKS.some(t=>t.mel&&S.inst[t.id]==='smp');if(!used||typeof stx!=='function'||typeof STX==='undefined')return [null,null];const P=stx();
+    return [0,1].map(q=>{const Q=P.smp&&P.smp[q];if(!Q||!Q.id)return null;stxSmpLoad(Q.id);const D=STX.sb[Q.id];if(!D||!D.sl||!D.sl.length)return null;
+      let sm=null;try{sm=SMP.get(Q.id)}catch(e){globalThis.__el&&globalThis.__el(e)}const kit=!!D.kit,base='stx:'+Q.id,bufs=[];
+      const sl=D.sl.map((x,i)=>{if(kit){const id=base+'#'+i;bufs.push({id,buf:x.buf});return {n:x.n,whole:x.whole?1:0,buf:id}}return {n:x.n,a:x.a,b:x.b}});
+      if(!kit)bufs.push({id:base,buf:D.buf});
+      return {meta:{id:kit?'':base,kit:kit?1:0,ett:Q.mode==='ett'?1:0,bass:sm&&sm.group==='bass'?1:0,lv:Q.lv??.7,norm:D.norm||1,sl},bufs}})}
   /* samples for the engine: every sound the project plays from the library (drum one-shots, loops), sent once each as
      float32 at the engine's rate (resampled here by the browser if the page runs at another rate). The app puts them in
      the engine's bank and the engine binds them where the project uses them. */
@@ -24,8 +35,10 @@
     const oc=new OfflineAudioContext(2,Math.max(1,Math.ceil(buf.duration*sr)),sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0);
     const r=await oc.startRendering();return [r.getChannelData(0),r.getChannelData(1)]}
   async function pumpSamples(){if(SQ.busy||!K.on||!(K.st.sr>0))return;SQ.busy=true;
-    try{for(const id of needIds()){if(!K.on)break;if(SQ.have.has(id))continue;const sm=SMP.get(id);if(!sm)continue;const buf=await ensureBuf(sm);if(!buf)continue;
-      const [L,R]=await pcm(buf,K.st.sr);NA.sample(id,b64(L),b64(R));SQ.have.add(id);K.sent_smp=(K.sent_smp||0)+1;paint()}}
+    try{const list=needIds().map(id=>({id,get:async()=>{const sm=SMP.get(id);return sm?await ensureBuf(sm):null}}));
+      stxSlots().forEach(s=>{if(s)s.bufs.forEach(b=>list.push({id:b.id,get:async()=>b.buf}))});
+      for(const it of list){if(!K.on)break;if(SQ.have.has(it.id))continue;const buf=await it.get();if(!buf)continue;
+      const [L,R]=await pcm(buf,K.st.sr);NA.sample(it.id,b64(L),b64(R));SQ.have.add(it.id);paint()}}
     catch(e){globalThis.__el&&globalThis.__el(e)}finally{SQ.busy=false}}
   function sync(force){if(!K.on)return;pumpSamples();let j='';try{j=json()}catch(e){globalThis.__el&&globalThis.__el(e);return}if(!force&&j===K.last)return;K.last=j;NA.project(j)}
   /* the page's own output: off while the C++ engine plays (the analyser before the speakers is its last node) */
@@ -78,7 +91,7 @@
    setInterval(()=>{const now=performance.now(),dt=now-(W.t||now);W.busy=dt>0?Math.min(1,W.lag/dt):0;W.lag=0;
      const run=!!(ctx&&ctx.state==='running');if(run){const ct=ctx.currentTime*1000;if(W.run&&W.t&&dt>200&&dt<3000&&(dt-(ct-W.ct))>40)W.drops++;W.ct=ct}W.run=run&&!document.hidden;W.t=now;if(!K.on)paint()},1000)}
   /* tracks whose engine the C++ engine doesn't have yet (they play as 'analog' there) */
-  function missing(){const NO={grime:1,enkel:1,msx:1,smp:1},l=[];try{TRACKS.forEach((t,i)=>{const e=t.mel&&S.inst[t.id];if(e&&NO[e]&&!isMuted(i))l.push(String(t.name).toLowerCase()===e?t.name:t.name+' ('+e+')')})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  function missing(){const NO={grime:1,msx:1},l=[];try{TRACKS.forEach((t,i)=>{const e=t.mel&&S.inst[t.id];if(e&&NO[e]&&!isMuted(i))l.push(String(t.name).toLowerCase()===e?t.name:t.name+' ('+e+')')})}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* project features the C++ engine doesn't play yet (it plays the project without them) */
     try{const nz=a=>Array.isArray(a)&&a.length>0,m=S.master||{};
       if(nz(m.rack))l.push('master FX rack ('+m.rack.length+')');
@@ -86,6 +99,8 @@
       if(S.mot&&Object.keys(S.mot).some(k=>{const v=S.mot[k];return v&&(nz(v)||Object.keys(v).length)}))l.push('recorded knob moves');
       if(S.gfx&&Object.keys(S.gfx).some(k=>nz(S.gfx[k])))l.push('glitch sequence');
       if(S.mods&&S.mods.bris&&Array.isArray(S.mods.bris.rows)&&S.mods.bris.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='bris'))l.push('bris modulation');
+      if(S.mods&&S.mods.enkel&&Array.isArray(S.mods.enkel.rows)&&S.mods.enkel.rows.length&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='enkel'))l.push('simple modulation');
+      const INSN=typeof INS!=='undefined'?Object.keys(INS):[];TRACKS.forEach(t=>{if(t.mel&&S.inst[t.id]==='enkel'&&S.enk&&INSN.includes(S.enk[t.id]))l.push(t.name+' ('+S.enk[t.id]+', plays as juno for now)')});
       if(S.stx&&S.stx.on)l.push('Starter');if(S.clips&&S.clips.on)l.push('clips');
       }catch(e){globalThis.__el&&globalThis.__el(e)}
     return l.length?'<br><small>not in the C++ engine yet: '+l.join(', ')+'</small>':''}

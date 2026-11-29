@@ -12,6 +12,7 @@
 #include "json.hpp"
 #include <unordered_map>
 #include "sampler.hpp"
+#include "stx.hpp"
 #include "bris/bris.h"   // BLONDA motor (External/blonda-motor, pinned tag)
 #include <array>
 #include <unordered_map>
@@ -62,7 +63,11 @@ struct Project {
     MasterParams master; FxParams fx;
     std::array<std::string, kMel> inst{"analog", "analog", "pluck", "pad", "bris", "fm", "sh101", "acid"};
     EngineParams eng; BrisParams bris; std::array<AnalogP, kMel> synth;
-    std::array<ModSet, 10> mods;   // S.mods per engine: analog acid sub fm pluck chip super sh101 mini bris (Eng order, bris last)
+    std::array<ModSet, 10> mods;
+    // the Starter's engine for Simple / Sampler tracks: S.eng.enkel, S.enkT[id] over it, S.enk[id] (sound), S.smpk[id] (slot), S.stx (+ _stxSmp from the page)
+    StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx;
+    struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
+    std::array<StxSlotMeta, 2> stxSlots;   // the page's slicing of the two sample slots (buffers by sample id, bound by the Host)   // S.mods per engine: analog acid sub fm pluck chip super sh101 mini bris (Eng order, bris last)
     int chordKeys = 1, chordPad = 1; std::array<std::string, kTracks> kit{};
     bool song = false; std::array<int, 8> chain{{-1, -1, -1, -1, -1, -1, -1, -1}}; float glideT = .07f;
     std::array<LoopSlot, 4> loops;
@@ -297,6 +302,12 @@ private:
     std::vector<Ev> evq_; std::vector<Glide> glides_; int glideN_ = 0;
     // instruments
     std::array<DrumTrack, kTracks> drums_; std::array<MelodicTrack, kMel> mel_; std::array<Bris, kMel> bris_;
+    std::array<StxTrack, kMel> stx_; StxBus stxBus_; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
+    std::array<float, 128> stxPL_{}, stxPR_{}, stxDL_{}, stxDR_{};
+  public:
+    // the Host binds the sample slots' buffers (UI thread builds the state, the audio thread swaps it in)
+    void setStxState(const StxState& s) { stxSt_ = s; }
+  private:
     // mixing
     dunk::Dunk dunk_; std::array<int, kTracks> dunkCh_{}; std::array<bool, kTracks> dunkTail_{};
     std::array<Strip, kTracks> strips_;
