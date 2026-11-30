@@ -2932,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v341</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v342</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -7029,7 +7029,20 @@ function exViz(){initAudio();if(!exAn&&ctx&&A&&A.out){exAn=ctx.createAnalyser();
       for(let x=0;x<cols;x++){const f0=40*Math.pow(400,x/cols),f1=40*Math.pow(400,(x+1)/cols),a=Math.max(1,Math.floor(f0/ny*fd.length)),b=Math.max(a+1,Math.ceil(f1/ny*fd.length));let m=-140;for(let i=a;i<b&&i<fd.length;i++)if(fd[i]>m)m=fd[i];
         const u=Math.max(0,Math.min(1,(m+96)/84)),n=Math.round(u*rows);for(let y=0;y<rows;y++){const on=rows-1-y<n;dot(c,x*g+g/2,y*g+g/2,on?1.45:.75,on?1:.14)}}c.globalAlpha=1}}
     if(expRun){const b=expEl.querySelector('.ex-bar i'),pr=expEl.querySelector('.ey-pr');if(b&&pr)pr.textContent=Math.round(parseFloat(b.style.width)||0)+' %'}})()}
-async function runExport(paint){initAudio();await ctx.resume();await recInit();
+/* (v342) native audio: the page's own audio is silent while the C++ engine plays, so the engine renders the export itself,
+   offline (faster than real time), tapped where this records and lined up the same way, and the app saves the zip */
+const expFolder=k=>k==='mix'?'':(k.startsWith('bus')?'stems bussar/':(k==='fx'?'stems/':k.startsWith('stx-')?'stems starter/':'stems spår/'));
+const expPname=()=>((typeof curP==='function'&&curP()&&curP().name)||(document.getElementById('projName')||{}).textContent||'project').replace(/[\\/:*?"<>|]/g,'').trim()||'project';
+async function runExportNative(paint){const plan=expPlan(),secs=expSecs(),job={cancel:false},pname=expPname();expRun=job;paint();
+  const bar=()=>expEl&&expEl.querySelector('.ex-bar i');if(playing)stop();
+  const fn=pname+' – '+(EXP.song&&songBars()?'låt':EXP.bars+' takter')+' – '+Math.round(S.bpm)+' bpm.zip';
+  window.__natExportProgress=u=>{const b=bar();if(b)b.style.width=(u*100).toFixed(1)+'%';if(u>=1&&expEl){const r=expEl.querySelector('.ex-run');if(r)r.textContent='packar …'}};
+  const watch=setInterval(()=>{if(job.cancel){clearInterval(watch);try{__blonda.exportCancel()}catch(e){globalThis.__el&&globalThis.__el(e)}}},150);
+  let ok=false;try{await __blonda.exportAudio({json:globalThis.__natJson(),plan:plan.map(p=>({k:p.k,hide:!!p.hide,file:expFolder(p.k)+pname+' – '+p.name+'.wav'})),secs,song:!!(EXP.song&&songBars()),tail:!!EXP.tail,name:fn});ok=true}
+  catch(e){toast(job.cancel||(e&&e.code==='declined')?'Export avbruten':'Export misslyckades')}
+  clearInterval(watch);window.__natExportProgress=null;expRun=null;if(ok){window.__lastExport={native:true,name:fn};toast('Sparade '+fn)}if(expEl)paint()}
+async function runExport(paint){if(globalThis.__natOn&&globalThis.__natOn()&&window.__blonda&&__blonda.exportAudio&&globalThis.__natJson)return runExportNative(paint);
+  initAudio();await ctx.resume();await recInit();
   const plan=expPlan(),sr=ctx.sampleRate,secs=expSecs(),job={cancel:false};expRun=job;paint();
   const bar=()=>expEl&&expEl.querySelector('.ex-bar i');
   if(playing)stop();await new Promise(r=>setTimeout(r,250));
@@ -7054,7 +7067,7 @@ async function runExport(paint){initAudio();await ctx.resume();await recInit();
   const data=recs.map(join),len=Math.round(secs*sr),L0=Math.round(.006*sr),mono=([l,r])=>{const m=new Float32Array(l.length);for(let i=0;i<l.length;i++)m[i]=l[i]+r[i];return m};
   const trkIdx=recs.map((r,i)=>r.p.k.startsWith('trk-')?i:-1).filter(i=>i>=0),sumOf=ids=>{const n=Math.min(...ids.map(i=>data[i][0].length)),m=new Float32Array(n);ids.forEach(i=>{const [l,r]=data[i];for(let j=0;j<n;j++)m[j]+=l[j]+r[j]});return m};
   const files=[],shifts={};for(let ri=0;ri<recs.length;ri++){const r=recs[ri];let sh=L0;
-    if(r.p.k==='mix'||r.p.k.startsWith('bus-')){const ids=r.p.k==='mix'?trkIdx:trkIdx.filter(i=>{const t=recs[i].p.k.slice(4),ti=TRACKS.findIndex(x=>x.id===t);return r.p.k==='bus-dr'?ti<6:r.p.k==='bus-sy'?ti>=6:false});
+    if(r.p.k==='mix'||r.p.k.startsWith('bus-')){const ids=r.p.k==='mix'?trkIdx:trkIdx.filter(i=>{const t=recs[i].p.k.slice(4),ti=TRACKS.findIndex(x=>x.id===t);return ti>=0&&(r.p.k==='bus-dr'?!TRACKS[ti].mel:r.p.k==='bus-sy'?!!TRACKS[ti].mel:false)});   /* (v342) by kind: tracks 10–19 are drums too */
       if(ids.length){const ref=sumOf(ids);sh=L0+lagOf(ref,mono(data[ri]),sr)}else sh=L0+Math.round(.006*sr)}
     shifts[r.p.k]=sh;if(r.p.hide)continue;
     const [l0,r0]=data[ri],l=new Float32Array(len),rr=new Float32Array(len);l.set(l0.subarray(sh,Math.min(l0.length,sh+len)));rr.set(r0.subarray(sh,Math.min(r0.length,sh+len)));
@@ -11255,7 +11268,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v341</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v342</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15545,7 +15558,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     play:async(sm,b,rate,g,off,dur)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
       NA.preview(sm.id,rate,g,off||0,dur||-1);return true},
     stop:()=>{if(NA.preview)NA.preview('',1,0)}};
-  globalThis.__natOn=()=>!!K.on;   /* (v338) Orbit: the engine plays the rings while it is on */
+  globalThis.__natOn=()=>!!K.on;
+  globalThis.__natJson=()=>json();   /* (v342) the export: the project exactly as the engine has it */   /* (v338) Orbit: the engine plays the rings while it is on */
   globalThis.__natDunk=(c,i,v,tu,dl)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1,v,tu,dl);return true};   /* DUNK: a pad tapped that is not its track's sound */
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
@@ -15595,6 +15609,10 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     async test(){const was=K.on,pl=playing,w=ms=>new Promise(r=>setTimeout(r,ms)),r={};try{setOn(true);for(let k=0;k<25&&K.st.on!==true;k++)await w(200);await w(400);r.st=Object.assign({},K.st);
       const pk0=K.st.peak||0;live(0,60,.9,.2,0);await w(700);r.pad=K.st.peak||0;r.padRose=r.pad>pk0+.005||r.pad>.01;
       if(!playing)play();await w(1800);r.play=K.st.peak||0;r.playing=!!K.st.playing;if(!pl&&playing)play();await w(300)}catch(e){r.err=String(e)}
+      /* (v342) the export: the engine renders 1.5 s offline into a zip of three WAVs (the app reports its size) */
+      try{if(window.__blonda&&__blonda.exportAudio){const t0=performance.now();await Promise.race([__blonda.exportAudio({json:json(),secs:1.5,song:false,tail:false,name:'selftest.zip',
+        plan:[{k:'mix',file:'selftest – mix.wav'},{k:'bus-dr',file:'stems bussar/selftest – trummor.wav'},{k:'trk-kick',file:'stems spår/selftest – kick.wav'}]}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),20000))]);
+        r.exportMs=Math.round(performance.now()-t0);r.export=true}else r.export='no exportAudio'}catch(e){r.export=String(e&&e.message||e)}
       return r},   /* left on: switching off restarts the page */
     _st:()=>({on:K.on,muted:K.muted,st:K.st,len:K.last.length})};
   const css=document.createElement('style');css.textContent='.na-btn.on{background:#F2C318!important;color:#141517!important;box-shadow:none!important}';document.head.appendChild(css);

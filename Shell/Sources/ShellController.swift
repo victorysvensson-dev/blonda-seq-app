@@ -16,6 +16,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     // self-test results from the app's side
     private var testOut: [[UInt8]] = []
     private var testSaveBytes = -1
+    private var testExportBytes = -1
 
     static let platform: String = {
         #if targetEnvironment(macCatalyst)
@@ -214,6 +215,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             guard let id = b["id"] as? String, let d = b["d"] as? [NSNumber] else { return }
             midi.send(id: id, bytes: d.map { UInt8(truncatingIfNeeded: $0.intValue) },
                       delayMs: (b["dl"] as? NSNumber)?.doubleValue ?? 0)
+        case "export":
+            exportAudio(b)
         case "save":
             save(b)
         case "audio-in":
@@ -380,7 +383,27 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         guard let b64 = b["b64"] as? String, let data = Data(base64Encoded: b64) else {
             reply(id, ok: false, code: "failed"); return
         }
-        var name = (b["name"] as? String ?? "export").replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        saveData(id, name: b["name"] as? String ?? "export", data: data)
+    }
+
+    /// Export in native audio: the engine renders the project offline (the page's own audio is silent), then the zip is
+    /// saved like any other file. Progress goes to the page as __blonda.exportProgress(0..1).
+    private func exportAudio(_ b: [String: Any]) {
+        let id = (b["id"] as? NSNumber)?.intValue ?? 0
+        if (b["cancel"] as? Bool) == true { na.cancelExport(); return }
+        guard let json = b["json"] as? String, let plan = b["plan"] as? [[String: Any]] else { reply(id, ok: false, code: "failed"); return }
+        na.exportAudio(json: json, plan: plan.map { $0 as NSDictionary },
+                  secs: (b["secs"] as? NSNumber)?.doubleValue ?? 8, song: (b["song"] as? Bool) ?? false, tail: (b["tail"] as? Bool) ?? true,
+                  progress: { [weak self] p in self?.call("__blonda.exportProgress", p) },
+                  done: { [weak self] zip, err in
+                      guard let self = self else { return }
+                      guard let zip = zip else { self.reply(id, ok: false, code: err == nil ? "declined" : "failed"); return }
+                      self.saveData(id, name: b["name"] as? String ?? "export.zip", data: zip, export: true)
+                  })
+    }
+
+    private func saveData(_ id: Int, name name0: String, data: Data, export: Bool = false) {
+        var name = name0.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
         if name.isEmpty || name.hasPrefix(".") { name = "export" + name }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("export-\(UUID().uuidString)", isDirectory: true)
         let url = dir.appendingPathComponent(name)
@@ -391,7 +414,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             reply(id, ok: false, code: "failed"); return
         }
         if selfTest {
-            testSaveBytes = data.count
+            if export { testExportBytes = data.count } else { testSaveBytes = data.count }
             try? FileManager.default.removeItem(at: dir)
             reply(id, ok: true, code: nil)
             return
@@ -629,6 +652,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             r["system"] = UIDevice.current.systemName + " " + UIDevice.current.systemVersion
             r["midiOutReceived"] = testOut.map { $0.map { Int($0) } }
             r["saveBytes"] = testSaveBytes
+            r["exportBytes"] = testExportBytes
             r["midiNative"] = midi.diag
             r["lastStep"] = testStep
             r["webCrashes"] = testCrashes

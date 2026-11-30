@@ -7,9 +7,11 @@
 #include <algorithm>
 #include <cmath>
 #include "blonda/host.hpp"
+#include "blonda/exporter.hpp"
 
 @implementation NativeAudio {
     std::shared_ptr<blonda::Host> _host;
+    std::shared_ptr<blonda::ExportJob> _export;
     AVAudioEngine *_engine;
     AVAudioSourceNode *_source;
     BOOL _loaded, _wanted;
@@ -116,4 +118,26 @@
 - (BOOL)playing { return _host->isPlaying(); }
 - (NSInteger)currentStep { return _host->currentStep(); }
 - (double)load { return _load->load(std::memory_order_relaxed); }
+- (void)exportJSON:(NSString *)json plan:(NSArray<NSDictionary *> *)plan secs:(double)secs song:(BOOL)song tail:(BOOL)tail
+          progress:(void (^)(double))progress done:(void (^)(NSData * _Nullable, NSString * _Nullable))done {
+    if (_export) _export->cancel = true;
+    auto job = std::make_shared<blonda::ExportJob>(); job->json = json.UTF8String ?: ""; job->secs = std::max(0.25, std::min(1800.0, secs)); job->song = song; job->tail = tail;
+    for (NSDictionary *p in plan) { blonda::ExportItem it; it.k = [p[@"k"] UTF8String] ?: ""; it.file = [p[@"file"] UTF8String] ?: "x.wav"; it.hide = [p[@"hide"] boolValue]; job->plan.push_back(it); }
+    auto lastSent = std::make_shared<double>(-1);   // the export thread only
+    void (^prog)(double) = [progress copy];
+    job->progress = [prog, lastSent](double p) { if (p - *lastSent < .01 && p < 1) return; *lastSent = p; dispatch_async(dispatch_get_main_queue(), ^{ if (prog) prog(p); }); };
+    _export = job;
+    // the samples are copied here, on the thread that owns them; the rendering runs on a background queue
+    const float sr = _host->sampleRate > 0 ? _host->sampleRate : 48000.f; std::string err;
+    std::shared_ptr<blonda::Host> h(blonda::exportPrepare(*job, *_host, sr, &err).release());
+    if (!h) { NSString *e = [NSString stringWithUTF8String:err.c_str()]; dispatch_async(dispatch_get_main_queue(), ^{ done(nil, e.length ? e : @"failed"); }); _export = nullptr; return; }
+    __weak NativeAudio *weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        std::string e2; std::vector<uint8_t> zip = blonda::exportRun(*job, *h, sr, &e2);
+        NSData *d = (zip.empty() || job->cancel) ? nil : [NSData dataWithBytes:zip.data() length:zip.size()];
+        NSString *es = e2.empty() ? nil : [NSString stringWithUTF8String:e2.c_str()];
+        dispatch_async(dispatch_get_main_queue(), ^{ NativeAudio *s = weakSelf; if (s && s->_export == job) s->_export = nullptr; done(d, es); });
+    });
+}
+- (void)cancelExport { if (_export) _export->cancel = true; }
 @end

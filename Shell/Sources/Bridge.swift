@@ -87,6 +87,10 @@ try{const P=navigator.permissions;if(P&&P.query){const q=P.query.bind(P);P.query
 
 /* ---- saving files: the page's own call (as on claude.ai), a native save dialog here ---- */
 N.saves={};let sid=0;
+/* export in native audio: the engine renders the project offline and the zip is saved like any file (resolves when saved) */
+N.exportAudio=o=>new Promise((res,rej)=>{const id=++sid;N.saves[id]={res,rej};post(Object.assign({t:'export',id},o))});
+N.exportCancel=()=>post({t:'export',cancel:true});
+N.exportProgress=p=>{try{if(window.__natExportProgress)window.__natExportProgress(p)}catch(e){N.errs.push(String(e))}};
 N.saved=(id,ok,code)=>{const s=N.saves[id];if(!s)return;delete N.saves[id];ok?s.res():s.rej({code:code||'declined',message:code||'declined'})};
 const DL={save({filename,data}={}){return new Promise((res,rej)=>{try{
   const blob=data instanceof Blob?data:typeof data==='string'?new Blob([data],{type:'application/json'}):new Blob([data]);
@@ -204,7 +208,7 @@ addEventListener('load',()=>setTimeout(async()=>{const N=window.__blonda,post=m=
   try{const A=window.__seq&&__seq.Aref&&__seq.Aref(),c=A&&A.out&&A.out.context;r.pageAudioAfterRec=c?c.state:null}catch(e){}
   post({t:'step',s:'native'});
   /* the C++ engine: on, a pad and the sequencer, its output level measured in the app (then off again) */
-  try{r.nativeAudio=window.NATIVE?await tmo(NATIVE.test(),8000):'no NATIVE'}catch(e){r.nativeAudio=String(e)}
+  try{r.nativeAudio=window.NATIVE?await tmo(NATIVE.test(),30000):'no NATIVE'}catch(e){r.nativeAudio=String(e)}
   post({t:'step',s:'report'});
   r.errors=N.errs;r.wkVia=window.__wkVia||'';
  }catch(e){r.fatal=String(e)}

@@ -542,6 +542,9 @@ public:
         for (auto& kv : bank_) delete kv.second; bank_.clear();
     }
     Project ui;   // UI-thread mirror
+    // ---- export (an offline Host on its own thread): the engine, every sample of another Host ----
+    Seq3* offlineEngine() { return engine_; }
+    template <class F> void forEachSample(F f) const { for (const auto& kv : bank_) f(kv.first, *kv.second); }
 
     // ---- audio thread ----------------------------------------------------------------------------------------
     void render(float* L, float* R, int frames) {

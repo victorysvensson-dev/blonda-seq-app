@@ -208,6 +208,10 @@ inline SampleRegion regionFor(const Project& p, int i) {
 // what the sequencer plays, for MIDI out (clock and notes): kind 0 note, 1 step (len = step length s), 2 start, 3 stop
 struct MidiOutEv { long long f = 0; int kind = 0, track = 0, note = 0; float vel = 0, len = 0; };
 
+// Export (offline): the stems as the web export taps them (piece 152) – each track after its fader and pan, each bus after its
+// pump (the synth bus before the kick duck), echo + space as their returns. The exporter appends every block; never set live.
+const char* trackIdOf(int i);   // the web track id ("kick" …) of track i
+struct TapSink { std::vector<float> trk[kTracks][2], bus[3][2], fx[2]; };
 class Seq3 {
 public:
     void prepare(float sampleRate);
@@ -220,6 +224,8 @@ public:
     void play(); void stop(); bool playing() const { return playing_; }
     /// time from play() to the first step for the next play() only (default .06 s, as the web page)
     void setPreroll(double s) { preroll_ = std::max(0.0, std::min(.06, s)); }
+    void setTaps(TapSink* t) { taps_ = t; }   // export only (allocates while it runs)
+    long long playStartFrame() const { return playF0_; }   // the frame of the first step of the last play()
     void queuePattern(int p) { queued_ = p; }
     // real-time safe edits (call from the audio thread, e.g. when draining a command queue)
     void setCell(int pat, int track, int step, const Cell& c) { if (pat >= 0 && pat < kPatterns && track >= 0 && track < kTracks && step >= 0 && step < kSteps) P_.cells[pat][track][step] = c; }
@@ -345,7 +351,7 @@ private:
     double stepDur() const { return 60.0 / P_.bpm / 4.0; }
 
     struct StepMark { long long f; int step; }; std::array<StepMark, 32> marks_{}; int markW_ = 0; int audible_ = -1;
-    Project P_; Noise prob_; float sr_ = 48000; long long frame_ = 0; bool playing_ = false; double preroll_ = .06;
+    Project P_; Noise prob_; float sr_ = 48000; long long frame_ = 0; bool playing_ = false; double preroll_ = .06; TapSink* taps_ = nullptr; size_t tapAt_ = 0; long long playF0_ = 0;
     // sequencer
     long long nextF_ = 0; double nextT_ = 0; int step_ = 0, gstep_ = 0, bar_ = 0, curStep_ = -1, queued_ = -1, chainIdx_ = -1; bool songStart_ = true;
     std::vector<Ev> evq_; std::vector<Glide> glides_; int glideN_ = 0;

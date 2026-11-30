@@ -1,0 +1,84 @@
+// Export in the app (exporter.cpp): a second Host renders the project offline, tapped as the web export taps it.
+// Checks: the zip holds the files of the plan (names, CRC, 24-bit stereo WAV of the right length); the mix is the same
+// sound as a normal render of the project (from its first step, the 6 ms + lag trimmed); stems are not silent and the
+// drum tracks lie in the drum bus; the downbeat sits at the start; it renders faster than real time; cancel stops it.
+#include "blonda/exporter.hpp"
+#include "blonda/json.hpp"
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <memory>
+#include <sstream>
+
+static int fails = 0;
+static void expect(bool ok, const char* what) { std::printf("%s %s\n", ok ? "ok  " : "FAIL", what); if (!ok) ++fails; }
+using namespace blonda;
+
+struct ZEntry { std::string name; uint32_t crc; std::vector<uint8_t> data; };
+static std::vector<ZEntry> unzip(const std::vector<uint8_t>& z) {
+    std::vector<ZEntry> out; size_t o = 0; auto u16 = [&](size_t p) { return (uint32_t)z[p] | ((uint32_t)z[p + 1] << 8); };
+    auto u32 = [&](size_t p) { return u16(p) | (u16(p + 2) << 16); };
+    while (o + 30 <= z.size() && u32(o) == 0x04034b50) { const uint32_t crc = u32(o + 14), sz = u32(o + 18), nl = u16(o + 26), xl = u16(o + 28);
+        ZEntry e; e.name.assign((const char*)&z[o + 30], nl); e.crc = crc; e.data.assign(z.begin() + o + 30 + nl + xl, z.begin() + o + 30 + nl + xl + sz); out.push_back(e); o += 30 + nl + xl + sz; }
+    return out;
+}
+static void wavRead(const std::vector<uint8_t>& w, std::vector<float>& l, std::vector<float>& r, int& sr) {
+    sr = (int)(w[24] | (w[25] << 8) | (w[26] << 16)); const size_t n = (w.size() - 44) / 6; l.resize(n); r.resize(n);
+    for (size_t i = 0; i < n; ++i) for (int c = 0; c < 2; ++c) { const uint8_t* p = &w[44 + i * 6 + c * 3]; int x = p[0] | (p[1] << 8) | (p[2] << 16); if (x & 0x800000) x -= 0x1000000; (c ? r : l)[i] = x / 8388607.f; }
+}
+static double rms(const std::vector<float>& y, size_t a = 0, size_t b = 0) { if (!b || b > y.size()) b = y.size(); double e = 0; for (size_t i = a; i < b; ++i) e += (double)y[i] * y[i]; return std::sqrt(e / std::max<size_t>(1, b - a)); }
+
+int main(int argc, char** argv) {
+    std::ifstream fi(argc > 1 ? argv[1] : "../App/Resources/default_project.json"); std::stringstream ss; ss << fi.rdbuf(); const std::string js = ss.str();
+    const float sr = 48000; Host live; live.sampleRate = sr; std::string err; live.load(js, &err);
+    json::Value P; json::parse(js, P); const double bpm = P["bpm"].numOr(120), secs = 2 * 240 / bpm + 2;   // two bars + the tail
+    ExportJob job; job.json = js; job.secs = secs; job.tail = true;
+    job.plan = {{"mix", "proj – mix.wav", false}, {"bus-dr", "stems bussar/proj – buss – trummor.wav", false}, {"bus-sy", "stems bussar/proj – buss – synth.wav", false},
+                {"trk-kick", "stems spår/proj – 01 kick.wav", false}, {"trk-snare", "stems spår/proj – 02 snare.wav", false}, {"trk-hat", "stems spår/proj – 04 hat.wav", true},
+                {"trk-bass", "stems spår/proj – 07 bass.wav", false}, {"fx", "stems/proj – eko + rymd.wav", false}};
+    double lastP = 0; job.progress = [&](double p) { lastP = p; };
+    std::vector<std::pair<std::string, int>> shifts;
+    const auto t0 = std::chrono::steady_clock::now(); const auto zip = exportZip(job, live, sr, &err, &shifts);
+    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    std::printf("     zip %zu bytes, %.2f s to render %.2f s of music (%.1f× real time), progress at %.2f%s\n", zip.size(), took, secs, secs / std::max(1e-6, took), lastP, err.empty() ? "" : (" · " + err).c_str());
+#if defined(__SANITIZE_ADDRESS__)
+    const bool slowBuild = true;   // ASan runs several times slower: the speed is reported, not required
+#else
+    const bool slowBuild = false;
+#endif
+    expect(!zip.empty() && (slowBuild || took < secs), "the export renders, faster than real time");
+    const auto files = unzip(zip); bool crcOk = true; for (const auto& f : files) crcOk = crcOk && crc32(f.data.data(), f.data.size()) == f.crc;
+    std::printf("     %zu files:", files.size()); for (const auto& f : files) std::printf(" [%s]", f.name.c_str()); std::printf("\n");
+    expect(files.size() == 7 && crcOk, "the plan's files (the hidden track left out), every CRC right");
+    std::vector<float> L[7], R[7]; int wsr = 0; bool lenOk = true; const size_t want = (size_t)std::llround(secs * sr);
+    for (size_t k = 0; k < files.size() && k < 7; ++k) { wavRead(files[k].data, L[k], R[k], wsr); lenOk = lenOk && L[k].size() == want && wsr == 48000; }
+    expect(lenOk, "24-bit stereo WAVs at 48 kHz, the length of the music and its tail");
+    for (const auto& s : shifts) std::printf("     shift %s %d\n", s.first.c_str(), s.second);
+    std::printf("     rms: mix %.4f · drums %.4f · synth %.4f · kick %.4f · snare %.4f · bass %.4f · fx %.5f\n", rms(L[0]), rms(L[1]), rms(L[2]), rms(L[3]), rms(L[4]), rms(L[5]), rms(L[6]));
+    expect(rms(L[0]) > .01 && rms(L[1]) > .005 && rms(L[3]) > .002 && rms(L[4]) > .001, "the mix and the stems carry sound");
+
+    {   // the same project rendered the normal way, from play: the export's mix is that sound, from its first step + the shift
+        Host h; h.sampleRate = sr; h.load(js, &err); float bl[128], br[128]; h.render(bl, br, 128); Seq3* e = h.offlineEngine(); const long long f0 = e->frame();
+        h.setPlaying(true); std::vector<float> y; long long first = -1;
+        while ((long long)y.size() < (long long)(want + 9000)) { h.render(bl, br, 128); if (first < 0 && e->playing()) first = e->playStartFrame(); y.insert(y.end(), bl, bl + 128); }
+        int sh = 0; for (const auto& s : shifts) if (s.first == "mix") sh = s.second;
+        const size_t base = (size_t)(first - f0) + sh; double d = 0, ref = 0; const size_t cmpN = (size_t)std::llround((secs - 2.2) * sr);   // before the tail (the live one keeps playing)
+        for (size_t i = 0; i < cmpN; ++i) { const double a = L[0][i], b = std::max(-1.f, std::min(1.f, y[base + i])); d += (a - b) * (a - b); ref += b * b; }
+        const double snr = 10 * std::log10(ref / std::max(1e-30, d));
+        std::printf("     the mix against a normal render: %.1f dB apart (24-bit rounding is about 140)\n", snr);
+        expect(snr > 90, "the export's mix is the sound the engine plays");
+    }
+    {   // the downbeat at the start: the kick stem's first loud sample within the first 5 ms
+        size_t on = 0; while (on < L[3].size() && std::fabs(L[3][on]) < .02) ++on;
+        std::printf("     kick stem: first hit at %.2f ms\n", on / 48.0);
+        expect(on < 240, "the downbeat sits at the start of the files");
+    }
+    {   // cancel
+        ExportJob j2; j2.json = js; j2.secs = 60; j2.plan = job.plan; j2.progress = [&](double p) { if (p > .05) j2.cancel = true; };
+        const auto z2 = exportZip(j2, live, sr, &err); expect(z2.empty(), "cancel stops the export");
+    }
+    std::puts(fails ? "EXPTEST FAIL" : "EXPTEST OK");
+    return fails ? 1 : 0;
+}

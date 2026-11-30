@@ -122,7 +122,8 @@
     play:async(sm,b,rate,g,off,dur)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
       NA.preview(sm.id,rate,g,off||0,dur||-1);return true},
     stop:()=>{if(NA.preview)NA.preview('',1,0)}};
-  globalThis.__natOn=()=>!!K.on;   /* (v338) Orbit: the engine plays the rings while it is on */
+  globalThis.__natOn=()=>!!K.on;
+  globalThis.__natJson=()=>json();   /* (v342) the export: the project exactly as the engine has it */   /* (v338) Orbit: the engine plays the rings while it is on */
   globalThis.__natDunk=(c,i,v,tu,dl)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1,v,tu,dl);return true};   /* DUNK: a pad tapped that is not its track's sound */
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
@@ -172,6 +173,10 @@
     async test(){const was=K.on,pl=playing,w=ms=>new Promise(r=>setTimeout(r,ms)),r={};try{setOn(true);for(let k=0;k<25&&K.st.on!==true;k++)await w(200);await w(400);r.st=Object.assign({},K.st);
       const pk0=K.st.peak||0;live(0,60,.9,.2,0);await w(700);r.pad=K.st.peak||0;r.padRose=r.pad>pk0+.005||r.pad>.01;
       if(!playing)play();await w(1800);r.play=K.st.peak||0;r.playing=!!K.st.playing;if(!pl&&playing)play();await w(300)}catch(e){r.err=String(e)}
+      /* (v342) the export: the engine renders 1.5 s offline into a zip of three WAVs (the app reports its size) */
+      try{if(window.__blonda&&__blonda.exportAudio){const t0=performance.now();await Promise.race([__blonda.exportAudio({json:json(),secs:1.5,song:false,tail:false,name:'selftest.zip',
+        plan:[{k:'mix',file:'selftest – mix.wav'},{k:'bus-dr',file:'stems bussar/selftest – trummor.wav'},{k:'trk-kick',file:'stems spår/selftest – kick.wav'}]}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),20000))]);
+        r.exportMs=Math.round(performance.now()-t0);r.export=true}else r.export='no exportAudio'}catch(e){r.export=String(e&&e.message||e)}
       return r},   /* left on: switching off restarts the page */
     _st:()=>({on:K.on,muted:K.muted,st:K.st,len:K.last.length})};
   const css=document.createElement('style');css.textContent='.na-btn.on{background:#F2C318!important;color:#141517!important;box-shadow:none!important}';document.head.appendChild(css);

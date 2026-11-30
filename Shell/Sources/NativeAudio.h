@@ -54,5 +54,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) NSInteger currentStep;
 /// share of the audio time the engine used in the last second (0..1)
 @property (nonatomic, readonly) double load;
+/// Export (the web export records the page, which is silent while the engine plays): a second engine renders the project
+/// offline on a background queue, tapped as the web export taps it, and packs the same 24-bit WAVs in a zip.
+/// plan: [{k, file, hide}] as the page plans it. progress (0..1) and done come on the main queue; done gets nil when cancelled.
+- (void)exportJSON:(NSString *)json plan:(NSArray<NSDictionary *> *)plan secs:(double)secs song:(BOOL)song tail:(BOOL)tail
+          progress:(void (^)(double))progress done:(void (^)(NSData * _Nullable zip, NSString * _Nullable error))done
+    NS_SWIFT_NAME(exportAudio(json:plan:secs:song:tail:progress:done:));
+- (void)cancelExport;
 @end
 NS_ASSUME_NONNULL_END

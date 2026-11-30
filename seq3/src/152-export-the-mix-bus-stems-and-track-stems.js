@@ -92,7 +92,20 @@ function exViz(){initAudio();if(!exAn&&ctx&&A&&A.out){exAn=ctx.createAnalyser();
       for(let x=0;x<cols;x++){const f0=40*Math.pow(400,x/cols),f1=40*Math.pow(400,(x+1)/cols),a=Math.max(1,Math.floor(f0/ny*fd.length)),b=Math.max(a+1,Math.ceil(f1/ny*fd.length));let m=-140;for(let i=a;i<b&&i<fd.length;i++)if(fd[i]>m)m=fd[i];
         const u=Math.max(0,Math.min(1,(m+96)/84)),n=Math.round(u*rows);for(let y=0;y<rows;y++){const on=rows-1-y<n;dot(c,x*g+g/2,y*g+g/2,on?1.45:.75,on?1:.14)}}c.globalAlpha=1}}
     if(expRun){const b=expEl.querySelector('.ex-bar i'),pr=expEl.querySelector('.ey-pr');if(b&&pr)pr.textContent=Math.round(parseFloat(b.style.width)||0)+' %'}})()}
-async function runExport(paint){initAudio();await ctx.resume();await recInit();
+/* (v342) native audio: the page's own audio is silent while the C++ engine plays, so the engine renders the export itself,
+   offline (faster than real time), tapped where this records and lined up the same way, and the app saves the zip */
+const expFolder=k=>k==='mix'?'':(k.startsWith('bus')?'stems bussar/':(k==='fx'?'stems/':k.startsWith('stx-')?'stems starter/':'stems spår/'));
+const expPname=()=>((typeof curP==='function'&&curP()&&curP().name)||(document.getElementById('projName')||{}).textContent||'project').replace(/[\\/:*?"<>|]/g,'').trim()||'project';
+async function runExportNative(paint){const plan=expPlan(),secs=expSecs(),job={cancel:false},pname=expPname();expRun=job;paint();
+  const bar=()=>expEl&&expEl.querySelector('.ex-bar i');if(playing)stop();
+  const fn=pname+' – '+(EXP.song&&songBars()?'låt':EXP.bars+' takter')+' – '+Math.round(S.bpm)+' bpm.zip';
+  window.__natExportProgress=u=>{const b=bar();if(b)b.style.width=(u*100).toFixed(1)+'%';if(u>=1&&expEl){const r=expEl.querySelector('.ex-run');if(r)r.textContent='packar …'}};
+  const watch=setInterval(()=>{if(job.cancel){clearInterval(watch);try{__blonda.exportCancel()}catch(e){globalThis.__el&&globalThis.__el(e)}}},150);
+  let ok=false;try{await __blonda.exportAudio({json:globalThis.__natJson(),plan:plan.map(p=>({k:p.k,hide:!!p.hide,file:expFolder(p.k)+pname+' – '+p.name+'.wav'})),secs,song:!!(EXP.song&&songBars()),tail:!!EXP.tail,name:fn});ok=true}
+  catch(e){toast(job.cancel||(e&&e.code==='declined')?'Export avbruten':'Export misslyckades')}
+  clearInterval(watch);window.__natExportProgress=null;expRun=null;if(ok){window.__lastExport={native:true,name:fn};toast('Sparade '+fn)}if(expEl)paint()}
+async function runExport(paint){if(globalThis.__natOn&&globalThis.__natOn()&&window.__blonda&&__blonda.exportAudio&&globalThis.__natJson)return runExportNative(paint);
+  initAudio();await ctx.resume();await recInit();
   const plan=expPlan(),sr=ctx.sampleRate,secs=expSecs(),job={cancel:false};expRun=job;paint();
   const bar=()=>expEl&&expEl.querySelector('.ex-bar i');
   if(playing)stop();await new Promise(r=>setTimeout(r,250));
@@ -117,7 +130,7 @@ async function runExport(paint){initAudio();await ctx.resume();await recInit();
   const data=recs.map(join),len=Math.round(secs*sr),L0=Math.round(.006*sr),mono=([l,r])=>{const m=new Float32Array(l.length);for(let i=0;i<l.length;i++)m[i]=l[i]+r[i];return m};
   const trkIdx=recs.map((r,i)=>r.p.k.startsWith('trk-')?i:-1).filter(i=>i>=0),sumOf=ids=>{const n=Math.min(...ids.map(i=>data[i][0].length)),m=new Float32Array(n);ids.forEach(i=>{const [l,r]=data[i];for(let j=0;j<n;j++)m[j]+=l[j]+r[j]});return m};
   const files=[],shifts={};for(let ri=0;ri<recs.length;ri++){const r=recs[ri];let sh=L0;
-    if(r.p.k==='mix'||r.p.k.startsWith('bus-')){const ids=r.p.k==='mix'?trkIdx:trkIdx.filter(i=>{const t=recs[i].p.k.slice(4),ti=TRACKS.findIndex(x=>x.id===t);return r.p.k==='bus-dr'?ti<6:r.p.k==='bus-sy'?ti>=6:false});
+    if(r.p.k==='mix'||r.p.k.startsWith('bus-')){const ids=r.p.k==='mix'?trkIdx:trkIdx.filter(i=>{const t=recs[i].p.k.slice(4),ti=TRACKS.findIndex(x=>x.id===t);return ti>=0&&(r.p.k==='bus-dr'?!TRACKS[ti].mel:r.p.k==='bus-sy'?!!TRACKS[ti].mel:false)});   /* (v342) by kind: tracks 10–19 are drums too */
       if(ids.length){const ref=sumOf(ids);sh=L0+lagOf(ref,mono(data[ri]),sr)}else sh=L0+Math.round(.006*sr)}
     shifts[r.p.k]=sh;if(r.p.hide)continue;
     const [l0,r0]=data[ri],l=new Float32Array(len),rr=new Float32Array(len);l.set(l0.subarray(sh,Math.min(l0.length,sh+len)));rr.set(r0.subarray(sh,Math.min(r0.length,sh+len)));

@@ -9,6 +9,7 @@ namespace blonda {
 
 static const char* kTrackIds[kTracks] = {"kick", "snare", "clap", "hat", "ohat", "perc", "bass", "keys", "lead", "pad",
     "tom", "rim", "shaker", "bell", "conga", "clave", "snap", "tick", "kick2", "snare2", "syn5", "syn6", "syn7", "syn8"};
+const char* trackIdOf(int i) { return i >= 0 && i < kTracks ? kTrackIds[i] : ""; }
 static const char* kMelIds[kMel] = {"bass", "keys", "lead", "pad", "syn5", "syn6", "syn7", "syn8"};
 // the extra drum tracks play the voices of a drum kind, starting on their own model (web TRACKS kind / dm)
 static DrumKind drumKindOf(int t) { static const DrumKind x[10] = {DrumKind::Perc, DrumKind::Snare, DrumKind::Hat, DrumKind::Perc, DrumKind::Perc, DrumKind::Perc, DrumKind::Clap, DrumKind::Hat, DrumKind::Kick, DrumKind::Snare};
@@ -780,7 +781,7 @@ void Seq3::renderMotor(int k, long long b0, int n, float* L, float* R) {
 void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = arrW_; for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
-    nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
+    nextF_ = (long long)std::llround(nextT_ * sr_); playF0_ = nextF_; outPush({nextF_, 2}); }
 void Seq3::stop() { stm_.stop((double)frame_ / sr_); stxFx_.clear(); if (P_.stx.eng) { stxBus_.kill((double)frame_ / sr_); stxBus_.stopAtm((double)frame_ / sr_); } clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
     knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
@@ -1025,6 +1026,9 @@ void Seq3::render(float* L, float* R, int frames) {
         schedule(b0); liveDue(b0 + n); dispatch(b0, n); knobRun(b0 + n);
         while (arrR_ < arrW_ && arrQ_[arrR_ & 7].f < b0 + n) {   // a new section's mutes, on its first bar
             const int idx = arrQ_[arrR_++ & 7].idx; if (idx >= 0 && idx < (int)P_.arr.size()) arrMute_ = P_.arr[idx].m; applyParams(); }
+        if (taps_) {   // export: every tap grows by this block (zeros where nothing plays), so all stems stay sample-aligned
+            tapAt_ = taps_->fx[0].size(); const size_t nz = tapAt_ + n;
+            for (auto& t : taps_->trk) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } for (auto& t : taps_->bus) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } taps_->fx[0].resize(nz, 0.f); taps_->fx[1].resize(nz, 0.f); }
         // instruments into their channels
         for (int i = 0; i < kTracks; ++i) { std::memset(chL_[i].data(), 0, sizeof(float) * n); std::memset(chR_[i].data(), 0, sizeof(float) * n); }
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && trkOn(i)) drums_[i].process(chL_[i].data(), n);
@@ -1085,6 +1089,7 @@ void Seq3::render(float* L, float* R, int frames) {
                 float l = cl[x] * g, r = cr[x] * g;
                 dInL_[x] += l * se; dInR_[x] += r * se; rInL_[x] += l * ss; rInR_[x] += r * ss;
                 panStereo(l, r, pan);   // Chrome's per-track compressor always outputs stereo, so every panner sees two channels
+                if (taps_) { taps_->trk[i][0][tapAt_ + x] = l; taps_->trk[i][1][tapAt_ + x] = r; }   // export: the track after its fader and pan
                 if (gxKeep_ && P_.gxEx[i]) { BusRt& K = kb_[isMelT(i) ? 1 : 0]; K.L[x] += l; K.R[x] += r; }   // web: the strip's output into the bus copy
                 if (isMelT(i) && stxOn_[melK(i)]) { if (stx_[melK(i)].routeP()) { stxPL_[x] += l; stxPR_[x] += r; } else { stxDL_[x] += l; stxDR_[x] += r; } continue; }   // into the Starter's shared chain
                 BusRt& B = bus_[isMelT(i) ? 1 : 0]; B.L[x] += l; B.R[x] += r;
@@ -1103,6 +1108,10 @@ void Seq3::render(float* L, float* R, int frames) {
         if (gxKeep_) for (auto& B : kb_) runBus(B, n);
         // trummor + loopar -> dry; synth -> duck (pump) -> dry
         for (int b = 1; b < 3; ++b) penv_[b].prune((double)b0 / sr_);
+        if (taps_) for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float p1 = penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);   // export: the buses after their pump (web pg)
+            taps_->bus[0][0][tapAt_ + x] = bus_[0].L[x]; taps_->bus[0][1][tapAt_ + x] = bus_[0].R[x];
+            taps_->bus[1][0][tapAt_ + x] = bus_[1].L[x] * p1; taps_->bus[1][1][tapAt_ + x] = bus_[1].R[x] * p1;
+            taps_->bus[2][0][tapAt_ + x] = bus_[2].L[x] * dl; taps_->bus[2][1][tapAt_ + x] = bus_[2].R[x] * dl; }
         for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float d = duck_.valueAt(t) * penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);
             busL_[x] = bus_[0].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d;
             if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
@@ -1118,12 +1127,13 @@ void Seq3::render(float* L, float* R, int frames) {
             const float yl = runBQ(dToneC_, dToneZ_[0], dlL_[i0] + (dlL_[i1] - dlL_[i0]) * fr), yr = runBQ(dToneC_, dToneZ_[1], dlR_[i0] + (dlR_[i1] - dlR_[i0]) * fr);
             dlL_[dlW_] = dInL_[x] + yl * fb; dlR_[dlW_] = dInR_[x] + yr * fb; dlW_ = (dlW_ + 1) % DL;
             busL_[x] += yl * ret; busR_[x] += yr * ret;
+            if (taps_) { taps_->fx[0][tapAt_ + x] += yl * ret; taps_->fx[1][tapAt_ + x] += yr * ret; }   // export: echo + space
         }
         // space: rIn -> HP 250 -> convolver -> return
         for (int x = 0; x < n; ++x) { rInL_[x] = runBQ(rHpC_, rHpZ_[0], rInL_[x]); rInR_[x] = runBQ(rHpC_, rHpZ_[1], rInR_[x]); }
         std::memset(tmpL_.data(), 0, sizeof(float) * n); std::memset(tmpR_.data(), 0, sizeof(float) * n);
         rev_->process(rInL_.data(), rInR_.data(), tmpL_.data(), tmpR_.data(), n);
-        for (int x = 0; x < n; ++x) { const float g = rRet_.next(); busL_[x] += tmpL_[x] * g; busR_[x] += tmpR_[x] * g; }
+        for (int x = 0; x < n; ++x) { const float g = rRet_.next(); busL_[x] += tmpL_[x] * g; busR_[x] += tmpR_[x] * g; if (taps_) { taps_->fx[0][tapAt_ + x] += tmpL_[x] * g; taps_->fx[1][tapAt_ + x] += tmpR_[x] * g; } }
         if (dbgInBus) for (int x = 0; x < n; ++x) { busL_[x] = dbgInPos + 1 < dbgInBus->size() ? (*dbgInBus)[dbgInPos] : 0.f; busR_[x] = dbgInPos + 1 < dbgInBus->size() ? (*dbgInBus)[dbgInPos + 1] : 0.f; dbgInPos += 2; }
         if (dbgBus) for (int x = 0; x < n; ++x) { dbgBus->push_back(busL_[x]); dbgBus->push_back(busR_[x]); }
         // beat repeat (web: bus -> rpDry -> pre, bus -> rpIn -> delay(fb) -> rpWet -> pre)
