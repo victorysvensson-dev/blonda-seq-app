@@ -89,6 +89,15 @@ int main(int argc, char** argv) {
         expect(zc(a12) > 1.7 * zc(a0) && zc(a12) < 2.3 * zc(a0), "the chromatic octave: +12 is an octave up");
         expect(rms(soft) < .8 * rms(a0) && rms(soft) > .05 * rms(a0), "the velocity sets the level");
     }
+    {   // note repeat schedules ahead: an audition with a delay starts exactly that much later (the chain's own latency cancels out)
+        auto onset = [&](double dl) { auto h = std::make_unique<blonda::Host>(); h->sampleRate = 48000; std::string err; h->load(make(kick16, true), &err);
+            float L[128], R[128]; for (int b = 0; b < 4; ++b) h->render(L, R, 128); h->dunkAudition(0, -1, .9f, 0, dl);
+            std::vector<float> y; for (int b = 0; b < 80; ++b) { h->render(L, R, 128); for (int i = 0; i < 128; ++i) y.push_back(L[i] + R[i]); }
+            size_t on = 0; while (on < y.size() && std::fabs(y[on]) < 1e-3) ++on; return on / 48.0; };
+        const double a = onset(0), b = onset(.1);
+        std::printf("     audition onset %.1f ms, with 0.1 s delay %.1f ms\n", a, b);
+        expect(std::fabs((b - a) - 100) < 1.5, "a delayed audition lands on its time");
+    }
     std::puts(fails ? "ORBTEST FAIL" : "ORBTEST OK");
     return fails ? 1 : 0;
 }

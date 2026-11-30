@@ -187,7 +187,7 @@ public:
     // BLONDA GLITCH
     // DUNK: a pad tapped whose channel is not the sound of its track (web 233b audition): played once, into track `track`
     // (its params and strip) or, with track < 0, past the tracks
-    void dunkAudition(int ch, int track, float vel = .9f, float tune = 0) { Cmd c; c.type = DunkAud; c.a = ch; c.b = track; c.f = vel; c.g = tune; send(c); }
+    void dunkAudition(int ch, int track, float vel = .9f, float tune = 0, double delay = 0) { Cmd c; c.type = DunkAud; c.a = ch; c.b = track; c.f = vel; c.g = tune; c.d = delay; send(c); }
     void stxLive(int fx, bool on) { Cmd c; c.type = StxLive; c.a = fx; c.b = on ? 1 : 0; send(c); }   // a Starter fx held on the page (web E.live)
     void glitchHold(int fx) { Cmd c; c.type = GlitchHold; c.a = fx; send(c); }
     /// several pads at once: `src` the playing source (1 stutter … 5 halv, 0 none), `mods` bit 6 crush, bit 7 gate
@@ -490,8 +490,8 @@ public:
         if (!isDrumT(i)) return; const std::string sid = drumSample(i); auto it = sid.empty() ? bank_.end() : bank_.find(sid);
         Cmd c; c.type = DrumSmp; c.a = i; c.f = norm; c.smp = it == bank_.end() ? nullptr : it->second; send(c); sendRegion(i);
     }
-    void previewSample(const std::string& id, float rate, float gain) {
-        auto it = bank_.find(id); Cmd c; c.type = Preview; c.smp = it == bank_.end() ? nullptr : it->second; c.f = rate; c.g = gain; send(c);
+    void previewSample(const std::string& id, float rate, float gain, double off = 0, double dur = -1) {
+        auto it = bank_.find(id); Cmd c; c.type = Preview; c.smp = it == bank_.end() ? nullptr : it->second; c.f = rate; c.g = gain; c.d = off; c.c = dur > 0 ? (int)std::llround(dur * 1000) : -1; send(c);
     }
     // plugins: echo / space / tape / crush (fields as Seq3::setFx)
     float fx(int f) const {
@@ -587,12 +587,12 @@ public:
                 case LoopOn: if (e) e->setLoopOn(c.a, c.b != 0); break;
                 case LoopVol: if (e) e->setLoopVol(c.a, c.f); break;
                 case DrumSmp: if (e) e->setDrumSample(c.a, c.smp, c.f); break;
-                case Preview: if (e) e->previewSample(c.smp, c.f, c.g); break;
+                case Preview: if (e) e->previewSample(c.smp, c.f, c.g, c.d, c.c > 0 ? c.c / 1000.0 : -1); break;
                 case Drop: { if (e) e->dropSample(c.smp); Cmd r; r.type = Drop; r.smp = c.smp; retire_.push(r); break; }
                 case Kit: if (e) e->setKit(c.a, c.b); break;
                 case GlitchHold: if (e) e->glitchHold(c.a); break;
                 case StxLive: if (e) e->stxLive(c.a, c.b != 0); break;
-                case DunkAud: if (e) e->dunkAudition(c.a, c.b, c.f, c.g); break;
+                case DunkAud: if (e) e->dunkAudition(c.a, c.b, c.f, c.g, c.d); break;
                 case GlitchAmt: if (e) e->setGlitchAmt(c.f); break;
                 case GlitchMask: if (e) e->setGlitchMask(c.a); break;
                 case GlitchSet: if (e) e->glitchHoldSet(c.a, c.b); break;

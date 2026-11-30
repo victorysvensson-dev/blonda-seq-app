@@ -41,9 +41,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// a Starter fx held on the page (1–5, 7, 8)
 - (void)stxLive:(NSInteger)fx on:(BOOL)on;
 /// a DUNK channel played once, into a track (−1: past the tracks)
-- (void)dunkAudition:(NSInteger)ch track:(NSInteger)track vel:(float)vel tune:(float)tune;
+- (void)dunkAudition:(NSInteger)ch track:(NSInteger)track vel:(float)vel tune:(float)tune delay:(double)delay;
 /// the sample library's preview: a sample already sent with sample:…, played once (an empty id stops it)
 - (void)previewSample:(NSString*)sid rate:(float)rate gain:(float)gain;
+/// the sample editor: from a point (seconds) for at most dur seconds
+- (void)previewSample:(NSString*)sid rate:(float)rate gain:(float)gain off:(double)off dur:(double)dur;
 - (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb;
 /// loudest sample the engine sent to the speakers lately (0..1+), and the rate it runs at
 @property (nonatomic, readonly) double peak;

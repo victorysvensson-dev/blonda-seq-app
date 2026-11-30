@@ -247,7 +247,7 @@ public:
     void setLoopOn(int k, bool on);
     void setLoopVol(int k, float v);
     void setDrumSample(int i, const SampleData* smp, float norm);   // nullptr: back to the synth kit
-    void previewSample(const SampleData* smp, float rate, float gain);   // nullptr stops the preview
+    void previewSample(const SampleData* smp, float rate, float gain, double off = 0, double dur = -1);   // nullptr stops; off/dur in seconds (the sample editor plays from a point)
     void dropSample(const SampleData* smp);                          // nothing may play it after this returns
     void setRegion(int i, const SampleRegion& r) { if (isDrumT(i)) reg_[i] = r; }
     // BLONDA motor (engine "bris6")
@@ -258,7 +258,7 @@ public:
     void setKit(int i, int idx) { if (!isDrumT(i) || idx < 0 || idx >= kNumKits) return; dsmp_[i] = nullptr; P_.kit[i] = kKitNames[idx]; drums_[i].setKit(kKitNames[idx]); }
     void setGlideT(float v) { P_.glideT = v; }
     // BLONDA GLITCH (master): hold an effect (0 = let go), auto chance, which effects auto uses
-    void dunkAudition(int ch, int track, float vel = .9f, float tune = 0);   // tune: semitones (the MIDI drum map's chromatic octave)   // web 233b audition: a DUNK channel played once (track < 0: past the tracks)
+    void dunkAudition(int ch, int track, float vel = .9f, float tune = 0, double delay = 0);   // delay: seconds ahead (note repeat schedules up to .1 s ahead)   // tune: semitones (the MIDI drum map's chromatic octave)   // web 233b audition: a DUNK channel played once (track < 0: past the tracks)
     void stxLive(int fx, bool on) { if (!P_.stx.eng) return; if (fx == 6) stxBus_.live6(on, (double)frame_ / sr_); else if (fx == 9) stxBus_.live9(on, (double)frame_ / sr_, stepDur()); else stxFx_.live(fx, on, stepDur(), frame_); }   // web E.live: the bus fx (1–5 worklet, 7 filter, 8 dip)
     void glitchHold(int fx) { glitch_.hold(fx, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
     // several pads at once: src = the playing source (stutter … halv, 0 none), mods = bits 6 (crush) and 7 (gate) layered on top
@@ -387,7 +387,7 @@ private:
     std::array<SampleVoice, 32> svox_{}; std::array<bool, kTracks> sampleTail_{}; std::array<LoopVoice, 16> lvox_{}; long long sAge_ = 0;
     std::array<SampleRegion, kTracks> reg_{};
     void startSample(int i, long long f, float vel, int slice);
-    void startLoop(int slot, const SampleData* s, long long f, double dur, double rate, float lv);
+    LoopVoice* startLoop(int slot, const SampleData* s, long long f, double dur, double rate, float lv);
     void killLoops(int slot);   // -1: every loop, -2: the preview
     void renderSamples(long long b0, int n);
     void renderLoops(long long b0, int n);

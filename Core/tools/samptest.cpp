@@ -67,6 +67,13 @@ int main(int argc, char** argv) {
     h->previewSample("hit1", 1.f, .8f); const auto pv = run(60);
     expect(goertzel(pv, 1000, sr) > .01, "preview plays");
     h->previewSample("hit1", 1.f, .8f); run(10); h->previewSample("", 1.f, 0.f); run(30); expect(goertzel(run(60), 1000, sr) < 1e-4, "an empty id stops the preview");
+    // the sample editor plays from a point: later in the decaying sample = quieter, and it stops after dur
+    {   auto pk = [](const std::vector<float>& y) { float m = 0; for (float v : y) m = std::max(m, std::fabs(v)); return m; };
+        run(400); h->previewSample("hit1", 1.f, .8f, 0.0, 2.0); const float p0 = pk(run(20)); run(400);
+        h->previewSample("hit1", 1.f, .8f, 0.2, 2.0); const float p2 = pk(run(20)); run(400);
+        h->previewSample("hit1", 1.f, .8f, 0.0, 0.05); run(30); const float pe = pk(run(30));
+        std::printf("     preview from 0 s peak %.3f, from 0.2 s %.3f, after a 0.05 s length %.5f\n", p0, p2, pe);
+        expect(p0 > .05 && p2 < .6f * p0 && p2 > .02 * p0 && pe < 1e-4, "the preview starts at the point and stops after its length"); }
     // DUNK audition (web 233b: a pad that is not its track's sound), past the tracks and into drum track 0 (which plays a sample)
     {   auto rms = [](const std::vector<float>& y) { double e = 0; for (float v : y) e += v * v; return std::sqrt(e / std::max<size_t>(1, y.size())); };
         run(400); const double q0 = rms(run(40));

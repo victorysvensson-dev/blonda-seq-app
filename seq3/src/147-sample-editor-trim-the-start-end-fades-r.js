@@ -126,7 +126,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     // onsets
     if(SE.sm.ons){g.fillStyle=c.dim;SE.sm.ons.forEach(t=>{const x=t2x(t,w);if(x>0&&x<w)g.fillRect(x-2*dpr,mid-2*dpr,4*dpr,4*dpr)})}
     // playhead
-    const P=SE.play;if(P&&ctx){const el=(ctx.currentTime-P.t)*P.rate;if(el>=0&&el<=P.end*P.rate+.02){const pt=P.rev?P.en-el:P.st+el,x=t2x(pt,w);g.fillStyle=c.w;g.fillRect(x,0,1.5*dpr,h)}}
+    const P=SE.play;if(P&&ctx){const el=((P.clk==='pn'?performance.now()/1000:ctx.currentTime)-P.t)*P.rate;if(el>=0&&el<=P.end*P.rate+.02){const pt=P.rev?P.en-el:P.st+el,x=t2x(pt,w);g.fillStyle=c.w;g.fillRect(x,0,1.5*dpr,h)}}
     // overview
     {const [ow,oh]=size(O),o=O.getContext('2d');o.clearRect(0,0,ow,oh);wave(o,ow,oh,0,d,c.dim,oh/2);const a=SE.v0/d*ow,z=SE.v1/d*ow;o.fillStyle=c.w;o.globalAlpha=.14;o.fillRect(a,0,z-a,oh);o.globalAlpha=1;o.fillStyle=c.acc;o.fillRect(e.st*ow,0,2,oh);o.fillRect(e.en*ow-2,0,2,oh)}
     if(CC){const n=CC.cuts.length;$('#sedRead').innerHTML=`<span><b>${n}</b> del${n>1?'ar':''}</span><span>tryck i en del = lyssna · dra i en siffra = flytta snittet · dubbeltryck = nytt snitt / ta bort</span>`;$('#sedCt').textContent=n+' / 16';chopPadsPaint(CC)}
@@ -170,7 +170,10 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
   // overview: drag to move the view
   {let on=false;const mv=ev=>{const r=O.getBoundingClientRect(),d=D(),span=SE.v1-SE.v0,c=clamp((ev.clientX-r.left)/r.width,0,1)*d,a=clamp(c-span/2,0,d-span);SE.v0=a;SE.v1=a+span};
     O.addEventListener('pointerdown',ev=>{ev.preventDefault();O.setPointerCapture(ev.pointerId);on=true;mv(ev)});O.addEventListener('pointermove',ev=>{if(on)mv(ev)});O.addEventListener('pointerup',()=>on=false);O.addEventListener('pointercancel',()=>on=false)}
-  function sePlayFrom(t){initAudio();ctx.resume();const sm=SE.sm;if(!sm||!sm.buf)return;const src=ctx.createBufferSource(),g=ctx.createGain(),t0=ctx.currentTime+.01;src.buffer=sm.buf;g.gain.value=(sm.norm||1)*.8;src.connect(g);g.connect(A.dry);src.start(t0,t,Math.min(2,D()-t));SE.play={t:t0,rate:1,st:t,en:D(),end:Math.min(2,D()-t),rev:0}}
+  function sePlayFrom(t){initAudio();ctx.resume();const sm=SE.sm;if(!sm||!sm.buf)return;
+  /* native audio: the engine plays it (the page's audio is suspended); the playhead runs on the page clock */
+  const NP=globalThis.__natPrev;if(NP&&NP.on()){const dur=Math.min(2,D()-t);NP.play(sm,sm.buf,1,(sm.norm||1)*.8,t,dur);SE.play={t:performance.now()/1000+.01,rate:1,st:t,en:D(),end:dur,rev:0,clk:'pn'};return}
+  const src=ctx.createBufferSource(),g=ctx.createGain(),t0=ctx.currentTime+.01;src.buffer=sm.buf;g.gain.value=(sm.norm||1)*.8;src.connect(g);g.connect(A.dry);src.start(t0,t,Math.min(2,D()-t));SE.play={t:t0,rate:1,st:t,en:D(),end:Math.min(2,D()-t),rev:0}}
   $('#sedPlay').onclick=()=>{initAudio();ctx.resume();trigger(SE.i,ctx.currentTime+.01,.9,firstNote(SE.i))};
   const hop=dir=>{const e=E(),d=D(),ons=seOnsets(SE.sm),cur=e.st*d;pushHist();
     const t=dir>0?ons.find(o=>o>cur+.012):[...ons].reverse().find(o=>o<cur-.012);if(t==null){toast(dir>0?'Inget fler slag hittades':'Inget slag före');return}

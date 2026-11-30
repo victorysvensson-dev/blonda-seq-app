@@ -612,9 +612,12 @@ void Seq3::setDrumSample(int i, const SampleData* smp, float norm) {
     dsmp_[i] = smp; dnorm_[i] = norm;
     if (!smp) { P_.kit[i].clear(); drums_[i].setKit(""); }
 }
-void Seq3::previewSample(const SampleData* smp, float rate, float gain) {
+void Seq3::previewSample(const SampleData* smp, float rate, float gain, double off, double dur) {
     killLoops(-2);
-    if (smp && smp->frames > 0) startLoop(-2, smp, frame_ + 64, smp->frames / (double)sr_ / std::max(.05f, rate), rate, gain);
+    if (!smp || smp->frames <= 0) return;
+    rate = std::max(.05f, rate); const double len = smp->frames / (double)sr_; off = std::max(0.0, std::min(len, off));
+    const double d = dur > 0 ? std::min(dur, (len - off) / rate) : (len - off) / rate; if (d <= 0) return;
+    LoopVoice* v = startLoop(-2, smp, frame_ + 64, d, rate, gain); v->pos = off * sr_;   // the sample editor: from the point tapped (web src.start(t0, off, dur))
 }
 void Seq3::dropSample(const SampleData* smp) {
     for (auto& v : svox_) if (v.s == smp) v.active = false;
@@ -673,10 +676,10 @@ void Seq3::renderSamples(long long b0, int n) {
         }
     }
 }
-void Seq3::dunkAudition(int ch, int track, float vel, float tune) {
+void Seq3::dunkAudition(int ch, int track, float vel, float tune, double delay) {
     // web: voice(c, now+.015, .9, i>=0 ? S.params[id] : null, i>=0 ? the track's input : the output)
     const bool onT = track >= 0 && track < kTracks && isDrumT(track) && trkOn(track);
-    const int d = (int)std::lround(.005 * sr_);   // web: now + .005 (the MIDI drum map; a tapped pad .015 – the difference is a few ms)
+    const int d = (int)std::lround((.005 + std::max(0.0, std::min(1.0, delay))) * sr_);   // web: now + .005 (+ how far ahead a note repeat hit is)
     vel = std::max(0.f, std::min(1.f, vel)); if (ch < 0 || ch > 7) return;
     if (onT) { const TrackParams& tp = P_.params[track]; dunk_.trigger(ch, d, vel, dunk::TrackMod{tp.tune + tune, tp.decay, tp.tone}, track); dunkAud_[track] = frame_ + (long long)(6 * sr_); }
     else dunk_.trigger(ch, d, vel, dunk::TrackMod{tune, .45f, .5f}, kOrbT);   // web v338: into Orbit's bus (its low cut, level and mute)
@@ -697,10 +700,11 @@ void Seq3::renderOrbit(int n) {
         for (int c = 0; c < 2; ++c) { double* z = orbZ_[c]; const double in = io[c][x], y = orbC_[0] * in + z[0]; z[0] = orbC_[1] * in - orbC_[3] * y + z[1]; z[1] = orbC_[2] * in - orbC_[4] * y; io[c][x] = (float)(y * g); }
     }
 }
-void Seq3::startLoop(int slot, const SampleData* s, long long f, double dur, double rate, float lv) {
+LoopVoice* Seq3::startLoop(int slot, const SampleData* s, long long f, double dur, double rate, float lv) {
     LoopVoice* v = nullptr; long long oldest = LLONG_MAX;
     for (auto& x : lvox_) { if (!x.active) { v = &x; break; } if (x.start < oldest) { oldest = x.start; v = &x; } }
     *v = LoopVoice{}; v->s = s; v->slot = slot; v->active = true; v->start = f; v->end = f + (long long)std::llround(dur * sr_); v->rate = rate; v->lv = lv;
+    return v;
 }
 void Seq3::killLoops(int slot) {
     for (auto& v : lvox_) if (v.active && (slot == -1 ? v.slot >= 0 : v.slot == slot)) { if (v.start > frame_) v.active = false; else v.killing = true; }

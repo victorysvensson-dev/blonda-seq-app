@@ -223,9 +223,9 @@
     if(n<72){const c=n<=48?n-41:st().sel,tune=n<=48?0:n-60;orbPlay(c,vel,tune);flash(c);return true}
     const drums=TRACKS.map((t,i)=>i).filter(i=>!TRACKS[i].mel&&(typeof trkOn!=='function'||trkOn(i))),i=drums[n-72];if(i==null)return true;
     if(typeof hitPad==='function')hitPad(i,vel);return true};
-  function orbPlay(c,vel,tune){try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;
-    if(globalThis.__natDunk&&globalThis.__natDunk(c,-1,vel,tune))return;   /* native audio: the engine plays it */
-    const b=orbBus();if(b)voice(c,ctx.currentTime+.005,vel,tune?{tune}:null,b.inp)}
+  function orbPlay(c,vel,tune,t){try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;const at=t!=null?Math.max(ctx.currentTime,t):ctx.currentTime+.005;
+    if(globalThis.__natDunk&&globalThis.__natDunk(c,-1,vel,tune,Math.max(0,at-ctx.currentTime-.005)))return;   /* native audio: the engine plays it (dl: how far ahead) */
+    const b=orbBus();if(b)voice(c,at,vel,tune?{tune}:null,b.inp)}
   const isOn=()=>MAP.some(id=>String((S.dk||{})[id]||'').startsWith('dk:'));
   function setOn(on){const d=st();if(on===isOn())return;d.on=on;
     /* channels 7 and 8 (toms, rim) are drum tracks 7–8: a project with only 6 drum tracks gets them back, or they would stay silent */
@@ -263,7 +263,7 @@
   function paint(){if(!body)return;const d=st();const rd=card.querySelector('#dkRead');if(rd)rd.textContent=d.kit||'kit';
     body.querySelector('.dk-kit b').textContent=d.kit||'kit';const o=ost();body.dataset.v=o.v;body.querySelectorAll('.ob-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.v));
     body.querySelectorAll('.ob-sty button').forEach(b=>b.classList.toggle('on',+b.dataset.s===o.sty));
-    body.querySelectorAll('.dk-pad').forEach((b,c)=>{b.classList.toggle('sel',c===d.sel);b.querySelector('b').textContent=d.p[c].name;b.querySelector('i').textContent=OKEY[c]+' · '+CHN[c]});
+    body.querySelectorAll('.dk-pad').forEach((b,c)=>{b.classList.toggle('sel',c===d.sel);b.querySelector('b').textContent=d.p[c].name;b.querySelector('i').textContent=OKEY[c]+' · '+CHN[c];const rt=nrOf(c),nr=b.querySelector('.nr');nr.textContent=rt==='av'?'':rt;nr.classList.toggle('on',rt!=='av');b.querySelector('.nrg').classList.toggle('on',rt!=='av')});
     paintOrb();
     const P=d.p[d.sel];body.querySelectorAll('[data-seg]').forEach(g=>{const k=g.dataset.seg;g.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',(P[k]|0)===i))});
     knobs.forEach(k=>k.refresh());body.querySelector('.dk-name').value=P.name}
@@ -275,8 +275,9 @@
       <div class="ob-circ"><div class="orb-wrap"><div class="orb ob-orb"><canvas></canvas><div class="orb-mid"><div class="orb-big ob-big"></div><small class="ob-sub" data-noi18n></small></div></div>
         <div class="orb-side">${CTL.map(([k,l,a,b])=>`<div class="orb-ctl ob-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${a}">−</button><b></b><button data-d="1" aria-label="${b}">+</button></div>`).join('')}
           <p class="orb-hint">tap a ring to pick its sound · tap a dot: on, accent (ringed), off</p></div></div>
-        <div class="orb-trk ob-ch">${MAP.map((_,c)=>`<button data-c="${c}"><i></i><span data-noi18n></span></button>`).join('')}</div></div>
-      <div class="ob-edit"><div class="dk-pads">${MAP.map((_,c)=>`<button class="dk-pad pad" data-c="${c}" style="--tc:${OCOL[c]}"><b data-noi18n></b><i></i></button>`).join('')}</div>
+      </div>
+      <div class="ob-pads"><div class="ob-pg">${MAP.map((_,c)=>`<button class="pad dk-pad" data-c="${c}" style="--tc:${OCOL[c]}"><i></i><b data-noi18n></b><span class="nrw"><em class="nr"></em><span class="nrg" title="Note repeat · tap = on/off · drag up/down for the rate">${GRIP}</span></span></button>`).join('')}</div></div>
+      <div class="ob-edit">
         <div class="dk-ed"><div class="dk-row"><input class="dk-name" maxlength="24" aria-label="Sound name" spellcheck="false"><span class="dk-segs"></span></div><div class="dk-secs"></div></div>
         <div class="dk-mv"><small>MOVES · press ● and ▶, then turn a knob · it plays back in the pattern</small><div class="dk-mvl"></div></div></div>
       <div class="ob-gen"><div class="ob-gl"><small>GENERATOR · style</small><div class="dk-grl ob-sty">${STYLES.map((g,i)=>`<button data-s="${i}">${g}</button>`).join('')}</div>
@@ -298,9 +299,8 @@
     {const s=document.createElement('div');s.className='dk-sec dk-fat';s.innerHTML='<div class="dk-h">KIT</div><div class="dk-kn"></div>';secs.appendChild(s);
       knobs.push(__dknob(s.querySelector('.dk-kn'),{label:'Fat',min:0,max:1,def:.3,cls:'sm',get:()=>+st().fat||0,set:v=>{touch();st().fat=v},end:()=>{settle();audition(0)},fmt:v=>pc(v*100)}));const fk=knobs[knobs.length-1];try{mlReg(fk,{key:'d.fat',label:'dunk fat',min:0,max:1,paint:()=>fk.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}
     body.querySelectorAll('.dk-arw').forEach(b=>b.onclick=()=>{const d=st();let i=KITS.findIndex(k=>k.name===d.kit);i=(i+(+b.dataset.k)+KITS.length)%KITS.length;try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}loadKit(KITS[i]);done();audition(0)});
-    body.querySelectorAll('.dk-pad').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;const d=st();const same=d.sel===c;d.sel=c;if(!same)build();paint();audition(c);flash(c)});
+    orbPads();
     body.querySelectorAll('.ob-view button').forEach(b=>b.onclick=()=>{ost().v=b.dataset.v;settle();paint()});
-    body.querySelectorAll('.ob-ch button').forEach(b=>b.onclick=()=>{const c=+b.dataset.c,d=st();if(d.sel!==c){d.sel=c;build()}paint();audition(c)});
     body.querySelectorAll('.ob-sty button').forEach(b=>b.onclick=()=>{ost().sty=+b.dataset.s;settle();paint()});
     body.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{const k=b.dataset.gen,o=ost();try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}
       if(k==='x'){o.r.forEach(R=>{R.s.fill(0);R.l=16;R.rot=0});done();msg('Rings cleared');return}
@@ -318,12 +318,53 @@
   /* ---------------- (v338) Orbit: the circle ---------------- */
   const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];
   const OKEY=['F1','F#1','G1','G#1','A1','A#1','B1','C2'];   /* (v339) the drum map on MIDI channel 10 (C3 = 60) */
+  const GRIP='<svg viewBox="0 0 14 9" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="12" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/></svg>';
+  /* (v340) note repeat on Orbit's pads, as the Pads module's (piece 221): hold a pad and it plays at the rate, on the grid while
+     playing (every second hit swung, triplets straight); recording + playing writes the hits into its ring. S.orb.nr[c] = the rate. */
+  const NRR=[['av',0],['1/4',4],['1/8',2],['1/8T',4/3],['1/16',1],['1/16T',2/3],['1/32',.5],['1/32T',1/3],['1/64',.25]];
+  const nrOf=c=>{const o=S.orb,v=o&&o.nr&&o.nr[c];return NRR.some(x=>x[0]===v)?v:'av'};
+  const nrSet=(c,v)=>{const o=ost();if(!o.nr||typeof o.nr!=='object')o.nr={};if(v==='av'){if(o.nr[c]&&o.nr[c]!=='av')o.nr['_'+c]=o.nr[c];delete o.nr[c]}else o.nr[c]=v;settle();paint()};
+  const ORP={};
+  function orbRepStart(c){orbRepStop(c);const st0=(NRR.find(x=>x[0]===nrOf(c))||NRR[0])[1];if(!st0||!ctx)return;let stp=st0;const sd=stepDur(),iv=stp*sd,t0=ctx.currentTime;
+    let k,g;if(playing){k=Math.floor((t0-startT)/iv)+1;g=startT+k*iv}else{k=1;g=t0+iv}const R={g,k,timer:0};ORP[c]=R;
+    const tri=x=>Math.abs(x*3-Math.round(x*3))<1e-6&&Math.abs(x*2-Math.round(x*2))>1e-6;
+    const run=()=>{if(ORP[c]!==R)return;const cur=(NRR.find(x=>x[0]===nrOf(c))||NRR[0])[1];if(!cur){orbRepStop(c);return}
+      if(cur!==stp){stp=cur;if(playing){const i3=stp*stepDur(),kk=Math.ceil((R.g-startT)/i3-1e-6);R.g=startT+kk*i3;R.k=kk}}
+      const now=ctx.currentTime,sd2=stepDur(),iv2=stp*sd2,sw=tri(stp)?0:(S.master.swing||0)*iv2*.66;
+      while(true){const tg=R.g+((R.k%2)?sw:0);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);orbPlay(c,.88,0,t);
+        if(recording&&playing){const Rg=ost().r[c],q=((Math.round((R.g-startT)/sd2)%Rg.l)+Rg.l)%Rg.l;if(!Rg.s[q]){Rg.s[q]=1;R.wrote=true}}
+        const d=Math.max(0,(t-now)*1000);setTimeout(()=>flash(c),d);R.g+=iv2;R.k++}
+      R.timer=setTimeout(run,20)};run()}
+  function orbRepStop(c){const R=ORP[c];if(!R)return;clearTimeout(R.timer);delete ORP[c];if(R.wrote){try{settle();paintOrb()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
+  function orbPads(){body.querySelectorAll('.ob-pg .pad').forEach(p=>{const c=+p.dataset.c,nr=p.querySelector('.nr'),g=p.querySelector('.nrg');
+    let wantBuild=false;
+    p.addEventListener('pointerdown',e=>{if(e.target.closest('.nrw'))return;e.preventDefault();try{p.setPointerCapture(e.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}
+      const d=st();if(d.sel!==c){d.sel=c;wantBuild=true;body.querySelectorAll('.ob-pg .pad').forEach((x,k)=>x.classList.toggle('sel',k===c));paintOrb()}
+      audition(c);flash(c);if(recording&&playing&&ctx){const Rg=ost().r[c],q=((Math.round((ctx.currentTime-startT)/stepDur())%Rg.l)+Rg.l)%Rg.l;try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}if(!Rg.s[q])Rg.s[q]=1;settle()}
+      orbRepStart(c)});
+    const up=()=>{orbRepStop(c);if(wantBuild){wantBuild=false;build()}};p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up);p.addEventListener('lostpointercapture',()=>orbRepStop(c));
+    nr.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()});
+    nr.addEventListener('click',e=>{e.stopPropagation();try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}const cur=nrOf(c);nrSet(c,cur==='av'?((S.orb.nr&&S.orb.nr['_'+c])||'1/16'):'av');toast(st().p[c].name+' · note repeat '+nrOf(c))});
+    let y0=0,k0=0,on=false,moved=false;
+    g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();on=true;moved=false;y0=e.clientY;k0=NRR.findIndex(x=>x[0]===nrOf(c));try{g.setPointerCapture(e.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}g.classList.add('drag')});
+    g.addEventListener('pointermove',e=>{if(!on)return;if(Math.abs(y0-e.clientY)>5)moved=true;if(!moved)return;const k=Math.max(0,Math.min(NRR.length-1,k0+Math.round((y0-e.clientY)/14)));if(NRR[k][0]!==nrOf(c))nrSet(c,NRR[k][0])});
+    const gu=()=>{if(!on)return;on=false;g.classList.remove('drag');if(!moved){const cur=nrOf(c);nrSet(c,cur==='av'?((S.orb.nr&&S.orb.nr['_'+c])||'1/16'):'av')}toast(st().p[c].name+' · note repeat '+nrOf(c))};
+    g.addEventListener('pointerup',gu);g.addEventListener('pointercancel',gu);g.addEventListener('click',e=>e.stopPropagation())})}
+  /* the Pads module's look, exactly: every rule written for its pads (.card[data-card="pads"] .pad …) is copied for Orbit's
+     (full screen and the phone's big card left out), once the page's styles are in. A change to the Pads module follows. */
+  function copyPadLook(){try{const out=[],K='.card[data-card="pads"]';
+    const conv=sel=>sel.split(',').map(x=>x.trim()).filter(x=>x.includes(K+' .pad')&&!/fullhost|mhero/.test(x)).map(x=>x.replace(K,'.card.dunk .ob-pads')).join(',');
+    const walk=(rules,wrap)=>{for(const ru of rules){if(ru.selectorText){const sl=conv(ru.selectorText);if(sl)out.push(wrap(sl+'{'+ru.style.cssText+'}'))}
+      else if(ru.cssRules&&ru.conditionText!=null){const kind=ru.constructor.name==='CSSContainerRule'?'@container':ru.constructor.name==='CSSSupportsRule'?'@supports':'@media';const pre=kind+' '+(ru.containerName?ru.containerName+' ':'')+ru.conditionText;walk(ru.cssRules,t=>wrap(pre+'{'+t+'}'))}}};
+    for(const sh of document.styleSheets){let rl;try{rl=sh.cssRules}catch(e){continue}if(rl)walk(rl,t=>t)}
+    let el=document.getElementById('orbPadLook');if(!el){el=document.createElement('style');el.id='orbPadLook';document.head.appendChild(el)}el.textContent=out.join('\n')}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  setTimeout(copyPadLook,0);window.addEventListener('load',()=>setTimeout(copyPadLook,50));
   function flash(c){const p=body&&body.querySelectorAll('.dk-pad')[c];if(!p)return;p.classList.add('hit');clearTimeout(p._h);p._h=setTimeout(()=>p.classList.remove('hit'),90)}
   const ringHits=R=>R.s.slice(0,R.l).filter(Boolean).length;
   function paintOrb(){if(!body)return;const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
     const v={k:ringHits(R),r:((R.rot%R.l)+R.l)%R.l,l:R.l};body.querySelectorAll('.ob-ctl').forEach(el=>{el.querySelector('b').textContent=v[el.dataset.k]});
     try{setDM(big,v.k+'/'+R.l,26)}catch(e){big.textContent=v.k+'/'+R.l}body.querySelector('.ob-sub').textContent=st().p[c].name.toLowerCase();
-    body.querySelectorAll('.ob-ch button').forEach(b=>{const k=+b.dataset.c;b.classList.toggle('on',k===c);b.classList.toggle('mute',!ringHits(o.r[k]));b.style.setProperty('--c',OCOL[k]);b.querySelector('span').textContent=st().p[k].name.toLowerCase()})}
+}
   function ringStep(key,d){const o=ost(),c=st().sel,R=o.r[c],L=R.l;touch();
     if(key==='k'){const k=Math.max(0,Math.min(L,ringHits(R)+d)),E=euclid(k,L,R.rot);for(let q=0;q<L;q++)R.s[q]=E[q]?(R.s[q]||1):0}
     else if(key==='r'){R.rot=((R.rot+d)%L+L)%L;const seg=R.s.slice(0,L);for(let q=0;q<L;q++)R.s[q]=seg[((q-d)%L+L)%L]}
@@ -434,8 +475,7 @@
 .dk-top{flex-wrap:wrap}.ob-view{display:inline-flex;box-shadow:inset 0 0 0 1px #3A3C3F}.ob-view button{box-shadow:none!important;padding:0 10px!important}
 .ob-view button.on{background:#E8E6DC!important;color:#141517!important}
 .card.dunk .dkb[data-v="c"] .ob-edit,.card.dunk .dkb[data-v="e"] .ob-circ{display:none}
-.ob-edit{display:flex;flex-direction:column;gap:10px}
-.card.dunk .orb-trk.ob-ch{margin-top:10px}.card.dunk .ob-ch button.mute{text-decoration:none;opacity:.45}.ob-ch button span{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .ob-gen{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding-top:10px;border-top:1px solid #2E3032}
 .ob-gl{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}.ob-gl small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .ob-sty button.on{background:#E8E6DC;color:#141517}
@@ -446,13 +486,9 @@
 .dk-arw{width:30px;padding:0!important;font-size:15px!important}.dk-kit{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:0 4px}.dk-kit small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .dk-kit b{font:600 14px var(--f-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-on.on{background:#F2C318!important;color:#141517!important;box-shadow:none!important}
-.dk-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-/* (v339) the Pads module's pads (class "pad": its surface, colour dot, theme and hit flash): name top left, the MIDI key and role at the bottom */
-.card.dunk .dk-pad.pad{display:flex;flex-direction:column;aspect-ratio:1/.62;padding:9px;text-align:left;align-items:flex-start;justify-content:space-between;min-width:0;border:0}
-.card.dunk .dk-pad.pad b{max-width:calc(100% - 14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card.dunk .dk-pad.pad i{display:block}
-.card.dunk .dk-pad.pad.sel{box-shadow:inset 0 0 0 1.5px #F2C318}
-@container (max-width:420px){.card.dunk .dk-pad.pad{padding:6px 5px}.card.dunk .dk-pad.pad b{font-size:11.5px}.card.dunk .dk-pad.pad i{font-size:8px}}
+/* (v340) the pads: exactly the Pads module's (its rules are copied onto .ob-pads when the page has loaded), four and four */
+.ob-pads{margin-top:10px}.ob-pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.card.dunk .ob-pads .pad.sel{box-shadow:inset 0 0 0 1.5px #F2C318}
 .dk-row{display:flex;align-items:center;gap:8px}.dk-name{flex:1;min-width:0;height:28px;padding:0 8px;font:600 12px var(--f-mono);color:inherit;background:#141517;border:0;box-shadow:inset 0 0 0 1px #2E3032;border-radius:0}
 .dk-secs{display:flex;flex-wrap:wrap;gap:10px 14px}.dk-sec{display:flex;flex-direction:column;gap:6px;min-width:0}.dk-h{font:600 8.5px var(--f-mono);letter-spacing:.16em;opacity:.55}
 .dk-segrow{display:flex;flex-wrap:wrap;gap:6px;min-height:22px}.dk-seg{display:inline-flex;align-items:center;box-shadow:inset 0 0 0 1px #2E3032}.dk-seg i{font:normal 8px var(--f-mono);letter-spacing:.12em;opacity:.5;padding:0 6px}

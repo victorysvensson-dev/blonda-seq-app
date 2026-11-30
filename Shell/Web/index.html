@@ -2932,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v339</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v340</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6631,7 +6631,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     // onsets
     if(SE.sm.ons){g.fillStyle=c.dim;SE.sm.ons.forEach(t=>{const x=t2x(t,w);if(x>0&&x<w)g.fillRect(x-2*dpr,mid-2*dpr,4*dpr,4*dpr)})}
     // playhead
-    const P=SE.play;if(P&&ctx){const el=(ctx.currentTime-P.t)*P.rate;if(el>=0&&el<=P.end*P.rate+.02){const pt=P.rev?P.en-el:P.st+el,x=t2x(pt,w);g.fillStyle=c.w;g.fillRect(x,0,1.5*dpr,h)}}
+    const P=SE.play;if(P&&ctx){const el=((P.clk==='pn'?performance.now()/1000:ctx.currentTime)-P.t)*P.rate;if(el>=0&&el<=P.end*P.rate+.02){const pt=P.rev?P.en-el:P.st+el,x=t2x(pt,w);g.fillStyle=c.w;g.fillRect(x,0,1.5*dpr,h)}}
     // overview
     {const [ow,oh]=size(O),o=O.getContext('2d');o.clearRect(0,0,ow,oh);wave(o,ow,oh,0,d,c.dim,oh/2);const a=SE.v0/d*ow,z=SE.v1/d*ow;o.fillStyle=c.w;o.globalAlpha=.14;o.fillRect(a,0,z-a,oh);o.globalAlpha=1;o.fillStyle=c.acc;o.fillRect(e.st*ow,0,2,oh);o.fillRect(e.en*ow-2,0,2,oh)}
     if(CC){const n=CC.cuts.length;$('#sedRead').innerHTML=`<span><b>${n}</b> del${n>1?'ar':''}</span><span>tryck i en del = lyssna · dra i en siffra = flytta snittet · dubbeltryck = nytt snitt / ta bort</span>`;$('#sedCt').textContent=n+' / 16';chopPadsPaint(CC)}
@@ -6675,7 +6675,10 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
   // overview: drag to move the view
   {let on=false;const mv=ev=>{const r=O.getBoundingClientRect(),d=D(),span=SE.v1-SE.v0,c=clamp((ev.clientX-r.left)/r.width,0,1)*d,a=clamp(c-span/2,0,d-span);SE.v0=a;SE.v1=a+span};
     O.addEventListener('pointerdown',ev=>{ev.preventDefault();O.setPointerCapture(ev.pointerId);on=true;mv(ev)});O.addEventListener('pointermove',ev=>{if(on)mv(ev)});O.addEventListener('pointerup',()=>on=false);O.addEventListener('pointercancel',()=>on=false)}
-  function sePlayFrom(t){initAudio();ctx.resume();const sm=SE.sm;if(!sm||!sm.buf)return;const src=ctx.createBufferSource(),g=ctx.createGain(),t0=ctx.currentTime+.01;src.buffer=sm.buf;g.gain.value=(sm.norm||1)*.8;src.connect(g);g.connect(A.dry);src.start(t0,t,Math.min(2,D()-t));SE.play={t:t0,rate:1,st:t,en:D(),end:Math.min(2,D()-t),rev:0}}
+  function sePlayFrom(t){initAudio();ctx.resume();const sm=SE.sm;if(!sm||!sm.buf)return;
+  /* native audio: the engine plays it (the page's audio is suspended); the playhead runs on the page clock */
+  const NP=globalThis.__natPrev;if(NP&&NP.on()){const dur=Math.min(2,D()-t);NP.play(sm,sm.buf,1,(sm.norm||1)*.8,t,dur);SE.play={t:performance.now()/1000+.01,rate:1,st:t,en:D(),end:dur,rev:0,clk:'pn'};return}
+  const src=ctx.createBufferSource(),g=ctx.createGain(),t0=ctx.currentTime+.01;src.buffer=sm.buf;g.gain.value=(sm.norm||1)*.8;src.connect(g);g.connect(A.dry);src.start(t0,t,Math.min(2,D()-t));SE.play={t:t0,rate:1,st:t,en:D(),end:Math.min(2,D()-t),rev:0}}
   $('#sedPlay').onclick=()=>{initAudio();ctx.resume();trigger(SE.i,ctx.currentTime+.01,.9,firstNote(SE.i))};
   const hop=dir=>{const e=E(),d=D(),ons=seOnsets(SE.sm),cur=e.st*d;pushHist();
     const t=dir>0?ons.find(o=>o>cur+.012):[...ons].reverse().find(o=>o<cur-.012);if(t==null){toast(dir>0?'Inget fler slag hittades':'Inget slag före');return}
@@ -11236,7 +11239,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v339</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v340</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -14959,9 +14962,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     if(n<72){const c=n<=48?n-41:st().sel,tune=n<=48?0:n-60;orbPlay(c,vel,tune);flash(c);return true}
     const drums=TRACKS.map((t,i)=>i).filter(i=>!TRACKS[i].mel&&(typeof trkOn!=='function'||trkOn(i))),i=drums[n-72];if(i==null)return true;
     if(typeof hitPad==='function')hitPad(i,vel);return true};
-  function orbPlay(c,vel,tune){try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;
-    if(globalThis.__natDunk&&globalThis.__natDunk(c,-1,vel,tune))return;   /* native audio: the engine plays it */
-    const b=orbBus();if(b)voice(c,ctx.currentTime+.005,vel,tune?{tune}:null,b.inp)}
+  function orbPlay(c,vel,tune,t){try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;const at=t!=null?Math.max(ctx.currentTime,t):ctx.currentTime+.005;
+    if(globalThis.__natDunk&&globalThis.__natDunk(c,-1,vel,tune,Math.max(0,at-ctx.currentTime-.005)))return;   /* native audio: the engine plays it (dl: how far ahead) */
+    const b=orbBus();if(b)voice(c,at,vel,tune?{tune}:null,b.inp)}
   const isOn=()=>MAP.some(id=>String((S.dk||{})[id]||'').startsWith('dk:'));
   function setOn(on){const d=st();if(on===isOn())return;d.on=on;
     /* channels 7 and 8 (toms, rim) are drum tracks 7–8: a project with only 6 drum tracks gets them back, or they would stay silent */
@@ -14999,7 +15002,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   function paint(){if(!body)return;const d=st();const rd=card.querySelector('#dkRead');if(rd)rd.textContent=d.kit||'kit';
     body.querySelector('.dk-kit b').textContent=d.kit||'kit';const o=ost();body.dataset.v=o.v;body.querySelectorAll('.ob-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.v));
     body.querySelectorAll('.ob-sty button').forEach(b=>b.classList.toggle('on',+b.dataset.s===o.sty));
-    body.querySelectorAll('.dk-pad').forEach((b,c)=>{b.classList.toggle('sel',c===d.sel);b.querySelector('b').textContent=d.p[c].name;b.querySelector('i').textContent=OKEY[c]+' · '+CHN[c]});
+    body.querySelectorAll('.dk-pad').forEach((b,c)=>{b.classList.toggle('sel',c===d.sel);b.querySelector('b').textContent=d.p[c].name;b.querySelector('i').textContent=OKEY[c]+' · '+CHN[c];const rt=nrOf(c),nr=b.querySelector('.nr');nr.textContent=rt==='av'?'':rt;nr.classList.toggle('on',rt!=='av');b.querySelector('.nrg').classList.toggle('on',rt!=='av')});
     paintOrb();
     const P=d.p[d.sel];body.querySelectorAll('[data-seg]').forEach(g=>{const k=g.dataset.seg;g.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',(P[k]|0)===i))});
     knobs.forEach(k=>k.refresh());body.querySelector('.dk-name').value=P.name}
@@ -15011,8 +15014,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
       <div class="ob-circ"><div class="orb-wrap"><div class="orb ob-orb"><canvas></canvas><div class="orb-mid"><div class="orb-big ob-big"></div><small class="ob-sub" data-noi18n></small></div></div>
         <div class="orb-side">${CTL.map(([k,l,a,b])=>`<div class="orb-ctl ob-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${a}">−</button><b></b><button data-d="1" aria-label="${b}">+</button></div>`).join('')}
           <p class="orb-hint">tap a ring to pick its sound · tap a dot: on, accent (ringed), off</p></div></div>
-        <div class="orb-trk ob-ch">${MAP.map((_,c)=>`<button data-c="${c}"><i></i><span data-noi18n></span></button>`).join('')}</div></div>
-      <div class="ob-edit"><div class="dk-pads">${MAP.map((_,c)=>`<button class="dk-pad pad" data-c="${c}" style="--tc:${OCOL[c]}"><b data-noi18n></b><i></i></button>`).join('')}</div>
+      </div>
+      <div class="ob-pads"><div class="ob-pg">${MAP.map((_,c)=>`<button class="pad dk-pad" data-c="${c}" style="--tc:${OCOL[c]}"><i></i><b data-noi18n></b><span class="nrw"><em class="nr"></em><span class="nrg" title="Note repeat · tap = on/off · drag up/down for the rate">${GRIP}</span></span></button>`).join('')}</div></div>
+      <div class="ob-edit">
         <div class="dk-ed"><div class="dk-row"><input class="dk-name" maxlength="24" aria-label="Sound name" spellcheck="false"><span class="dk-segs"></span></div><div class="dk-secs"></div></div>
         <div class="dk-mv"><small>MOVES · press ● and ▶, then turn a knob · it plays back in the pattern</small><div class="dk-mvl"></div></div></div>
       <div class="ob-gen"><div class="ob-gl"><small>GENERATOR · style</small><div class="dk-grl ob-sty">${STYLES.map((g,i)=>`<button data-s="${i}">${g}</button>`).join('')}</div>
@@ -15034,9 +15038,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     {const s=document.createElement('div');s.className='dk-sec dk-fat';s.innerHTML='<div class="dk-h">KIT</div><div class="dk-kn"></div>';secs.appendChild(s);
       knobs.push(__dknob(s.querySelector('.dk-kn'),{label:'Fat',min:0,max:1,def:.3,cls:'sm',get:()=>+st().fat||0,set:v=>{touch();st().fat=v},end:()=>{settle();audition(0)},fmt:v=>pc(v*100)}));const fk=knobs[knobs.length-1];try{mlReg(fk,{key:'d.fat',label:'dunk fat',min:0,max:1,paint:()=>fk.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}
     body.querySelectorAll('.dk-arw').forEach(b=>b.onclick=()=>{const d=st();let i=KITS.findIndex(k=>k.name===d.kit);i=(i+(+b.dataset.k)+KITS.length)%KITS.length;try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}loadKit(KITS[i]);done();audition(0)});
-    body.querySelectorAll('.dk-pad').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;const d=st();const same=d.sel===c;d.sel=c;if(!same)build();paint();audition(c);flash(c)});
+    orbPads();
     body.querySelectorAll('.ob-view button').forEach(b=>b.onclick=()=>{ost().v=b.dataset.v;settle();paint()});
-    body.querySelectorAll('.ob-ch button').forEach(b=>b.onclick=()=>{const c=+b.dataset.c,d=st();if(d.sel!==c){d.sel=c;build()}paint();audition(c)});
     body.querySelectorAll('.ob-sty button').forEach(b=>b.onclick=()=>{ost().sty=+b.dataset.s;settle();paint()});
     body.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{const k=b.dataset.gen,o=ost();try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}
       if(k==='x'){o.r.forEach(R=>{R.s.fill(0);R.l=16;R.rot=0});done();msg('Rings cleared');return}
@@ -15054,12 +15057,53 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   /* ---------------- (v338) Orbit: the circle ---------------- */
   const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];
   const OKEY=['F1','F#1','G1','G#1','A1','A#1','B1','C2'];   /* (v339) the drum map on MIDI channel 10 (C3 = 60) */
+  const GRIP='<svg viewBox="0 0 14 9" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="12" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/></svg>';
+  /* (v340) note repeat on Orbit's pads, as the Pads module's (piece 221): hold a pad and it plays at the rate, on the grid while
+     playing (every second hit swung, triplets straight); recording + playing writes the hits into its ring. S.orb.nr[c] = the rate. */
+  const NRR=[['av',0],['1/4',4],['1/8',2],['1/8T',4/3],['1/16',1],['1/16T',2/3],['1/32',.5],['1/32T',1/3],['1/64',.25]];
+  const nrOf=c=>{const o=S.orb,v=o&&o.nr&&o.nr[c];return NRR.some(x=>x[0]===v)?v:'av'};
+  const nrSet=(c,v)=>{const o=ost();if(!o.nr||typeof o.nr!=='object')o.nr={};if(v==='av'){if(o.nr[c]&&o.nr[c]!=='av')o.nr['_'+c]=o.nr[c];delete o.nr[c]}else o.nr[c]=v;settle();paint()};
+  const ORP={};
+  function orbRepStart(c){orbRepStop(c);const st0=(NRR.find(x=>x[0]===nrOf(c))||NRR[0])[1];if(!st0||!ctx)return;let stp=st0;const sd=stepDur(),iv=stp*sd,t0=ctx.currentTime;
+    let k,g;if(playing){k=Math.floor((t0-startT)/iv)+1;g=startT+k*iv}else{k=1;g=t0+iv}const R={g,k,timer:0};ORP[c]=R;
+    const tri=x=>Math.abs(x*3-Math.round(x*3))<1e-6&&Math.abs(x*2-Math.round(x*2))>1e-6;
+    const run=()=>{if(ORP[c]!==R)return;const cur=(NRR.find(x=>x[0]===nrOf(c))||NRR[0])[1];if(!cur){orbRepStop(c);return}
+      if(cur!==stp){stp=cur;if(playing){const i3=stp*stepDur(),kk=Math.ceil((R.g-startT)/i3-1e-6);R.g=startT+kk*i3;R.k=kk}}
+      const now=ctx.currentTime,sd2=stepDur(),iv2=stp*sd2,sw=tri(stp)?0:(S.master.swing||0)*iv2*.66;
+      while(true){const tg=R.g+((R.k%2)?sw:0);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);orbPlay(c,.88,0,t);
+        if(recording&&playing){const Rg=ost().r[c],q=((Math.round((R.g-startT)/sd2)%Rg.l)+Rg.l)%Rg.l;if(!Rg.s[q]){Rg.s[q]=1;R.wrote=true}}
+        const d=Math.max(0,(t-now)*1000);setTimeout(()=>flash(c),d);R.g+=iv2;R.k++}
+      R.timer=setTimeout(run,20)};run()}
+  function orbRepStop(c){const R=ORP[c];if(!R)return;clearTimeout(R.timer);delete ORP[c];if(R.wrote){try{settle();paintOrb()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
+  function orbPads(){body.querySelectorAll('.ob-pg .pad').forEach(p=>{const c=+p.dataset.c,nr=p.querySelector('.nr'),g=p.querySelector('.nrg');
+    let wantBuild=false;
+    p.addEventListener('pointerdown',e=>{if(e.target.closest('.nrw'))return;e.preventDefault();try{p.setPointerCapture(e.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}
+      const d=st();if(d.sel!==c){d.sel=c;wantBuild=true;body.querySelectorAll('.ob-pg .pad').forEach((x,k)=>x.classList.toggle('sel',k===c));paintOrb()}
+      audition(c);flash(c);if(recording&&playing&&ctx){const Rg=ost().r[c],q=((Math.round((ctx.currentTime-startT)/stepDur())%Rg.l)+Rg.l)%Rg.l;try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}if(!Rg.s[q])Rg.s[q]=1;settle()}
+      orbRepStart(c)});
+    const up=()=>{orbRepStop(c);if(wantBuild){wantBuild=false;build()}};p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up);p.addEventListener('lostpointercapture',()=>orbRepStop(c));
+    nr.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()});
+    nr.addEventListener('click',e=>{e.stopPropagation();try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}const cur=nrOf(c);nrSet(c,cur==='av'?((S.orb.nr&&S.orb.nr['_'+c])||'1/16'):'av');toast(st().p[c].name+' · note repeat '+nrOf(c))});
+    let y0=0,k0=0,on=false,moved=false;
+    g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();on=true;moved=false;y0=e.clientY;k0=NRR.findIndex(x=>x[0]===nrOf(c));try{g.setPointerCapture(e.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}g.classList.add('drag')});
+    g.addEventListener('pointermove',e=>{if(!on)return;if(Math.abs(y0-e.clientY)>5)moved=true;if(!moved)return;const k=Math.max(0,Math.min(NRR.length-1,k0+Math.round((y0-e.clientY)/14)));if(NRR[k][0]!==nrOf(c))nrSet(c,NRR[k][0])});
+    const gu=()=>{if(!on)return;on=false;g.classList.remove('drag');if(!moved){const cur=nrOf(c);nrSet(c,cur==='av'?((S.orb.nr&&S.orb.nr['_'+c])||'1/16'):'av')}toast(st().p[c].name+' · note repeat '+nrOf(c))};
+    g.addEventListener('pointerup',gu);g.addEventListener('pointercancel',gu);g.addEventListener('click',e=>e.stopPropagation())})}
+  /* the Pads module's look, exactly: every rule written for its pads (.card[data-card="pads"] .pad …) is copied for Orbit's
+     (full screen and the phone's big card left out), once the page's styles are in. A change to the Pads module follows. */
+  function copyPadLook(){try{const out=[],K='.card[data-card="pads"]';
+    const conv=sel=>sel.split(',').map(x=>x.trim()).filter(x=>x.includes(K+' .pad')&&!/fullhost|mhero/.test(x)).map(x=>x.replace(K,'.card.dunk .ob-pads')).join(',');
+    const walk=(rules,wrap)=>{for(const ru of rules){if(ru.selectorText){const sl=conv(ru.selectorText);if(sl)out.push(wrap(sl+'{'+ru.style.cssText+'}'))}
+      else if(ru.cssRules&&ru.conditionText!=null){const kind=ru.constructor.name==='CSSContainerRule'?'@container':ru.constructor.name==='CSSSupportsRule'?'@supports':'@media';const pre=kind+' '+(ru.containerName?ru.containerName+' ':'')+ru.conditionText;walk(ru.cssRules,t=>wrap(pre+'{'+t+'}'))}}};
+    for(const sh of document.styleSheets){let rl;try{rl=sh.cssRules}catch(e){continue}if(rl)walk(rl,t=>t)}
+    let el=document.getElementById('orbPadLook');if(!el){el=document.createElement('style');el.id='orbPadLook';document.head.appendChild(el)}el.textContent=out.join('\n')}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  setTimeout(copyPadLook,0);window.addEventListener('load',()=>setTimeout(copyPadLook,50));
   function flash(c){const p=body&&body.querySelectorAll('.dk-pad')[c];if(!p)return;p.classList.add('hit');clearTimeout(p._h);p._h=setTimeout(()=>p.classList.remove('hit'),90)}
   const ringHits=R=>R.s.slice(0,R.l).filter(Boolean).length;
   function paintOrb(){if(!body)return;const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
     const v={k:ringHits(R),r:((R.rot%R.l)+R.l)%R.l,l:R.l};body.querySelectorAll('.ob-ctl').forEach(el=>{el.querySelector('b').textContent=v[el.dataset.k]});
     try{setDM(big,v.k+'/'+R.l,26)}catch(e){big.textContent=v.k+'/'+R.l}body.querySelector('.ob-sub').textContent=st().p[c].name.toLowerCase();
-    body.querySelectorAll('.ob-ch button').forEach(b=>{const k=+b.dataset.c;b.classList.toggle('on',k===c);b.classList.toggle('mute',!ringHits(o.r[k]));b.style.setProperty('--c',OCOL[k]);b.querySelector('span').textContent=st().p[k].name.toLowerCase()})}
+}
   function ringStep(key,d){const o=ost(),c=st().sel,R=o.r[c],L=R.l;touch();
     if(key==='k'){const k=Math.max(0,Math.min(L,ringHits(R)+d)),E=euclid(k,L,R.rot);for(let q=0;q<L;q++)R.s[q]=E[q]?(R.s[q]||1):0}
     else if(key==='r'){R.rot=((R.rot+d)%L+L)%L;const seg=R.s.slice(0,L);for(let q=0;q<L;q++)R.s[q]=seg[((q-d)%L+L)%L]}
@@ -15170,8 +15214,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 .dk-top{flex-wrap:wrap}.ob-view{display:inline-flex;box-shadow:inset 0 0 0 1px #3A3C3F}.ob-view button{box-shadow:none!important;padding:0 10px!important}
 .ob-view button.on{background:#E8E6DC!important;color:#141517!important}
 .card.dunk .dkb[data-v="c"] .ob-edit,.card.dunk .dkb[data-v="e"] .ob-circ{display:none}
-.ob-edit{display:flex;flex-direction:column;gap:10px}
-.card.dunk .orb-trk.ob-ch{margin-top:10px}.card.dunk .ob-ch button.mute{text-decoration:none;opacity:.45}.ob-ch button span{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .ob-gen{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding-top:10px;border-top:1px solid #2E3032}
 .ob-gl{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}.ob-gl small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .ob-sty button.on{background:#E8E6DC;color:#141517}
@@ -15182,13 +15225,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 .dk-arw{width:30px;padding:0!important;font-size:15px!important}.dk-kit{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:0 4px}.dk-kit small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .dk-kit b{font:600 14px var(--f-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-on.on{background:#F2C318!important;color:#141517!important;box-shadow:none!important}
-.dk-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-/* (v339) the Pads module's pads (class "pad": its surface, colour dot, theme and hit flash): name top left, the MIDI key and role at the bottom */
-.card.dunk .dk-pad.pad{display:flex;flex-direction:column;aspect-ratio:1/.62;padding:9px;text-align:left;align-items:flex-start;justify-content:space-between;min-width:0;border:0}
-.card.dunk .dk-pad.pad b{max-width:calc(100% - 14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card.dunk .dk-pad.pad i{display:block}
-.card.dunk .dk-pad.pad.sel{box-shadow:inset 0 0 0 1.5px #F2C318}
-@container (max-width:420px){.card.dunk .dk-pad.pad{padding:6px 5px}.card.dunk .dk-pad.pad b{font-size:11.5px}.card.dunk .dk-pad.pad i{font-size:8px}}
+/* (v340) the pads: exactly the Pads module's (its rules are copied onto .ob-pads when the page has loaded), four and four */
+.ob-pads{margin-top:10px}.ob-pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.card.dunk .ob-pads .pad.sel{box-shadow:inset 0 0 0 1.5px #F2C318}
 .dk-row{display:flex;align-items:center;gap:8px}.dk-name{flex:1;min-width:0;height:28px;padding:0 8px;font:600 12px var(--f-mono);color:inherit;background:#141517;border:0;box-shadow:inset 0 0 0 1px #2E3032;border-radius:0}
 .dk-secs{display:flex;flex-wrap:wrap;gap:10px 14px}.dk-sec{display:flex;flex-direction:column;gap:6px;min-width:0}.dk-h{font:600 8.5px var(--f-mono);letter-spacing:.16em;opacity:.55}
 .dk-segrow{display:flex;flex-wrap:wrap;gap:6px;min-height:22px}.dk-seg{display:inline-flex;align-items:center;box-shadow:inset 0 0 0 1px #2E3032}.dk-seg i{font:normal 8px var(--f-mono);letter-spacing:.12em;opacity:.5;padding:0 6px}
@@ -15476,11 +15515,11 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   /* the sample library's preview: the page's audio is suspended while the engine plays, so the sample goes to the engine
      (once; samples are kept) and the engine plays it. Returns false when the engine is not on (the page plays it itself). */
   globalThis.__natPrev={on:()=>!!(K.on&&NA.preview&&K.st.sr>0),
-    play:async(sm,b,rate,g)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
-      NA.preview(sm.id,rate,g);return true},
+    play:async(sm,b,rate,g,off,dur)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
+      NA.preview(sm.id,rate,g,off||0,dur||-1);return true},
     stop:()=>{if(NA.preview)NA.preview('',1,0)}};
   globalThis.__natOn=()=>!!K.on;   /* (v338) Orbit: the engine plays the rings while it is on */
-  globalThis.__natDunk=(c,i,v,tu)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1,v,tu);return true};   /* DUNK: a pad tapped that is not its track's sound */
+  globalThis.__natDunk=(c,i,v,tu,dl)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1,v,tu,dl);return true};   /* DUNK: a pad tapped that is not its track's sound */
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
   if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;
