@@ -2928,7 +2928,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v333</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v334</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11222,7 +11222,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v333</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v334</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12372,7 +12372,11 @@ body.look-studio .sm-cvw{border-radius:4px;background:#0E0F10}`;document.head.ap
 .mms button.m.on{background:#FF6B5B;color:#111211}.mms button.s.on{background:#F2C318;color:#111211}
 .mms.none button{opacity:.35}
 body.bg-light .mms button{background:rgba(17,18,17,.08)}
-.card.min .mms{display:none}`;document.head.appendChild(css);
+.card.min .mms{display:none}
+/* (v334) narrow cards whose header carries its own controls (the pattern's A–D, random kit): those drop to a second row,
+   so the title, M / S and the window buttons keep their room */
+.card[data-card="grid"]:not(.min),.card[data-card="pads"]:not(.min){container-type:inline-size}
+@container (max-width:560px){.card:not(.min) .cap:has(>.gpats,>.kit-cap){flex-wrap:wrap;row-gap:8px}.card:not(.min) .cap>.gpats,.card:not(.min) .cap>.kit-cap{order:9}}`;document.head.appendChild(css);
   const SX={all:40,ack:41,klo:42,sub:43,luft:44};
   const P=()=>{try{return stx()}catch(e){return null}};
   const stxApply=()=>{try{const p=P();if(STX.E&&p)STX.E.apply(p)}catch(e){globalThis.__el&&globalThis.__el(e)}};
@@ -12391,16 +12395,34 @@ body.bg-light .mms button{background:rgba(17,18,17,.08)}
     s:()=>{const c=engCh(e);const all=[...c.tr.map(i=>soloOn(i)),...c.ly.map(l=>soloOn(SX[l]))];return all.length>0&&all.every(Boolean)},
     tm:function(){const c=engCh(e),p=P(),on=!this.m();c.tr.forEach(i=>{S.mute[i]=on?1:0});if(p&&c.ly.length){if(!p.mx||typeof p.mx!=='object')p.mx={};c.ly.forEach(l=>{p.mx[l]=on?1:0})}after()},
     ts:function(){const c=engCh(e),on=!this.s();[...c.tr,...c.ly.map(l=>SX[l])].forEach(i=>{if(soloOn(i)!==on)soloTog(i)});after()}}}
+  /* (v334) a group of channels: M mutes them all, S solos them all (on when all of them are) */
+  function grpMod(trs){return {
+    none:()=>!trs().length,
+    m:()=>{const t=trs();return t.length>0&&t.every(i=>!!S.mute[i])},
+    s:()=>{const t=trs();return t.length>0&&t.every(i=>soloOn(i))},
+    tm:function(){const on=!this.m();trs().forEach(i=>{S.mute[i]=on?1:0});after()},
+    ts:function(){const on=!this.s();trs().forEach(i=>{if(soloOn(i)!==on)soloTog(i)});after()}}}
+  const idx=f=>TRACKS.map((t,i)=>f(t,i)?i:-1).filter(i=>i>=0);
+  const GRP={
+    dunk:()=>idx(t=>!t.mel&&String((S.dk||{})[t.id]||'').startsWith('dk:')),   /* the drum tracks DUNK plays */
+    drums:()=>idx(t=>!t.mel),
+    synths:()=>idx(t=>t.mel),
+    sampler:()=>idx(t=>t.mel&&S.inst&&S.inst[t.id]==='msx'),
+    sel:()=>{const i=S.sel|0;return TRACKS[i]?[i]:[]},
+    syn:()=>{const i=typeof synT==='number'?synT:-1;return TRACKS[i]?[i]:[]}};   /* the synth card edits one synth track */
   const made=[];
   function add(card,mod){if(!card||card.querySelector('.mms'))return;const cap=card.querySelector('.cap');if(!cap)return;const box=cap.querySelector('.cbtns');
-    const w=document.createElement('span');w.className='mms';w.innerHTML='<button class="m" title="Tysta modulen (mute)" aria-label="Mute">M</button><button class="s" title="Spela bara den här (solo)" aria-label="Solo">S</button>';
+    const w=document.createElement('span');w.className='mms';w.innerHTML='<button class="m" title="Mute this module" aria-label="Mute">M</button><button class="s" title="Solo this module" aria-label="Solo">S</button>';
     w.querySelector('.m').onclick=e=>{e.stopPropagation();mod.tm();paint()};w.querySelector('.s').onclick=e=>{e.stopPropagation();mod.ts();paint()};
     w.addEventListener('dblclick',e=>e.stopPropagation());
-    if(box)box.before(w);else cap.appendChild(w);made.push([w,mod])}
+    if(box)box.before(w);else cap.appendChild(w);made.push([w,mod]);
+    {const kc=box&&box.querySelector('.kit-cap');if(kc)w.before(kc)}}   /* random kit sits beside the title, not among the window buttons */
   function paint(){made.forEach(([w,mod])=>{if(!w.isConnected)return;let m=false,s=false,n=false;try{m=mod.m();s=mod.s();n=mod.none?mod.none():false}catch(e){globalThis.__el&&globalThis.__el(e)}
-    w.querySelector('.m').classList.toggle('on',m);w.querySelector('.s').classList.toggle('on',s);w.classList.toggle('none',n);if(n)w.title='Inget spår spelar den här synthen just nu'})}
+    w.querySelector('.m').classList.toggle('on',m);w.querySelector('.s').classList.toggle('on',s);w.classList.toggle('none',n);if(n)w.title='Nothing plays here right now'})}
   function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);
-    document.querySelectorAll('.card[data-clone]').forEach(c=>add(c,engMod(c.dataset.clone)))}
+    document.querySelectorAll('.card[data-clone]').forEach(c=>add(c,engMod(c.dataset.clone)));
+    /* (v334) every other module that makes sound gets its M and S too */
+    [['dunk','dunk'],['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['tracks','sel'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
   scan();setTimeout(scan,800);setTimeout(scan,2500);setInterval(paint,300);
   window.__mms={scan,paint,engCh,muted:i=>isMuted(i),anySolo:()=>anySolo()};
 })();

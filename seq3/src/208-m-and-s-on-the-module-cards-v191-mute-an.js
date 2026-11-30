@@ -9,7 +9,11 @@
 .mms button.m.on{background:#FF6B5B;color:#111211}.mms button.s.on{background:#F2C318;color:#111211}
 .mms.none button{opacity:.35}
 body.bg-light .mms button{background:rgba(17,18,17,.08)}
-.card.min .mms{display:none}`;document.head.appendChild(css);
+.card.min .mms{display:none}
+/* (v334) narrow cards whose header carries its own controls (the pattern's A–D, random kit): those drop to a second row,
+   so the title, M / S and the window buttons keep their room */
+.card[data-card="grid"]:not(.min),.card[data-card="pads"]:not(.min){container-type:inline-size}
+@container (max-width:560px){.card:not(.min) .cap:has(>.gpats,>.kit-cap){flex-wrap:wrap;row-gap:8px}.card:not(.min) .cap>.gpats,.card:not(.min) .cap>.kit-cap{order:9}}`;document.head.appendChild(css);
   const SX={all:40,ack:41,klo:42,sub:43,luft:44};
   const P=()=>{try{return stx()}catch(e){return null}};
   const stxApply=()=>{try{const p=P();if(STX.E&&p)STX.E.apply(p)}catch(e){globalThis.__el&&globalThis.__el(e)}};
@@ -28,16 +32,34 @@ body.bg-light .mms button{background:rgba(17,18,17,.08)}
     s:()=>{const c=engCh(e);const all=[...c.tr.map(i=>soloOn(i)),...c.ly.map(l=>soloOn(SX[l]))];return all.length>0&&all.every(Boolean)},
     tm:function(){const c=engCh(e),p=P(),on=!this.m();c.tr.forEach(i=>{S.mute[i]=on?1:0});if(p&&c.ly.length){if(!p.mx||typeof p.mx!=='object')p.mx={};c.ly.forEach(l=>{p.mx[l]=on?1:0})}after()},
     ts:function(){const c=engCh(e),on=!this.s();[...c.tr,...c.ly.map(l=>SX[l])].forEach(i=>{if(soloOn(i)!==on)soloTog(i)});after()}}}
+  /* (v334) a group of channels: M mutes them all, S solos them all (on when all of them are) */
+  function grpMod(trs){return {
+    none:()=>!trs().length,
+    m:()=>{const t=trs();return t.length>0&&t.every(i=>!!S.mute[i])},
+    s:()=>{const t=trs();return t.length>0&&t.every(i=>soloOn(i))},
+    tm:function(){const on=!this.m();trs().forEach(i=>{S.mute[i]=on?1:0});after()},
+    ts:function(){const on=!this.s();trs().forEach(i=>{if(soloOn(i)!==on)soloTog(i)});after()}}}
+  const idx=f=>TRACKS.map((t,i)=>f(t,i)?i:-1).filter(i=>i>=0);
+  const GRP={
+    dunk:()=>idx(t=>!t.mel&&String((S.dk||{})[t.id]||'').startsWith('dk:')),   /* the drum tracks DUNK plays */
+    drums:()=>idx(t=>!t.mel),
+    synths:()=>idx(t=>t.mel),
+    sampler:()=>idx(t=>t.mel&&S.inst&&S.inst[t.id]==='msx'),
+    sel:()=>{const i=S.sel|0;return TRACKS[i]?[i]:[]},
+    syn:()=>{const i=typeof synT==='number'?synT:-1;return TRACKS[i]?[i]:[]}};   /* the synth card edits one synth track */
   const made=[];
   function add(card,mod){if(!card||card.querySelector('.mms'))return;const cap=card.querySelector('.cap');if(!cap)return;const box=cap.querySelector('.cbtns');
-    const w=document.createElement('span');w.className='mms';w.innerHTML='<button class="m" title="Tysta modulen (mute)" aria-label="Mute">M</button><button class="s" title="Spela bara den här (solo)" aria-label="Solo">S</button>';
+    const w=document.createElement('span');w.className='mms';w.innerHTML='<button class="m" title="Mute this module" aria-label="Mute">M</button><button class="s" title="Solo this module" aria-label="Solo">S</button>';
     w.querySelector('.m').onclick=e=>{e.stopPropagation();mod.tm();paint()};w.querySelector('.s').onclick=e=>{e.stopPropagation();mod.ts();paint()};
     w.addEventListener('dblclick',e=>e.stopPropagation());
-    if(box)box.before(w);else cap.appendChild(w);made.push([w,mod])}
+    if(box)box.before(w);else cap.appendChild(w);made.push([w,mod]);
+    {const kc=box&&box.querySelector('.kit-cap');if(kc)w.before(kc)}}   /* random kit sits beside the title, not among the window buttons */
   function paint(){made.forEach(([w,mod])=>{if(!w.isConnected)return;let m=false,s=false,n=false;try{m=mod.m();s=mod.s();n=mod.none?mod.none():false}catch(e){globalThis.__el&&globalThis.__el(e)}
-    w.querySelector('.m').classList.toggle('on',m);w.querySelector('.s').classList.toggle('on',s);w.classList.toggle('none',n);if(n)w.title='Inget spår spelar den här synthen just nu'})}
+    w.querySelector('.m').classList.toggle('on',m);w.querySelector('.s').classList.toggle('on',s);w.classList.toggle('none',n);if(n)w.title='Nothing plays here right now'})}
   function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);
-    document.querySelectorAll('.card[data-clone]').forEach(c=>add(c,engMod(c.dataset.clone)))}
+    document.querySelectorAll('.card[data-clone]').forEach(c=>add(c,engMod(c.dataset.clone)));
+    /* (v334) every other module that makes sound gets its M and S too */
+    [['dunk','dunk'],['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['tracks','sel'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
   scan();setTimeout(scan,800);setTimeout(scan,2500);setInterval(paint,300);
   window.__mms={scan,paint,engCh,muted:i=>isMuted(i),anySolo:()=>anySolo()};
 })();
