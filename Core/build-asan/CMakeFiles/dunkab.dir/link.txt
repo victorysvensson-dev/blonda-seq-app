@@ -1,1 +1,0 @@
-/usr/bin/c++ -fsanitize=address,undefined -fno-omit-frame-pointer -g CMakeFiles/dunkab.dir/tools/dunkab.cpp.o -o dunkab  libblonda_core.a 

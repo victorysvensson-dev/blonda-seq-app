@@ -16,3 +16,5 @@ Shell/ddm/
 # Ableton LinkKit (hämtas med tools/get_linkkit.sh, får inte spridas)
 Shell/Vendor/
 Core/buildpg/
+Core/build-asan/
+Core/buildpg/
