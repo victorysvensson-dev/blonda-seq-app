@@ -60,7 +60,7 @@
   body.mob-land .card[data-card="pads"].mhero .pads{flex:1;display:grid!important;grid-template-columns:repeat(5,1fr)!important;grid-auto-rows:1fr!important;height:auto!important}
   body.mob-land .card[data-card="pads"].mhero .pad{height:auto!important;min-height:0!important;aspect-ratio:auto!important}
 }`;document.head.appendChild(css);
-  const HERO={seq:'tracks',pads:'pads',grid:'grid',mix:'mixer',live:'perform'};
+  const HERO={seq:'dunk',pads:'pads',grid:'grid',mix:'mixer',live:'perform'};
   const panes=document.getElementById('panes'),hx=document.querySelector('header .hx'),pats=document.getElementById('pats');
   let hxHome=null;
   const isPhone=()=>innerWidth<=719,isLand=()=>innerHeight<=500&&innerWidth>innerHeight&&innerWidth<=1000;

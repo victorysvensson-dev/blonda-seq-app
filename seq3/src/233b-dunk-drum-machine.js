@@ -12,7 +12,13 @@
    - The track's own tune / decay / tone still work on top (tune: pitch, decay: length, tone: noise colour).
    - Kits are stored in the project (S.dunk). Microtonic files ((.mtpreset / .mtpg kit + patterns, .mtdrum one channel) can be
      read: the eight patches become the kit, the patterns can go into SEQ.3's patterns A–D.
-   Parameters keep Microtonic's units (Hz, ms, semitones, dB) so an imported preset needs no conversion. ================= */
+   Parameters keep Microtonic's units (Hz, ms, semitones, dB) so an imported preset needs no conversion.
+   (v338) ORBIT: DUNK and the Orbit rings are one module, "Orbit", that plays on its own (not through the pattern):
+   - S.orb = {r: 8 rings {s: 16 steps 0/1/2 (2 = accent), l: length 1–16, rot}, lc: low cut Hz (20 = off), lv: level, mu: mute, v: 'c' circle | 'e' edit, sty}
+   - every ring plays its channel on the 16ths (step = global step mod its length, swing as the pattern's), into its own bus:
+     voices → low cut (highpass, Butterworth) → level → mute → the drum bus. Solo id 51 (the module's S, as the mixer's).
+   - a generator writes patterns (a style: the grooves, or Euclid rings) and sounds (a kit varied from one of ours).
+   - the old ON switch (DUNK on the pattern's drum tracks) is gone; projects that use it still play it (trigger0, piece 109). ================= */
 (()=>{
   const MAP=['kick','snare','clap','hat','ohat','perc','tom','rim'];
   const WAVES=['sine','triangle','sawtooth'],WN=['SINE','TRI','SAW'],MN=['DECAY','SINE','NOISE'],FT=['lowpass','bandpass','highpass'],FN=['LP','BP','HP'],EN=['EXP','LIN','CLAP'];
@@ -188,6 +194,26 @@
 
   /* ---------------- applying ---------------- */
   const tIdx=id=>TRACKS.findIndex(t=>t.id===id);
+  /* ---------------- (v338) Orbit: the rings, the bus, the sequencer ---------------- */
+  const OSOLO=51,CHN=['kick','snare','clap','hat','open hat','perc','toms','rim']   /* 'toms': the page's Swedish word list reads 'tom' as empty */;
+  const ost=()=>{let o=S.orb;if(!o||typeof o!=='object'||!Array.isArray(o.r)||o.r.length!==8)o=S.orb={r:MAP.map(()=>({s:Array(16).fill(0),l:16,rot:0})),lc:20,lv:1,mu:0,v:'c',sty:0};
+    for(let c=0;c<8;c++){let R=o.r[c];if(!R||typeof R!=='object')R=o.r[c]={};if(!Array.isArray(R.s))R.s=[];for(let k=0;k<16;k++)R.s[k]=Math.max(0,Math.min(2,R.s[k]|0));R.s.length=16;
+      R.l=Math.max(1,Math.min(16,(R.l|0)||16));R.rot=R.rot|0}
+    o.lc=Math.max(20,Math.min(2000,+o.lc||20));o.lv=Math.max(0,Math.min(1.5,o.lv==null||!isFinite(+o.lv)?1:+o.lv));o.mu=o.mu?1:0;o.v=o.v==='e'?'e':'c';o.sty=Math.max(0,o.sty|0);return o};
+  const orbClosed=()=>{const o=S.orb;return !!(o&&o.mu)||(typeof anySolo==='function'&&anySolo()&&!soloOn(OSOLO))};
+  let OB=null;
+  function orbBus(){if(!ctx||!A||!A.buses||!A.buses.dr)return null;if(OB&&OB.ctx===ctx)return OB;
+    const inp=ctx.createGain(),hp=ctx.createBiquadFilter(),lv=ctx.createGain(),mu=ctx.createGain();hp.type='highpass';hp.Q.value=-3.0103;   /* Q in dB: Butterworth */
+    inp.connect(hp);hp.connect(lv);lv.connect(mu);mu.connect(A.buses.dr.in);OB={ctx,inp,hp,lv,mu,closed:null,key:''};orbApply(true);return OB}
+  function orbApply(now){if(!OB||OB.ctx!==ctx)return;const o=ost(),t=ctx.currentTime,f=o.lc<=20.5?1:o.lc,cl=orbClosed();OB.closed=cl;OB.key=o.lc+'/'+o.lv;
+    if(now){OB.hp.frequency.value=f;OB.lv.gain.value=o.lv;OB.mu.gain.value=cl?0:1}
+    else{OB.hp.frequency.setTargetAtTime(f,t,.02);OB.lv.gain.setTargetAtTime(o.lv,t,.02);OB.mu.gain.setTargetAtTime(cl?0:1,t,.015)}}
+  /* the page's sequencer calls this on every 16th (piece 110): g = the global step, t0 = its time before swing */
+  window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
+    for(let c=0;c<8;c++){const R=o.r[c];if(!R||!Array.isArray(R.s))continue;const L=Math.max(1,Math.min(16,(R.l|0)||16)),v=R.s[g%L]|0;if(!v)continue;
+      if(nat)continue;   /* native audio: the engine plays the rings itself */
+      const b=orbBus();if(b)voice(c,Math.max(ctx.currentTime,t),v===2?1:.72,null,b.inp)}};
+  window.__orbClosed=orbClosed;
   const isOn=()=>MAP.some(id=>String((S.dk||{})[id]||'').startsWith('dk:'));
   function setOn(on){const d=st();if(on===isOn())return;d.on=on;
     /* channels 7 and 8 (toms, rim) are drum tracks 7–8: a project with only 6 drum tracks gets them back, or they would stay silent */
@@ -195,7 +221,7 @@
     MAP.forEach((id,c)=>{if(tIdx(id)<0)return;if(on){if(!String(S.dk[id]||'').startsWith('dk:'))d.prev[id]=S.dk[id]||'';S.dk[id]='dk:'+c}
       else if(String(S.dk[id]||'').startsWith('dk:')){const pv=d.prev[id];if(pv)S.dk[id]=pv;else delete S.dk[id]}});
     if(!on)d.prev={}}
-  function loadKit(k){const d=st();d.fill=null;d.trim=0;d.kit=k.name;d.p=k.p.map(fix);if(k.fat!=null)d.fat=k.fat;setOn(true)}
+  function loadKit(k){const d=st();d.fill=null;d.trim=0;d.kit=k.name;d.p=k.p.map(fix);if(k.fat!=null)d.fat=k.fat}
   function writeRows(pi,rows){const pat=S.pats[pi];if(!pat)return;MAP.forEach((id,c)=>{const i=tIdx(id);if(i<0||!pat[i])return;const r=rows[c];if(!r)return;
     for(let s=0;s<16;s++){const old=pat[i][s]||{};pat[i][s]={v:r[s]|0,n:old.n}}})}
   const fromGroove=g=>MAP.map(id=>{const s=g[id]||'';return Array.from({length:16},(_,i)=>s[i]==='X'?2:s[i]==='x'?1:0)});
@@ -203,11 +229,11 @@
 
   /* ---------------- the card ---------------- */
   const card=document.querySelector('.card[data-card="dunk"]');const body=card&&card.querySelector('.dkb');
-  const audition=c=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;const id=MAP[c],i=tIdx(id);
-    if(i>=0&&String(S.dk[id]||'')==='dk:'+c){trigger(i,ctx.currentTime+.015,.9);return}
-    if(globalThis.__natDunk&&globalThis.__natDunk(c,i))return;   /* native audio: the engine plays it (the page's audio is suspended) */
-    const o=i>=0&&A.ch&&A.ch[i]?(A.ch[i].inp||A.ch[i].g):(A.out||ctx.destination);voice(c,ctx.currentTime+.015,.9,i>=0?S.params[id]:null,o)};
-  let sig='';const sigNow=()=>{const d=st();return JSON.stringify([d.kit,d.p,d.fat,d.sel,isOn()])};
+  /* (v338) a pad or a ring tapped: the channel into Orbit's own bus (its low cut, level and mute) */
+  const audition=c=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;
+    if(globalThis.__natDunk&&globalThis.__natDunk(c,-1))return;   /* native audio: the engine plays it (the page's audio is suspended) */
+    const b=orbBus();if(b)voice(c,ctx.currentTime+.015,.9,null,b.inp)};
+  let sig='';const sigNow=()=>{const d=st();return JSON.stringify([d.kit,d.p,d.fat,d.sel,S.orb||null])};
   let dirty=false;const touch=()=>{if(!dirty){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}dirty=true}};const settle=()=>{dirty=false;sig=sigNow();try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}};
   const LOG=(a,b)=>({toN:v=>Math.log(Math.max(a,v)/a)/Math.log(b/a),fromN:u=>a*Math.pow(b/a,u)});
   const POW=(b,e)=>({toN:v=>Math.pow(Math.max(0,v)/b,1/e),fromN:u=>b*Math.pow(u,e)});
@@ -223,17 +249,27 @@
   const SEG={wave:WN,mod:MN,nf:FN,ne:EN,st:['MONO','STEREO'],ck:['—','A','B','C','D']};
   let knobs=[];
   function paint(){if(!body)return;const d=st();const rd=card.querySelector('#dkRead');if(rd)rd.textContent=d.kit||'kit';
-    body.querySelector('.dk-kit b').textContent=d.kit||'kit';const on=isOn();body.querySelector('.dk-on').classList.toggle('on',on);body.querySelector('.dk-on').textContent=on?'ON DRUMS':'OFF';
-    body.querySelectorAll('.dk-pad').forEach((b,c)=>{b.classList.toggle('sel',c===d.sel);b.querySelector('b').textContent=d.p[c].name;const ti=tIdx(MAP[c]);b.querySelector('small').textContent=(c+1)+' · '+(ti>=0?TRACKS[ti].name:MAP[c])});
+    body.querySelector('.dk-kit b').textContent=d.kit||'kit';const o=ost();body.dataset.v=o.v;body.querySelectorAll('.ob-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.v));
+    body.querySelectorAll('.ob-sty button').forEach(b=>b.classList.toggle('on',+b.dataset.s===o.sty));
+    body.querySelectorAll('.dk-pad').forEach((b,c)=>{b.classList.toggle('sel',c===d.sel);b.querySelector('b').textContent=d.p[c].name;b.querySelector('small').textContent=(c+1)+' · '+CHN[c]});
+    paintOrb();
     const P=d.p[d.sel];body.querySelectorAll('[data-seg]').forEach(g=>{const k=g.dataset.seg;g.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',(P[k]|0)===i))});
     knobs.forEach(k=>k.refresh());body.querySelector('.dk-name').value=P.name}
   function build(){if(!body)return;const d=st();
-    body.innerHTML=`<div class="dk-top"><button class="dk-arw" data-k="-1" aria-label="Previous kit">‹</button><div class="dk-kit"><small>KIT</small><b></b></div><button class="dk-arw" data-k="1" aria-label="Next kit">›</button>
-      <button class="dk-on"></button><button class="dk-imp">IMPORT</button><input type="file" class="dk-file" hidden></div>
-      <div class="dk-pads">${MAP.map((_,c)=>`<button class="dk-pad" data-c="${c}"><b></b><small></small></button>`).join('')}</div>
-      <div class="dk-ed"><div class="dk-row"><input class="dk-name" maxlength="24" aria-label="Sound name" spellcheck="false"><span class="dk-segs"></span></div><div class="dk-secs"></div></div>
-      <div class="dk-gr"><small>GROOVES · into pattern</small><div class="dk-grl">${GROOVES.map((g,i)=>`<button data-g="${i}">${g[0]}</button>`).join('')}</div></div>
-      <div class="dk-mv"><small>MOVES · press ● and ▶, then turn a knob · it plays back in the pattern</small><div class="dk-mvl"></div></div>
+    const CTL=[['k','hits','Fewer hits','More hits'],['r','rotate','Rotate back','Rotate forward'],['l','length','Shorter','Longer']];
+    body.innerHTML=`<div class="dk-top"><div class="ob-view"><button data-v="c">CIRCLE</button><button data-v="e">EDIT</button></div>
+      <button class="dk-arw" data-k="-1" aria-label="Previous kit">‹</button><div class="dk-kit"><small>KIT</small><b data-noi18n></b></div><button class="dk-arw" data-k="1" aria-label="Next kit">›</button>
+      <button class="dk-imp">IMPORT</button><input type="file" class="dk-file" hidden></div>
+      <div class="ob-circ"><div class="orb-wrap"><div class="orb ob-orb"><canvas></canvas><div class="orb-mid"><div class="orb-big ob-big"></div><small class="ob-sub" data-noi18n></small></div></div>
+        <div class="orb-side">${CTL.map(([k,l,a,b])=>`<div class="orb-ctl ob-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${a}">−</button><b></b><button data-d="1" aria-label="${b}">+</button></div>`).join('')}
+          <p class="orb-hint">tap a ring to pick its sound · tap a dot to turn it on or off</p></div></div>
+        <div class="orb-trk ob-ch">${MAP.map((_,c)=>`<button data-c="${c}"><i></i><span data-noi18n></span></button>`).join('')}</div></div>
+      <div class="ob-edit"><div class="dk-pads">${MAP.map((_,c)=>`<button class="dk-pad" data-c="${c}"><b data-noi18n></b><small></small></button>`).join('')}</div>
+        <div class="dk-ed"><div class="dk-row"><input class="dk-name" maxlength="24" aria-label="Sound name" spellcheck="false"><span class="dk-segs"></span></div><div class="dk-secs"></div></div>
+        <div class="dk-mv"><small>MOVES · press ● and ▶, then turn a knob · it plays back in the pattern</small><div class="dk-mvl"></div></div></div>
+      <div class="ob-gen"><div class="ob-gl"><small>GENERATOR · style</small><div class="dk-grl ob-sty">${STYLES.map((g,i)=>`<button data-s="${i}">${g}</button>`).join('')}</div>
+        <div class="ob-go"><button data-gen="p">NEW PATTERN</button><button data-gen="s">NEW SOUND</button><button data-gen="a">BOTH</button><button data-gen="x">CLEAR</button></div></div>
+        <div class="dk-kn ob-kn"></div></div>
       <div class="dk-msg" aria-live="polite"></div>`;
     const segs=body.querySelector('.dk-segs');
     const secs=body.querySelector('.dk-secs');knobs=[];
@@ -250,33 +286,97 @@
     {const s=document.createElement('div');s.className='dk-sec dk-fat';s.innerHTML='<div class="dk-h">KIT</div><div class="dk-kn"></div>';secs.appendChild(s);
       knobs.push(__dknob(s.querySelector('.dk-kn'),{label:'Fat',min:0,max:1,def:.3,cls:'sm',get:()=>+st().fat||0,set:v=>{touch();st().fat=v},end:()=>{settle();audition(0)},fmt:v=>pc(v*100)}));const fk=knobs[knobs.length-1];try{mlReg(fk,{key:'d.fat',label:'dunk fat',min:0,max:1,paint:()=>fk.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}
     body.querySelectorAll('.dk-arw').forEach(b=>b.onclick=()=>{const d=st();let i=KITS.findIndex(k=>k.name===d.kit);i=(i+(+b.dataset.k)+KITS.length)%KITS.length;try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}loadKit(KITS[i]);done();audition(0)});
-    body.querySelector('.dk-on').onclick=()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!isOn());done()};
-    body.querySelectorAll('.dk-pad').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;const d=st();const same=d.sel===c;d.sel=c;if(!same)build();paint();
-      /* (v293) on the drums: the pad is that track's pad, so with ● and ▶ it is recorded into the pattern */
-      const i=tIdx(MAP[c]);if(i>=0&&String(S.dk[MAP[c]]||'')==='dk:'+c&&typeof hitPad==='function'){try{hitPad(i)}catch(e){globalThis.__el&&globalThis.__el(e);audition(c)}}else audition(c)});
+    body.querySelectorAll('.dk-pad').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;const d=st();const same=d.sel===c;d.sel=c;if(!same)build();paint();audition(c)});
+    body.querySelectorAll('.ob-view button').forEach(b=>b.onclick=()=>{ost().v=b.dataset.v;settle();paint()});
+    body.querySelectorAll('.ob-ch button').forEach(b=>b.onclick=()=>{const c=+b.dataset.c,d=st();if(d.sel!==c){d.sel=c;build()}paint();audition(c)});
+    body.querySelectorAll('.ob-sty button').forEach(b=>b.onclick=()=>{ost().sty=+b.dataset.s;settle();paint()});
+    body.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{const k=b.dataset.gen,o=ost();try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}
+      if(k==='x'){o.r.forEach(R=>{R.s.fill(0);R.l=16;R.rot=0});done();msg('Rings cleared');return}
+      if(k==='p'||k==='a')genPattern(o.sty);if(k==='s'||k==='a')genSound();done();if(k!=='p')audition(0);
+      msg(k==='p'?'New '+STYLES[o.sty]+' pattern':k==='s'?'New sound: '+st().kit:'New '+STYLES[o.sty]+' pattern and sound')});
+    orbCtl();orbPtr();
+    {const ok=body.querySelector('.ob-kn');
+      const lc=__dknob(ok,Object.assign({label:'Low cut',min:20,max:2000,def:20,cls:'sm',get:()=>ost().lc,set:v=>{touch();ost().lc=v;orbApply()},end:()=>settle(),fmt:v=>v<=20.5?'OFF':hz(v)+'Hz'},LOG(20,2000)));
+      const lv=__dknob(ok,{label:'Level',min:0,max:1.5,def:1,cls:'sm',get:()=>ost().lv,set:v=>{touch();ost().lv=v;orbApply()},end:()=>settle(),fmt:v=>v<.001?'-inf':(v>=1?'+':'')+(20*Math.log10(v)).toFixed(1)+'dB'});
+      knobs.push(lc,lv)}
     body.querySelector('.dk-name').onchange=e=>{touch();st().p[st().sel].name=String(e.target.value||'').slice(0,24)||'sound';settle();paint()};
-    body.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}writeRows(S.pat,fromGroove(GROOVES[+b.dataset.g][1]));if(!isOn())setOn(true);done();msg('Groove "'+GROOVES[+b.dataset.g][0]+'" in pattern '+'ABCDEFGH'[S.pat])});
     const fi=body.querySelector('.dk-file');body.querySelector('.dk-imp').onclick=()=>fi.click();
     fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;let txt='';try{txt=await f.text()}catch(e){globalThis.__el&&globalThis.__el(e)}importText(txt,f.name)};
     paint();moves();sig=sigNow()}
+  /* ---------------- (v338) Orbit: the circle ---------------- */
+  const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];
+  const ringHits=R=>R.s.slice(0,R.l).filter(Boolean).length;
+  function paintOrb(){if(!body)return;const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
+    const v={k:ringHits(R),r:((R.rot%R.l)+R.l)%R.l,l:R.l};body.querySelectorAll('.ob-ctl').forEach(el=>{el.querySelector('b').textContent=v[el.dataset.k]});
+    try{setDM(big,v.k+'/'+R.l,26)}catch(e){big.textContent=v.k+'/'+R.l}body.querySelector('.ob-sub').textContent=st().p[c].name.toLowerCase();
+    body.querySelectorAll('.ob-ch button').forEach(b=>{const k=+b.dataset.c;b.classList.toggle('on',k===c);b.classList.toggle('mute',!ringHits(o.r[k]));b.style.setProperty('--c',OCOL[k]);b.querySelector('span').textContent=st().p[k].name.toLowerCase()})}
+  function ringStep(key,d){const o=ost(),c=st().sel,R=o.r[c],L=R.l;touch();
+    if(key==='k'){const k=Math.max(0,Math.min(L,ringHits(R)+d)),E=euclid(k,L,R.rot);for(let q=0;q<L;q++)R.s[q]=E[q]?(R.s[q]||1):0}
+    else if(key==='r'){R.rot=((R.rot+d)%L+L)%L;const seg=R.s.slice(0,L);for(let q=0;q<L;q++)R.s[q]=seg[((q-d)%L+L)%L]}
+    else R.l=Math.max(1,Math.min(16,L+d));
+    settle();paintOrb()}
+  function orbCtl(){body.querySelectorAll('.ob-ctl').forEach(el=>{const key=el.dataset.k,bv=el.querySelector('b');
+    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{try{initAudio()}catch(e){globalThis.__el&&globalThis.__el(e)}ringStep(key,+b.dataset.d)});
+    let y0=0,acc=0,on=false;bv.addEventListener('pointerdown',e=>{e.preventDefault();on=true;y0=e.clientY;acc=0;bv.setPointerCapture(e.pointerId)});
+    bv.addEventListener('pointermove',e=>{if(!on)return;const dd=(y0-e.clientY)/14;while(dd-acc>=1){acc++;ringStep(key,1)}while(dd-acc<=-1){acc--;ringStep(key,-1)}});
+    bv.addEventListener('pointerup',()=>on=false);bv.addEventListener('pointercancel',()=>on=false)})}
+  function orbGeo(cv){const r=cv.getBoundingClientRect(),W=r.width,c=W/2,R0=c*.3,R1=c*.94,gap=(R1-R0)/7;return {r,W,c,R0,R1,gap,ringR:k=>R1-k*gap}}
+  function orbPtr(){const el=body.querySelector('.ob-orb'),cv=el&&el.querySelector('canvas');if(!el)return;
+    el.addEventListener('pointerdown',e=>{try{initAudio()}catch(er){globalThis.__el&&globalThis.__el(er)}const g=orbGeo(cv),x=e.clientX-g.r.left-g.c,y=e.clientY-g.r.top-g.c,dist=Math.hypot(x,y);
+      let best=-1,bd=1e9;for(let k=0;k<8;k++){const dd=Math.abs(dist-g.ringR(k));if(dd<bd){bd=dd;best=k}}if(best<0||bd>g.gap*.7)return;
+      const o=ost(),R=o.r[best],L=R.l,ang=(Math.atan2(y,x)+Math.PI/2+Math.PI*2)%(Math.PI*2),q=Math.round(ang/(Math.PI*2)*L)%L,
+        ax=Math.cos(q/L*Math.PI*2-Math.PI/2)*g.ringR(best),ay=Math.sin(q/L*Math.PI*2-Math.PI/2)*g.ringR(best),d=st();
+      if(d.sel!==best){d.sel=best;build()}
+      if(Math.hypot(x-ax,y-ay)<Math.max(9,g.gap*.55)){touch();R.s[q]=R.s[q]?0:1;settle();if(R.s[q])audition(best)}else audition(best);paint()})}
+  function drawOrb(){const cv=body&&body.querySelector('.ob-orb canvas');if(!cv||!cv.offsetParent||card.classList.contains('min'))return;
+    const dpr=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect(),w=Math.round(r.width*dpr);if(w<10)return;if(cv.width!==w||cv.height!==w){cv.width=w;cv.height=w}
+    const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,cx=W/2,g=orbGeo(cv),o=ost(),sel=st().sel,run=typeof playing!=='undefined'&&playing,G=run&&typeof curG==='number'?curG:-1;
+    c.clearRect(0,0,W,W);
+    if(G>=0){const a=((G%16)/16)*Math.PI*2-Math.PI/2,gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*g.R1,cx+Math.sin(a)*g.R1);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.5)');
+      c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*g.R0*.7,cx+Math.sin(a)*g.R0*.7);c.lineTo(cx+Math.cos(a)*(g.R1+6),cx+Math.sin(a)*(g.R1+6));c.stroke()}
+    for(let k=0;k<8;k++){const R=o.r[k],Rr=g.ringR(k),L=R.l,col=OCOL[k],isSel=k===sel,pos=G>=0?G%L:-1,dot=Math.min(g.gap*.36,5.5);
+      c.beginPath();c.arc(cx,cx,Rr,0,Math.PI*2);c.strokeStyle=isSel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1;c.stroke();
+      for(let q=0;q<L;q++){const a=q/L*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*Rr,y=cx+Math.sin(a)*Rr,v=R.s[q],cur=q===pos;
+        c.beginPath();c.arc(x,y,v?dot*(cur?1.35:v===2?1.12:1):Math.max(1.2,dot*.4),0,Math.PI*2);
+        if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
+        c.fill();c.shadowBlur=0;c.globalAlpha=1}}}
+  /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
+  (function loop(){try{drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==S.orb.lc+'/'+S.orb.lv)))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
+  /* ---------------- (v338) Orbit: the generator ---------------- */
+  const STYLES=[...GROOVES.map(g=>g[0]),'Euclid'];
+  const rr=()=>Math.random(),pk=a=>a[Math.floor(rr()*a.length)%a.length],clp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function putE(R,k,L,rot){R.s.fill(0);R.l=L;R.rot=rot;euclid(k,L,rot).forEach((v,q)=>R.s[q]=v)}
+  function genPattern(si){const o=ost();
+    if(si<GROOVES.length){const G=GROOVES[si][1];
+      MAP.forEach((id,c)=>{const src=G[id]||'',R=o.r[c];R.l=16;R.rot=0;for(let q=0;q<16;q++)R.s[q]=src[q]==='X'?2:src[q]==='x'?1:0;
+        if(c===0){if(rr()<.35){const q=pk([3,7,10,11,14,15]);if(!R.s[q])R.s[q]=1}}
+        else if(c===1||c===2){if(rr()<.3){const q=pk([7,9,14,15]);if(!R.s[q])R.s[q]=1}}
+        else if(c===3){if(rr()<.4)for(let q=1;q<16;q+=2)if(!R.s[q]&&rr()<.25)R.s[q]=1}
+        else if(c===4){if(rr()<.25)putE(R,pk([2,3,4]),16,2)}
+        else if((!src&&rr()<.45)||rr()<.3){const L=pk([16,12,10,7,5,13]);putE(R,clp(Math.round(L*(.15+rr()*.3)),1,L-1),L,Math.floor(rr()*L))}})}
+    else{const D=[[[4,16],[3,16],[5,16]],[[2,16]],[[2,16],[3,16]],[[8,16],[6,16],[11,16],[7,12]],[[4,16],[2,16],[3,16]],[[3,8],[5,12],[4,10],[5,7],[3,16]],[[1,16],[2,12],[3,10]],[[2,8],[3,7],[5,13],[4,11]]];
+      MAP.forEach((id,c)=>{const R=o.r[c],[k,L]=pk(D[c]),rot=c===0?0:c===1||c===2?4:c===4?2:Math.floor(rr()*L);putE(R,k,L,rot);
+        if(c===0&&R.s[0])R.s[0]=2;if(c>4&&rr()<.25)R.s.fill(0)})}}
+  function genSound(){const d=st(),base=pk(KITS),J=(v,oc)=>v*Math.pow(2,(rr()*2-1)*oc);
+    d.kit=('Gen · '+base.name).slice(0,24);d.fat=clp((+base.fat||.3)+(rr()-.5)*.3,0,.8);d.fill=null;d.trim=0;
+    d.p=base.p.map((q0,c)=>{const p=fix(q0),big=c===0||c===6;p.freq=clp(J(p.freq,big?.18:.3),20,12000);p.dcy=clp(J(p.dcy,.45),1,8000);p.nfreq=clp(J(p.nfreq,.4),20,20000);p.ndcy=clp(J(p.ndcy,.45),1,8000);
+      p.dist=clp(p.dist+(rr()-.5)*24,0,70);p.mix=clp(p.mix+(rr()-.5)*20,0,100);p.amt=clp(p.amt*(.7+rr()*.6),-96,96);p.eqg=clp(p.eqg+(rr()-.5)*4,-24,24);
+      if(c===0)p.sub=clp(rr()*.45,0,1);if(rr()<.12)p.crush=clp(rr()*.35,0,1);return fix(p)})}
   function msg(t,btns){const m=body&&body.querySelector('.dk-msg');if(!m)return;m.innerHTML='';const s=document.createElement('span');s.textContent=t;m.appendChild(s);
     (btns||[]).forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{m.innerHTML='';f()};m.appendChild(b)});if(!btns){clearTimeout(msg._t);msg._t=setTimeout(()=>{if(m.firstChild===s)m.innerHTML=''},4000)}}
   /* (v286) the file input has no accept list: iPadOS greys out file types it doesn't know (.mtpreset), so any file can be
      picked and the content decides */
   function importText(txt,name){let r=null;try{r=readFile(txt)}catch(e){globalThis.__el&&globalThis.__el(e)}
     if(!r){msg('Could not read '+(name||'the file')+' (Microtonic .mtpreset or .mtdrum, version 3)');return}
-    if(r.patch){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const d=st();d.p[d.sel]=fix(Object.assign({},r.patch,{lvl:Math.max(-60,r.patch.lvl+(IMPORT_TRIM-(+d.trim||0)))}));setOn(true);done();build();msg('"'+r.patch.name+'" on channel '+(d.sel+1));audition(d.sel);return}
+    if(r.patch){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const d=st();d.p[d.sel]=fix(Object.assign({},r.patch,{lvl:Math.max(-60,r.patch.lvl+(IMPORT_TRIM-(+d.trim||0)))}));done();build();msg('"'+r.patch.name+'" on channel '+(d.sel+1));audition(d.sel);return}
     const kitName=String(r.name||name||'Import').replace(/\.(mtpreset|mtpg|txt)$/i,'').replace(/^SC\s+/,'').slice(0,24);
-    const go=withPats=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const d=st();d.kit=kitName;d.p=r.p;d.fill=null;d.trim=IMPORT_TRIM;setOn(true);
-      let tx='';if(withPats){const use=r.pats.slice(0,S.pats.length);use.forEach((P,k)=>writeRows(k,P.rows));
-        /* the pattern length (Microtonic loops all eight channels over it): SEQ.3's per-track length */
-        const L=use[0].len;if(!S.len)S.len={};MAP.forEach(id=>{if(L<16)S.len[id]=L;else delete S.len[id]});if(L<16)tx+=' · '+L+' steps';
-        /* fills: Microtonic's rolls, FillRate hits per step on steps with a trigger (fractional rates run free) */
-        d.fill={rate:r.fillRate,pats:{}};use.forEach((P,k)=>{if(P.fills.some(x=>x.some(v=>v)))d.fill.pats[k]=P.fills});if(Object.keys(d.fill.pats).length)tx+=' · fills '+(Math.round(r.fillRate*100)/100)+'×';
+    const go=withPats=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const d=st();d.kit=kitName;d.p=r.p;d.fill=null;d.trim=IMPORT_TRIM;
+      let tx='';if(withPats){/* (v338) Microtonic's first pattern into Orbit's rings (all eight over the pattern's length) */
+        const P=r.pats[0],L=Math.max(1,Math.min(16,P.len|0||16)),o=ost();MAP.forEach((id,c)=>{const row=P.rows[c]||[],R=o.r[c];R.l=L;R.rot=0;for(let q=0;q<16;q++){const v=row[q]|0;R.s[q]=v>1?2:v?1:0}});if(L<16)tx+=' · '+L+' steps';
         /* the same speed as in Microtonic: SEQ.3's steps are 16ths, so the tempo carries the preset's step rate */
         if(r.tempo>0){S.bpm=Math.round(Math.max(40,Math.min(300,r.tempo/r.k16))*100)/100;try{setDM($('#bpmNum'),String(Math.round(S.bpm)));applyMaster()}catch(e){globalThis.__el&&globalThis.__el(e)}tx+=' · '+Math.round(S.bpm)+' bpm'}
         if(isFinite(r.swing)){S.master.swing=Math.max(0,Math.min(1,r.swing/100/.66));tx+=' · swing '+Math.round(r.swing)+'%'}}done();build();
-      msg('Kit "'+kitName+'" loaded'+(withPats?' with '+Math.min(r.pats.length,S.pats.length)+' patterns'+tx:''));audition(0)};
+      msg('Kit "'+kitName+'" loaded'+(withPats?' with its first pattern'+tx:''));audition(0)};
     if(r.pats.length)askImport(kitName,r,go);else go(false)}
   /* the choice as a small window in the export window's BLONDA yellow */
   function askImport(kitName,r,go){const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -286,8 +386,8 @@
     el.innerHTML=`<div class="dkd-top"><small>BLONDA / DUNK / IMPORT</small><button class="dkd-x" aria-label="Close">CLOSE ×</button></div>
       <h2 class="dkd-t">${esc(kitName)}</h2>
       <div class="dkd-info"><span><b>8</b>sounds</span><span><b>${r.pats.length}</b>patterns</span>${bpm?`<span><b>${bpm}</b>bpm</span>`:''}${r.swing?`<span><b>${Math.round(r.swing)}%</b>swing</span>`:''}</div>
-      <p class="dkd-note">Kit + patterns puts Microtonic's patterns ${'abcdefghijkl'.slice(0,n).toUpperCase().split('').join(' ')} into SEQ.3's patterns A–${'ABCDEFGH'[n-1]} (drum tracks only) and sets the tempo and swing. Undo takes it back.</p>
-      <div class="dkd-go"><button class="dkd-kit">KIT ONLY</button><button class="dkd-all">KIT + PATTERNS</button></div>`;
+      <p class="dkd-note">Kit + pattern puts Microtonic's first pattern into Orbit's rings and sets the tempo and swing. Undo takes it back.</p>
+      <div class="dkd-go"><button class="dkd-kit">KIT ONLY</button><button class="dkd-all">KIT + PATTERN</button></div>`;
     const close=()=>{el.remove();scrim.remove();document.removeEventListener('keydown',key,true)};const key=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
     scrim.onclick=close;el.querySelector('.dkd-x').onclick=close;el.querySelector('.dkd-kit').onclick=()=>{close();go(false)};el.querySelector('.dkd-all').onclick=()=>{close();go(true)};
     document.addEventListener('keydown',key,true);document.body.appendChild(scrim);document.body.appendChild(el);el.querySelector('.dkd-all').focus({preventScroll:true})}
@@ -313,6 +413,19 @@
   /* undo, a loaded project: the card follows */
   setInterval(()=>{if(!body||dirty||!body.offsetParent)return;if(sigNow()!==sig)build()},1000);
   if(body){build();const css=document.createElement('style');css.textContent=`
+/* (v338) Orbit: DUNK + the rings. The old Orbit card (the pattern's rings) is gone */
+.card[data-card="tracks"]{display:none!important}
+.card.dunk{container-type:inline-size;--o-line:#2F3034;--o-ink:#E8E6DC;--o-y:#E9C54A}
+.dk-top{flex-wrap:wrap}.ob-view{display:inline-flex;box-shadow:inset 0 0 0 1px #3A3C3F}.ob-view button{box-shadow:none!important;padding:0 10px!important}
+.ob-view button.on{background:#E8E6DC!important;color:#141517!important}
+.card.dunk .dkb[data-v="c"] .ob-edit,.card.dunk .dkb[data-v="e"] .ob-circ{display:none}
+.ob-edit{display:flex;flex-direction:column;gap:10px}
+.card.dunk .orb-trk.ob-ch{margin-top:10px}.card.dunk .ob-ch button.mute{text-decoration:none;opacity:.45}.ob-ch button span{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob-gen{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding-top:10px;border-top:1px solid #2E3032}
+.ob-gl{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}.ob-gl small{font-size:8px;letter-spacing:.14em;opacity:.5}
+.ob-sty button.on{background:#E8E6DC;color:#141517}
+.ob-go{display:flex;flex-wrap:wrap;gap:4px}.ob-go button{height:30px;padding:0 11px;font:600 9.5px var(--f-mono);letter-spacing:.06em;color:#141517;background:#F2C318;border:0}
+.ob-go button[data-gen="x"]{background:none;color:inherit;box-shadow:inset 0 0 0 1px #3A3C3F}
 .card.dunk .dkb{display:flex;flex-direction:column;gap:10px;font-family:var(--f-mono);color:#E8E6DC}
 .dk-top{display:flex;align-items:center;gap:6px}.dk-top button{height:30px;padding:0 10px;font:600 10px var(--f-mono);letter-spacing:.1em;color:inherit;background:none;border:0;box-shadow:inset 0 0 0 1px #3A3C3F}
 .dk-arw{width:30px;padding:0!important;font-size:15px!important}.dk-kit{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:0 4px}.dk-kit small{font-size:8px;letter-spacing:.14em;opacity:.5}

@@ -36,8 +36,8 @@ html body.mob-land #panes .card.mhero[data-card="pads"] .pad.gxp::after{backgrou
 html body.mob-land #panes .card.mhero[data-card="pads"] .cfull{display:none!important}
 html body.mob-land #panes .card.mhero[data-card="pads"] .pads{gap:6px!important;min-height:0!important;flex:1 1 0!important}
 body.mob-land #fullHost{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#17181A!important}
-body.mob .card[data-card="tracks"].mhero{--orbMax:var(--moH,9999px)}
-body.mob .card[data-card="tracks"].mhero .orb{max-width:min(420px,100%,var(--orbMax))!important;margin-inline:auto!important}`;
+body.mob .card[data-card="dunk"].mhero{--orbMax:var(--moH,9999px)}
+body.mob .card[data-card="dunk"].mhero .orb{max-width:min(420px,100%,var(--orbMax))!important;margin-inline:auto!important}`;
   document.head.appendChild(css);
   const panes=document.getElementById('panes'),root=document.documentElement;
   function fit(){const B=document.body.classList;if(!(B.contains('mob')||B.contains('mob-land'))||!panes)return;
@@ -46,9 +46,9 @@ body.mob .card[data-card="tracks"].mhero .orb{max-width:min(420px,100%,var(--orb
     if(document.body.classList.contains('mob-land')){const ps=document.querySelector('.card[data-card="pads"] .pads');if(ps){const vis=[...ps.children].filter(e=>e.classList.contains('pad')&&e.dataset.n&&getComputedStyle(e).display!=='none'),rows=Math.max(1,Math.ceil(vis.length/8));
       ps.style.setProperty('--lrows',rows);vis.forEach(e=>{const k=+e.dataset.n-1;e.style.setProperty('--lr',rows-(k>>3));e.style.setProperty('--lc',(k&7)+1)})}}
     /* the orbit: as wide as the room left once the rest of the card is there */
-    const oc=document.querySelector('.card[data-card="tracks"].mhero');
+    const oc=document.querySelector('.card[data-card="dunk"].mhero');
     if(oc){const o=oc.querySelector('.orb');if(o){const cur=o.getBoundingClientRect().height,rest=oc.scrollHeight-cur,room=h-rest-2;
       const mx=Math.max(150,Math.round(room));const v=mx+'px';if(oc.style.getPropertyValue('--moH')!==v)oc.style.setProperty('--moH',v)}}}
-  if(panes){new ResizeObserver(fit).observe(panes);addEventListener('resize',fit);new MutationObserver(()=>requestAnimationFrame(fit)).observe(document.getElementById('app'),{attributes:true,attributeFilter:['data-v','class']});document.querySelectorAll('#panes .card[data-card="tracks"],#panes .card[data-card="pads"]').forEach(c=>new MutationObserver(()=>requestAnimationFrame(fit)).observe(c,{attributes:true,attributeFilter:['class']}));setInterval(fit,1500);fit()}
+  if(panes){new ResizeObserver(fit).observe(panes);addEventListener('resize',fit);new MutationObserver(()=>requestAnimationFrame(fit)).observe(document.getElementById('app'),{attributes:true,attributeFilter:['data-v','class']});document.querySelectorAll('#panes .card[data-card="dunk"],#panes .card[data-card="pads"]').forEach(c=>new MutationObserver(()=>requestAnimationFrame(fit)).observe(c,{attributes:true,attributeFilter:['class']}));setInterval(fit,1500);fit()}
 })();
 

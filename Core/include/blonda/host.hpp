@@ -277,7 +277,7 @@ public:
     int hits(int t) const { int k = 0; for (int s = 0; s < trackLen(t); ++s) k += stepValue(t, s) > 0; return k; }
     int rotation(int t) const { return t >= 0 && t < kTracks ? rot_[t] : 0; }
     // several channels can be soloed (web S.solos); setSolo toggles one, setSolo(-1) clears them all
-    void setSolo(int t) { if (t >= 0 && t < kTracks) { if (ui.solo >= 0) ui.solos[ui.solo] = 1; ui.solo = -1; ui.solos[t] = !ui.solos[t]; } else { ui.solos.fill(0); ui.solo = -1; }
+    void setSolo(int t) { if (t >= 0 && t < kTracks) { if (ui.solo >= 0) ui.solos[ui.solo] = 1; ui.solo = -1; ui.solos[t] = !ui.solos[t]; } else { ui.solos.fill(0); ui.soloX.clear(); ui.solo = -1; }
         Cmd c; c.type = Solo; c.a = t; c.b = t >= 0 ? ui.solos[t] : 0; send(c); }
     bool isSolo(int t) const { return t >= 0 && t < kTracks && (ui.solos[t] || ui.solo == t); }
     int solo() const { for (int t = 0; t < kTracks; ++t) if (isSolo(t)) return t; return -1; }   // the first soloed channel (-1 none)

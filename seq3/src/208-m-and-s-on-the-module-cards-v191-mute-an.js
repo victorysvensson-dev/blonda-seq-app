@@ -25,6 +25,8 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
     starter:{m:()=>{const p=P();return !!(p&&p.mx&&p.mx.all)},s:()=>soloOn(SX.all),
       tm:()=>{const p=P();if(!p)return;if(!p.mx||typeof p.mx!=='object')p.mx={};p.mx.all=p.mx.all?0:1;after()},ts:()=>{soloTog(SX.all);after()}},
     stammor:{m:()=>!!(window.__stm&&__stm.isMuted()),s:()=>!!(window.__stm&&__stm.isSolo()),tm:()=>window.__stm&&__stm.togMute(),ts:()=>window.__stm&&__stm.togSolo()},
+    /* (v338) Orbit (DUNK + the rings) plays on its own: S.orb.mu, solo id 51 (piece 233b) */
+    orbit:{m:()=>!!(S.orb&&S.orb.mu),s:()=>soloOn(51),tm:()=>{if(!S.orb||typeof S.orb!=='object')return;S.orb.mu=S.orb.mu?0:1;after()},ts:()=>{soloTog(51);after()}},
     loops:{m:()=>!!busOf('lp').mute,s:()=>!!busOf('lp').solo,tm:()=>{const b=busOf('lp');b.mute=b.mute?0:1;after()},ts:()=>{const b=busOf('lp');b.solo=b.solo?0:1;after()}}};
   function engMod(e){return {
     none:()=>{const c=engCh(e);return !c.tr.length&&!c.ly.length},
@@ -57,10 +59,10 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
     {const kc=box&&box.querySelector('.kit-cap');if(kc)box.before(kc)}}   /* random kit sits beside the title, not among the window buttons */
   function paint(){made.forEach(([w,mod])=>{if(!w.isConnected)return;let m=false,s=false,n=false;try{m=mod.m();s=mod.s();n=mod.none?mod.none():false}catch(e){globalThis.__el&&globalThis.__el(e)}
     w.querySelector('.m').classList.toggle('on',m);w.querySelector('.s').classList.toggle('on',s);w.classList.toggle('none',n);if(n)w.title='Nothing plays here right now'})}
-  function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);
+  function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);add(document.querySelector('.card[data-card="dunk"]'),MOD.orbit);
     document.querySelectorAll('.card[data-clone]').forEach(c=>add(c,engMod(c.dataset.clone)));
     /* (v334) every other module that makes sound gets its M and S too */
-    [['dunk','dunk'],['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['tracks','sel'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
+    [['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['tracks','sel'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
   scan();setTimeout(scan,800);setTimeout(scan,2500);setInterval(paint,300);
   window.__mms={scan,paint,engCh,muted:i=>isMuted(i),anySolo:()=>anySolo()};
 })();

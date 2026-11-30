@@ -85,6 +85,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     // several soloed channels (web S.solos); an old single S.solo becomes one entry
     for (int i = 0; i < kTracks; ++i) solos[i] = (int)S["solos"][i].numOr(0) ? 1 : 0;
     if (solo >= 0 && solo < kTracks) { solos[solo] = 1; }
+    soloX.clear(); { const json::Value& So = S["solos"]; if (So.type == json::Value::Array) for (int i = kTracks; i < (int)So.arr.size() && i < 128; ++i) if ((int)So[i].numOr(0)) soloX.push_back(i); }
     solo = -1;
     const json::Value& X = S["fx"];
     fx.echoOn = X["echo"]["on"].numOr(1) != 0; fx.echoFb = (float)X["echo"]["fb"].numOr(.38); fx.echoTime = (float)X["echo"]["time"].numOr(.75);
@@ -278,6 +279,15 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
                     for (int c = 0; c < 8; ++c) for (int q = 0; q < kSteps; ++q) dunkFill[pi][c][q] = rows[c][q].numOr(0) != 0; } }
         }
     }
+    {   // Orbit (web 233b): S.orb = {r: [8 × {s: 16 steps, l}], lc, lv, mu}; the page works out mute + solo into _orbMute
+        const json::Value& O = S["orb"]; orb = Orbit{};
+        if (O.type == json::Value::Object) {
+            for (int c = 0; c < 8; ++c) { const json::Value& R = O["r"][c]; orb.l[c] = std::max(1, std::min(16, (int)R["l"].numOr(16)));
+                for (int q = 0; q < 16; ++q) { const int v = (int)R["s"][q].numOr(0); orb.s[c][q] = (uint8_t)std::max(0, std::min(2, v)); if (v && q < orb.l[c]) orb.any = true; } }
+            orb.lc = (float)std::max(20.0, std::min(2000.0, O["lc"].numOr(20))); orb.lv = (float)std::max(0.0, std::min(1.5, O["lv"].numOr(1)));
+            orb.mute = S["_orbMute"].type == json::Value::Number ? S["_orbMute"].numOr(0) != 0 : O["mu"].numOr(0) != 0;
+        }
+    }
     trkND = std::max(6, std::min(16, (int)S["trk"]["nd"].numOr(10))); trkNS = std::max(4, std::min(8, (int)S["trk"]["ns"].numOr(4)));
     song = S["song"].numOr(0) != 0; for (int k = 0; k < 8; ++k) chain[k] = (int)S["chain"][k].numOr(-1);
     glideT = (float)S["glideT"].numOr(.07);
@@ -345,7 +355,8 @@ std::string Project::toJSON(const std::string& base) const {
         B.at("lv") = V::number(o.lv); B.at("filter") = V::number(o.filter); B.at("drive") = V::number(o.drive); B.at("glue") = V::number(o.glue); B.at("mute") = V::number(o.mute); B.at("solo") = V::number(o.solo);
         if (b > 0) { V& Pm = B.at("pump"); Pm = V::object(); Pm.at("src") = V::string_(o.pump.src ? "beat" : "kick"); Pm.at("rate") = V::number(o.pump.rate);
             Pm.at("shape") = o.pump.shape < 0 ? V() : V::number(o.pump.shape); Pm.at("rel") = o.pump.rel < 0 ? V() : V::number(o.pump.rel); if (b == 2) Pm.at("amt") = V::number(o.pump.amt); } }
-    { V a = V::array(); for (int i = 0; i < kTracks; ++i) a.arr.push_back(V::number(solos[i])); S.at("solos") = a; }
+    { V a = V::array(); for (int i = 0; i < kTracks; ++i) a.arr.push_back(V::number(solos[i]));
+      for (int i : soloX) { while ((int)a.arr.size() <= i) a.arr.push_back(V::number(0)); a.arr[i] = V::number(1); } S.at("solos") = a; }
     for (int k = 0; k < kMel; ++k) S.at("inst").at(kMelIds[k]) = V::string_(inst[k]);
     static const char* kWaves[4] = {"sine", "square", "sawtooth", "triangle"};
     for (int k = 0; k < kMel; ++k) {
@@ -411,6 +422,8 @@ void Seq3::prepare(float sampleRate) {
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
     audL_.assign(maxB, 0); audR_.assign(maxB, 0); dunkAud_.fill(0);
+    orbL_.assign(maxB, 0); orbR_.assign(maxB, 0); std::memset(orbZ_, 0, sizeof orbZ_); orbF_ = 1; orbFc_ = -1;
+    orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f;
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
     for (auto& b : bus_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
     for (auto& b : kb_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
@@ -457,6 +470,7 @@ Convolver* Seq3::swapReverb(Convolver* c) {
 
 void Seq3::load(const Project& p) {
     P_ = p; playing_ = false; evq_.clear(); for (auto& e : penv_) e.clear();
+    orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f; orbF_ = P_.orb.lc <= 20.5f ? 1 : P_.orb.lc; orbFc_ = -1;   // Orbit: a loaded project starts at its values (web: set when its bus is made)
     for (int i = 0; i < kTracks; ++i) reg_[i] = regionFor(P_, i);
     for (int k = 0; k < kMel; ++k) { mot_[k].reset(); motN_[k] = 0; for (int q = 0; q < bris::kNumParams; ++q) mot_[k].setParam(q, P_.motor[k].vals[q]); }
     // web: comp threshold -12 ratio 1.8 attack .025 release .25 knee 12; limiter -1.5 / 20 / .002 / .12 / 0
@@ -664,7 +678,23 @@ void Seq3::dunkAudition(int ch, int track) {
     const bool onT = track >= 0 && track < kTracks && isDrumT(track) && trkOn(track);
     const int d = (int)std::lround(.015 * sr_);
     if (onT) { const TrackParams& tp = P_.params[track]; dunk_.trigger(ch, d, .9f, dunk::TrackMod{tp.tune, tp.decay, tp.tone}, track); dunkAud_[track] = frame_ + (long long)(6 * sr_); }
-    else dunk_.trigger(ch, d, .9f, dunk::TrackMod{0, .45f, .5f}, kTracks);
+    else dunk_.trigger(ch, d, .9f, dunk::TrackMod{0, .45f, .5f}, kOrbT);   // web v338: into Orbit's bus (its low cut, level and mute)
+}
+void Seq3::renderOrbit(int n) {
+    std::memset(orbL_.data(), 0, sizeof(float) * n); std::memset(orbR_.data(), 0, sizeof(float) * n);
+    dunk_.renderTrack(kOrbT, orbL_.data(), orbR_.data(), n);
+    // web: setTargetAtTime(…, .02) on frequency and level, .015 on the mute; "off" is 1 Hz (the filter always runs, as on the web)
+    const float target = P_.orb.lc <= 20.5f ? 1.f : P_.orb.lc, kf = 1.f - std::exp(-1.f / (.02f * sr_)), km = 1.f - std::exp(-1.f / (.015f * sr_)), lvT = P_.orb.lv, muT = P_.orb.mute ? 0.f : 1.f;
+    orbF_ += (target - orbF_) * (1.0 - std::pow(1.0 - kf, n));   // the frequency per block (coefficients once a block)
+    if (std::fabs(orbF_ - target) < 1e-3) orbF_ = target;
+    if (orbF_ != orbFc_) {   // RBJ highpass, Q 1/sqrt(2)
+        const double w = 2 * M_PI * std::min(orbF_, sr_ * .49) / sr_, cs = std::cos(w), al = std::sin(w) / (2 * 0.70710678), a0 = 1 + al;
+        orbC_[0] = (1 + cs) / 2 / a0; orbC_[1] = -(1 + cs) / a0; orbC_[2] = (1 + cs) / 2 / a0; orbC_[3] = -2 * cs / a0; orbC_[4] = (1 - al) / a0; orbFc_ = orbF_; }
+    for (int x = 0; x < n; ++x) {
+        orbLv_ += (lvT - orbLv_) * kf; orbMu_ += (muT - orbMu_) * km; const float g = orbLv_ * orbMu_;
+        float* io[2] = {orbL_.data(), orbR_.data()};
+        for (int c = 0; c < 2; ++c) { double* z = orbZ_[c]; const double in = io[c][x], y = orbC_[0] * in + z[0]; z[0] = orbC_[1] * in - orbC_[3] * y + z[1]; z[1] = orbC_[2] * in - orbC_[4] * y; io[c][x] = (float)(y * g); }
+    }
 }
 void Seq3::startLoop(int slot, const SampleData* s, long long f, double dur, double rate, float lv) {
     LoopVoice* v = nullptr; long long oldest = LLONG_MAX;
@@ -860,6 +890,10 @@ void Seq3::scheduleStep(long long) {
                 for (int k = 1; k * gap < sd - 1e-4; ++k) { v *= .8f; trigger(i, (long long)std::llround((tn + k * gap) * sr_), v, nn, 1, -1); } } }
         }
     }
+    if (P_.orb.any) {   // Orbit (web orbStep): each ring on the 16ths, step = global step mod its length, swing on the odd global steps
+        const double to = std::max(nowT_, nextT_ + ((gstep_ % 2) ? P_.master.swing * sd * .66 : 0.0)); const int dl = (int)std::max(0LL, (long long)std::llround(to * sr_) - frame_);
+        for (int c = 0; c < 8; ++c) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((gstep_ % L) + L) % L)]; if (v) dunk_.trigger(c, dl, v == 2 ? 1.f : .72f, dunk::TrackMod{}, kOrbT); }
+    }
     stm_.tick(nextT_, gstep_, nowT_);   // Stämmor: a new chord on every chord boundary (web beatPump → tick, the step's time before swing)
     const bool stxHere = clipActive_ ? clipStx_ : arrActive_ ? arrStx_ : true;   // web stxTick: an arrangement section or the clip grid can leave the Starter out
     if (stxAny_ && stxHere) stxBus_.tick(t, gstep_, sd);   // the Starter's echo time, bar reset and beat pump
@@ -998,6 +1032,7 @@ void Seq3::render(float* L, float* R, int frames) {
         }
         std::memset(audL_.data(), 0, sizeof(float) * n); std::memset(audR_.data(), 0, sizeof(float) * n);
         dunk_.renderTrack(kTracks, audL_.data(), audR_.data(), n);   // auditions past the tracks (into the dry mix with the preview)
+        renderOrbit(n);   // Orbit's voices through its chain, added to the drum bus below
         dunk_.advance(n);
         renderSamples(b0, n);
         for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n);
@@ -1055,6 +1090,7 @@ void Seq3::render(float* L, float* R, int frames) {
             std::memset(tmpL_.data(), 0, sizeof(float) * n); std::memset(tmpR_.data(), 0, sizeof(float) * n);
             stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), tmpL_.data(), tmpR_.data(), n, (double)b0 / sr_);
             for (int x = 0; x < n; ++x) { bus_[1].L[x] += tmpL_[x]; bus_[1].R[x] += tmpR_[x]; kb_[1].L[x] += tmpL_[x]; kb_[1].R[x] += tmpR_[x]; } }
+        for (int x = 0; x < n; ++x) { bus_[0].L[x] += orbL_[x]; bus_[0].R[x] += orbR_[x]; }   // Orbit → the drum bus (web A.buses.dr.in)
         renderLoops(b0, n);   // web: loopBus -> loopar bus -> dry
         if (stxWasOn_ && !P_.stx.on) { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)b0 / sr_); } stxWasOn_ = P_.stx.on;   // web: turning the Starter off kills its fx
         if (P_.stx.eng) stxFx_.process(bus_[1].L.data(), bus_[1].R.data(), n, (long long)b0);   // web 181 busFx: filter → dip → the Starter's fx, at the synth bus input

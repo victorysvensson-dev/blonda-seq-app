@@ -17,6 +17,7 @@
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(o._stxE&&S.stx&&S.stx.on)o._stxPl=stxNatPl()}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(S.stm&&window.__stmNat)o._stm=window.__stmNat()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{if(window.__orbClosed)o._orbMute=window.__orbClosed()?1:0}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v338) Orbit's mute / solo, as the page works it out */
     /* the Starter's own output (its echo, room, bed) and its chord layer (the swell) are silenced by its mixer mute, or by a solo that leaves it out (piece 205) */
     try{const X=window.__mixstx,mx=(S.stx&&S.stx.mx)||{};if(X&&S.stx)o._stxMute={all:(mx.all||X.closed('all'))?1:0,ack:(mx.ack||X.closed('ack'))?1:0}}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(typeof ARR!=='undefined')o._arrStart=ARR.startBar||0}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -121,6 +122,7 @@
     play:async(sm,b,rate,g)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
       NA.preview(sm.id,rate,g);return true},
     stop:()=>{if(NA.preview)NA.preview('',1,0)}};
+  globalThis.__natOn=()=>!!K.on;   /* (v338) Orbit: the engine plays the rings while it is on */
   globalThis.__natDunk=(c,i)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1);return true};   /* DUNK: a pad tapped that is not its track's sound */
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */

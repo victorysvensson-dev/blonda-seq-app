@@ -66,6 +66,7 @@ struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0
 
 struct Project {
     float bpm = 118; int pat = 0; int solo = -1; std::array<int, kTracks> mute{}; std::array<int, kTracks> solos{};   // solos: several channels at once (web S.solos)
+    std::vector<int> soloX;   // the page's solos past the tracks (Starter 40–44, Stämmor 50, Orbit 51): a solo there mutes the tracks too (web anySolo)
     std::array<BusParams, 3> bus;
     std::array<TrackParams, kTracks> params; std::array<TrackFX, kTracks> tfx; std::array<int, kTracks> len{};
     MasterParams master; FxParams fx;
@@ -104,6 +105,9 @@ struct Project {
     std::vector<RollNote> roll[kPatterns][kMel];
     // DUNK (web S.dunk): the kit, and Microtonic's fills (rolls of dunkFillRate hits on steps with a trigger)
     dunk::Kit dunk; float dunkFillRate = 0; uint8_t dunkFill[kPatterns][8][kSteps]{};
+    // Orbit (web 233b, v338): DUNK's eight channels played by their own rings, not through the pattern.
+    // s: 0 off / 1 hit / 2 accent; l: the ring's length; lc: low cut Hz (<= 20.5 off); lv: level; mute: S.orb.mu or a solo elsewhere (_orbMute)
+    struct Orbit { bool any = false; uint8_t s[8][16]{}; int l[8] = {16, 16, 16, 16, 16, 16, 16, 16}; float lc = 20, lv = 1; bool mute = false; } orb;
     int trkND = 10, trkNS = 4;   // web S.trk: how many drum / synth tracks are in use (the rest are silent)
     bool loadJSON(const std::string& text, std::string* err = nullptr);   // the web version's S object
     // writes the project back in the web format; fields the app does not model are kept from `base` (the loaded file)
@@ -273,7 +277,7 @@ public:
     void setSong(bool on) { P_.song = on; songStart_ = true; if (!on) chainIdx_ = -1; }
     void setChain(int k, int v) { if (k >= 0 && k < 8) P_.chain[k] = (v >= 0 && v < kPatterns) ? v : -1; }
     int chainIndex() const { return P_.song && playing_ ? chainIdx_ : -1; }
-    void setSoloOn(int t, bool on) { if (P_.solo >= 0) { P_.solos[P_.solo] = 1; P_.solo = -1; } if (t >= 0 && t < kTracks) P_.solos[t] = on; else P_.solos.fill(0); applyParams(); }   // several channels can be soloed; t < 0 clears
+    void setSoloOn(int t, bool on) { if (P_.solo >= 0) { P_.solos[P_.solo] = 1; P_.solo = -1; } if (t >= 0 && t < kTracks) P_.solos[t] = on; else { P_.solos.fill(0); P_.soloX.clear(); } applyParams(); }   // several channels can be soloed; t < 0 clears
     void setBusPump(int b, int src, int rate, float shape, float rel, float amt) { if (b < 1 || b > 2) return; PumpParams& P = P_.bus[b].pump; P.src = src; P.rate = std::max(1, rate); P.shape = shape; P.rel = rel; P.amt = amt; }
     void setBusMute(int b, bool m) { if (b >= 0 && b < 3) { P_.bus[b].mute = m; applyParams(); } }
     void setBusSolo(int b, bool m) { if (b >= 0 && b < 3) { P_.bus[b].solo = m; applyParams(); } }
@@ -330,7 +334,7 @@ private:
     void duckAt(WebParam& g, double t, float a, float base);
     void pump(double t);
     static float web2lin(float);
-    bool anySolo() const { if (P_.solo >= 0) return true; for (int v : P_.solos) if (v) return true; return false; }
+    bool anySolo() const { if (P_.solo >= 0 || !P_.soloX.empty()) return true; for (int v : P_.solos) if (v) return true; return false; }
     bool soloOn(int i) const { return P_.solo == i || P_.solos[i] != 0; }
     bool isMuted(int i) const { return (anySolo() ? !soloOn(i) : P_.mute[i] != 0) || (arrActive_ && arrMute_[i]); }
     int trkLen(int i) const { int v = P_.len[i]; return v >= 1 && v <= 16 ? v : 16; }
@@ -364,6 +368,10 @@ private:
   private:
     // mixing
     dunk::Dunk dunk_; std::array<int, kTracks> dunkCh_{}; std::array<bool, kTracks> dunkTail_{}; std::array<long long, kTracks> dunkAud_{}; std::vector<float> audL_, audR_;
+    // Orbit (web 233b): its voices (DUNK track id kOrbT) → highpass (web BiquadFilter, Q −3.0103 dB) → level → mute → the drum bus
+    static constexpr int kOrbT = kTracks + 1;
+    std::vector<float> orbL_, orbR_; double orbZ_[2][2]{}, orbF_ = 1, orbFc_ = -1, orbC_[5]{1, 0, 0, 0, 0}; float orbLv_ = 1, orbMu_ = 1;
+    void renderOrbit(int n);
     std::array<Strip, kTracks> strips_;
     std::vector<float> chL_[kTracks], chR_[kTracks];
     WebParam duck_{1.f};

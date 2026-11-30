@@ -18,6 +18,7 @@ function schedule(){SCHED=1;try{while(nextT<ctx.currentTime+(window.__LA||.12)){
           if(rr>1&&!chain.length){for(let k=0;k<rr;k++)trigger(i,tt+k*sd/rr,nt.v*(k?.82:1),nt.n,nt.l/rr)}else{GL=chain.length?{list:chain,sd:sd,n0:nt.n,gt:glideTime(tr.id)}:null;trigger(i,tt,nt.v,nt.n,end-nt.s);GL=null}actT[i][q]={t:tt,v:nt.v>=.95?2:1}}continue}
       const st=pat[i][q];if(st.v&&Math.random()<(st.p??1)){const vel=st.vel??(st.v===2?1:.72),rr=st.r||1;const tn=Math.max(ctx.currentTime,t+(st.o||0)*sd);for(let k=0;k<rr;k++){CHOPK=st.c!=null?st.c:q;SFX=st;trigger(i,tn+k*sd/rr,vel*(k?.8:1),st.n);SFX=null;CHOPK=null}actT[i][q]={t:tn,v:st.v}}}
     if(fill){trigger(1,t,.28+.67*(step/15),0);if(step%2)trigger(5,t,.5,0);if(step%4===2)trigger(2,t,.6,0)}
+    if(window.orbStep)orbStep(gstep,nextT,sd);   /* (v338) Orbit plays its own rings (piece 233b) */
     if(window.MIDIX)MIDIX.step(nextT,sd);visQ.push({t:nextT,step:ps,bar,g:gstep});beatPump(nextT,step);nextT+=sd;step=(step+1)%16;gstep++;if(step===0)bar++}}finally{SCHED=0}}
 function play(){initAudio();ctx.resume();if(playing){stop();return}
   const _xs=window.__extStart;window.__extStart=null;playing=true;step=_xs?_xs.g%16:0;gstep=_xs?_xs.g:0;bar=_xs?Math.floor(_xs.g/16):0;songStart=true;tapeRate=1;nextT=_xs?Math.max(_xs.t,ctx.currentTime+.003):ctx.currentTime+.06;startT=_xs?_xs.t-_xs.g*stepDur():nextT;visQ.length=0;if(window.MIDIX)MIDIX.start(startT);timer=setInterval(schedule,25);schedule();

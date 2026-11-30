@@ -1,0 +1,84 @@
+// Orbit (web 233b, v338): DUNK's channels played by their own rings, past the pattern.
+// Checks: the rings play with every pattern track muted; a ring's length makes it loop on its own; the low cut takes the
+// kick's lows away; level 0 and the mute (S.orb.mu / _orbMute) are silent; a solo on Orbit (S.solos[51]) silences the
+// pattern's tracks; an empty Orbit adds nothing (an old project sounds the same).
+#include "blonda/host.hpp"
+#include "blonda/json.hpp"
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <vector>
+
+static int fails = 0;
+static void expect(bool ok, const char* what) { std::printf("%s %s\n", ok ? "ok  " : "FAIL", what); if (!ok) ++fails; }
+using V = blonda::json::Value;
+
+static std::vector<float> render(const std::string& js, double secs, std::vector<float>* right = nullptr) {
+    auto h = std::make_unique<blonda::Host>(); h->sampleRate = 48000; std::string err;
+    if (!h->load(js, &err)) { std::printf("load: %s\n", err.c_str()); ++fails; return {}; }
+    h->setPlaying(true); float L[128], R[128]; std::vector<float> y; const int N = (int)(secs * 48000 / 128);
+    for (int b = 0; b < N; ++b) { h->render(L, R, 128); for (int i = 0; i < 128; ++i) { y.push_back(L[i] + R[i]); if (right) right->push_back(L[i] - R[i]); } }
+    return y;
+}
+static double rms(const std::vector<float>& y, size_t a = 0, size_t b = 0) { if (!b || b > y.size()) b = y.size(); double e = 0; for (size_t i = a; i < b; ++i) e += (double)y[i] * y[i]; return std::sqrt(e / std::max<size_t>(1, b - a)); }
+static double band(const std::vector<float>& x, double f0, double f1) {   // energy between f0 and f1 (a sum of Goertzel bins)
+    double e = 0; const double sr = 48000;
+    for (double f = f0; f <= f1; f += 2) { const double w = 2 * M_PI * f / sr, c = 2 * std::cos(w); double s1 = 0, s2 = 0;
+        for (float v : x) { const double s = v + c * s1 - s2; s2 = s1; s1 = s; } e += (s1 * s1 + s2 * s2 - c * s1 * s2) / ((double)x.size() * x.size()); }
+    return 10 * std::log10(e + 1e-30);
+}
+
+int main(int argc, char** argv) {
+    std::ifstream fi(argc > 1 ? argv[1] : "../App/Resources/default_project.json"); std::stringstream ss; ss << fi.rdbuf();
+    V base; if (!blonda::json::parse(ss.str(), base)) { std::puts("bad project"); return 2; }
+    // every pattern track muted, so only Orbit can sound
+    auto make = [&](const std::string& orb, bool muteTracks, const std::string& solos = "", int orbMute = -1) {
+        V p = base; if (muteTracks) { V m = V::array(); for (int i = 0; i < blonda::kTracks; ++i) m.arr.push_back(V::number(1)); p.at("mute") = m; }
+        if (!orb.empty()) { V o; blonda::json::parse(orb, o); p.at("orb") = o; }
+        if (!solos.empty()) { V s; blonda::json::parse(solos, s); p.at("solos") = s;
+            V m; blonda::json::parse(R"({"all":1,"ack":1})", m); p.at("_stxMute") = m; }   // the page closes the Starter under another solo (piece 205)
+        if (orbMute >= 0) p.at("_orbMute") = V::number(orbMute);
+        return blonda::json::dump(p); };
+    const std::string kick16 = R"({"r":[{"s":[2,0,0,0,1,0,0,0,2,0,0,0,1,0,0,0],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16}],"lc":20,"lv":1,"mu":0})";
+    auto with = [&](std::string o, const std::string& k, const std::string& v) { const size_t at = o.find("\"" + k + "\":"); const size_t e = o.find_first_of(",}", at); return o.substr(0, at) + "\"" + k + "\":" + v + o.substr(e); };
+
+    const auto silent = render(make("", true), 2.0);
+    const auto play = render(make(kick16, true), 2.0);
+    std::printf("     tracks muted, no Orbit %.6f · Orbit kick %.4f\n", rms(silent), rms(play));
+    expect(rms(silent) < 1e-5 && rms(play) > .01, "Orbit plays its rings past the muted pattern");
+
+    {   // the hat ring, length 3 with one hit (a short sound, so each onset stands alone): hits every 3 steps (118 bpm: a 16th is 0.127 s)
+        const std::string r3 = R"({"r":[{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[1,0,0],"l":3},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16}],"lc":20,"lv":1,"mu":0})";
+        V pr = base; const double bpm = pr["bpm"].numOr(118), st = 60.0 / bpm / 4;
+        const auto y = render(make(r3, true), 3.0); std::vector<double> on;
+        const int fr = 128; std::vector<double> en; for (size_t i = 0; i + fr < y.size(); i += fr) en.push_back(rms(y, i, i + fr)); double mx = 0; for (double e : en) mx = std::max(mx, e);
+        bool arm = true; for (size_t k = 0; k < en.size(); ++k) { if (arm && en[k] > .3 * mx) { on.push_back(k * fr / 48000.0); arm = false; } else if (en[k] < .03 * mx) arm = true; }
+        bool ok = on.size() >= 4; for (size_t k = 2; k < on.size() && ok; ++k) ok = std::fabs((on[k] - on[k - 2]) - 6 * st) < .006;   // two gaps at a time: swing moves the odd steps
+        std::printf("     length 3: %zu onsets, first gaps %.3f %.3f s (want %.3f)\n", on.size(), on.size() > 1 ? on[1] - on[0] : 0, on.size() > 2 ? on[2] - on[1] : 0, 3 * st);
+        expect(ok, "a ring loops over its own length");
+    }
+    {   // low cut 400 Hz: the kick's lows (40–80 Hz) drop, its click stays
+        const auto a = render(make(kick16, true), 2.0), b = render(make(with(kick16, "lc", "400"), true), 2.0);
+        const double la = band(a, 40, 80), lb = band(b, 40, 80), ha = band(a, 2000, 2100), hb = band(b, 2000, 2100);
+        std::printf("     low cut 400: 40–80 Hz %.1f → %.1f dB · 2 kHz %.1f → %.1f dB\n", la, lb, ha, hb);
+        expect(la - lb > 15 && hb > ha - 1, "the low cut takes the lows (and leaves the click)");
+    }
+    {
+        const auto lv0 = render(make(with(kick16, "lv", "0"), true), 2.0), mu = render(make(with(kick16, "mu", "1"), true), 2.0), mu2 = render(make(kick16, true, "", 1), 2.0);
+        std::printf("     level 0 %.6f · S.orb.mu %.6f · _orbMute %.6f\n", rms(lv0, 4800), rms(mu, 4800), rms(mu2, 4800));
+        expect(rms(lv0, 4800) < 1e-4 && rms(mu, 4800) < 1e-4 && rms(mu2, 4800) < 1e-4, "level 0 and the mute are silent");
+    }
+    {   // the pattern playing; Orbit soloed (S.solos[51]) silences it, Orbit with nothing in it adds nothing
+        std::string s52 = "["; for (int i = 0; i < 52; ++i) s52 += (i ? "," : "") + std::string(i == 51 ? "1" : "0"); s52 += "]";
+        const std::string empty = R"({"r":[{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16}],"lc":20,"lv":1,"mu":0})";
+        const auto pat = render(make("", false), 2.0), patE = render(make(empty, false), 2.0), solo = render(make(empty, false, s52), 2.0);
+        double d = 0; for (size_t i = 0; i < std::min(pat.size(), patE.size()); ++i) d = std::max(d, (double)std::fabs(pat[i] - patE[i]));
+        std::printf("     pattern %.4f · with an empty Orbit max diff %.2g · Orbit soloed %.6f\n", rms(pat), d, rms(solo, 4800));
+        expect(rms(pat) > .005 && d < 1e-6, "an empty Orbit leaves the pattern as it was");
+        expect(rms(solo, 4800) < 1e-4, "a solo on Orbit mutes the pattern's tracks");
+    }
+    std::puts(fails ? "ORBTEST FAIL" : "ORBTEST OK");
+    return fails ? 1 : 0;
+}
