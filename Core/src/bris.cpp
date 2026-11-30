@@ -18,11 +18,11 @@ void Bris::prepare(float sampleRate) {
 
 void Bris::reset() {
     for (auto& v : voices) v = Voice{};
-    dec.reset(); dcX = dcY = 0; choL.reset(); dlyL.reset(); dlyR.reset();
+    dec.reset(); dcX = dcY = 0; choL.reset(); choR.reset(); dlyL.reset(); dlyR.reset();
     dHpL.reset(); dHpR.reset(); dLpL.reset(); dLpR.reset();
     dHpL.highpass(180.f, qFromDb(1.f), sr); dHpR.highpass(180.f, qFromDb(1.f), sr);
     dLpL.lowpass(3800.f, qFromDb(1.f), sr); dLpR.lowpass(3800.f, qFromDb(1.f), sr);
-    choPh[0] = choPh[1] = 0; fxInit = false; nEvents = 0; now = 0;
+    choPh[0] = choPh[1] = 0; fxInit = false; nEvents = 0; now = 0; for (auto& c : chs) c = ModChain{};
 }
 
 void Bris::noteOn(int note, float velocity, int offset, int chordSize, float lengthSec, const Glide* glide, const BrisParams* P) {
@@ -82,6 +82,13 @@ void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide*
     v.endAt = v.gate + aR * 5.f + 0.2f;   // oscillators stop here, like osc.stop(end)
     v.t = 0; v.av = 0.f; v.fx = 0.f;
     v.lfoPh = 0.f; v.shLeft = 0.f; v.sh = 0.f;
+    if (mod && mod->xOn) {   // web 187: this note's efter chain (its curves from the note's start, a random value per note)
+        if (evChain_ < 0) {   // a free chain, or the oldest (its voices then fall silent, as a disconnected chain)
+            int c = -1; double oe = 1e18; for (int q = 0; q < kMaxVoices; ++q) { if (!chs[q].on) { c = q; break; } if (chs[q].t0 < oe) { oe = chs[q].t0; c = q; } }
+            for (auto& o : voices) if (o.ch == c) o.ch = -2;
+            modChainBuild(chs[c], *mod, evT_, len, vel, rng.uni() * 2 - 1, bpm, modT0); evChain_ = c; }
+        v.ch = evChain_;   // the chain's panner is explicitly stereo (the page: so a mono voice is not 3 dB quieter)
+    }
 }
 
 void Bris::releaseNote(int note) {
@@ -90,8 +97,10 @@ void Bris::releaseNote(int note) {
 }
 
 void Bris::runEvents(int frame) {
+    evChain_ = -1;   // the notes that start on this frame (a chord) share one chain
     for (int i = 0; i < nEvents; ++i) {
         if (events[i].frame != frame) continue;
+        evT_ = absT + (double)frame / sr;
         if (events[i].on) startVoice(events[i].note, events[i].vel, events[i].chord, events[i].len, events[i].gl.n ? &events[i].gl : nullptr, events[i].own ? &events[i].P : nullptr);
         else releaseNote(events[i].note);
     }
@@ -219,23 +228,33 @@ void Bris::process(float* L, float* R, int frames) {
     sChoRate[0].target = II ? 0.83f : 0.51f; sChoRate[1].target = sChoRate[0].target * 1.07f;
     sDlyTime.target = dTime; sDlyFb.target = E.dlyFb * 0.85f; sDlyOut.target = E.dly * 0.7f;
     float panL[2], panR[2]; panGains(-0.85f, panL[0], panR[0]); panGains(0.85f, panL[1], panR[1]);
+    const float spG[4] = {std::cos(.15f * 1.57079633f), std::sin(.15f * 1.57079633f), std::cos(.85f * 1.57079633f), std::sin(.85f * 1.57079633f)};   // stereo-input panner gains at −.85 (x = .15) and +.85 (x = .85)
 
     for (int i = 0; i < frames; ++i) {
         if (nEvents) runEvents(i);
         float os[2] = {0.f, 0.f};
-        for (int k = 0; k < kOS; ++k) for (auto& v : voices) if (v.used) os[k] += renderVoice(v);
+        for (int k = 0; k < kOS; ++k) for (auto& v : voices) if (v.used) { const float x = renderVoice(v); if (v.ch >= 0) v.o2[k] = x; else if (v.ch == -1) os[k] += x; }
         float mono = dec.process(os[0], os[1]);
         { const float y = mono - dcX + 0.99948f * dcY; dcX = mono; dcY = y; mono = y; }   // ~4 Hz high-pass
+        // voices with an efter chain: each through its chain (a mono voice into its panner), summed in stereo
+        float sl = 0, sr2 = 0; bool stereo = false; const double tNow = absT + (double)i / sr;
+        for (auto& v : voices) if (v.used && v.ch >= 0) { ModChain& c = chs[v.ch]; const float x = v.vdec.process(v.o2[0], v.o2[1]); if (c.on) c.inL += x; }
+        for (auto& c : chs) if (c.on) { float l = c.inL, r = c.inL; c.inL = c.inR = 0; modChainTick(c, tNow, sr, l, r); sl += l; sr2 += r; stereo = true; }
 
         // chorus: two modulated taps, hard-ish panned, plus dry in the centre
-        choL.push(mono);
+        const float inL = mono + sl, inR = mono + sr2;
+        choL.push(inL); choR.push(inR);
         const float dry = sDry.next(), wet = sWet.next(), base = sChoBase.next(), depth = sChoDepth.next();
-        float l = mono * dry, r = mono * dry;
+        float l = inL * dry, r = inR * dry;
         for (int c = 0; c < 2; ++c) {
             const float rate = sChoRate[c].next();
             const float p = choPh[c]; const float tri = p < 0.25f ? 4.f * p : (p < 0.75f ? 2.f - 4.f * p : 4.f * p - 4.f);
             choPh[c] += rate / sr; if (choPh[c] >= 1.f) choPh[c] -= 1.f;
-            if (wet > 1e-5f) { const float s = choL.read((base + depth * tri) * sr) * wet; l += s * panL[c]; r += s * panR[c]; }
+            if (wet > 1e-5f) { const float d = (base + depth * tri) * sr;
+                if (!stereo) { const float s = choL.read(d) * wet; l += s * panL[c]; r += s * panR[c]; }
+                else {   // a stereo input: Web Audio's StereoPanner for two channels (pan ∓.85)
+                    const float a = choL.read(d) * wet, b = choR.read(d) * wet;
+                    if (c == 0) { l += a + b * spG[0]; r += b * spG[1]; } else { l += a * spG[2]; r += b + a * spG[3]; } } }
         }
         // tempo delay: HP 180 Hz in, LP 3.8 kHz in the feedback loop (per channel, like the web graph)
         const float dt = sDlyTime.next() * sr, fb = sDlyFb.next(), out = sDlyOut.next();

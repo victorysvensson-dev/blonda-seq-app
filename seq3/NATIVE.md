@@ -23,6 +23,7 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Master-EQ, 8 band** (low cut, shelfar, fyra klockor, high cut, av/på per band, bypass) och **multiband-kompressorn** (3 band, LR24-delning) | 211, 212 | hela mixen med alla band ändrade: nivå inom 0,05 dB, banden som utan EQ |
 | **Grime** (alla 13 ljud, växt, vokaler, fold, wob, dyk, glid) | 154 | ensam på bas-spåret i mixen inom 0,1 dB i alla band; ljuden ett och ett: nivå inom 0,25 dB, de flesta nollar −22 till −48 dB, de med kraftig FM (growl, jaws, neuro, skrik) −10 dB |
 | Modulation på **bris**: bris egna rattar, lästa när tonen börjar | 187 | modulationens effekt på banden som webben (+17 / +45 dB i diskanten båda), klangkurvan följer bättre med än utan |
+| Modulation på **bris**: efterkedjan (filter, drive, pan, nivå) per ackord före bris chorus/delay, som blir stereo när kedjan matar den (Web Audios StereoPanner-regel för två kanaler). Pitch erbjuds bara för grime; på bris gör den inget, varken på webben eller här | 187 | inom 0,25 dB, banden inom cirka 1,5 dB (som bris utan kedja) |
 | Rattrörelser på **bris** (`e.bris.*`) | 169 | klangkurvan följer webben (korrelation 0,93), medelklangen 2466 / 2461 Hz |
 | Modulation på **Sample+**: efterkedjan per ton (filter, drive, pan, nivå) | 187, 233 | nivå −0,04 dB, stereobredd −5,1 / −5,0 dB, banden inom 0,2 dB (8 kHz 0,8) |
 | Modulation på **grime**: kurvorna inne i tonen (cut, res, wob, growl, formant, vokal, drive, fold, sub, nivå, pitch), övriga rattar vid tonens start, efterkedjan | 154, 187 | ljuden med egen modulation: växer −22,8 dB null, sub-andas −45,6, neuro −8; varje mål för sig −22 till −36 dB |
@@ -46,7 +47,6 @@ Senast kontrollerad: v305 (2026-11-28).
 
 | Del | Webbens bit | Projektnyckel | Hörs som |
 |---|---|---|---|
-| Modulation på **bris**: efterkedjan (filter, drive, pan, nivå) och pitch | 187 | `mods.bris` med `x.`-mål | utan efterkedjan (bris egna rattar moduleras) |
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.
 

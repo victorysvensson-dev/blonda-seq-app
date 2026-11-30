@@ -983,7 +983,9 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && isDunk(i)) { dunkTail_[i] = true; dunk_.renderTrack(i, chL_[i].data(), chR_[i].data(), n); }
         dunk_.advance(n);
         renderSamples(b0, n);
-        for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n); bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
+        for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n);
+            bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.mods[9].xOn ? &P_.mods[9] : nullptr;   // web 187: the efter chain on every Bris voice
+            bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
         if (stxAny_) { std::memset(stxPL_.data(), 0, sizeof(float) * n); std::memset(stxPR_.data(), 0, sizeof(float) * n); std::memset(stxDL_.data(), 0, sizeof(float) * n); std::memset(stxDR_.data(), 0, sizeof(float) * n); }
         for (int k = 0; k < kMel; ++k) renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data());
         std::memset(busL_.data(), 0, sizeof(float) * n); std::memset(busR_.data(), 0, sizeof(float) * n);

@@ -4,6 +4,7 @@
 #pragma once
 #include "dsp.hpp"
 #include "webparam.hpp"
+#include "engines.hpp"
 #include <array>
 #include <cstdint>
 
@@ -43,7 +44,10 @@ public:
     float trackTone = 0.5f;     // the track's "tone" parameter (scales cutoff like the web version)
     float trackTune = 0.0f;     // semitones
 
-    float trackDecay = 0.25f;   // the track's "decay" parameter: gate = length * (0.5 + 2*decay), as in the web version
+    float trackDecay = 0.25f;
+    // the page's "efter" chain (web 187 modChain on every voice, before Bris's chorus / delay): set by the host per block
+    const ModSet* mod = nullptr;   // null = off
+    double modT0 = 0, absT = 0;    // the modulation clock's start and the engine time at this block's start   // the track's "decay" parameter: gate = length * (0.5 + 2*decay), as in the web version
 
     // offset = sample position inside the next process() block; chordSize = notes triggered together (level scaling).
     // lengthSec > 0: sequenced note with known length (envelopes follow the web version's scheduled timeline exactly).
@@ -76,6 +80,7 @@ private:
         // filter
         SvfLP f1, f2; int coefCount = 0;
         bool own = false; BrisParams P;   // the note's own (modulated) settings
+        int ch = -1; HalfbandDecimator vdec; float o2[2]{};   // its efter chain (a slot in chs), decimated on its own
     };
     struct Event { int frame; int note; float vel; int chord; bool on; float len; Glide gl; bool own = false; BrisParams P; };
 
@@ -94,7 +99,8 @@ private:
     Drive shaper;
 
     // effects
-    DelayLine<4096> choL;                   // chorus read taps (mono input)
+    DelayLine<4096> choL, choR;             // chorus read taps (mono input; stereo once an efter chain feeds it)
+    std::array<ModChain, kMaxVoices> chs{}; double evT_ = 0; int evChain_ = -1;   // one chain per chord (the page builds one per voice call, which plays the whole chord)
     float choPh[2]{0, 0};
     DelayLine<262144> dlyL, dlyR;           // up to ~5 s at 48 kHz
     Biquad dHpL, dHpR, dLpL, dLpR;
