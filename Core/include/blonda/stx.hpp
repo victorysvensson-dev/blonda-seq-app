@@ -65,6 +65,7 @@ struct StxState {
     std::array<Sw, 64> sw{};   // the swell ("sug", fx 9) written into the loop: per step its notes and length in steps (web plan.sw)
     Sw sw0{};                  // the first chord of the loop, for the swell held live
     float lsAck = .8f;         // the swell's layer gain: (ls.ack.lv / .75)² · .8
+    bool muteAll = false, muteAck = false;   // the Starter's mixer mute / a solo that leaves it out (web 205): its own output, its chord layer (the swell)
     std::array<StxSlot, 2> smp{};
     std::array<StxIns, kStxIns> ins{};   // the rendered instrument notes the page has sent
     std::array<MsxInst, 8> msx{};          // Sample+: each synth track's multisampled instrument (web S.ms[id])
@@ -193,7 +194,7 @@ private:
     WebParam atmG_{0.f}; int atmK_ = -1; long long atmPos_ = 0; bool atmOn_ = false;
     // the swell (web E.swell): its voices, two detuned saws per note → highpass 500 → a lowpass sweep → its envelope
     struct SwVoice { bool on = false; double t0 = 0, end = 0, qEnd = 0; float ph[2]{}, inc[2]{}; float hp[5]{}, hz[2]{}, lz[2]{}, lc[5]{}, lastF = -1; WebParam g{0.f}, lf{600.f}, ck{1.f}; bool cut = false; };
-    std::array<SwVoice, 12> sv_{}; float swHp_[5]{}, swHz_[2]{}; std::vector<float> sw_, atmL_, atmR_;
+    std::array<SwVoice, 12> sv_{}; Sm swG_; float swHp_[5]{}, swHz_[2]{}; std::vector<float> sw_, atmL_, atmR_;
     void swell(double t, const StxState::Sw& w, double dur);
     static void compact(WebParam& g, double t) { if (g.count() > 18) { const float v = g.valueAt(t); g.reset(v); } }
 };

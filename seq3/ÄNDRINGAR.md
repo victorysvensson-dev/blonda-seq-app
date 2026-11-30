@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-30 · SEQ.3 v333 (iPad test): native audio follows the Starter's mixer mute and solo (its echo, room and bed fall silent when a solo leaves it out, as on the web)
 - 2026-11-30 · SEQ.3 v332 (iPad test): native audio plays bris's efter chain (filter, drive, pan, level modulation)
 - 2026-11-30 · SEQ.3 v331 (iPad test): native audio plays Stämmor (all eight sounds, glide, bloom, room, the kick's duck, mute / solo)
 - 2026-11-30 · SEQ.3 v330 (iPad test): native audio plays recorded knob moves on the Starter's bed level, swell layer and sample slot levels

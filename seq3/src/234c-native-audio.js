@@ -17,6 +17,8 @@
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(o._stxE&&S.stx&&S.stx.on)o._stxPl=stxNatPl()}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(S.stm&&window.__stmNat)o._stm=window.__stmNat()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    /* the Starter's own output (its echo, room, bed) and its chord layer (the swell) are silenced by its mixer mute, or by a solo that leaves it out (piece 205) */
+    try{const X=window.__mixstx,mx=(S.stx&&S.stx.mx)||{};if(X&&S.stx)o._stxMute={all:(mx.all||X.closed('all'))?1:0,ack:(mx.ack||X.closed('ack'))?1:0}}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(typeof ARR!=='undefined')o._arrStart=ARR.startBar||0}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}

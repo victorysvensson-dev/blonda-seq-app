@@ -66,7 +66,7 @@ public:
             for (const auto& r : M.rg) sig += r.buf + (bank_.count(r.buf) ? "+" : "-"); }
         { const StxState& S = ui.stx; sig += std::to_string(S.ton) + std::to_string(S.eko) + std::to_string(S.rum) + std::to_string(S.pump) + std::to_string(S.vol) + std::to_string(S.fo) + std::to_string(S.drv) + std::to_string(S.tejp)
             + std::to_string(S.tail) + std::to_string(S.br) + std::to_string(S.len) + (S.on ? "O" : "o") + (S.eng ? "E" : "e") + std::to_string(S.fx) + "p" + std::to_string(S.steps)
-            + std::to_string(S.lx[0]) + "," + std::to_string(S.lx[1]) + "," + std::to_string(S.lx[2]) + "," + std::to_string(S.lx[3]) + "a" + std::to_string(S.atm) + std::to_string(S.atmK)
+            + std::to_string(S.lx[0]) + "," + std::to_string(S.lx[1]) + "," + std::to_string(S.lx[2]) + "," + std::to_string(S.lx[3]) + "a" + std::to_string(S.atm) + std::to_string(S.atmK) + (S.muteAll ? "M" : "m") + (S.muteAck ? "K" : "k")
             + (bank_.count(atmId(S.atmK)) ? "+" : "-"); }   // everything StxBus reads from this copy
         if (sig == bindSig_) return; bindSig_ = sig;
         {   // the Starter's state with the sample slots' buffers (bank pointers; the bank keeps them alive)

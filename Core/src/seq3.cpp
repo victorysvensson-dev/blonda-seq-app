@@ -189,6 +189,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
                     if (c.type == json::Value::Array) for (const auto& x : c.arr) { if (n >= 11) break; row[n++] = (int8_t)std::max(0., std::min(127., x.numOr(60))); } row[11] = (int8_t)n; }
             }
         }
+        { const json::Value& Mu = S["_stxMute"]; stx.muteAll = Mu["all"].numOr(0) != 0; stx.muteAck = Mu["ack"].numOr(0) != 0; }
         stx.atm = (float)sk["atm"].numOr(0); { const std::string a = S["stx"]["atmK"].strOr("vinyl"); stx.atmK = a == "regn" ? 1 : a == "rum" ? 2 : 0; }
         { const json::Value& L = S["stx"]["ls"]["ack"]["lv"]; const float lv = L.type == json::Value::Number ? (float)L.num : -1; stx.lsAck = lv >= 0 ? (lv / .75f) * (lv / .75f) * .8f : 1.f; }   // web: E.lg.sw starts at 1, apply sets it from ls.ack
         { const json::Value& Q = S["_stxPl"];

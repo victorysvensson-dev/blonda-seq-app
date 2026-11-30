@@ -314,7 +314,7 @@ void StxBus::apply() {
     tlpT_ = 16000 - K.tejp * 9500; wg1_ = K.tejp * .0011f; wg2_ = K.tejp * .00012f;
     snd_.set(K.eko, .05f, sr); cw_.set(K.br * .75f, .05f, sr); chD_.set(1 - K.br * .3f, .05f, sr);
     const StxState S = st ? *st : StxState{};
-    eS_.set(S.eng ? S.eko * .7f : 0.f, .03f, sr); rS_.set(S.eng ? S.rum * .9f : 0.f, .03f, sr); eVol_.set(S.vol * S.vol * .8f, .03f, sr);
+    eS_.set(S.eng ? S.eko * .7f : 0.f, .03f, sr); rS_.set(S.eng ? S.rum * .9f : 0.f, .03f, sr); if (S.muteAll) eVol_.set(0.f, .015f, sr); else eVol_.set(S.vol * S.vol * .8f, .03f, sr);   // web 205: a mute / a solo that leaves the Starter out silences its own output
 }
 
 void StxBus::tick(double t, int gs, double sd) {
@@ -385,13 +385,14 @@ void StxBus::process(const float* pL, const float* pR, const float* dL, const fl
     // the swell's voices (mono) → its layer gain → the layer EQ (highpass 110) → a centred panner, into the drive input after its pre gain
     static const StxState kNone{}; const StxState& St = st ? *st : kNone;
     bool swAny = false; for (auto& v : sv_) if (v.on) swAny = true;
+    if (St.muteAck) swG_.set(0.f, .015f, sr_); else swG_.set(St.lsAck, .03f, sr_);   // the chord layer's gain (E.lg.sw), silenced with the chord layer
     if (swAny) { const WebWaves& W = WebWaves::get();
         for (int i = 0; i < n; ++i) { const double t = t0 + i * dt; float m = 0;
             for (auto& v : sv_) { if (!v.on || t < v.t0) continue; if (t > v.end + .1) { v.on = false; continue; }
                 if (((i & 15) == 0) || v.lastF < 0) { const float f = v.lf.valueAt(t); if (std::fabs(f - v.lastF) > .05f) { stxBQ(0, f, 1.f, sr_, v.lc); v.lastF = f; } }
                 float x = 0; const bool q = t < v.qEnd; for (int o = 0; o < 2; ++o) { const float in = q ? 440.f / sr_ : v.inc[o]; x += W.read(WebWaves::Saw, v.ph[o], in); v.ph[o] += in; if (v.ph[o] >= 1) v.ph[o] -= 1; }
                 x = stxRun(v.hp, v.hz, x); x = stxRun(v.lc, v.lz, x); m += x * v.g.valueAt(t) * v.ck.valueAt(t); }
-            sw_[i] = stxRun(swHp_, swHz_, m * St.lsAck) * .70710678f; } }
+            sw_[i] = stxRun(swHp_, swHz_, m * swG_.next()) * .70710678f; } }
     // the atmosphere bed, looped
     const bool atm = atmOn_ && St.atmBuf && St.atmBuf->frames > 0;
     if (atm) { const SampleData& B = *St.atmBuf; const int F = B.frames;
