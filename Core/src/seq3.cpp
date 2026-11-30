@@ -174,6 +174,21 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         stx.fo = (float)S["stx"]["fo"].numOr(3.4);
         { const json::Value& o = S["stx"]["on"]; stx.on = (o.type == json::Value::Bool && o.b) || (o.type == json::Value::Number && o.num != 0); }
         stx.eng = S["_stxE"].type == json::Value::Bool && S["_stxE"].b;   // the page keeps stx.on as 1 / 0
+        {   // Stämmor (web 207): the page sends its chords' voicings and its knobs as _stm
+            stm = StmState{}; const json::Value& M = S["_stm"];
+            if (M.type == json::Value::Object) {
+                auto b = [&](const char* k) { const json::Value& v = M[k]; return (v.type == json::Value::Bool && v.b) || (v.type == json::Value::Number && v.num != 0); };
+                stm.on = b("on"); stm.bloom = b("bloom"); stm.silent = b("sil"); stm.bassOff = b("bassOff");
+                stm.per = std::max(1, (int)M["per"].numOr(16)); stm.loop = (int)M["loop"].numOr(0);
+                stm.gl = (float)M["gl"].numOr(.6); stm.ton = (float)M["ton"].numOr(.55); stm.rum = (float)M["rum"].numOr(.4); stm.lv = (float)M["lv"].numOr(.7); stm.sc = (float)M["sc"].numOr(.35);
+                const json::Value& D = M["snd"]; StmState::Snd& o = stm.snd;
+                for (int j = 0; j < 3; ++j) { const std::string ty = D["t"][(size_t)j].strOr("sine"); o.t[j] = ty == "sawtooth" ? 1 : ty == "triangle" ? 2 : ty == "square" ? 3 : 0;
+                    o.dt[j] = (float)D["dt"][(size_t)j].numOr(0); o.g[j] = (float)D["g"][(size_t)j].numOr(0); }
+                o.cut = (float)D["cut"].numOr(2600); o.q = (float)D["q"].numOr(.5); o.a = (float)D["a"].numOr(.008); o.d = (float)D["d"].numOr(1.1); o.s = (float)D["s"].numOr(.42); o.r = (float)D["r"].numOr(.6); o.v = (float)D["v"].numOr(1);
+                if (M["vs"].type == json::Value::Array) for (const auto& c : M["vs"].arr) { if (stm.nch >= 16) break; auto& row = stm.vs[stm.nch++]; int n = 0;
+                    if (c.type == json::Value::Array) for (const auto& x : c.arr) { if (n >= 11) break; row[n++] = (int8_t)std::max(0., std::min(127., x.numOr(60))); } row[11] = (int8_t)n; }
+            }
+        }
         stx.atm = (float)sk["atm"].numOr(0); { const std::string a = S["stx"]["atmK"].strOr("vinyl"); stx.atmK = a == "regn" ? 1 : a == "rum" ? 2 : 0; }
         { const json::Value& L = S["stx"]["ls"]["ack"]["lv"]; const float lv = L.type == json::Value::Number ? (float)L.num : -1; stx.lsAck = lv >= 0 ? (lv / .75f) * (lv / .75f) * .8f : 1.f; }   // web: E.lg.sw starts at 1, apply sets it from ls.ack
         { const json::Value& Q = S["_stxPl"];
@@ -391,7 +406,7 @@ void Seq3::prepare(float sampleRate) {
     for (auto& m : mot_) m.prepare(sr_);
     for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); stx_[k].prepare(sr_, k); msx_[k].prepare(sr_, k); }
     stxBus_.prepare(sr_);
-    stxFx_.prepare(sr_);
+    stxFx_.prepare(sr_); stm_.prepare(sr_);
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
@@ -468,6 +483,7 @@ void Seq3::adopt(Project& np) {
 
 // applyAll(): push parameters to the smoothers (time constants like the web's setTargetAtTime calls)
 void Seq3::applyParams() {
+    stm_.set(P_.stm, (double)frame_ / sr_);   // Stämmor's knobs, on / off, mute / solo
     for (int i = 0; i < kTracks; ++i) {
         Strip& s = strips_[i]; const TrackParams& p = P_.params[i]; const TrackFX& F = P_.tfx[i];
         s.g.setTau(.01f, sr_); s.g.target = isMuted(i) ? 0.f : p.level;
@@ -720,7 +736,7 @@ void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = 
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); outPush({nextF_, 2}); }
-void Seq3::stop() { stxFx_.clear(); if (P_.stx.eng) { stxBus_.kill((double)frame_ / sr_); stxBus_.stopAtm((double)frame_ / sr_); } clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
+void Seq3::stop() { stm_.stop((double)frame_ / sr_); stxFx_.clear(); if (P_.stx.eng) { stxBus_.kill((double)frame_ / sr_); stxBus_.stopAtm((double)frame_ / sr_); } clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
     knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)
@@ -743,6 +759,7 @@ void Seq3::pump(double t) {
 // ---------------------------------------------------------------- sequencer (port of schedule())
 void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide) {
     if (!liveCall_) outPush({f, 0, i, note, vel, (float)(stepDur() * (ls > 0 ? ls : 1))});
+    if (i == T_KICK && !isMuted(i)) stm_.kick((double)f / sr_, nowT_);   // web 207: the kick ducks Stämmor
     if (isDrumT(i)) {   // drums are built at schedule time (like the web), so a later closed hat can choke a scheduled open hat
         if (i == T_KICK && isMuted(i)) return;
         if (isDunk(i)) {   // DUNK: the channel named in S.dk ('dk:<channel>') plays into this track's strip
@@ -833,6 +850,7 @@ void Seq3::scheduleStep(long long) {
                 for (int k = 1; k * gap < sd - 1e-4; ++k) { v *= .8f; trigger(i, (long long)std::llround((tn + k * gap) * sr_), v, nn, 1, -1); } } }
         }
     }
+    stm_.tick(nextT_, gstep_, nowT_);   // Stämmor: a new chord on every chord boundary (web beatPump → tick, the step's time before swing)
     const bool stxHere = clipActive_ ? clipStx_ : arrActive_ ? arrStx_ : true;   // web stxTick: an arrangement section or the clip grid can leave the Starter out
     if (stxAny_ && stxHere) stxBus_.tick(t, gstep_, sd);   // the Starter's echo time, bar reset and beat pump
     if (P_.stx.eng && P_.stx.on && stxHere) stxFx_.tick(std::max(nowT_, t), gstep_, sd, P_.stx.fx);   // the Starter's fx written into the loop, on the synth bus
@@ -1028,6 +1046,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float d = duck_.valueAt(t) * penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);
             busL_[x] = bus_[0].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d;
             if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
+        stm_.process(busL_.data(), busR_.data(), n, (double)b0 / sr_);   // Stämmor: its own bus into the dry mix (web mkBus(A.dry))
         // live throw (web: dry -> perf -> dIn + rIn)
         for (int x = 0; x < n; ++x) { const float g = perf_.next(); if (g > 1e-5f) { dInL_[x] += busL_[x] * g; dInR_[x] += busR_[x] * g; rInL_[x] += busL_[x] * g; rInR_[x] += busR_[x] * g; } }
         // echo: dIn -> delay -> bandpass 1800 -> feedback; return to bus

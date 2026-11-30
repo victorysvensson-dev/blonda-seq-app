@@ -118,6 +118,8 @@
   {const _bp=beatPump;beatPump=function(t,st){_bp(t,st);try{tick(t)}catch(e){console.warn('stammor',e)}}}
   {const _s=stop;stop=function(){_s.apply(this,arguments);try{if(M().on)release()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
   const cSteps=()=>CH().per;
+  /* for the C++ engine (native audio): the chords' voicings and the knobs; it plays them as chordAt does here */
+  window.__stmNat=()=>{const m=M(),C=CH(),s=SND[m.snd]||SND.glas;return {on:m.on?1:0,per:C.per,loop:C.loop||0,vs:voicings(),bloom:m.bloom?1:0,gl:m.gl,ton:m.ton,rum:m.rum,lv:m.lv,sc:m.sc,sil:silent()?1:0,bassOff:bassOff()?1:0,snd:s}};
   function tick(t){const m=M();if(!m.on)return;const C=CH(),cs=C.per,g=typeof gstep==='number'?gstep:0;if(g%cs)return;const k=C.loop?Math.floor((g%C.loop)/cs)%C.list.length:Math.floor(g/cs);chordAt(t,k,g===0&&m.bloom)}
   /* ---------- the card ---------- */
   const css=document.createElement('style');css.textContent=`

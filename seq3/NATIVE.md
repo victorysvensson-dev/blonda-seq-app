@@ -40,13 +40,13 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Starterns atmosfärbädd och svällning** (sug, fx 9, inskriven och hållen): bädden görs av sidan (seedad, samma varje gång) och skickas som sampel `atm:<sort>`; svällningen med Chromes sågtandstabeller och startegenheten | 161, 165, 181 | bädden ensam inom 0,3 dB (vinyl, regn, rum); svällningen ensam inom 0,1 dB, banden inom 1 dB |
 | **Startern av/på per del** i arrangemanget och **Starter-kolumnen** i clips: Starterns effekter, grindar, bädd och svällning följer delen / kolumnen (som `stxTick`) | 165, 182, 184 | samma förändring som webben mellan del med och utan Starter (inom 0,6 dB per takt) |
 | **Rattrörelser på Starterns lager**: bäddens nivå (`x.k.atm`), svällningens lagernivå (`x.ls.ack.lv`), sampelplatsernas nivå (`x.smp.<plats>.lv`); övriga lagerrattar ändrar planen, som sidan skriver in i spåren som på webben. bris6 finns inte att välja på sidan, så där spelas inga rörelser in | 169 | en inspelad bädd-rörelse följer loopen (tyst / +4,4 dB som räknat) |
+| **Stämmor** (ackordmodul): sidan skickar ackordens röstföring och rattarna (`_stm`); C++ spelar de 11 rösterna (tre fritt löpande oscillatorer, lowpass och kuvert per röst, glid, blom), det gemensamma highpass/lowpass, rummet, kickens duck, mute/solo och den neutrala bussen till dry | 207 | alla åtta ljud ensamma inom 0,2 dB, banden inom cirka 1 dB; utan rum exakt (0,00 dB); duckens djupaste punkt 1,3 dB grundare än webben |
 
 ## Saknas i C++ (spelas inte, eller fel)
 
 | Del | Webbens bit | Projektnyckel | Hörs som |
 |---|---|---|---|
 | Modulation på **bris**: efterkedjan (filter, drive, pan, nivå) och pitch | 187 | `mods.bris` med `x.`-mål | utan efterkedjan (bris egna rattar moduleras) |
-| **Stämmor** (ackordmodul) | 207 | – | – |
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.
 
