@@ -66,7 +66,7 @@ function stySounds(P,R0,fresh){const L=P.ls;
 /* the knobs and levels: close to the style, a little different every time */
 function styJitter(P){const j=(v,a)=>v==null?v:+Math.max(0,Math.min(1,v+(sRnd()*2-1)*a)).toFixed(2);for(const k in P.k)if(k!=='vol')P.k[k]=j(P.k[k],.06);
   for(const l in P.ls){const L=P.ls[l];L.lv=j(L.lv,.03);L.len=j(L.len,.06);L.ton=j(L.ton,.05)}}
-function styGroove(si){const st=PDR[STX_PRE[si].nm]||'house',pat=S.pats[S.pat];S.dice={...(S.dice||{}),style:st,si};try{S.master.swing=STY[st].sw}catch(e){globalThis.__el&&globalThis.__el(e)}
+function styGroove(si){const st=PDR[STX_PRE[si].nm]||'house',pat=S.pats[S.pat];S.dice={...dState(),style:st,si};   /* (v337) dState: keeps a progression, so the dice never meet a style without one */try{S.master.swing=STY[st].sw}catch(e){globalThis.__el&&globalThis.__el(e)}
   const keep=DR.filter(i=>S.lock&&S.lock[TRACKS[i].id]).map(i=>[i,JSON.parse(JSON.stringify(pat[i]))]);genDrumsS(pat,st);keep.forEach(([i,r])=>{pat[i]=r});return st}
 /* every new idea gets a new drum kit that suits the style: the style's own drum models, or a sample from the library now and then */
 function kitFor(genre){const st=STY[genre]||{},R=Math.random,pk=a=>a[Math.floor(R()*a.length)];let lib=[];try{lib=[...SMP.values()].filter(s=>s&&s.pack&&s.group&&s.group!=='loop'&&s.group!=='vox')}catch(e){globalThis.__el&&globalThis.__el(e)}

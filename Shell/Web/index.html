@@ -2932,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v336</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v337</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4658,7 +4658,9 @@ const STY={
   eng:{bass:['sub','analog','mini'],keys:['analog','bris','fm'],lead:['pluck','bris','mini'],pad:['super','bris']}},
 };
 const STY_K=Object.keys(STY);
-function dState(){if(!S.dice||!STY[S.dice.style])S.dice={style:pickA(STY_K),prog:pickA(PROGS)};return S.dice}
+function dState(){if(!S.dice||!STY[S.dice.style])S.dice={style:pickA(STY_K),prog:pickA(PROGS)};
+  /* (v337) a project saved with a style but no progression (a Starter style picked before any dice throw) gets one of the style's */
+  else if(!Array.isArray(S.dice.prog)||S.dice.prog.length<2)S.dice.prog=pickA(STY[S.dice.style].prog||PROGS);return S.dice}
 const TI=id=>TRACKS.findIndex(t=>t.id===id);
 function degIdx(d){return SCALE.findIndex(n=>n%12===(9+d)%12)}
 function chordPcs(d){const i=degIdx(d);return [SCALE[i],SCALE[i+2],SCALE[i+4]].map(n=>n%12)}
@@ -4703,7 +4705,7 @@ function varyDrumsM(pat,n){const K=pat[TI('kick')],Sn=pat[TI('snare')],H=pat[TI(
     ()=>{const ps=[...Array(16).keys()].filter(s=>P[s].v);if(ps.length&&chance(.5))clrStep(P[pickA(ps)]);else{const s=pickA([3,6,9,11,14]);if(!P[s].v){P[s].v=1;P[s].vel=.45}}},
     ()=>{const s=pickA([14,15]);if(!O[s].v&&!H[s].v){O[s].v=1;O[s].vel=.5}}];
   for(let k=0;k<n;k++)pickA(moves)()}
-function varyMelM(pi,n){const d=S.dice&&STY[S.dice.style]?S.dice:null,L=S.roll[pi].lead||[],B=S.roll[pi].bass||[];
+function varyMelM(pi,n){const d=S.dice&&STY[S.dice.style]?dState():null,L=S.roll[pi].lead||[],B=S.roll[pi].bass||[];
   for(let k=0;k<n;k++){if(L.length&&chance(.7)){const x=pickA(L);x.n=scaleNear(x.n,pickA([-1,1,2,-2]));if(d&&x.s%4===0)x.n=nearestTone(x.n,chAt(d.prog,x.s),60,79)}
     else if(B.length){const x=pickA(B.filter(b=>b.s%4!==0).concat([]));if(x)x.n+=x.n<45?12:-12}}
   syncCells(pi,TI('lead'));syncCells(pi,TI('bass'))}
@@ -11232,7 +11234,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v336</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v337</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11435,7 +11437,7 @@ function stySounds(P,R0,fresh){const L=P.ls;
 /* the knobs and levels: close to the style, a little different every time */
 function styJitter(P){const j=(v,a)=>v==null?v:+Math.max(0,Math.min(1,v+(sRnd()*2-1)*a)).toFixed(2);for(const k in P.k)if(k!=='vol')P.k[k]=j(P.k[k],.06);
   for(const l in P.ls){const L=P.ls[l];L.lv=j(L.lv,.03);L.len=j(L.len,.06);L.ton=j(L.ton,.05)}}
-function styGroove(si){const st=PDR[STX_PRE[si].nm]||'house',pat=S.pats[S.pat];S.dice={...(S.dice||{}),style:st,si};try{S.master.swing=STY[st].sw}catch(e){globalThis.__el&&globalThis.__el(e)}
+function styGroove(si){const st=PDR[STX_PRE[si].nm]||'house',pat=S.pats[S.pat];S.dice={...dState(),style:st,si};   /* (v337) dState: keeps a progression, so the dice never meet a style without one */try{S.master.swing=STY[st].sw}catch(e){globalThis.__el&&globalThis.__el(e)}
   const keep=DR.filter(i=>S.lock&&S.lock[TRACKS[i].id]).map(i=>[i,JSON.parse(JSON.stringify(pat[i]))]);genDrumsS(pat,st);keep.forEach(([i,r])=>{pat[i]=r});return st}
 /* every new idea gets a new drum kit that suits the style: the style's own drum models, or a sample from the library now and then */
 function kitFor(genre){const st=STY[genre]||{},R=Math.random,pk=a=>a[Math.floor(R()*a.length)];let lib=[];try{lib=[...SMP.values()].filter(s=>s&&s.pack&&s.group&&s.group!=='loop'&&s.group!=='vox')}catch(e){globalThis.__el&&globalThis.__el(e)}

@@ -55,7 +55,9 @@ const STY={
   eng:{bass:['sub','analog','mini'],keys:['analog','bris','fm'],lead:['pluck','bris','mini'],pad:['super','bris']}},
 };
 const STY_K=Object.keys(STY);
-function dState(){if(!S.dice||!STY[S.dice.style])S.dice={style:pickA(STY_K),prog:pickA(PROGS)};return S.dice}
+function dState(){if(!S.dice||!STY[S.dice.style])S.dice={style:pickA(STY_K),prog:pickA(PROGS)};
+  /* (v337) a project saved with a style but no progression (a Starter style picked before any dice throw) gets one of the style's */
+  else if(!Array.isArray(S.dice.prog)||S.dice.prog.length<2)S.dice.prog=pickA(STY[S.dice.style].prog||PROGS);return S.dice}
 const TI=id=>TRACKS.findIndex(t=>t.id===id);
 function degIdx(d){return SCALE.findIndex(n=>n%12===(9+d)%12)}
 function chordPcs(d){const i=degIdx(d);return [SCALE[i],SCALE[i+2],SCALE[i+4]].map(n=>n%12)}
@@ -100,7 +102,7 @@ function varyDrumsM(pat,n){const K=pat[TI('kick')],Sn=pat[TI('snare')],H=pat[TI(
     ()=>{const ps=[...Array(16).keys()].filter(s=>P[s].v);if(ps.length&&chance(.5))clrStep(P[pickA(ps)]);else{const s=pickA([3,6,9,11,14]);if(!P[s].v){P[s].v=1;P[s].vel=.45}}},
     ()=>{const s=pickA([14,15]);if(!O[s].v&&!H[s].v){O[s].v=1;O[s].vel=.5}}];
   for(let k=0;k<n;k++)pickA(moves)()}
-function varyMelM(pi,n){const d=S.dice&&STY[S.dice.style]?S.dice:null,L=S.roll[pi].lead||[],B=S.roll[pi].bass||[];
+function varyMelM(pi,n){const d=S.dice&&STY[S.dice.style]?dState():null,L=S.roll[pi].lead||[],B=S.roll[pi].bass||[];
   for(let k=0;k<n;k++){if(L.length&&chance(.7)){const x=pickA(L);x.n=scaleNear(x.n,pickA([-1,1,2,-2]));if(d&&x.s%4===0)x.n=nearestTone(x.n,chAt(d.prog,x.s),60,79)}
     else if(B.length){const x=pickA(B.filter(b=>b.s%4!==0).concat([]));if(x)x.n+=x.n<45?12:-12}}
   syncCells(pi,TI('lead'));syncCells(pi,TI('bass'))}
