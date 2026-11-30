@@ -187,7 +187,7 @@ public:
     // BLONDA GLITCH
     // DUNK: a pad tapped whose channel is not the sound of its track (web 233b audition): played once, into track `track`
     // (its params and strip) or, with track < 0, past the tracks
-    void dunkAudition(int ch, int track) { Cmd c; c.type = DunkAud; c.a = ch; c.b = track; send(c); }
+    void dunkAudition(int ch, int track, float vel = .9f, float tune = 0) { Cmd c; c.type = DunkAud; c.a = ch; c.b = track; c.f = vel; c.g = tune; send(c); }
     void stxLive(int fx, bool on) { Cmd c; c.type = StxLive; c.a = fx; c.b = on ? 1 : 0; send(c); }   // a Starter fx held on the page (web E.live)
     void glitchHold(int fx) { Cmd c; c.type = GlitchHold; c.a = fx; send(c); }
     /// several pads at once: `src` the playing source (1 stutter … 5 halv, 0 none), `mods` bit 6 crush, bit 7 gate
@@ -592,7 +592,7 @@ public:
                 case Kit: if (e) e->setKit(c.a, c.b); break;
                 case GlitchHold: if (e) e->glitchHold(c.a); break;
                 case StxLive: if (e) e->stxLive(c.a, c.b != 0); break;
-                case DunkAud: if (e) e->dunkAudition(c.a, c.b); break;
+                case DunkAud: if (e) e->dunkAudition(c.a, c.b, c.f, c.g); break;
                 case GlitchAmt: if (e) e->setGlitchAmt(c.f); break;
                 case GlitchMask: if (e) e->setGlitchMask(c.a); break;
                 case GlitchSet: if (e) e->glitchHoldSet(c.a, c.b); break;

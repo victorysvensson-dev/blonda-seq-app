@@ -673,12 +673,13 @@ void Seq3::renderSamples(long long b0, int n) {
         }
     }
 }
-void Seq3::dunkAudition(int ch, int track) {
+void Seq3::dunkAudition(int ch, int track, float vel, float tune) {
     // web: voice(c, now+.015, .9, i>=0 ? S.params[id] : null, i>=0 ? the track's input : the output)
     const bool onT = track >= 0 && track < kTracks && isDrumT(track) && trkOn(track);
-    const int d = (int)std::lround(.015 * sr_);
-    if (onT) { const TrackParams& tp = P_.params[track]; dunk_.trigger(ch, d, .9f, dunk::TrackMod{tp.tune, tp.decay, tp.tone}, track); dunkAud_[track] = frame_ + (long long)(6 * sr_); }
-    else dunk_.trigger(ch, d, .9f, dunk::TrackMod{0, .45f, .5f}, kOrbT);   // web v338: into Orbit's bus (its low cut, level and mute)
+    const int d = (int)std::lround(.005 * sr_);   // web: now + .005 (the MIDI drum map; a tapped pad .015 – the difference is a few ms)
+    vel = std::max(0.f, std::min(1.f, vel)); if (ch < 0 || ch > 7) return;
+    if (onT) { const TrackParams& tp = P_.params[track]; dunk_.trigger(ch, d, vel, dunk::TrackMod{tp.tune + tune, tp.decay, tp.tone}, track); dunkAud_[track] = frame_ + (long long)(6 * sr_); }
+    else dunk_.trigger(ch, d, vel, dunk::TrackMod{tune, .45f, .5f}, kOrbT);   // web v338: into Orbit's bus (its low cut, level and mute)
 }
 void Seq3::renderOrbit(int n) {
     std::memset(orbL_.data(), 0, sizeof(float) * n); std::memset(orbR_.data(), 0, sizeof(float) * n);

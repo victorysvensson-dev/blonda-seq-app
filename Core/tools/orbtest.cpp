@@ -79,6 +79,16 @@ int main(int argc, char** argv) {
         expect(rms(pat) > .005 && d < 1e-6, "an empty Orbit leaves the pattern as it was");
         expect(rms(solo, 4800) < 1e-4, "a solo on Orbit mutes the pattern's tracks");
     }
+    {   // the MIDI drum map's audition: the kick an octave up (tune +12) doubles its pitch; a softer hit is quieter
+        auto hit = [&](float vel, float tune) { auto h = std::make_unique<blonda::Host>(); h->sampleRate = 48000; std::string err; h->load(make(kick16, true), &err);
+            float L[128], R[128]; for (int b = 0; b < 4; ++b) h->render(L, R, 128); h->dunkAudition(0, -1, vel, tune); std::vector<float> y;
+            for (int b = 0; b < 150; ++b) { h->render(L, R, 128); for (int i = 0; i < 128; ++i) y.push_back(L[i] + R[i]); } return y; };
+        auto zc = [](const std::vector<float>& y) { int z = 0; for (size_t i = 4800; i + 1 < 14400 && i + 1 < y.size(); ++i) if ((y[i] < 0) != (y[i + 1] < 0)) ++z; return z; };
+        const auto a0 = hit(.9f, 0), a12 = hit(.9f, 12), soft = hit(.4f, 0);
+        std::printf("     chromatic: zero crossings %d → %d (+12) · vel .9 %.4f, .4 %.4f\n", zc(a0), zc(a12), rms(a0), rms(soft));
+        expect(zc(a12) > 1.7 * zc(a0) && zc(a12) < 2.3 * zc(a0), "the chromatic octave: +12 is an octave up");
+        expect(rms(soft) < .8 * rms(a0) && rms(soft) > .05 * rms(a0), "the velocity sets the level");
+    }
     std::puts(fails ? "ORBTEST FAIL" : "ORBTEST OK");
     return fails ? 1 : 0;
 }

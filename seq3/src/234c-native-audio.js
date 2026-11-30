@@ -123,7 +123,7 @@
       NA.preview(sm.id,rate,g);return true},
     stop:()=>{if(NA.preview)NA.preview('',1,0)}};
   globalThis.__natOn=()=>!!K.on;   /* (v338) Orbit: the engine plays the rings while it is on */
-  globalThis.__natDunk=(c,i)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1);return true};   /* DUNK: a pad tapped that is not its track's sound */
+  globalThis.__natDunk=(c,i,v,tu)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1,v,tu);return true};   /* DUNK: a pad tapped that is not its track's sound */
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
   if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;

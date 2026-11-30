@@ -34,7 +34,7 @@ bindSteps(gridEl,el=>+el.dataset.i,true);bindSteps(bigEl,()=>S.sel,false);
 const firstNote=i=>(S.pats[S.pat][i].find(x=>x.v)||{n:({bass:45,lead:69})[TRACKS[i].id]||57}).n;
 function preview(i,st){if(!prevOn())return;ctx.resume();trigger(i,ctx.currentTime+.01,.8,st.n)}
 function audition(i,force){if(!force&&!prevOn())return;initAudio();ctx.resume();trigger(i,ctx.currentTime+.01,.85,firstNote(i))}
-function hitPad(i){initAudio();ctx.resume();const n=firstNote(i);trigger(i,ctx.currentTime+.005,.9,n);
+function hitPad(i,vel){initAudio();ctx.resume();const n=firstNote(i);trigger(i,ctx.currentTime+.005,vel>0?vel:.9,n);   /* vel: the MIDI drum map (v339) */
   const p=padEls[i];p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),90);if(S.sel!==i){S.sel=i;buildTrackKnobs();renderAll()}
   if(recording&&playing){pushHist();const s=((Math.round((ctx.currentTime-startT)/stepDur())%16)+16)%16,cell=S.pats[S.pat][i][s];cell.v=Math.max(cell.v,1);if(TRACKS[i].mel)cell.n=n;renderCells();save()}}
 

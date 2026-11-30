@@ -340,7 +340,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             na.stxLive((b["fx"] as? NSNumber)?.intValue ?? 0, on: (b["on"] as? Bool) ?? false)
         case "dunkaud":
             // a DUNK pad tapped that is not its track's sound: channel c, into track i (−1: past the tracks)
-            na.dunkAudition((b["c"] as? NSNumber)?.intValue ?? 0, track: (b["i"] as? NSNumber)?.intValue ?? -1)
+            na.dunkAudition((b["c"] as? NSNumber)?.intValue ?? 0, track: (b["i"] as? NSNumber)?.intValue ?? -1,
+                            vel: (b["v"] as? NSNumber)?.floatValue ?? 0.9, tune: (b["tu"] as? NSNumber)?.floatValue ?? 0)
         case "preview":
             // the sample library's preview (an empty id stops it)
             na.previewSample((b["id"] as? String) ?? "", rate: (b["rate"] as? NSNumber)?.floatValue ?? 1, gain: (b["g"] as? NSNumber)?.floatValue ?? 1)

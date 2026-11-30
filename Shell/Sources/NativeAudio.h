@@ -41,7 +41,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// a Starter fx held on the page (1–5, 7, 8)
 - (void)stxLive:(NSInteger)fx on:(BOOL)on;
 /// a DUNK channel played once, into a track (−1: past the tracks)
-- (void)dunkAudition:(NSInteger)ch track:(NSInteger)track;
+- (void)dunkAudition:(NSInteger)ch track:(NSInteger)track vel:(float)vel tune:(float)tune;
 /// the sample library's preview: a sample already sent with sample:…, played once (an empty id stops it)
 - (void)previewSample:(NSString*)sid rate:(float)rate gain:(float)gain;
 - (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb;

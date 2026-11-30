@@ -10,6 +10,7 @@
         if(ticks.length>=24){const avg=ticks.reduce((a,b)=>a+b,0)/ticks.length,bpm=60000/(avg*24);extBpm=bpm;if(bpm>=60&&bpm<=180&&Math.abs(bpm-S.bpm)>.08){S.bpm=Math.round(bpm*100)/100;setDM($('#bpmNum'),String(Math.round(S.bpm)));applyMaster()}}}lastTick=now;
     if(extRun&&playing&&ctx){tickN++;if(tickN%24===0){const bd=60/S.bpm,ours=(ctx.currentTime-startT)/bd,ext=tickN/24,err=ours-ext;if(Math.abs(err)<.5&&Math.abs(err)>.004){const d=err*bd*.5;startT+=d;nextT+=d}}}liveDot();return}
     if(st===0xFA||st===0xFB){if(cfg.follow){if(!playing)play();extRun=true;tickN=0}return}if(st===0xFC){extRun=false;if(cfg.follow&&playing)play();return}
+    if((st&0xF0)===0x90||(st&0xF0)===0x80){if((st&15)===9&&window.orbMidi&&orbMidi(d[1],.25+.75*d[2]/127,(st&0xF0)===0x90&&d[2]>0)){liveDot();return}}   /* (v339) channel 10: the drum map (piece 233b) */
     if(window.KEYSX&&KEYSX.midi(st,d))return;const ty=st&0xF0;if(ty===0x90&&d[2]>0){window.__kb&&__kb.midiNote(d[1],.25+.75*d[2]/127,true);liveDot()}else if(ty===0x80||(ty===0x90&&d[2]===0)){window.__kb&&__kb.midiNote(d[1],0,false)}
     else if(ty===0xB0){liveDot();if(window.MLX&&MLX.cc(st&15,d[1],d[2]))return;if(d[1]===64)window.__kb&&__kb.sustain(d[2]>=64)}}
   let ld=0;function liveDot(){const b=$('#midiBtn');if(!b)return;b.classList.add('live');clearTimeout(ld);ld=setTimeout(()=>b.classList.remove('live'),400)}
