@@ -407,7 +407,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         let na = NativeAudio.shared()
         if (b["cancel"] as? Bool) == true { na.cancelExport(); return }
         guard let json = b["json"] as? String, let plan = b["plan"] as? [[String: Any]] else { reply(id, ok: false, code: "failed"); return }
-        let items: [NSDictionary] = plan.map { NSDictionary(dictionary: $0) }
+        let items: [[AnyHashable: Any]] = plan.map { d in var o: [AnyHashable: Any] = [:]; for (k, v) in d { o[k] = v }; return o }
         let secs: Double = (b["secs"] as? NSNumber)?.doubleValue ?? 8
         let song: Bool = (b["song"] as? Bool) ?? false
         let tail: Bool = (b["tail"] as? Bool) ?? true
