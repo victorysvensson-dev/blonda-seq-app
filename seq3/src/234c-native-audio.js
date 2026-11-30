@@ -122,6 +122,43 @@
     play:async(sm,b,rate,g,off,dur)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
       NA.preview(sm.id,rate,g,off||0,dur||-1);return true},
     stop:()=>{if(NA.preview)NA.preview('',1,0)}};
+  /* (v343) meters in the app: the page's analysers hear nothing while the engine plays, so they read the engine instead –
+     the master's last samples (the deck's waveform, stereo, spectrum, loudness), each track's and bus's peak and rms where the
+     web's analysers tap them (mixer meters, the master's bus lanes, Pro mix's levels). Asked for only while something reads. */
+  {const NM={d:null,t:0,want:0,on:false,last:0,sm:new WeakMap(),force:false};const ON=()=>K.on||NM.force;
+    globalThis.__natMeters=d=>{try{const n=d.n|0,raw=atob(d.s),u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);const f=new Float32Array(u.buffer);
+      NM.d={L:f.subarray(0,n),R:f.subarray(n,2*n),n,tp:d.tp,tr:d.tr,bp:d.bp,br:d.br};NM.t=performance.now()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+    const B=globalThis.__blonda,wantIt=n=>{NM.last=performance.now();if(n>NM.want||!NM.on){NM.want=Math.max(NM.want,n,2048);NM.on=true;try{B&&B.metersOn&&B.metersOn(NM.want)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
+    setInterval(()=>{if(NM.on&&(performance.now()-NM.last>1500||!ON())){NM.on=false;NM.want=0;NM.d=null;try{B&&B.metersOff&&B.metersOff()}catch(e){globalThis.__el&&globalThis.__el(e)}}},700);
+    const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(dst,o){if(dst instanceof AnalyserNode&&!dst.__src){dst.__src=this;dst.__o=o|0}return oc.apply(this,arguments)};
+    /* which engine signal an analyser stands for: 'm' the master (mono, as an analyser hears stereo), 'L'/'R', 't<i>' a track, 'b<k>' a bus */
+    const tapOf=an=>{if(an.__tap)return an.__tap;if(typeof A==='undefined'||!A)return null;let t=null;const s=an.__src;
+      if(an===A.an||s===A.out||(A.mst&&s===A.mst.pqMid))t='m';else if(an===A.anL)t='L';else if(an===A.anR)t='R';
+      else{if(A.ch)A.ch.forEach((c,i)=>{if(c&&(s===c.g||s===c.pan))t='t'+i});
+        if(!t&&A.buses&&typeof BUSES!=='undefined')BUSES.forEach((b,k)=>{const X=A.buses[b.k];if(X&&(an===X.an||s===X.pg))t='b'+k})}
+      if(t)an.__tap=t;return t};
+    const live=()=>ON()&&NM.d&&performance.now()-NM.t<400;
+    const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
+      if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
+      /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */
+      const k=+t.slice(1),pk=(t[0]==='t'?D.tp:D.bp)[k]||0,rm=(t[0]==='t'?D.tr:D.br)[k]||0,v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
+      arr[0]=pk;for(let i=1;i<N;i++)arr[i]=i&1?-v:v;return true};
+    /* the spectrum, as the Web Audio spec computes it: Blackman window, FFT, |X|/N, smoothing over time, dB */
+    const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+      for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,xi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
+        re[i+j]=ur+xr;im[i+j]=ui+xi;re[i+j+len/2]=ur-xr;im[i+j+len/2]=ui-xi;const t2=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t2}}}};
+    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
+      const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=x[i]*(.42-.5*Math.cos(2*Math.PI*i/N)+.08*Math.cos(4*Math.PI*i/N));fft(re,im);
+      let S=NM.sm.get(an);if(!S||S.length!==N/2){S=new Float64Array(N/2);NM.sm.set(an,S)}const tc=an.smoothingTimeConstant;
+      for(let k=0;k<N/2;k++)S[k]=tc*S[k]+(1-tc)*Math.hypot(re[k],im[k])/N;return S};
+    const P=AnalyserNode.prototype,oF=P.getFloatTimeDomainData,oB=P.getByteTimeDomainData,oFF=P.getFloatFrequencyData,oBF=P.getByteFrequencyData;
+    P.getFloatTimeDomainData=function(a){if(ON()&&td(this,a))return;return oF.call(this,a)};
+    P.getByteTimeDomainData=function(a){if(ON()){const f=new Float32Array(a.length);if(td(this,f)){for(let i=0;i<a.length;i++)a[i]=Math.max(0,Math.min(255,Math.floor(128*(1+f[i]))));return}}return oB.call(this,a)};
+    P.getFloatFrequencyData=function(a){const S=ON()&&spec(this);if(S){for(let k=0;k<a.length&&k<S.length;k++)a[k]=20*Math.log10(S[k]);return}return oFF.call(this,a)};
+    P.getByteFrequencyData=function(a){const S=ON()&&spec(this);if(S){const mn=this.minDecibels,mx=this.maxDecibels;for(let k=0;k<a.length&&k<S.length;k++){const db=20*Math.log10(S[k]);a[k]=Math.max(0,Math.min(255,Math.floor(255/(mx-mn)*(db-mn))))}return}return oBF.call(this,a)};
+    globalThis.__natMeterState=()=>({on:NM.on,want:NM.want,age:NM.d?Math.round(performance.now()-NM.t):-1});
+    /* for the tests (a browser has no engine): the adapter on, with data fed by hand, and the original readers */
+    globalThis.__natMeterProbe={force:v=>{NM.force=!!v},tapOf,orig:{oF,oB,oFF,oBF}}}
   globalThis.__natOn=()=>!!K.on;
   globalThis.__natJson=()=>json();   /* (v342) the export: the project exactly as the engine has it */   /* (v338) Orbit: the engine plays the rings while it is on */
   globalThis.__natDunk=(c,i,v,tu,dl)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1,v,tu,dl);return true};   /* DUNK: a pad tapped that is not its track's sound */
@@ -172,7 +209,10 @@
     /* used by the app's self-test: switch on, a pad, the sequencer, read the engine's output, back as it was */
     async test(){const was=K.on,pl=playing,w=ms=>new Promise(r=>setTimeout(r,ms)),r={};try{setOn(true);for(let k=0;k<25&&K.st.on!==true;k++)await w(200);await w(400);r.st=Object.assign({},K.st);
       const pk0=K.st.peak||0;live(0,60,.9,.2,0);await w(700);r.pad=K.st.peak||0;r.padRose=r.pad>pk0+.005||r.pad>.01;
-      if(!playing)play();await w(1800);r.play=K.st.peak||0;r.playing=!!K.st.playing;if(!pl&&playing)play();await w(300)}catch(e){r.err=String(e)}
+      if(!playing)play();await w(1800);r.play=K.st.peak||0;r.playing=!!K.st.playing;
+      /* (v343) the meters: the master analyser reads the engine while it plays */
+      try{const an=A.an,b=new Float32Array(an.fftSize);let m=0;for(let k=0;k<15;k++){an.getFloatTimeDomainData(b);for(const v of b)m=Math.max(m,Math.abs(v));await w(100)}r.meterPeak=+m.toFixed(4)}catch(e){r.meterPeak=String(e)}
+      if(!pl&&playing)play();await w(300)}catch(e){r.err=String(e)}
       /* (v342) the export: the engine renders 1.5 s offline into a zip of three WAVs (the app reports its size) */
       try{if(window.__blonda&&__blonda.exportAudio){const t0=performance.now();await Promise.race([__blonda.exportAudio({json:json(),secs:1.5,song:false,tail:false,name:'selftest.zip',
         plan:[{k:'mix',file:'selftest – mix.wav'},{k:'bus-dr',file:'stems bussar/selftest – trummor.wav'},{k:'trk-kick',file:'stems spår/selftest – kick.wav'}]}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),20000))]);

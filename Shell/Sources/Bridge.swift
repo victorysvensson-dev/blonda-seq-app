@@ -90,6 +90,9 @@ N.saves={};let sid=0;
 /* export in native audio: the engine renders the project offline and the zip is saved like any file (resolves when saved) */
 N.exportAudio=o=>new Promise((res,rej)=>{const id=++sid;N.saves[id]={res,rej};post(Object.assign({t:'export',id},o))});
 N.exportCancel=()=>post({t:'export',cancel:true});
+/* the page's meters while the engine plays (its analysers hear nothing then): asked for while something reads them */
+N.metersOn=n=>post({t:'meters',on:true,n:n|0});N.metersOff=()=>post({t:'meters',on:false});
+N.meters=d=>{try{if(window.__natMeters)window.__natMeters(d)}catch(e){N.errs.push(String(e))}};
 N.exportProgress=p=>{try{if(window.__natExportProgress)window.__natExportProgress(p)}catch(e){N.errs.push(String(e))}};
 N.saved=(id,ok,code)=>{const s=N.saves[id];if(!s)return;delete N.saves[id];ok?s.res():s.rej({code:code||'declined',message:code||'declined'})};
 const DL={save({filename,data}={}){return new Promise((res,rej)=>{try{

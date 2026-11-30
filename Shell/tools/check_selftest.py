@@ -62,6 +62,7 @@ def check(dev, run, r):
         need(ok and (na.get('st') or {}).get('on') is True, f"native audio: the C++ engine starts ({na})")
         need(ok and na.get('padRose') is True, f"native audio: a pad is heard from the C++ engine (peak {na.get('pad') if isinstance(na, dict) else None})")
         need(ok and (na.get('play') or 0) > .01 and na.get('playing') is True, f"native audio: the sequencer plays in the C++ engine (peak {na.get('play') if isinstance(na, dict) else None})")
+        need(ok and isinstance(na.get('meterPeak'), (int, float)) and na.get('meterPeak') > .01, f"native audio: the page's meters read the engine (peak {na.get('meterPeak') if isinstance(na, dict) else None})")
         need(ok and na.get('export') is True and (r.get('exportBytes') or 0) > 1000000, f"native audio: export renders a zip in the engine ({na.get('export') if isinstance(na, dict) else None}, {r.get('exportBytes')} bytes, {na.get('exportMs') if isinstance(na, dict) else None} ms)")
     need(not r.get('errors'), f"no page errors {r.get('errors') or ''}")
     need(r.get('wkVia') == 'data', f"AudioWorklet modules load from data: URLs, no blob lookup ({r.get('wkVia')!r})")

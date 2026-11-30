@@ -288,6 +288,11 @@ public:
     float pumpReleaseUI(int b) const { return pumpRelease(ui, b); }
     float masterGR() const { return gr_.load(std::memory_order_relaxed); }
     float busPeak(int b) const { return b >= 0 && b < 3 ? busPk_[b].load(std::memory_order_relaxed) : 0.f; }
+    // the page's meters in the app (UI thread): track / bus peaks since the last call (then reset) and rms now
+    void meters(float* tPk, float* tRms, float* bPk, float* bRms) {
+        for (int i = 0; i < kTracks; ++i) { tPk[i] = mTp_[i].exchange(0.f, std::memory_order_relaxed); tRms[i] = std::sqrt(std::max(0.f, mTm_[i].load(std::memory_order_relaxed))); }
+        for (int b = 0; b < 3; ++b) { bPk[b] = mBp_[b].exchange(0.f, std::memory_order_relaxed); bRms[b] = std::sqrt(std::max(0.f, mBm_[b].load(std::memory_order_relaxed))); }
+    }
     void setBusPump(int b, int src, int rate, float shape, float rel, float amt) { if (b < 1 || b > 2) return; PumpParams& P = ui.bus[b].pump; P.src = src; P.rate = std::max(1, rate); P.shape = shape; P.rel = rel; P.amt = amt;
         Cmd c; c.type = BusPump; c.a = b; c.b = src; c.c = P.rate; c.f = shape; c.g = rel; c.reg.st = amt; send(c); }
     void setLen(int t, int L) {
@@ -626,6 +631,11 @@ public:
             engine_->render(L, R, frames);
         }
         gr_.store(engine_->masterGR(), std::memory_order_relaxed); for (int b = 0; b < 3; ++b) busPk_[b].store(engine_->busPeak(b), std::memory_order_relaxed);
+        {   // meters for the page: peaks held until the page reads them, mean squares as they are
+            auto hold = [](std::atomic<float>& a, float v) { float o = a.load(std::memory_order_relaxed); while (v > o && !a.compare_exchange_weak(o, v, std::memory_order_relaxed)) {} };
+            for (int i = 0; i < kTracks; ++i) { hold(mTp_[i], engine_->trackPeak(i)); mTm_[i].store(engine_->trackMs(i), std::memory_order_relaxed); }
+            for (int b = 0; b < 3; ++b) { hold(mBp_[b], engine_->busPeakOut(b)); mBm_[b].store(engine_->busMsOut(b), std::memory_order_relaxed); }
+        }
         for (int k = 0; k < engine_->midiOutCount(); ++k) midiOut_.push(engine_->midiOut()[k]); engine_->clearMidiOut();   // a full queue just drops (nobody reads it without MIDI out)
         step_.store(engine_->currentStep(), std::memory_order_relaxed); playing_.store(engine_->playing(), std::memory_order_relaxed);
         for (int k = 0; k < 4; ++k) motMeter_[k].store((float)engine_->motorMeter(k), std::memory_order_relaxed);
@@ -732,7 +742,7 @@ private:
     std::unordered_map<std::string, SampleData*> bank_;
     std::string bindSig_;
     void dropPtr(SampleData* d) { Cmd c; c.type = Drop; c.smp = d; send(c); }
-    SPSC<Cmd, 4096> toAudio_, retire_; SPSC<Cmd, 256> midi_; SPSC<MidiOutEv, 2048> midiOut_; std::atomic<long long> blockFrame_{0}; std::atomic<float> gr_{0}, busPk_[3]{};
+    SPSC<Cmd, 4096> toAudio_, retire_; SPSC<Cmd, 256> midi_; SPSC<MidiOutEv, 2048> midiOut_; std::atomic<long long> blockFrame_{0}; std::atomic<float> gr_{0}, busPk_[3]{}, mTp_[kTracks]{}, mTm_[kTracks]{}, mBp_[3]{}, mBm_[3]{};
     int64_t startIn_ = -1; float preroll_ = .06f;   // audio thread: frames until a delayed start
     std::atomic<int> step_{-1}; std::atomic<bool> playing_{false}; std::atomic<int> audioPat_{0}, chainIdx_{-1}; std::atomic<float> motMeter_[4] = {}; std::atomic<int> glitchShown_{0}, glitchMask_{0};
 };

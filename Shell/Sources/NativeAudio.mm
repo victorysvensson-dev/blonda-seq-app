@@ -140,4 +140,14 @@
     });
 }
 - (void)cancelExport { if (_export) _export->cancel = true; }
+- (NSDictionary *)meters:(NSInteger)n {
+    const int m = (int)std::max<NSInteger>(64, std::min<NSInteger>(n, blonda::Host::kScope));
+    NSMutableData *d = [NSMutableData dataWithLength:(NSUInteger)m * 2 * sizeof(float)]; float *p = (float *)d.mutableBytes;
+    _host->scope(p, p + m, m);
+    float tp[blonda::kTracks], tr[blonda::kTracks], bp[3], br[3]; _host->meters(tp, tr, bp, br);
+    NSMutableArray *a1 = [NSMutableArray array], *a2 = [NSMutableArray array], *a3 = [NSMutableArray array], *a4 = [NSMutableArray array];
+    for (int i = 0; i < blonda::kTracks; ++i) { [a1 addObject:@(tp[i])]; [a2 addObject:@(tr[i])]; }
+    for (int b = 0; b < 3; ++b) { [a3 addObject:@(bp[b])]; [a4 addObject:@(br[b])]; }
+    return @{@"s": [d base64EncodedStringWithOptions:0], @"n": @(m), @"tp": a1, @"tr": a2, @"bp": a3, @"br": a4};
+}
 @end

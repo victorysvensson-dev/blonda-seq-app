@@ -75,6 +75,15 @@ int main(int argc, char** argv) {
         std::printf("     kick stem: first hit at %.2f ms\n", on / 48.0);
         expect(on < 240, "the downbeat sits at the start of the files");
     }
+    {   // the meters for the page (Host::meters) sit where the stems are tapped: the loudest kick / drum bus reading = the stem's peak
+        Host h; h.sampleRate = sr; h.load(js, &err); float bl[128], br[128]; h.render(bl, br, 128); h.setPlaying(true);
+        float tp[kTracks], tr[kTracks], bp[3], brm[3], kMax = 0, dMax = 0, kR = 0, sR = 0; const long long N = (long long)((secs - 2.2) * sr);
+        for (long long f = 0; f < N; f += 128) { h.render(bl, br, 128); if ((f / 128) % 12 == 0) { h.meters(tp, tr, bp, brm); kMax = std::max(kMax, tp[0]); dMax = std::max(dMax, bp[0]); kR = std::max(kR, tr[0]); sR = std::max(sR, tr[6]); } }
+        float kS = 0, dS = 0; for (size_t i = 0; i < L[3].size() * 2 / 3; ++i) { kS = std::max({kS, std::fabs(L[3][i]), std::fabs(R[3][i])}); dS = std::max({dS, std::fabs(L[1][i]), std::fabs(R[1][i])}); }
+        std::printf("     meters: kick peak %.4f (stem %.4f) · drum bus %.4f (stem %.4f) · kick rms %.4f · bass rms %.4f\n", kMax, kS, dMax, dS, kR, sR);
+        expect(std::fabs(20 * std::log10(kMax / kS)) < .3 && (dS < .999f ? std::fabs(20 * std::log10(dMax / dS)) < .3 : dMax >= .999f) && kR > .01 && sR > .002,   /* a 24-bit file stops at 1.0, the bus does not */
+           "the meters read the tracks and buses where the stems are tapped");
+    }
     {   // cancel
         ExportJob j2; j2.json = js; j2.secs = 60; j2.plan = job.plan; j2.progress = [&](double p) { if (p > .05) j2.cancel = true; };
         const auto z2 = exportZip(j2, live, sr, &err); expect(z2.empty(), "cancel stops the export");

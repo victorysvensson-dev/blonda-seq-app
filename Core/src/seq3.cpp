@@ -1026,6 +1026,7 @@ void Seq3::render(float* L, float* R, int frames) {
         schedule(b0); liveDue(b0 + n); dispatch(b0, n); knobRun(b0 + n);
         while (arrR_ < arrW_ && arrQ_[arrR_ & 7].f < b0 + n) {   // a new section's mutes, on its first bar
             const int idx = arrQ_[arrR_++ & 7].idx; if (idx >= 0 && idx < (int)P_.arr.size()) arrMute_ = P_.arr[idx].m; applyParams(); }
+        std::fill(std::begin(trkPk_), std::end(trkPk_), 0.f); std::fill(std::begin(trkAcc_), std::end(trkAcc_), 0.f);   // meters: this block
         if (taps_) {   // export: every tap grows by this block (zeros where nothing plays), so all stems stay sample-aligned
             tapAt_ = taps_->fx[0].size(); const size_t nz = tapAt_ + n;
             for (auto& t : taps_->trk) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } for (auto& t : taps_->bus) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } taps_->fx[0].resize(nz, 0.f); taps_->fx[1].resize(nz, 0.f); }
@@ -1090,6 +1091,7 @@ void Seq3::render(float* L, float* R, int frames) {
                 dInL_[x] += l * se; dInR_[x] += r * se; rInL_[x] += l * ss; rInR_[x] += r * ss;
                 panStereo(l, r, pan);   // Chrome's per-track compressor always outputs stereo, so every panner sees two channels
                 if (taps_) { taps_->trk[i][0][tapAt_ + x] = l; taps_->trk[i][1][tapAt_ + x] = r; }   // export: the track after its fader and pan
+                { const float a = std::max(std::fabs(l), std::fabs(r)); if (a > trkPk_[i]) trkPk_[i] = a; trkAcc_[i] += .5f * (l * l + r * r); }   // meters
                 if (gxKeep_ && P_.gxEx[i]) { BusRt& K = kb_[isMelT(i) ? 1 : 0]; K.L[x] += l; K.R[x] += r; }   // web: the strip's output into the bus copy
                 if (isMelT(i) && stxOn_[melK(i)]) { if (stx_[melK(i)].routeP()) { stxPL_[x] += l; stxPR_[x] += r; } else { stxDL_[x] += l; stxDR_[x] += r; } continue; }   // into the Starter's shared chain
                 BusRt& B = bus_[isMelT(i) ? 1 : 0]; B.L[x] += l; B.R[x] += r;
@@ -1108,6 +1110,14 @@ void Seq3::render(float* L, float* R, int frames) {
         if (gxKeep_) for (auto& B : kb_) runBus(B, n);
         // trummor + loopar -> dry; synth -> duck (pump) -> dry
         for (int b = 1; b < 3; ++b) penv_[b].prune((double)b0 / sr_);
+        {   // meters: the tracks' mean square (~50 ms), the buses after their pump (as the web's B.an on pg)
+            const float a = 1.f - std::exp(-(float)n / (.05f * sr_));
+            for (int i = 0; i < kTracks; ++i) trkMs_[i] += (trkAcc_[i] / n - trkMs_[i]) * a;
+            float pk[3] = {0, 0, 0}, ms[3] = {0, 0, 0};
+            for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float g[3] = {1.f, penv_[1].at(t), lpDuck_.valueAt(t) * penv_[2].at(t)};
+                for (int b = 0; b < 3; ++b) { const float l = bus_[b].L[x] * g[b], r = bus_[b].R[x] * g[b]; pk[b] = std::max(pk[b], std::max(std::fabs(l), std::fabs(r))); ms[b] += .5f * (l * l + r * r); } }
+            for (int b = 0; b < 3; ++b) { busPo_[b] = pk[b]; busMo_[b] += (ms[b] / n - busMo_[b]) * a; }
+        }
         if (taps_) for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float p1 = penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);   // export: the buses after their pump (web pg)
             taps_->bus[0][0][tapAt_ + x] = bus_[0].L[x]; taps_->bus[0][1][tapAt_ + x] = bus_[0].R[x];
             taps_->bus[1][0][tapAt_ + x] = bus_[1].L[x] * p1; taps_->bus[1][1][tapAt_ + x] = bus_[1].R[x] * p1;

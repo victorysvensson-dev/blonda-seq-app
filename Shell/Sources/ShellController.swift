@@ -17,6 +17,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private var testOut: [[UInt8]] = []
     private var testSaveBytes = -1
     private var testExportBytes = -1
+    private var meterTimer: Timer?
 
     static let platform: String = {
         #if targetEnvironment(macCatalyst)
@@ -215,6 +216,19 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             guard let id = b["id"] as? String, let d = b["d"] as? [NSNumber] else { return }
             midi.send(id: id, bytes: d.map { UInt8(truncatingIfNeeded: $0.intValue) },
                       delayMs: (b["dl"] as? NSNumber)?.doubleValue ?? 0)
+        case "meters":
+            // the page's meters while the engine plays: ~30 times a second, only while the page reads them
+            meterTimer?.invalidate(); meterTimer = nil
+            if (b["on"] as? Bool) == true {
+                let n = max(256, min(8192, (b["n"] as? NSNumber)?.intValue ?? 2048))
+                let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+                    let na = NativeAudio.shared()
+                    guard let self = self, na.running else { return }
+                    guard let m = na.meters(scope: n) as? [String: Any] else { return }
+                    self.call("__blonda.meters", m)
+                }
+                RunLoop.main.add(t, forMode: .common); meterTimer = t
+            }
         case "export":
             exportAudio(b)
         case "save":
@@ -390,16 +404,21 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     /// saved like any other file. Progress goes to the page as __blonda.exportProgress(0..1).
     private func exportAudio(_ b: [String: Any]) {
         let id = (b["id"] as? NSNumber)?.intValue ?? 0
+        let na = NativeAudio.shared()
         if (b["cancel"] as? Bool) == true { na.cancelExport(); return }
         guard let json = b["json"] as? String, let plan = b["plan"] as? [[String: Any]] else { reply(id, ok: false, code: "failed"); return }
-        na.exportAudio(json: json, plan: plan.map { $0 as NSDictionary },
-                  secs: (b["secs"] as? NSNumber)?.doubleValue ?? 8, song: (b["song"] as? Bool) ?? false, tail: (b["tail"] as? Bool) ?? true,
-                  progress: { [weak self] p in self?.call("__blonda.exportProgress", p) },
-                  done: { [weak self] zip, err in
-                      guard let self = self else { return }
-                      guard let zip = zip else { self.reply(id, ok: false, code: err == nil ? "declined" : "failed"); return }
-                      self.saveData(id, name: b["name"] as? String ?? "export.zip", data: zip, export: true)
-                  })
+        let items: [NSDictionary] = plan.map { NSDictionary(dictionary: $0) }
+        let secs: Double = (b["secs"] as? NSNumber)?.doubleValue ?? 8
+        let song: Bool = (b["song"] as? Bool) ?? false
+        let tail: Bool = (b["tail"] as? Bool) ?? true
+        let name: String = (b["name"] as? String) ?? "export.zip"
+        let progress: (Double) -> Void = { [weak self] p in self?.call("__blonda.exportProgress", NSNumber(value: p)) }
+        let done: (Data?, String?) -> Void = { [weak self] zip, err in
+            guard let self = self else { return }
+            guard let zip = zip else { self.reply(id, ok: false, code: err == nil ? "declined" : "failed"); return }
+            self.saveData(id, name: name, data: zip, export: true)
+        }
+        na.exportAudio(json: json, plan: items, secs: secs, song: song, tail: tail, progress: progress, done: done)
     }
 
     private func saveData(_ id: Int, name name0: String, data: Data, export: Bool = false) {

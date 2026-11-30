@@ -432,6 +432,10 @@ private:
     void pumpHit(int b, double t);
     double pumpLast_[3] = {-9, -9, -9};
     public: float busPeak(int b) const { return busPk_[b]; } private: float busPk_[3] = {};
+    // meters for the page in the app (its analysers hear nothing there): each track after fader + pan, each bus after its pump
+    // (as the web's analysers tap them): this block's peak and a mean square smoothed over ~50 ms
+    public: float trackPeak(int i) const { return trkPk_[i]; } float trackMs(int i) const { return trkMs_[i]; } float busPeakOut(int b) const { return busPo_[b]; } float busMsOut(int b) const { return busMo_[b]; }
+    private: float trkPk_[kTracks] = {}, trkMs_[kTracks] = {}, trkAcc_[kTracks] = {}, busPo_[3] = {}, busMo_[3] = {};
     // mastering: EQ shelves/peak, M/S width, loudness gain between the filter and the glue / limiter
     Smoother eqLg_, eqMg_, eqHg_, width_, loud_; float lastEq_[3]{-99, -99, -99}, eqC_[3][5]{}, eqZ_[3][2][2]{}; float grDb_ = 0;
     Smoother eqLf_, eqMf_, eqMq_, eqHf_; float lastEqF_[3]{-1, -1, -1}, lastEqQ_ = -1;   // the old three's frequency and Q (web 211)
