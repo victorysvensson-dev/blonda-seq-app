@@ -74,7 +74,7 @@
   function ensure(){if(E)return E;if(typeof ctx==='undefined'||!ctx||typeof A==='undefined'||!A||!A.buses||!A.buses.sy)return null;const c=ctx;
     const sum=c.createGain(),hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver(),out=c.createGain();
     hp.type='highpass';hp.frequency.value=38;lp.type='lowpass';lp.Q.value=.25;conv.buffer=ir(c,3);
-    const sc=c.createGain(),gate=c.createGain();let bus=null;try{if(A.dry&&typeof mkBus==='function')bus=mkBus(A.dry,A.dIn||c.createGain(),A.rIn||c.createGain())}catch(e){bus=null}
+    const sc=c.createGain(),gate=c.createGain();let bus=null;try{if(A.dry&&typeof mkBus==='function')bus=mkBus(A.dry,A.dIn||c.createGain(),A.rIn||c.createGain())}catch(e){bus=null}if(bus&&bus.an)bus.an.__tap='x1';   /* (v343) in the app: the engine's Stämmor bus */
     sum.connect(hp);hp.connect(lp);lp.connect(dry);lp.connect(conv);conv.connect(wet);dry.connect(out);wet.connect(out);out.connect(sc);sc.connect(gate);gate.connect(bus?bus.in:A.buses.sy.in);
     const V=[];for(let i=0;i<11;i++){const o=[c.createOscillator(),c.createOscillator(),c.createOscillator()],g=o.map(()=>c.createGain()),f=c.createBiquadFilter(),amp=c.createGain(),pan=c.createStereoPanner();o.ch=[-7+i*.7,7-i*.5,0];
       f.type='lowpass';f.Q.value=.5;amp.gain.value=0;

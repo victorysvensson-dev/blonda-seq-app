@@ -79,6 +79,10 @@ int main(int argc, char** argv) {
         Host h; h.sampleRate = sr; h.load(js, &err); float bl[128], br[128]; h.render(bl, br, 128); h.setPlaying(true);
         float tp[kTracks], tr[kTracks], bp[3], brm[3], kMax = 0, dMax = 0, kR = 0, sR = 0; const long long N = (long long)((secs - 2.2) * sr);
         for (long long f = 0; f < N; f += 128) { h.render(bl, br, 128); if ((f / 128) % 12 == 0) { h.meters(tp, tr, bp, brm); kMax = std::max(kMax, tp[0]); dMax = std::max(dMax, bp[0]); kR = std::max(kR, tr[0]); sR = std::max(sR, tr[6]); } }
+        float xm[11]; h.extraMeters(xm); float xs = 0; for (long long f = 0; f < (long long)(sr / 2); f += 128) { h.render(bl, br, 128); float y[11]; h.extraMeters(y); xs = std::max(xs, y[0]); xm[4] = std::min(xm[4], y[4]); xm[5] = std::min(xm[5], y[5]); }
+        std::printf("     extra: Starter chain peak %.4f · Stämmor %.4f · glue GR %.2f dB · limiter GR %.2f dB · multiband %.2f %.2f %.2f\n", xs, xm[2], xm[4], xm[5], xm[6], xm[7], xm[8]);
+        bool fin = true; for (float v : xm) fin = fin && std::isfinite(v);
+        expect(fin && xm[4] <= 0 && xm[5] <= 0 && xm[6] <= 0, "the extra meters: the Starter's and Stämmor's levels and the compressors' reduction, in the web's units");
         float kS = 0, dS = 0; for (size_t i = 0; i < L[3].size() * 2 / 3; ++i) { kS = std::max({kS, std::fabs(L[3][i]), std::fabs(R[3][i])}); dS = std::max({dS, std::fabs(L[1][i]), std::fabs(R[1][i])}); }
         std::printf("     meters: kick peak %.4f (stem %.4f) · drum bus %.4f (stem %.4f) · kick rms %.4f · bass rms %.4f\n", kMax, kS, dMax, dS, kR, sR);
         expect(std::fabs(20 * std::log10(kMax / kS)) < .3 && (dS < .999f ? std::fabs(20 * std::log10(dMax / dS)) < .3 : dMax >= .999f) && kR > .01 && sR > .002,   /* a 24-bit file stops at 1.0, the bus does not */

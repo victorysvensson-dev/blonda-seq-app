@@ -436,6 +436,14 @@ private:
     // (as the web's analysers tap them): this block's peak and a mean square smoothed over ~50 ms
     public: float trackPeak(int i) const { return trkPk_[i]; } float trackMs(int i) const { return trkMs_[i]; } float busPeakOut(int b) const { return busPo_[b]; } float busMsOut(int b) const { return busMo_[b]; }
     private: float trkPk_[kTracks] = {}, trkMs_[kTracks] = {}, trkAcc_[kTracks] = {}, busPo_[3] = {}, busMo_[3] = {};
+    // the Starter's shared chain and Stämmor's bus (their output, as the web's E.an / E.bus.an hear it), and the compressors'
+    // gain reduction in dB (web DynamicsCompressorNode.reduction, ≤ 0): glue, limiter, the multiband's three bands
+    public: void extraMeters(float* x) const { x[0] = stxPo_; x[1] = std::sqrt(std::max(0.f, stxMo_)); x[2] = stmPo_; x[3] = std::sqrt(std::max(0.f, stmMo_));
+        auto db = [](float g) { return -std::fabs(20.f * std::log10(std::max(1e-6f, g))); };
+        x[4] = db(comp_.reduction()); x[5] = db(lim_.reduction()); for (int b = 0; b < 3; ++b) x[6 + b] = db(mb_.cp[b].reduction());
+        const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain
+    private: float stxPo_ = 0, stxMo_ = 0, stmPo_ = 0, stmMo_ = 0;
+    void measureAdd(const float* L0, const float* R0, const float* L1, const float* R1, int n, float& pk, float& ms);
     // mastering: EQ shelves/peak, M/S width, loudness gain between the filter and the glue / limiter
     Smoother eqLg_, eqMg_, eqHg_, width_, loud_; float lastEq_[3]{-99, -99, -99}, eqC_[3][5]{}, eqZ_[3][2][2]{}; float grDb_ = 0;
     Smoother eqLf_, eqMf_, eqMq_, eqHf_; float lastEqF_[3]{-1, -1, -1}, lastEqQ_ = -1;   // the old three's frequency and Q (web 211)

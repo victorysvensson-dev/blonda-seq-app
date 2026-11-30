@@ -2932,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v343</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v344</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11268,7 +11268,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v343</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v344</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12070,8 +12070,10 @@ body.look-studio #panes .pane>.card.stx :is(canvas,i){filter:saturate(2.5)}
   let tapE=null,taps={};
   const tapOf=k=>{const E=STX.E;if(!E||!ctx)return null;if(tapE!==E){tapE=E;taps={}}if(taps[k])return taps[k];
     const an=ctx.createAnalyser();an.fftSize=256;
-    if(k==='all'){if(!E.an)return null;taps[k]=E.an;return E.an}
-    const src=k==='ack'?[E.lg.ack,E.lg.sw]:[E.lg[k]];if(!src[0])return null;src.forEach(n=>n&&n.connect(an));taps[k]=an;return an};
+    if(k==='all'){if(!E.an)return null;E.an.__tap='x0';taps[k]=E.an;return E.an}   /* (v343) in the app: the engine's Starter chain */
+    const src=k==='ack'?[E.lg.ack,E.lg.sw]:[E.lg[k]];if(!src[0])return null;src.forEach(n=>n&&n.connect(an));
+    {const tr={ack:'keys',klo:'lead',sub:'bass',luft:'pad'}[k],ti=tr&&typeof tIdx==='function'?tIdx(tr):-1;if(ti>=0)an.__tap='t'+ti}   /* (v343) in the app: the layer is that synth track's notes (v215) */
+    taps[k]=an;return an};
   (function loop(){requestAnimationFrame(loop);wrapE();const card=mxEl.closest('.card');if(!card||!card.offsetParent)return;const p=P(),stOn=!!p.on;
     mxEl.querySelectorAll('.ms.sx').forEach(el=>{const k=el.dataset.sx,X=el._x;if(!X)return;const v=get(k),on=isOn(k),so=sxSolo(k),cl=closed(k),mu=mxm(k),key=v+'|'+on+'|'+stOn+'|'+so+'|'+cl+'|'+mu;
       if(key!==X.k){X.k=key;X.tr.style.setProperty('--fv',v.toFixed(4));X.db.textContent=toDb(gain(k));X.m.classList.toggle('on',mu);X.s.classList.toggle('on',so);el.classList.toggle('muted',mu||!on||!stOn||cl)}
@@ -12227,7 +12229,7 @@ body.look-dots :is(#panes,#fullHost,.daw .dw-slot,.daw .dw-cl) .card.mixer .mx>.
   function ensure(){if(E)return E;if(typeof ctx==='undefined'||!ctx||typeof A==='undefined'||!A||!A.buses||!A.buses.sy)return null;const c=ctx;
     const sum=c.createGain(),hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver(),out=c.createGain();
     hp.type='highpass';hp.frequency.value=38;lp.type='lowpass';lp.Q.value=.25;conv.buffer=ir(c,3);
-    const sc=c.createGain(),gate=c.createGain();let bus=null;try{if(A.dry&&typeof mkBus==='function')bus=mkBus(A.dry,A.dIn||c.createGain(),A.rIn||c.createGain())}catch(e){bus=null}
+    const sc=c.createGain(),gate=c.createGain();let bus=null;try{if(A.dry&&typeof mkBus==='function')bus=mkBus(A.dry,A.dIn||c.createGain(),A.rIn||c.createGain())}catch(e){bus=null}if(bus&&bus.an)bus.an.__tap='x1';   /* (v343) in the app: the engine's Stämmor bus */
     sum.connect(hp);hp.connect(lp);lp.connect(dry);lp.connect(conv);conv.connect(wet);dry.connect(out);wet.connect(out);out.connect(sc);sc.connect(gate);gate.connect(bus?bus.in:A.buses.sy.in);
     const V=[];for(let i=0;i<11;i++){const o=[c.createOscillator(),c.createOscillator(),c.createOscillator()],g=o.map(()=>c.createGain()),f=c.createBiquadFilter(),amp=c.createGain(),pan=c.createStereoPanner();o.ch=[-7+i*.7,7-i*.5,0];
       f.type='lowpass';f.Q.value=.5;amp.gain.value=0;
@@ -15563,7 +15565,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
      web's analysers tap them (mixer meters, the master's bus lanes, Pro mix's levels). Asked for only while something reads. */
   {const NM={d:null,t:0,want:0,on:false,last:0,sm:new WeakMap(),force:false};const ON=()=>K.on||NM.force;
     globalThis.__natMeters=d=>{try{const n=d.n|0,raw=atob(d.s),u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);const f=new Float32Array(u.buffer);
-      NM.d={L:f.subarray(0,n),R:f.subarray(n,2*n),n,tp:d.tp,tr:d.tr,bp:d.bp,br:d.br};NM.t=performance.now()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+      NM.d={L:f.subarray(0,n),R:f.subarray(n,2*n),n,tp:d.tp,tr:d.tr,bp:d.bp,br:d.br,x:d.x||[]};NM.t=performance.now()}catch(e){globalThis.__el&&globalThis.__el(e)}};
     const B=globalThis.__blonda,wantIt=n=>{NM.last=performance.now();if(n>NM.want||!NM.on){NM.want=Math.max(NM.want,n,2048);NM.on=true;try{B&&B.metersOn&&B.metersOn(NM.want)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
     setInterval(()=>{if(NM.on&&(performance.now()-NM.last>1500||!ON())){NM.on=false;NM.want=0;NM.d=null;try{B&&B.metersOff&&B.metersOff()}catch(e){globalThis.__el&&globalThis.__el(e)}}},700);
     const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(dst,o){if(dst instanceof AnalyserNode&&!dst.__src){dst.__src=this;dst.__o=o|0}return oc.apply(this,arguments)};
@@ -15577,13 +15579,13 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
       if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
       /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */
-      const k=+t.slice(1),pk=(t[0]==='t'?D.tp:D.bp)[k]||0,rm=(t[0]==='t'?D.tr:D.br)[k]||0,v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
+      const k=+t.slice(1),pk=(t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
       arr[0]=pk;for(let i=1;i<N;i++)arr[i]=i&1?-v:v;return true};
     /* the spectrum, as the Web Audio spec computes it: Blackman window, FFT, |X|/N, smoothing over time, dB */
     const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
       for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,xi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
         re[i+j]=ur+xr;im[i+j]=ui+xi;re[i+j+len/2]=ur-xr;im[i+j+len/2]=ui-xi;const t2=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t2}}}};
-    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
+    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
       const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=x[i]*(.42-.5*Math.cos(2*Math.PI*i/N)+.08*Math.cos(4*Math.PI*i/N));fft(re,im);
       let S=NM.sm.get(an);if(!S||S.length!==N/2){S=new Float64Array(N/2);NM.sm.set(an,S)}const tc=an.smoothingTimeConstant;
       for(let k=0;k<N/2;k++)S[k]=tc*S[k]+(1-tc)*Math.hypot(re[k],im[k])/N;return S};
@@ -15592,6 +15594,14 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     P.getByteTimeDomainData=function(a){if(ON()){const f=new Float32Array(a.length);if(td(this,f)){for(let i=0;i<a.length;i++)a[i]=Math.max(0,Math.min(255,Math.floor(128*(1+f[i]))));return}}return oB.call(this,a)};
     P.getFloatFrequencyData=function(a){const S=ON()&&spec(this);if(S){for(let k=0;k<a.length&&k<S.length;k++)a[k]=20*Math.log10(S[k]);return}return oFF.call(this,a)};
     P.getByteFrequencyData=function(a){const S=ON()&&spec(this);if(S){const mn=this.minDecibels,mx=this.maxDecibels;for(let k=0;k<a.length&&k<S.length;k++){const db=20*Math.log10(S[k]);a[k]=Math.max(0,Math.min(255,Math.floor(255/(mx-mn)*(db-mn))))}return}return oBF.call(this,a)};
+    {const d=Object.getOwnPropertyDescriptor(DynamicsCompressorNode.prototype,'reduction');if(d&&d.get){
+      const idx=n=>{if(typeof A==='undefined'||!A)return -1;if(A.mst&&n===A.mst.comp)return 4;if(A.mst&&n===A.mst.lim)return 5;const M=window.__mb&&__mb.N&&__mb.N();if(M&&M.cp){const i=M.cp.indexOf(n);if(i>=0&&i<3)return 6+i}return -1};
+      Object.defineProperty(DynamicsCompressorNode.prototype,'reduction',{configurable:true,get(){if(ON()){const i=idx(this);if(i>=0){wantIt(2048);if(live()&&NM.d.x.length>i)return NM.d.x[i]}}return d.get.call(this)}})}}
+    /* the buses' pump indicators read A.duck.gain / A.buses.lp.pg.gain live: in the app those values come from the engine */
+    {const pd=Object.getOwnPropertyDescriptor(AudioParam.prototype,'value'),done=new WeakSet();
+      const patch=(prm,i)=>{if(!prm||done.has(prm)||!pd||!pd.get)return;done.add(prm);
+        Object.defineProperty(prm,'value',{configurable:true,get(){if(ON()){wantIt(2048);if(live()&&NM.d.x.length>i)return NM.d.x[i]}return pd.get.call(this)},set(v){pd.set.call(this,v)}})};
+      setInterval(()=>{if(typeof A==='undefined'||!A)return;if(A.duck)patch(A.duck.gain,9);if(A.buses&&A.buses.lp)patch(A.buses.lp.pg.gain,10)},700)}
     globalThis.__natMeterState=()=>({on:NM.on,want:NM.want,age:NM.d?Math.round(performance.now()-NM.t):-1});
     /* for the tests (a browser has no engine): the adapter on, with data fed by hand, and the original readers */
     globalThis.__natMeterProbe={force:v=>{NM.force=!!v},tapOf,orig:{oF,oB,oFF,oBF}}}

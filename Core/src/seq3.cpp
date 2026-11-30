@@ -685,6 +685,10 @@ void Seq3::dunkAudition(int ch, int track, float vel, float tune, double delay) 
     if (onT) { const TrackParams& tp = P_.params[track]; dunk_.trigger(ch, d, vel, dunk::TrackMod{tp.tune + tune, tp.decay, tp.tone}, track); dunkAud_[track] = frame_ + (long long)(6 * sr_); }
     else dunk_.trigger(ch, d, vel, dunk::TrackMod{tune, .45f, .5f}, kOrbT);   // web v338: into Orbit's bus (its low cut, level and mute)
 }
+void Seq3::measureAdd(const float* L0, const float* R0, const float* L1, const float* R1, int n, float& pk, float& ms) {   // meters: the level of what a stage added
+    float p = 0, s = 0; for (int x = 0; x < n; ++x) { const float l = L1[x] - L0[x], r = R1[x] - R0[x]; p = std::max(p, std::max(std::fabs(l), std::fabs(r))); s += .5f * (l * l + r * r); }
+    pk = p; ms += (s / std::max(1, n) - ms) * (1.f - std::exp(-(float)n / (.05f * sr_)));
+}
 void Seq3::renderOrbit(int n) {
     std::memset(orbL_.data(), 0, sizeof(float) * n); std::memset(orbR_.data(), 0, sizeof(float) * n);
     dunk_.renderTrack(kOrbT, orbL_.data(), orbR_.data(), n);
@@ -1097,11 +1101,19 @@ void Seq3::render(float* L, float* R, int frames) {
                 BusRt& B = bus_[isMelT(i) ? 1 : 0]; B.L[x] += l; B.R[x] += r;
             }
         }
-        if (stxAny_ && !(gxKeep_ && P_.gxExStx)) stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), bus_[1].L.data(), bus_[1].R.data(), n, (double)b0 / sr_);   // → the synth bus
+        if (stxAny_ && !(gxKeep_ && P_.gxExStx)) {
+            std::memcpy(tmpL_.data(), bus_[1].L.data(), sizeof(float) * n); std::memcpy(tmpR_.data(), bus_[1].R.data(), sizeof(float) * n);
+            stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), bus_[1].L.data(), bus_[1].R.data(), n, (double)b0 / sr_);   // → the synth bus
+            measureAdd(tmpL_.data(), tmpR_.data(), bus_[1].L.data(), bus_[1].R.data(), n, stxPo_, stxMo_);   // meters: what the Starter's chain added
+        }
         else if (stxAny_) {   // the Starter kept out of the glitch: its output into the synth bus and its copy
             std::memset(tmpL_.data(), 0, sizeof(float) * n); std::memset(tmpR_.data(), 0, sizeof(float) * n);
             stxBus_.process(stxPL_.data(), stxPR_.data(), stxDL_.data(), stxDR_.data(), tmpL_.data(), tmpR_.data(), n, (double)b0 / sr_);
-            for (int x = 0; x < n; ++x) { bus_[1].L[x] += tmpL_[x]; bus_[1].R[x] += tmpR_[x]; kb_[1].L[x] += tmpL_[x]; kb_[1].R[x] += tmpR_[x]; } }
+            for (int x = 0; x < n; ++x) { bus_[1].L[x] += tmpL_[x]; bus_[1].R[x] += tmpR_[x]; kb_[1].L[x] += tmpL_[x]; kb_[1].R[x] += tmpR_[x]; }
+            {   // meters: the Starter's output (here on its own in tmp)
+                float p = 0, q = 0; for (int x = 0; x < n; ++x) { p = std::max(p, std::max(std::fabs(tmpL_[x]), std::fabs(tmpR_[x]))); q += .5f * (tmpL_[x] * tmpL_[x] + tmpR_[x] * tmpR_[x]); }
+                stxPo_ = p; stxMo_ += (q / n - stxMo_) * (1.f - std::exp(-(float)n / (.05f * sr_))); } }
+        else { stxPo_ = 0; stxMo_ *= .9f; }
         for (int x = 0; x < n; ++x) { bus_[0].L[x] += orbL_[x]; bus_[0].R[x] += orbR_[x]; }   // Orbit → the drum bus (web A.buses.dr.in)
         renderLoops(b0, n);   // web: loopBus -> loopar bus -> dry
         if (stxWasOn_ && !P_.stx.on) { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)b0 / sr_); } stxWasOn_ = P_.stx.on;   // web: turning the Starter off kills its fx
@@ -1126,7 +1138,9 @@ void Seq3::render(float* L, float* R, int frames) {
             busL_[x] = bus_[0].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d;
             if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
         for (int x = 0; x < n; ++x) { busL_[x] += audL_[x]; busR_[x] += audR_[x]; }   // the library preview (web A.dry) and DUNK auditions past the tracks
+        std::memcpy(tmpL_.data(), busL_.data(), sizeof(float) * n); std::memcpy(tmpR_.data(), busR_.data(), sizeof(float) * n);
         stm_.process(busL_.data(), busR_.data(), n, (double)b0 / sr_);   // Stämmor: its own bus into the dry mix (web mkBus(A.dry))
+        measureAdd(tmpL_.data(), tmpR_.data(), busL_.data(), busR_.data(), n, stmPo_, stmMo_);   // meters: Stämmor's bus
         // live throw (web: dry -> perf -> dIn + rIn)
         for (int x = 0; x < n; ++x) { const float g = perf_.next(); if (g > 1e-5f) { dInL_[x] += busL_[x] * g; dInR_[x] += busR_[x] * g; rInL_[x] += busL_[x] * g; rInR_[x] += busR_[x] * g; } }
         // echo: dIn -> delay -> bandpass 1800 -> feedback; return to bus

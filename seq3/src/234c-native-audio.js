@@ -127,7 +127,7 @@
      web's analysers tap them (mixer meters, the master's bus lanes, Pro mix's levels). Asked for only while something reads. */
   {const NM={d:null,t:0,want:0,on:false,last:0,sm:new WeakMap(),force:false};const ON=()=>K.on||NM.force;
     globalThis.__natMeters=d=>{try{const n=d.n|0,raw=atob(d.s),u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);const f=new Float32Array(u.buffer);
-      NM.d={L:f.subarray(0,n),R:f.subarray(n,2*n),n,tp:d.tp,tr:d.tr,bp:d.bp,br:d.br};NM.t=performance.now()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+      NM.d={L:f.subarray(0,n),R:f.subarray(n,2*n),n,tp:d.tp,tr:d.tr,bp:d.bp,br:d.br,x:d.x||[]};NM.t=performance.now()}catch(e){globalThis.__el&&globalThis.__el(e)}};
     const B=globalThis.__blonda,wantIt=n=>{NM.last=performance.now();if(n>NM.want||!NM.on){NM.want=Math.max(NM.want,n,2048);NM.on=true;try{B&&B.metersOn&&B.metersOn(NM.want)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
     setInterval(()=>{if(NM.on&&(performance.now()-NM.last>1500||!ON())){NM.on=false;NM.want=0;NM.d=null;try{B&&B.metersOff&&B.metersOff()}catch(e){globalThis.__el&&globalThis.__el(e)}}},700);
     const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(dst,o){if(dst instanceof AnalyserNode&&!dst.__src){dst.__src=this;dst.__o=o|0}return oc.apply(this,arguments)};
@@ -141,13 +141,13 @@
     const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
       if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
       /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */
-      const k=+t.slice(1),pk=(t[0]==='t'?D.tp:D.bp)[k]||0,rm=(t[0]==='t'?D.tr:D.br)[k]||0,v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
+      const k=+t.slice(1),pk=(t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
       arr[0]=pk;for(let i=1;i<N;i++)arr[i]=i&1?-v:v;return true};
     /* the spectrum, as the Web Audio spec computes it: Blackman window, FFT, |X|/N, smoothing over time, dB */
     const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
       for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,xi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
         re[i+j]=ur+xr;im[i+j]=ui+xi;re[i+j+len/2]=ur-xr;im[i+j+len/2]=ui-xi;const t2=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t2}}}};
-    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
+    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
       const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=x[i]*(.42-.5*Math.cos(2*Math.PI*i/N)+.08*Math.cos(4*Math.PI*i/N));fft(re,im);
       let S=NM.sm.get(an);if(!S||S.length!==N/2){S=new Float64Array(N/2);NM.sm.set(an,S)}const tc=an.smoothingTimeConstant;
       for(let k=0;k<N/2;k++)S[k]=tc*S[k]+(1-tc)*Math.hypot(re[k],im[k])/N;return S};
@@ -156,6 +156,14 @@
     P.getByteTimeDomainData=function(a){if(ON()){const f=new Float32Array(a.length);if(td(this,f)){for(let i=0;i<a.length;i++)a[i]=Math.max(0,Math.min(255,Math.floor(128*(1+f[i]))));return}}return oB.call(this,a)};
     P.getFloatFrequencyData=function(a){const S=ON()&&spec(this);if(S){for(let k=0;k<a.length&&k<S.length;k++)a[k]=20*Math.log10(S[k]);return}return oFF.call(this,a)};
     P.getByteFrequencyData=function(a){const S=ON()&&spec(this);if(S){const mn=this.minDecibels,mx=this.maxDecibels;for(let k=0;k<a.length&&k<S.length;k++){const db=20*Math.log10(S[k]);a[k]=Math.max(0,Math.min(255,Math.floor(255/(mx-mn)*(db-mn))))}return}return oBF.call(this,a)};
+    {const d=Object.getOwnPropertyDescriptor(DynamicsCompressorNode.prototype,'reduction');if(d&&d.get){
+      const idx=n=>{if(typeof A==='undefined'||!A)return -1;if(A.mst&&n===A.mst.comp)return 4;if(A.mst&&n===A.mst.lim)return 5;const M=window.__mb&&__mb.N&&__mb.N();if(M&&M.cp){const i=M.cp.indexOf(n);if(i>=0&&i<3)return 6+i}return -1};
+      Object.defineProperty(DynamicsCompressorNode.prototype,'reduction',{configurable:true,get(){if(ON()){const i=idx(this);if(i>=0){wantIt(2048);if(live()&&NM.d.x.length>i)return NM.d.x[i]}}return d.get.call(this)}})}}
+    /* the buses' pump indicators read A.duck.gain / A.buses.lp.pg.gain live: in the app those values come from the engine */
+    {const pd=Object.getOwnPropertyDescriptor(AudioParam.prototype,'value'),done=new WeakSet();
+      const patch=(prm,i)=>{if(!prm||done.has(prm)||!pd||!pd.get)return;done.add(prm);
+        Object.defineProperty(prm,'value',{configurable:true,get(){if(ON()){wantIt(2048);if(live()&&NM.d.x.length>i)return NM.d.x[i]}return pd.get.call(this)},set(v){pd.set.call(this,v)}})};
+      setInterval(()=>{if(typeof A==='undefined'||!A)return;if(A.duck)patch(A.duck.gain,9);if(A.buses&&A.buses.lp)patch(A.buses.lp.pg.gain,10)},700)}
     globalThis.__natMeterState=()=>({on:NM.on,want:NM.want,age:NM.d?Math.round(performance.now()-NM.t):-1});
     /* for the tests (a browser has no engine): the adapter on, with data fed by hand, and the original readers */
     globalThis.__natMeterProbe={force:v=>{NM.force=!!v},tapOf,orig:{oF,oB,oFF,oBF}}}

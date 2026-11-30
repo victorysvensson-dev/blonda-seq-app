@@ -57,8 +57,10 @@
   let tapE=null,taps={};
   const tapOf=k=>{const E=STX.E;if(!E||!ctx)return null;if(tapE!==E){tapE=E;taps={}}if(taps[k])return taps[k];
     const an=ctx.createAnalyser();an.fftSize=256;
-    if(k==='all'){if(!E.an)return null;taps[k]=E.an;return E.an}
-    const src=k==='ack'?[E.lg.ack,E.lg.sw]:[E.lg[k]];if(!src[0])return null;src.forEach(n=>n&&n.connect(an));taps[k]=an;return an};
+    if(k==='all'){if(!E.an)return null;E.an.__tap='x0';taps[k]=E.an;return E.an}   /* (v343) in the app: the engine's Starter chain */
+    const src=k==='ack'?[E.lg.ack,E.lg.sw]:[E.lg[k]];if(!src[0])return null;src.forEach(n=>n&&n.connect(an));
+    {const tr={ack:'keys',klo:'lead',sub:'bass',luft:'pad'}[k],ti=tr&&typeof tIdx==='function'?tIdx(tr):-1;if(ti>=0)an.__tap='t'+ti}   /* (v343) in the app: the layer is that synth track's notes (v215) */
+    taps[k]=an;return an};
   (function loop(){requestAnimationFrame(loop);wrapE();const card=mxEl.closest('.card');if(!card||!card.offsetParent)return;const p=P(),stOn=!!p.on;
     mxEl.querySelectorAll('.ms.sx').forEach(el=>{const k=el.dataset.sx,X=el._x;if(!X)return;const v=get(k),on=isOn(k),so=sxSolo(k),cl=closed(k),mu=mxm(k),key=v+'|'+on+'|'+stOn+'|'+so+'|'+cl+'|'+mu;
       if(key!==X.k){X.k=key;X.tr.style.setProperty('--fv',v.toFixed(4));X.db.textContent=toDb(gain(k));X.m.classList.toggle('on',mu);X.s.classList.toggle('on',so);el.classList.toggle('muted',mu||!on||!stOn||cl)}
