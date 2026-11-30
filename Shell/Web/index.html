@@ -1030,7 +1030,7 @@ button.brand:hover{background:rgba(255,255,255,.06)}
 /* the synth card hides its title while its engine picker is shown; collapsed, the picker is hidden, so the title comes back */
 .card.syn.min .cap .t{display:block}
 .card.min .capr,.card.syn.min .cap .capr{flex:0 0 auto;width:auto;margin-left:auto}
-.card.min .capr>*:not(.cbtns):not(.grab){display:none}
+.card.min .capr>*:not(.cbtns):not(.grab):not(.mms){display:none}
 .card[data-card="pads"].min .led,.card[data-card="tracks"].min .led{width:11px}
 .card[data-card="pads"].min .mini,.card[data-card="tracks"].min .mini{gap:clamp(3px,1.2vw,7px)}
 .mini .sq{min-width:3px}
@@ -1057,6 +1057,10 @@ button.brand:hover{background:rgba(255,255,255,.06)}
 @container (max-width:420px){.card[data-card="grid"].min .mini,.card[data-card="pads"].min .mini,.card[data-card="mixer"].min .mini{display:none}}
 /* the step card's title is a long hint; its mini view (the steps) keeps a share of the header */
 .card[data-card="steps"].min .mini{min-width:45%}
+/* (v335) a narrow collapsed card keeps title, M / S and its window buttons; the pattern's A–D and random kit wait for the open card */
+@container (max-width:420px){.card.min .cap>.gpats,.card.min .cap>.kit-cap{display:none}}
+.card .capr>.mms{margin-right:8px}
+@container (max-width:340px){.card.min:has(.mms) .mini{display:none}}
 /* ---------- sound editor (double-tap a track) ---------- */
 .ded{position:fixed;z-index:62;left:50%;top:50%;width:min(94vw,520px);max-height:90vh;overflow:auto;scrollbar-width:none;transform:translate(-50%,-50%);border-radius:26px;padding:18px;
   background:linear-gradient(160deg,rgba(40,40,46,.92),rgba(18,18,22,.95));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.07),0 40px 100px -20px rgba(0,0,0,.8);
@@ -2928,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v334</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v335</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4994,11 +4998,13 @@ function xyAt(e){const r=xy.getBoundingClientRect(),x=clamp(e.clientX-r.left,0,r
   let f=(nx-.5)*2;f=Math.abs(f)<.08?0:(f-Math.sign(f)*.08)/.92;
   if(ctx){setFilterVal(f);const t=ctx.currentTime;A.perf.gain.setTargetAtTime(ny*.45,t,.03);A.fb.gain.setTargetAtTime(Math.min(.85,S.fx.echo.fb+ny*.42),t,.05);
     A.dRet.gain.setTargetAtTime(S.master.echo+ny*.45,t,.05);A.rRet.gain.setTargetAtTime(S.master.space*.7+ny*.55,t,.05)}
+  try{globalThis.__liveNat&&__liveNat.xy(1,f,ny)}catch(e){globalThis.__el&&globalThis.__el(e)}   /* native audio plays it too */
   xyVals.f=f;xyVals.fx=ny;$('#xyRead').textContent=(f===0?'Filter av':(f<0?'LP ':'HP ')+Math.round(Math.abs(f)*100))+' · FX '+Math.round(ny*100)}
 xy.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ctx.resume();xy.setPointerCapture(e.pointerId);xyOn=true;xy.classList.add('on');xyAt(e)});
 xy.addEventListener('pointermove',e=>{if(xyOn)xyAt(e)});
 const xyEnd=()=>{if(!xyOn)return;xyOn=false;xy.classList.remove('on');const s=spr(puck);s.drag=false;s.tx=0;s.ty=0;
   if(ctx){const t=ctx.currentTime;A.perf.gain.setTargetAtTime(0,t,.12);A.fb.gain.setTargetAtTime(S.fx.echo.fb,t,.4);A.lp.frequency.cancelAndHoldAtTime(t);A.hp.frequency.cancelAndHoldAtTime(t);applyMaster()}
+  try{globalThis.__liveNat&&__liveNat.xy(0,0,0)}catch(e){globalThis.__el&&globalThis.__el(e)}
   xyVals.f=0;xyVals.fx=0;$('#xyRead').textContent='håll och dra'};
 xy.addEventListener('pointerup',xyEnd);xy.addEventListener('pointercancel',xyEnd);
 function perfFrame(dt){
@@ -5037,11 +5043,12 @@ function updXy(){const f=xyVals.f,fx=xyVals.fx,set=(id,t)=>{const e=document.get
   const ramp=(prm,v,t)=>{prm.cancelAndHoldAtTime(t);prm.setTargetAtTime(v,t,.0025)};
   function capture(i,T){const R=A.rp;L=len(i);ramp(R.fb.gain,0,T);R.dl.delayTime.setValueAtTime(L,T);ramp(R.inp.gain,1,T);ramp(R.inp.gain,0,T+L-.004);ramp(R.fb.gain,1,T+L-.004);
     ramp(R.dry.gain,1,T);ramp(R.dry.gain,0,T+L);ramp(R.wet.gain,1,T+L-.002);T0=T+L}
-  function engage(i){initAudio();ctx.resume();sel=i;on=true;capture(i,nextGrid());paint()}
-  function change(i){if(i===sel)return;const nl=len(i),R=A.rp,now=ctx.currentTime+.01;sel=i;paint();if(!on)return;
+  const nat=(m,i)=>{try{globalThis.__liveNat&&__liveNat.rpt(m,i)}catch(e){globalThis.__el&&globalThis.__el(e)}};   /* native audio plays it too (1 engage, 2 change, 0 release) */
+  function engage(i){initAudio();ctx.resume();sel=i;on=true;capture(i,nextGrid());paint();nat(1,i)}
+  function change(i){if(i===sel)return;const nl=len(i),R=A.rp,now=ctx.currentTime+.01;sel=i;paint();if(!on)return;nat(2,i);
     if(nl<L-1e-4){const k=Math.max(0,Math.ceil((now-T0)/L)),Tb=T0+k*L,at=Tb+nl;R.dl.delayTime.setValueAtTime(nl,at);L=nl;T0=at}
     else{const R2=A.rp,T=nextGrid();ramp(R2.wet.gain,0,T);capture(i,T)}}
-  function release(){if(!on)return;on=false;const R=A.rp,t=ctx.currentTime+.005;[R.inp.gain,R.fb.gain,R.wet.gain].forEach(p=>ramp(p,0,t));ramp(R.dry.gain,1,t);paint()}
+  function release(){if(!on)return;on=false;nat(0,sel);const R=A.rp,t=ctx.currentTime+.005;[R.inp.gain,R.fb.gain,R.wet.gain].forEach(p=>ramp(p,0,t));ramp(R.dry.gain,1,t);paint()}
   const cellAt=x=>{const r=ruler.getBoundingClientRect();return clamp(Math.floor((x-r.left)/r.width*DIV.length),0,DIV.length-1)};
   ruler.addEventListener('pointerdown',e=>{e.preventDefault();ruler.setPointerCapture(e.pointerId);pid=e.pointerId;engage(cellAt(e.clientX))});
   ruler.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;change(cellAt(e.clientX))});
@@ -11222,7 +11229,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v334</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v335</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12366,13 +12373,13 @@ body.look-studio .sm-cvw{border-radius:4px;background:#0E0F10}`;document.head.ap
    channel that plays that synth right now (the pattern tracks and the Starter layers routed to it). ================= */
 (()=>{
   const css=document.createElement('style');css.textContent=`
-.mms{display:inline-flex;gap:4px;margin-right:6px;align-items:center}
-.mms button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 10px var(--f-mono,monospace);cursor:pointer;display:grid;place-items:center;padding:0}
-.mms button:hover{background:rgba(255,255,255,.18)}
-.mms button.m.on{background:#FF6B5B;color:#111211}.mms button.s.on{background:#F2C318;color:#111211}
-.mms.none button{opacity:.35}
-body.bg-light .mms button{background:rgba(17,18,17,.08)}
-.card.min .mms{display:none}
+.card .cap .mms{display:inline-flex;gap:4px;margin:0 6px 0 8px;align-items:center;flex-shrink:0}
+/* (v335) one look on every card (a card's own header styles must not change them) */
+.card .cap .mms button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 10px var(--f-mono,monospace);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:none}
+.card .cap .mms button:hover{background:rgba(255,255,255,.18)}
+.card .cap .mms button.m.on{background:#FF6B5B;color:#111211}.card .cap .mms button.s.on{background:#F2C318;color:#111211}
+.card .cap .mms.none button{opacity:.35}
+body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
 /* (v334) narrow cards whose header carries its own controls (the pattern's A–D, random kit): those drop to a second row,
    so the title, M / S and the window buttons keep their room */
 .card[data-card="grid"]:not(.min),.card[data-card="pads"]:not(.min){container-type:inline-size}
@@ -12415,8 +12422,9 @@ body.bg-light .mms button{background:rgba(17,18,17,.08)}
     const w=document.createElement('span');w.className='mms';w.innerHTML='<button class="m" title="Mute this module" aria-label="Mute">M</button><button class="s" title="Solo this module" aria-label="Solo">S</button>';
     w.querySelector('.m').onclick=e=>{e.stopPropagation();mod.tm();paint()};w.querySelector('.s').onclick=e=>{e.stopPropagation();mod.ts();paint()};
     w.addEventListener('dblclick',e=>e.stopPropagation());
-    if(box)box.before(w);else cap.appendChild(w);made.push([w,mod]);
-    {const kc=box&&box.querySelector('.kit-cap');if(kc)w.before(kc)}}   /* random kit sits beside the title, not among the window buttons */
+    /* (v335) a fixed place on every card, open or collapsed: right before the drag handle */
+    const grab=cap.querySelector('.grab');if(grab)grab.before(w);else cap.appendChild(w);made.push([w,mod]);
+    {const kc=box&&box.querySelector('.kit-cap');if(kc)box.before(kc)}}   /* random kit sits beside the title, not among the window buttons */
   function paint(){made.forEach(([w,mod])=>{if(!w.isConnected)return;let m=false,s=false,n=false;try{m=mod.m();s=mod.s();n=mod.none?mod.none():false}catch(e){globalThis.__el&&globalThis.__el(e)}
     w.querySelector('.m').classList.toggle('on',m);w.querySelector('.s').classList.toggle('on',s);w.classList.toggle('none',n);if(n)w.title='Nothing plays here right now'})}
   function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);
@@ -15321,6 +15329,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     /* ahead of time (note repeat, notes the page plays a little ahead): sent at once with the time on the engine's clock, so it lands exactly */
     if(d>.003&&VC.off!=null){const te=t-VC.off;NA.note(i,n,v,true,te);if(tr.mel)NA.note(i,n,0,false,te+Math.max(.03,len));return}
     const go=()=>{NA.note(i,n,v,true);if(tr.mel)setTimeout(()=>NA.note(i,n,0,false),Math.max(30,len*1000))};if(d>.01)setTimeout(go,d*1000);else go()}
+  /* the live card: the XY pad (filter, echo + space) and the beat repeat */
+  globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
   if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;
     E.live=function(fx,on){const r=lv.apply(this,arguments);try{if(K.on&&NA.stxLive)NA.stxLive(fx,on)}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}return E}}

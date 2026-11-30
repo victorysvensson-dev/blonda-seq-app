@@ -3,13 +3,13 @@
    channel that plays that synth right now (the pattern tracks and the Starter layers routed to it). ================= */
 (()=>{
   const css=document.createElement('style');css.textContent=`
-.mms{display:inline-flex;gap:4px;margin-right:6px;align-items:center}
-.mms button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 10px var(--f-mono,monospace);cursor:pointer;display:grid;place-items:center;padding:0}
-.mms button:hover{background:rgba(255,255,255,.18)}
-.mms button.m.on{background:#FF6B5B;color:#111211}.mms button.s.on{background:#F2C318;color:#111211}
-.mms.none button{opacity:.35}
-body.bg-light .mms button{background:rgba(17,18,17,.08)}
-.card.min .mms{display:none}
+.card .cap .mms{display:inline-flex;gap:4px;margin:0 6px 0 8px;align-items:center;flex-shrink:0}
+/* (v335) one look on every card (a card's own header styles must not change them) */
+.card .cap .mms button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 10px var(--f-mono,monospace);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:none}
+.card .cap .mms button:hover{background:rgba(255,255,255,.18)}
+.card .cap .mms button.m.on{background:#FF6B5B;color:#111211}.card .cap .mms button.s.on{background:#F2C318;color:#111211}
+.card .cap .mms.none button{opacity:.35}
+body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
 /* (v334) narrow cards whose header carries its own controls (the pattern's A–D, random kit): those drop to a second row,
    so the title, M / S and the window buttons keep their room */
 .card[data-card="grid"]:not(.min),.card[data-card="pads"]:not(.min){container-type:inline-size}
@@ -52,8 +52,9 @@ body.bg-light .mms button{background:rgba(17,18,17,.08)}
     const w=document.createElement('span');w.className='mms';w.innerHTML='<button class="m" title="Mute this module" aria-label="Mute">M</button><button class="s" title="Solo this module" aria-label="Solo">S</button>';
     w.querySelector('.m').onclick=e=>{e.stopPropagation();mod.tm();paint()};w.querySelector('.s').onclick=e=>{e.stopPropagation();mod.ts();paint()};
     w.addEventListener('dblclick',e=>e.stopPropagation());
-    if(box)box.before(w);else cap.appendChild(w);made.push([w,mod]);
-    {const kc=box&&box.querySelector('.kit-cap');if(kc)w.before(kc)}}   /* random kit sits beside the title, not among the window buttons */
+    /* (v335) a fixed place on every card, open or collapsed: right before the drag handle */
+    const grab=cap.querySelector('.grab');if(grab)grab.before(w);else cap.appendChild(w);made.push([w,mod]);
+    {const kc=box&&box.querySelector('.kit-cap');if(kc)box.before(kc)}}   /* random kit sits beside the title, not among the window buttons */
   function paint(){made.forEach(([w,mod])=>{if(!w.isConnected)return;let m=false,s=false,n=false;try{m=mod.m();s=mod.s();n=mod.none?mod.none():false}catch(e){globalThis.__el&&globalThis.__el(e)}
     w.querySelector('.m').classList.toggle('on',m);w.querySelector('.s').classList.toggle('on',s);w.classList.toggle('none',n);if(n)w.title='Nothing plays here right now'})}
   function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);

@@ -10,11 +10,12 @@
   const ramp=(prm,v,t)=>{prm.cancelAndHoldAtTime(t);prm.setTargetAtTime(v,t,.0025)};
   function capture(i,T){const R=A.rp;L=len(i);ramp(R.fb.gain,0,T);R.dl.delayTime.setValueAtTime(L,T);ramp(R.inp.gain,1,T);ramp(R.inp.gain,0,T+L-.004);ramp(R.fb.gain,1,T+L-.004);
     ramp(R.dry.gain,1,T);ramp(R.dry.gain,0,T+L);ramp(R.wet.gain,1,T+L-.002);T0=T+L}
-  function engage(i){initAudio();ctx.resume();sel=i;on=true;capture(i,nextGrid());paint()}
-  function change(i){if(i===sel)return;const nl=len(i),R=A.rp,now=ctx.currentTime+.01;sel=i;paint();if(!on)return;
+  const nat=(m,i)=>{try{globalThis.__liveNat&&__liveNat.rpt(m,i)}catch(e){globalThis.__el&&globalThis.__el(e)}};   /* native audio plays it too (1 engage, 2 change, 0 release) */
+  function engage(i){initAudio();ctx.resume();sel=i;on=true;capture(i,nextGrid());paint();nat(1,i)}
+  function change(i){if(i===sel)return;const nl=len(i),R=A.rp,now=ctx.currentTime+.01;sel=i;paint();if(!on)return;nat(2,i);
     if(nl<L-1e-4){const k=Math.max(0,Math.ceil((now-T0)/L)),Tb=T0+k*L,at=Tb+nl;R.dl.delayTime.setValueAtTime(nl,at);L=nl;T0=at}
     else{const R2=A.rp,T=nextGrid();ramp(R2.wet.gain,0,T);capture(i,T)}}
-  function release(){if(!on)return;on=false;const R=A.rp,t=ctx.currentTime+.005;[R.inp.gain,R.fb.gain,R.wet.gain].forEach(p=>ramp(p,0,t));ramp(R.dry.gain,1,t);paint()}
+  function release(){if(!on)return;on=false;nat(0,sel);const R=A.rp,t=ctx.currentTime+.005;[R.inp.gain,R.fb.gain,R.wet.gain].forEach(p=>ramp(p,0,t));ramp(R.dry.gain,1,t);paint()}
   const cellAt=x=>{const r=ruler.getBoundingClientRect();return clamp(Math.floor((x-r.left)/r.width*DIV.length),0,DIV.length-1)};
   ruler.addEventListener('pointerdown',e=>{e.preventDefault();ruler.setPointerCapture(e.pointerId);pid=e.pointerId;engage(cellAt(e.clientX))});
   ruler.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;change(cellAt(e.clientX))});

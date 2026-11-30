@@ -74,6 +74,8 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
    note(t,n,v,on,at){const m={t:'native',op:'note',tr:t|0,n:n|0,v:+v||0,on:!!on};if(at!=null)m.at=+at;post(m)},
    clips(json){post({t:'native',op:'clips',json:String(json)})},
    stxLive(fx,on){post({t:'native',op:'stxlive',fx:fx|0,on:!!on})},
+   perform(on,f,fx){post({t:'native',op:'perform',on:!!on,f:+f||0,fx:+fx||0})},
+   repeat(m,i){post({t:'native',op:'repeat',m:m|0,i:i|0})},
    glitch(src,mods,sl,p,gs,cb){post({t:'native',op:'glitch',src:src|0,mods:mods|0,sl:+sl||0,p:+p||0,gs:+gs||0,cb:cb|0})},
    sample(id,l,r){post({t:'native',op:'sample',id:String(id),l,r})}}}
 Object.defineProperty(navigator,'requestMIDIAccess',{configurable:true,value:function(){return new Promise(res=>{if(access){res(access);return}waiting.push(res);post({t:'midi-open'})})}});

@@ -35,6 +35,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// the clip grid's queue as JSON (see Host::clipQueue)
 - (void)clipQueue:(NSString*)json;
 /// the page's glitch pads (src 0 = none, mods bit 6 crush / bit 7 gate; slice and gate in steps; value 0 = default; bits 0 = default)
+/// the live card: XY pad (f −1..1, fx 0..1) and beat repeat (mode 1 engage, 2 change, 0 release; div 0–8)
+- (void)livePerform:(BOOL)on f:(float)f fx:(float)fx;
+- (void)beatRepeat:(NSInteger)mode div:(NSInteger)div;
 /// a Starter fx held on the page (1–5, 7, 8)
 - (void)stxLive:(NSInteger)fx on:(BOOL)on;
 - (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb;

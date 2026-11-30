@@ -7,11 +7,13 @@ function xyAt(e){const r=xy.getBoundingClientRect(),x=clamp(e.clientX-r.left,0,r
   let f=(nx-.5)*2;f=Math.abs(f)<.08?0:(f-Math.sign(f)*.08)/.92;
   if(ctx){setFilterVal(f);const t=ctx.currentTime;A.perf.gain.setTargetAtTime(ny*.45,t,.03);A.fb.gain.setTargetAtTime(Math.min(.85,S.fx.echo.fb+ny*.42),t,.05);
     A.dRet.gain.setTargetAtTime(S.master.echo+ny*.45,t,.05);A.rRet.gain.setTargetAtTime(S.master.space*.7+ny*.55,t,.05)}
+  try{globalThis.__liveNat&&__liveNat.xy(1,f,ny)}catch(e){globalThis.__el&&globalThis.__el(e)}   /* native audio plays it too */
   xyVals.f=f;xyVals.fx=ny;$('#xyRead').textContent=(f===0?'Filter av':(f<0?'LP ':'HP ')+Math.round(Math.abs(f)*100))+' · FX '+Math.round(ny*100)}
 xy.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ctx.resume();xy.setPointerCapture(e.pointerId);xyOn=true;xy.classList.add('on');xyAt(e)});
 xy.addEventListener('pointermove',e=>{if(xyOn)xyAt(e)});
 const xyEnd=()=>{if(!xyOn)return;xyOn=false;xy.classList.remove('on');const s=spr(puck);s.drag=false;s.tx=0;s.ty=0;
   if(ctx){const t=ctx.currentTime;A.perf.gain.setTargetAtTime(0,t,.12);A.fb.gain.setTargetAtTime(S.fx.echo.fb,t,.4);A.lp.frequency.cancelAndHoldAtTime(t);A.hp.frequency.cancelAndHoldAtTime(t);applyMaster()}
+  try{globalThis.__liveNat&&__liveNat.xy(0,0,0)}catch(e){globalThis.__el&&globalThis.__el(e)}
   xyVals.f=0;xyVals.fx=0;$('#xyRead').textContent='håll och dra'};
 xy.addEventListener('pointerup',xyEnd);xy.addEventListener('pointercancel',xyEnd);
 function perfFrame(dt){

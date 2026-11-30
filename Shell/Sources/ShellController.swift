@@ -329,6 +329,12 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         case "clips":
             // the clip grid's queue (applied by the engine on its next bar)
             if let j = b["json"] as? String { na.clipQueue(j) }
+        case "perform":
+            // the live card's XY pad: f −1..1 lowpass / highpass, fx 0..1 echo + space
+            na.livePerform((b["on"] as? Bool) ?? false, f: (b["f"] as? NSNumber)?.floatValue ?? 0, fx: (b["fx"] as? NSNumber)?.floatValue ?? 0)
+        case "repeat":
+            // the beat repeat: 1 engage, 2 change, 0 release; the division 0–8 (1/2 … 1/64)
+            na.beatRepeat((b["m"] as? NSNumber)?.intValue ?? 0, div: (b["i"] as? NSNumber)?.intValue ?? 0)
         case "stxlive":
             // a Starter fx button held / let go on the page
             na.stxLive((b["fx"] as? NSNumber)?.intValue ?? 0, on: (b["on"] as? Bool) ?? false)

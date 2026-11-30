@@ -8,7 +8,7 @@
 /* the synth card hides its title while its engine picker is shown; collapsed, the picker is hidden, so the title comes back */
 .card.syn.min .cap .t{display:block}
 .card.min .capr,.card.syn.min .cap .capr{flex:0 0 auto;width:auto;margin-left:auto}
-.card.min .capr>*:not(.cbtns):not(.grab){display:none}
+.card.min .capr>*:not(.cbtns):not(.grab):not(.mms){display:none}
 .card[data-card="pads"].min .led,.card[data-card="tracks"].min .led{width:11px}
 .card[data-card="pads"].min .mini,.card[data-card="tracks"].min .mini{gap:clamp(3px,1.2vw,7px)}
 .mini .sq{min-width:3px}
@@ -35,3 +35,7 @@
 @container (max-width:420px){.card[data-card="grid"].min .mini,.card[data-card="pads"].min .mini,.card[data-card="mixer"].min .mini{display:none}}
 /* the step card's title is a long hint; its mini view (the steps) keeps a share of the header */
 .card[data-card="steps"].min .mini{min-width:45%}
+/* (v335) a narrow collapsed card keeps title, M / S and its window buttons; the pattern's A–D and random kit wait for the open card */
+@container (max-width:420px){.card.min .cap>.gpats,.card.min .cap>.kit-cap{display:none}}
+.card .capr>.mms{margin-right:8px}
+@container (max-width:340px){.card.min:has(.mms) .mini{display:none}}
