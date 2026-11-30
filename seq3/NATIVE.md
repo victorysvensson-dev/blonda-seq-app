@@ -39,13 +39,13 @@ Senast kontrollerad: v305 (2026-11-28).
 | **Startern på syntbussen**: effekterna inskrivna i loopen och hållna live (stutter, roll, rev, tejpstopp, gate, filtersvep, dipp), eko-kastet och frasgrindarna på Starterns eko och rum | 158, 165, 181 | varje effekt inom cirka 1 dB per band, nivå inom 0,2 dB (118 och 170 bpm); grindarna närmare webben i tysta partier (−0,2 dB mot +0,3 dB utan) |
 | **Starterns atmosfärbädd och svällning** (sug, fx 9, inskriven och hållen): bädden görs av sidan (seedad, samma varje gång) och skickas som sampel `atm:<sort>`; svällningen med Chromes sågtandstabeller och startegenheten | 161, 165, 181 | bädden ensam inom 0,3 dB (vinyl, regn, rum); svällningen ensam inom 0,1 dB, banden inom 1 dB |
 | **Startern av/på per del** i arrangemanget och **Starter-kolumnen** i clips: Starterns effekter, grindar, bädd och svällning följer delen / kolumnen (som `stxTick`) | 165, 182, 184 | samma förändring som webben mellan del med och utan Starter (inom 0,6 dB per takt) |
+| **Rattrörelser på Starterns lager**: bäddens nivå (`x.k.atm`), svällningens lagernivå (`x.ls.ack.lv`), sampelplatsernas nivå (`x.smp.<plats>.lv`); övriga lagerrattar ändrar planen, som sidan skriver in i spåren som på webben. bris6 finns inte att välja på sidan, så där spelas inga rörelser in | 169 | en inspelad bädd-rörelse följer loopen (tyst / +4,4 dB som räknat) |
 
 ## Saknas i C++ (spelas inte, eller fel)
 
 | Del | Webbens bit | Projektnyckel | Hörs som |
 |---|---|---|---|
 | Modulation på **bris**: efterkedjan (filter, drive, pan, nivå) och pitch | 187 | `mods.bris` med `x.`-mål | utan efterkedjan (bris egna rattar moduleras) |
-| Rattrörelser på **bris6** och Starterns egna lager | 169 | `mot` (`e.bris6.*`, `x.*` utom `x.k.*`) | spelas inte |
 | **Stämmor** (ackordmodul) | 207 | – | – |
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.

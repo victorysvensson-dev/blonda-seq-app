@@ -1173,8 +1173,12 @@ bool Seq3::motSet(const char* key, float v) {
         return f ? setF(*f) : false; }
     if (!std::strcmp(a, "x") && !std::strcmp(b, "k")) {   // the Starter's knobs that its chain hears (echo, room, pump, volume …)
         StxState& S = stxSt_; float* f = !std::strcmp(c, "eko") ? &S.eko : !std::strcmp(c, "rum") ? &S.rum : !std::strcmp(c, "pump") ? &S.pump : !std::strcmp(c, "vol") ? &S.vol : !std::strcmp(c, "ton") ? &S.ton
-                 : !std::strcmp(c, "drv") ? &S.drv : !std::strcmp(c, "tejp") ? &S.tejp : !std::strcmp(c, "br") ? &S.br : !std::strcmp(c, "len") ? &S.len : !std::strcmp(c, "tail") ? &S.tail : nullptr;
+                 : !std::strcmp(c, "drv") ? &S.drv : !std::strcmp(c, "tejp") ? &S.tejp : !std::strcmp(c, "br") ? &S.br : !std::strcmp(c, "len") ? &S.len : !std::strcmp(c, "tail") ? &S.tail : !std::strcmp(c, "atm") ? &S.atm : nullptr;
         if (f && setF(*f)) stxBus_.apply(); return false; }
+    if (!std::strcmp(a, "x") && !std::strcmp(b, "ls")) {   // x.ls.ack.lv: the swell's layer gain (web E.apply: (lv/.75)²·.8); the other layer knobs change the plan, which the page writes into the tracks
+        char d[16]; part(s, d, sizeof d); if (!std::strcmp(c, "ack") && !std::strcmp(d, "lv")) stxSt_.lsAck = (v / .75f) * (v / .75f) * .8f; return false; }
+    if (!std::strcmp(a, "x") && !std::strcmp(b, "smp")) {   // x.smp.<slot>.lv: the sample slot's level (the other slot knobs change the plan)
+        char d[16]; part(s, d, sizeof d); const int q = std::atoi(c); if (q >= 0 && q < 2 && !std::strcmp(d, "lv")) stxSt_.smp[q].lv = v; return false; }
     return false;
 }
 
