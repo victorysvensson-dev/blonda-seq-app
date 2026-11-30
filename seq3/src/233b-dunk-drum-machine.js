@@ -267,7 +267,25 @@
     paintOrb();
     const P=d.p[d.sel];body.querySelectorAll('[data-seg]').forEach(g=>{const k=g.dataset.seg;g.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',(P[k]|0)===i))});
     knobs.forEach(k=>k.refresh());body.querySelector('.dk-name').value=P.name}
-  function build(){if(!body)return;const d=st();
+  /* (v341) the sound editor (switches and knobs of the selected sound), rebuilt alone when a sound with another MOD type is
+     picked (the rate knob is set up by the type): the pads, the circle and the rest of the card stay as they are */
+  let EDK=[];
+  function buildEd(){const segs=body.querySelector('.dk-segs'),secs=body.querySelector('.dk-secs');if(!segs||!secs)return;segs.innerHTML='';secs.innerHTML='';
+    knobs=knobs.filter(k=>!EDK.includes(k));EDK=[];
+    const addSeg=(host,k,lab)=>{const g=document.createElement('span');g.className='dk-seg';g.dataset.seg=k;g.innerHTML=(lab?`<i>${lab}</i>`:'')+SEG[k].map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
+      g.onclick=e=>{const b=e.target.closest('button');if(!b)return;touch();st().p[st().sel][k]=+b.dataset.i;settle();paint();if(k==='mod'){const keep=scrollKeep();buildEd();keep();paint()}else audition(st().sel)};host.appendChild(g)};
+    for(const sec of Object.keys(DEFS)){const s=document.createElement('div');s.className='dk-sec';s.innerHTML=`<div class="dk-h">${sec}</div><div class="dk-segrow"></div><div class="dk-kn"></div>`;secs.appendChild(s);
+      const sr=s.querySelector('.dk-segrow'),kn=s.querySelector('.dk-kn');
+      if(sec==='OSC')addSeg(sr,'wave');if(sec==='MOD')addSeg(sr,'mod');if(sec==='NOISE'){addSeg(sr,'nf');addSeg(sr,'ne');addSeg(sr,'st')}if(sec==='OUT')addSeg(sr,'ck','CHOKE');
+      for(const [k,l,mn,mx,f,map] of DEFS[sec]){let o={label:l,min:mn,max:mx,def:P0[k]??0,cls:'sm',get:()=>st().p[st().sel][k],set:v=>{touch();st().p[st().sel][k]=Math.max(mn,Math.min(mx,v))},end:()=>{settle();audition(st().sel)},fmt:f||(v=>String(Math.round(v)))};
+        if(k==='rate'){const dec=st().p[st().sel].mod===0;o=Object.assign(o,dec?{label:'Time',min:1,max:2000,fmt:ms}:{min:.1,max:8000},LOG(dec?1:.1,dec?2000:8000));if(!dec)o.fmt=v=>hz(v)+'Hz'}
+        else if(map)Object.assign(o,map);
+        if(k==='amt'||k==='eqg'||k==='pan')o.bi=true;
+        const el=__dknob(kn,o);EDK.push(el);try{mlReg(el,{key:()=>'d.'+st().sel+'.'+k,label:()=>'dunk '+(st().sel+1)+' '+String(o.label).toLowerCase(),min:o.min,max:o.max,paint:()=>el.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}}
+    {const s=document.createElement('div');s.className='dk-sec dk-fat';s.innerHTML='<div class="dk-h">KIT</div><div class="dk-kn"></div>';secs.appendChild(s);
+      EDK.push(__dknob(s.querySelector('.dk-kn'),{label:'Fat',min:0,max:1,def:.3,cls:'sm',get:()=>+st().fat||0,set:v=>{touch();st().fat=v},end:()=>{settle();audition(0)},fmt:v=>pc(v*100)}));const fk=EDK[EDK.length-1];try{mlReg(fk,{key:'d.fat',label:'dunk fat',min:0,max:1,paint:()=>fk.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    knobs.push(...EDK)}
+  function build(){if(!body)return;const keepScroll=scrollKeep();const d=st();
     const CTL=[['k','hits','Fewer hits','More hits'],['r','rotate','Rotate back','Rotate forward'],['l','length','Shorter','Longer']];
     body.innerHTML=`<div class="dk-top"><div class="ob-view"><button data-v="c">CIRCLE</button><button data-v="e">EDIT</button></div>
       <button class="dk-arw" data-k="-1" aria-label="Previous kit">‹</button><div class="dk-kit"><small>KIT</small><b data-noi18n></b></div><button class="dk-arw" data-k="1" aria-label="Next kit">›</button>
@@ -276,7 +294,7 @@
         <div class="orb-side">${CTL.map(([k,l,a,b])=>`<div class="orb-ctl ob-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${a}">−</button><b></b><button data-d="1" aria-label="${b}">+</button></div>`).join('')}
           <p class="orb-hint">tap a ring to pick its sound · tap a dot: on, accent (ringed), off</p></div></div>
       </div>
-      <div class="ob-pads"><div class="ob-pg">${MAP.map((_,c)=>`<button class="pad dk-pad" data-c="${c}" style="--tc:${OCOL[c]}"><i></i><b data-noi18n></b><span class="nrw"><em class="nr"></em><span class="nrg" title="Note repeat · tap = on/off · drag up/down for the rate">${GRIP}</span></span></button>`).join('')}</div></div>
+      <div class="ob-pads"><div class="ob-pg">${MAP.map((_,c)=>`<button class="pad dk-pad" data-c="${c}" style="--tc:${OCOL[c]};grid-row:${2-(c>>2)};grid-column:${(c&3)+1}"><i></i><b data-noi18n></b><span class="nrw"><em class="nr"></em><span class="nrg" title="Note repeat · tap = on/off · drag up/down for the rate">${GRIP}</span></span></button>`).join('')}</div></div>
       <div class="ob-edit">
         <div class="dk-ed"><div class="dk-row"><input class="dk-name" maxlength="24" aria-label="Sound name" spellcheck="false"><span class="dk-segs"></span></div><div class="dk-secs"></div></div>
         <div class="dk-mv"><small>MOVES · press ● and ▶, then turn a knob · it plays back in the pattern</small><div class="dk-mvl"></div></div></div>
@@ -284,20 +302,7 @@
         <div class="ob-go"><button data-gen="p">NEW PATTERN</button><button data-gen="s">NEW SOUND</button><button data-gen="a">BOTH</button><button data-gen="x">CLEAR</button></div></div>
         <div class="dk-kn ob-kn"></div></div>
       <div class="dk-msg" aria-live="polite"></div>`;
-    const segs=body.querySelector('.dk-segs');
-    const secs=body.querySelector('.dk-secs');knobs=[];
-    const addSeg=(host,k,lab)=>{const g=document.createElement('span');g.className='dk-seg';g.dataset.seg=k;g.innerHTML=(lab?`<i>${lab}</i>`:'')+SEG[k].map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
-      g.onclick=e=>{const b=e.target.closest('button');if(!b)return;touch();st().p[st().sel][k]=+b.dataset.i;settle();paint();if(k==='mod')build();else audition(st().sel)};host.appendChild(g)};
-    for(const sec of Object.keys(DEFS)){const s=document.createElement('div');s.className='dk-sec';s.innerHTML=`<div class="dk-h">${sec}</div><div class="dk-segrow"></div><div class="dk-kn"></div>`;secs.appendChild(s);
-      const sr=s.querySelector('.dk-segrow'),kn=s.querySelector('.dk-kn');
-      if(sec==='OSC')addSeg(sr,'wave');if(sec==='MOD')addSeg(sr,'mod');if(sec==='NOISE'){addSeg(sr,'nf');addSeg(sr,'ne');addSeg(sr,'st')}if(sec==='OUT')addSeg(sr,'ck','CHOKE');
-      for(const [k,l,mn,mx,f,map] of DEFS[sec]){let o={label:l,min:mn,max:mx,def:P0[k]??0,cls:'sm',get:()=>st().p[st().sel][k],set:v=>{touch();st().p[st().sel][k]=Math.max(mn,Math.min(mx,v))},end:()=>{settle();audition(st().sel)},fmt:f||(v=>String(Math.round(v)))};
-        if(k==='rate'){const dec=st().p[st().sel].mod===0;o=Object.assign(o,dec?{label:'Time',min:1,max:2000,fmt:ms}:{min:.1,max:8000},LOG(dec?1:.1,dec?2000:8000));if(!dec)o.fmt=v=>hz(v)+'Hz'}
-        else if(map)Object.assign(o,map);
-        if(k==='amt'||k==='eqg'||k==='pan')o.bi=true;
-        const el=__dknob(kn,o);knobs.push(el);try{mlReg(el,{key:()=>'d.'+st().sel+'.'+k,label:()=>'dunk '+(st().sel+1)+' '+String(o.label).toLowerCase(),min:o.min,max:o.max,paint:()=>el.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}}
-    {const s=document.createElement('div');s.className='dk-sec dk-fat';s.innerHTML='<div class="dk-h">KIT</div><div class="dk-kn"></div>';secs.appendChild(s);
-      knobs.push(__dknob(s.querySelector('.dk-kn'),{label:'Fat',min:0,max:1,def:.3,cls:'sm',get:()=>+st().fat||0,set:v=>{touch();st().fat=v},end:()=>{settle();audition(0)},fmt:v=>pc(v*100)}));const fk=knobs[knobs.length-1];try{mlReg(fk,{key:'d.fat',label:'dunk fat',min:0,max:1,paint:()=>fk.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    knobs=[];EDK=[];buildEd();
     body.querySelectorAll('.dk-arw').forEach(b=>b.onclick=()=>{const d=st();let i=KITS.findIndex(k=>k.name===d.kit);i=(i+(+b.dataset.k)+KITS.length)%KITS.length;try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}loadKit(KITS[i]);done();audition(0)});
     orbPads();
     body.querySelectorAll('.ob-view button').forEach(b=>b.onclick=()=>{ost().v=b.dataset.v;settle();paint()});
@@ -314,7 +319,7 @@
     body.querySelector('.dk-name').onchange=e=>{touch();st().p[st().sel].name=String(e.target.value||'').slice(0,24)||'sound';settle();paint()};
     const fi=body.querySelector('.dk-file');body.querySelector('.dk-imp').onclick=()=>fi.click();
     fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;let txt='';try{txt=await f.text()}catch(e){globalThis.__el&&globalThis.__el(e)}importText(txt,f.name)};
-    paint();moves();sig=sigNow()}
+    paint();moves();sig=sigNow();keepScroll()}
   /* ---------------- (v338) Orbit: the circle ---------------- */
   const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];
   const OKEY=['F1','F#1','G1','G#1','A1','A#1','B1','C2'];   /* (v339) the drum map on MIDI channel 10 (C3 = 60) */
@@ -332,17 +337,16 @@
       if(cur!==stp){stp=cur;if(playing){const i3=stp*stepDur(),kk=Math.ceil((R.g-startT)/i3-1e-6);R.g=startT+kk*i3;R.k=kk}}
       const now=ctx.currentTime,sd2=stepDur(),iv2=stp*sd2,sw=tri(stp)?0:(S.master.swing||0)*iv2*.66;
       while(true){const tg=R.g+((R.k%2)?sw:0);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);orbPlay(c,.88,0,t);
-        if(recording&&playing){const Rg=ost().r[c],q=((Math.round((R.g-startT)/sd2)%Rg.l)+Rg.l)%Rg.l;if(!Rg.s[q]){Rg.s[q]=1;R.wrote=true}}
+        if(recording&&playing){const Rg=ost().r[c],q=((Math.round((R.g-startT)/sd2)%Rg.l)+Rg.l)%Rg.l;if(!Rg.s[q]){Rg.s[q]=1;R.wrote=true;sig=sigNow();paintOrb()}}
         const d=Math.max(0,(t-now)*1000);setTimeout(()=>flash(c),d);R.g+=iv2;R.k++}
       R.timer=setTimeout(run,20)};run()}
   function orbRepStop(c){const R=ORP[c];if(!R)return;clearTimeout(R.timer);delete ORP[c];if(R.wrote){try{settle();paintOrb()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
   function orbPads(){body.querySelectorAll('.ob-pg .pad').forEach(p=>{const c=+p.dataset.c,nr=p.querySelector('.nr'),g=p.querySelector('.nrg');
-    let wantBuild=false;
     p.addEventListener('pointerdown',e=>{if(e.target.closest('.nrw'))return;e.preventDefault();try{p.setPointerCapture(e.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}
-      const d=st();if(d.sel!==c){d.sel=c;wantBuild=true;body.querySelectorAll('.ob-pg .pad').forEach((x,k)=>x.classList.toggle('sel',k===c));paintOrb()}
+      selSound(c);
       audition(c);flash(c);if(recording&&playing&&ctx){const Rg=ost().r[c],q=((Math.round((ctx.currentTime-startT)/stepDur())%Rg.l)+Rg.l)%Rg.l;try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}if(!Rg.s[q])Rg.s[q]=1;settle()}
       orbRepStart(c)});
-    const up=()=>{orbRepStop(c);if(wantBuild){wantBuild=false;build()}};p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up);p.addEventListener('lostpointercapture',()=>orbRepStop(c));
+    const up=()=>orbRepStop(c);p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up);p.addEventListener('lostpointercapture',()=>orbRepStop(c));
     nr.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()});
     nr.addEventListener('click',e=>{e.stopPropagation();try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}const cur=nrOf(c);nrSet(c,cur==='av'?((S.orb.nr&&S.orb.nr['_'+c])||'1/16'):'av');toast(st().p[c].name+' · note repeat '+nrOf(c))});
     let y0=0,k0=0,on=false,moved=false;
@@ -359,6 +363,13 @@
     for(const sh of document.styleSheets){let rl;try{rl=sh.cssRules}catch(e){continue}if(rl)walk(rl,t=>t)}
     let el=document.getElementById('orbPadLook');if(!el){el=document.createElement('style');el.id='orbPadLook';document.head.appendChild(el)}el.textContent=out.join('\n')}catch(e){globalThis.__el&&globalThis.__el(e)}}
   setTimeout(copyPadLook,0);window.addEventListener('load',()=>setTimeout(copyPadLook,50));
+  /* (v341) a rebuild replaces the card's content; while it is half built the page is shorter and the browser pulls the scroll
+     up ("the page jumps to show the module"). Every scrolled box around the card gets its position back afterwards. */
+  function scrollKeep(){const L=[];for(let e=card&&card.parentElement;e;e=e.parentElement)if(e.scrollTop)L.push([e,e.scrollTop]);const se=document.scrollingElement,y=se?se.scrollTop:0;
+    return ()=>{for(const [e,t] of L)if(e.scrollTop!==t)e.scrollTop=t;if(se&&se.scrollTop!==y)se.scrollTop=y}}
+  /* (v341) pick a sound without rebuilding: the knobs, name and switches read the selected sound (paint refreshes them); only
+     the MOD rate knob is set up by the mod type, so a change of type rebuilds (keeping the scroll) */
+  function selSound(c){const d=st();if(d.sel===c)return;const was=(d.p[d.sel]||{}).mod===0;d.sel=c;sig=sigNow();if(((d.p[c]||{}).mod===0)!==was){const keep=scrollKeep();buildEd();keep()}paint()}
   function flash(c){const p=body&&body.querySelectorAll('.dk-pad')[c];if(!p)return;p.classList.add('hit');clearTimeout(p._h);p._h=setTimeout(()=>p.classList.remove('hit'),90)}
   const ringHits=R=>R.s.slice(0,R.l).filter(Boolean).length;
   function paintOrb(){if(!body)return;const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
@@ -380,8 +391,8 @@
     el.addEventListener('pointerdown',e=>{try{initAudio()}catch(er){globalThis.__el&&globalThis.__el(er)}const g=orbGeo(cv),x=e.clientX-g.r.left-g.c,y=e.clientY-g.r.top-g.c,dist=Math.hypot(x,y);
       let best=-1,bd=1e9;for(let k=0;k<8;k++){const dd=Math.abs(dist-g.ringR(k));if(dd<bd){bd=dd;best=k}}if(best<0||bd>g.gap*.7)return;
       const o=ost(),R=o.r[best],L=R.l,ang=(Math.atan2(y,x)+Math.PI/2+Math.PI*2)%(Math.PI*2),q=Math.round(ang/(Math.PI*2)*L)%L,
-        ax=Math.cos(q/L*Math.PI*2-Math.PI/2)*g.ringR(best),ay=Math.sin(q/L*Math.PI*2-Math.PI/2)*g.ringR(best),d=st();
-      if(d.sel!==best){d.sel=best;build()}
+        ax=Math.cos(q/L*Math.PI*2-Math.PI/2)*g.ringR(best),ay=Math.sin(q/L*Math.PI*2-Math.PI/2)*g.ringR(best);
+      selSound(best);
       if(Math.hypot(x-ax,y-ay)<Math.max(9,g.gap*.55)){touch();R.s[q]=(R.s[q]+1)%3;settle();if(R.s[q])audition(best)}else audition(best);paint()})}   /* (v339) a dot: off → hit → accent → off */
   function drawOrb(){const cv=body&&body.querySelector('.ob-orb canvas');if(!cv||!cv.offsetParent||card.classList.contains('min'))return;
     const dpr=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect(),w=Math.round(r.width*dpr);if(w<10)return;if(cv.width!==w||cv.height!==w){cv.width=w;cv.height=w}
@@ -467,7 +478,7 @@
     try{motBadges()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   window.DUNK={TUNE,voice,KITS,GROOVES,readFile,importText,setOn,loadKit:i=>{loadKit(KITS[i]);done()},state:st,_last:last,_live:LIVE};
   /* undo, a loaded project: the card follows */
-  setInterval(()=>{if(!body||dirty||!body.offsetParent)return;if(sigNow()!==sig)build()},1000);
+  setInterval(()=>{if(!body||dirty||!body.offsetParent||Object.keys(ORP).length||body.querySelector('.pad:active'))return;if(sigNow()!==sig)build()},1000);
   if(body){build();const css=document.createElement('style');css.textContent=`
 /* (v338) Orbit: DUNK + the rings. The old Orbit card (the pattern's rings) is gone */
 .card[data-card="tracks"]{display:none!important}
@@ -487,7 +498,7 @@
 .dk-kit b{font:600 14px var(--f-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-on.on{background:#F2C318!important;color:#141517!important;box-shadow:none!important}
 /* (v340) the pads: exactly the Pads module's (its rules are copied onto .ob-pads when the page has loaded), four and four */
-.ob-pads{margin-top:10px}.ob-pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.ob-pads{margin-top:10px}.ob-pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:5px}   /* (v341) classic: 1 (kick) bottom left, 5–8 the row above */
 .card.dunk .ob-pads .pad.sel{box-shadow:inset 0 0 0 1.5px #F2C318}
 .dk-row{display:flex;align-items:center;gap:8px}.dk-name{flex:1;min-width:0;height:28px;padding:0 8px;font:600 12px var(--f-mono);color:inherit;background:#141517;border:0;box-shadow:inset 0 0 0 1px #2E3032;border-radius:0}
 .dk-secs{display:flex;flex-wrap:wrap;gap:10px 14px}.dk-sec{display:flex;flex-direction:column;gap:6px;min-width:0}.dk-h{font:600 8.5px var(--f-mono);letter-spacing:.16em;opacity:.55}

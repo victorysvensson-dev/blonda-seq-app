@@ -35,6 +35,9 @@ function trkLayout(){const c=trkCfg(),k=c.nd+'|'+c.ns;
   /* full screen is a classic 4×4 like an MPC: pad 1 bottom left, the drum tracks in use, then the six glitch pads; more drums = more rows */
   {const gx=[...padsEl.querySelectorAll(':scope>.gxp')];gx.forEach(p=>padsEl.appendChild(p));const vis=trkDrums().map(i=>padEls[i]).filter(Boolean).concat(gx),rows=Math.ceil(vis.length/4);
     padsEl.style.setProperty('--mrows',rows);vis.forEach((p,k)=>{p.style.setProperty('--mr',rows-(k>>2));p.style.setProperty('--mc',(k&3)+1);p.dataset.n=k+1})}
+  /* (v341) the card: a classic 4 × 4 of the sixteen drum channels, pad 1 bottom left (2, 3, 4 to its right, 5–8 the row above …);
+     the channels not in use are empty pads (tap one: pick a sound, and the channel is made in the pattern) */
+  TRK_D.forEach((i,k)=>{const p=padEls[i];if(!p)return;p.style.setProperty('--pr',4-(k>>2));p.style.setProperty('--pc',(k&3)+1);p.classList.toggle('empty',k>=c.nd)});
   trkMixOrder();
   /* the orbit's track chips: drums, then synths */
   {const o=document.getElementById('orbTrk');if(o){const by={};[...o.children].forEach(b=>{if(b.dataset.ti!=null)by[b.dataset.ti]=b});TRK_D.concat(TRK_S).forEach(i=>{if(by[i])o.appendChild(by[i])})}}
@@ -45,6 +48,13 @@ function trkLayout(){const c=trkCfg(),k=c.nd+'|'+c.ns;
   smCard.querySelector('.sm-n').textContent=c.ns+' spår';
   document.querySelectorAll('.trk-act').forEach(a=>{const mel=!!a.querySelector('[data-add="1"]'),n=mel?c.ns:c.nd,mx=mel?TRK_MAX.ns:TRK_MAX.nd,mn=mel?TRK_MIN.ns:TRK_MIN.nd;
     a.querySelector('[data-add]').disabled=n>=mx;a.querySelector('[data-del]').disabled=n<=mn;a.querySelector('.trk-hint').textContent=n+' / '+mx})}
+{const css=document.createElement('style');const C='.card[data-card="pads"]:not(.fullhost .card):not(.mhero)';css.textContent=`
+${C} .pads{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(4,auto)!important}
+${C} .pads>.pad[data-ti]{grid-row:var(--pr);grid-column:var(--pc)}
+${C} .pads>.pad.empty{display:flex!important}
+.pad.empty{background:rgba(0,0,0,.3)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;color:rgba(232,230,220,.36)!important}
+.pad.empty::after{display:none!important}.pad.empty .nrw{visibility:hidden}
+.pad.empty>b{font-size:0!important}.pad.empty>b::before{content:'empty';font-size:10.5px;letter-spacing:.05em}`;document.head.appendChild(css)}
 window.trkLayout=trkLayout;try{trkLayout()}catch(e){if(window.__errShow)__errShow('spår (layout): '+(e&&e.message||e)+' · '+((e&&e.stack)||'').split('\n')[1])}
 /* follow the pattern letter in the module's caption */
 {let lp=-1;setInterval(()=>{if(S.pat!==lp){lp=S.pat;const b=smCard.querySelector('.sm-pat');if(b)b.textContent='ABCD'[S.pat]||'A'}},200)}
