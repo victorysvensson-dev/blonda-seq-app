@@ -205,6 +205,7 @@
   const card=document.querySelector('.card[data-card="dunk"]');const body=card&&card.querySelector('.dkb');
   const audition=c=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;const id=MAP[c],i=tIdx(id);
     if(i>=0&&String(S.dk[id]||'')==='dk:'+c){trigger(i,ctx.currentTime+.015,.9);return}
+    if(globalThis.__natDunk&&globalThis.__natDunk(c,i))return;   /* native audio: the engine plays it (the page's audio is suspended) */
     const o=i>=0&&A.ch&&A.ch[i]?(A.ch[i].inp||A.ch[i].g):(A.out||ctx.destination);voice(c,ctx.currentTime+.015,.9,i>=0?S.params[id]:null,o)};
   let sig='';const sigNow=()=>{const d=st();return JSON.stringify([d.kit,d.p,d.fat,d.sel,isOn()])};
   let dirty=false;const touch=()=>{if(!dirty){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}dirty=true}};const settle=()=>{dirty=false;sig=sigNow();try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}};

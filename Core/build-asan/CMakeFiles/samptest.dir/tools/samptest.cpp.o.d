@@ -104,6 +104,10 @@ CMakeFiles/samptest.dir/tools/samptest.cpp.o: \
  /usr/include/c++/13/pstl/execution_defs.h /usr/include/c++/13/array \
  /usr/include/c++/13/compare /usr/include/c++/13/bits/range_access.h \
  /home/claude/blonda-seq-app/Core/include/blonda/webparam.hpp \
+ /home/claude/blonda-seq-app/Core/include/blonda/engines.hpp \
+ /home/claude/blonda-seq-app/Core/include/blonda/wg.hpp \
+ /usr/include/c++/13/cstring /usr/include/string.h /usr/include/strings.h \
+ /home/claude/blonda-seq-app/Core/include/blonda/dunk.hpp \
  /home/claude/blonda-seq-app/Core/include/blonda/convolver.hpp \
  /usr/include/c++/13/vector /usr/include/c++/13/bits/allocator.h \
  /usr/include/x86_64-linux-gnu/c++/13/bits/c++allocator.h \
@@ -191,32 +195,37 @@ CMakeFiles/samptest.dir/tools/samptest.cpp.o: \
  /usr/include/c++/13/bits/basic_ios.tcc /usr/include/c++/13/ostream \
  /usr/include/c++/13/bits/ostream.tcc \
  /usr/include/c++/13/bits/istream.tcc \
- /usr/include/c++/13/bits/sstream.tcc /usr/include/c++/13/cstring \
- /usr/include/string.h /usr/include/strings.h \
+ /usr/include/c++/13/bits/sstream.tcc \
  /home/claude/blonda-seq-app/Core/include/blonda/drums.hpp \
  /home/claude/blonda-seq-app/Core/include/blonda/dynamics.hpp \
- /home/claude/blonda-seq-app/Core/include/blonda/engines.hpp \
- /home/claude/blonda-seq-app/Core/include/blonda/wg.hpp \
  /home/claude/blonda-seq-app/Core/include/blonda/glitch.hpp \
  /usr/include/c++/13/atomic /usr/include/c++/13/bits/atomic_base.h \
  /usr/include/c++/13/bits/atomic_lockfree_defines.h \
- /home/claude/blonda-seq-app/Core/include/blonda/json.hpp \
- /usr/include/c++/13/map /usr/include/c++/13/bits/stl_tree.h \
- /usr/include/c++/13/ext/aligned_buffer.h \
- /usr/include/c++/13/bits/node_handle.h \
- /usr/include/c++/13/bits/stl_map.h \
- /usr/include/c++/13/bits/stl_multimap.h \
- /usr/include/c++/13/bits/erase_if.h /usr/include/c++/13/memory \
+ /home/claude/blonda-seq-app/Core/include/blonda/bfx.hpp \
+ /usr/include/c++/13/memory \
  /usr/include/c++/13/bits/stl_raw_storage_iter.h \
  /usr/include/c++/13/bits/align.h /usr/include/c++/13/bits/unique_ptr.h \
  /usr/include/c++/13/bits/shared_ptr.h \
  /usr/include/c++/13/bits/shared_ptr_base.h \
  /usr/include/c++/13/bits/allocated_ptr.h \
+ /usr/include/c++/13/ext/aligned_buffer.h \
  /usr/include/c++/13/ext/concurrence.h \
  /usr/include/c++/13/bits/shared_ptr_atomic.h \
  /usr/include/c++/13/backward/auto_ptr.h \
  /usr/include/c++/13/pstl/glue_memory_defs.h \
+ /home/claude/blonda-seq-app/Core/include/blonda/json.hpp \
+ /usr/include/c++/13/map /usr/include/c++/13/bits/stl_tree.h \
+ /usr/include/c++/13/bits/node_handle.h \
+ /usr/include/c++/13/bits/stl_map.h \
+ /usr/include/c++/13/bits/stl_multimap.h \
+ /usr/include/c++/13/bits/erase_if.h /usr/include/c++/13/unordered_map \
+ /usr/include/c++/13/bits/unordered_map.h \
+ /usr/include/c++/13/bits/hashtable.h \
+ /usr/include/c++/13/bits/hashtable_policy.h \
+ /usr/include/c++/13/bits/enable_special_members.h \
  /home/claude/blonda-seq-app/Core/include/blonda/sampler.hpp \
+ /home/claude/blonda-seq-app/Core/include/blonda/stx.hpp \
+ /home/claude/blonda-seq-app/Core/include/blonda/stm.hpp \
  /home/claude/blonda-seq-app/Core/../External/blonda-motor/motorer/bris/bris.h \
  /home/claude/blonda-seq-app/Core/../External/blonda-motor/include/blonda/motor.h \
  /home/claude/blonda-seq-app/Core/../External/blonda-motor/motorer/bris/bris_gen.h \
@@ -231,13 +240,8 @@ CMakeFiles/samptest.dir/tools/samptest.cpp.o: \
  /usr/include/linux/limits.h \
  /usr/include/x86_64-linux-gnu/bits/posix2_lim.h \
  /usr/include/x86_64-linux-gnu/bits/xopen_lim.h \
- /usr/include/x86_64-linux-gnu/bits/uio_lim.h \
- /usr/include/c++/13/unordered_map \
- /usr/include/c++/13/bits/unordered_map.h \
- /usr/include/c++/13/bits/hashtable.h \
- /usr/include/c++/13/bits/hashtable_policy.h \
- /usr/include/c++/13/bits/enable_special_members.h \
- /usr/include/c++/13/fstream /usr/include/c++/13/bits/codecvt.h \
+ /usr/include/x86_64-linux-gnu/bits/uio_lim.h /usr/include/c++/13/fstream \
+ /usr/include/c++/13/bits/codecvt.h \
  /usr/include/x86_64-linux-gnu/c++/13/bits/basic_file.h \
  /usr/include/x86_64-linux-gnu/c++/13/bits/c++io.h \
  /usr/include/c++/13/bits/fstream.tcc

@@ -254,6 +254,7 @@ public:
     void setKit(int i, int idx) { if (!isDrumT(i) || idx < 0 || idx >= kNumKits) return; dsmp_[i] = nullptr; P_.kit[i] = kKitNames[idx]; drums_[i].setKit(kKitNames[idx]); }
     void setGlideT(float v) { P_.glideT = v; }
     // BLONDA GLITCH (master): hold an effect (0 = let go), auto chance, which effects auto uses
+    void dunkAudition(int ch, int track);   // web 233b audition: a DUNK channel played once (track < 0: past the tracks)
     void stxLive(int fx, bool on) { if (!P_.stx.eng) return; if (fx == 6) stxBus_.live6(on, (double)frame_ / sr_); else if (fx == 9) stxBus_.live9(on, (double)frame_ / sr_, stepDur()); else stxFx_.live(fx, on, stepDur(), frame_); }   // web E.live: the bus fx (1–5 worklet, 7 filter, 8 dip)
     void glitchHold(int fx) { glitch_.hold(fx, frame_, std::max(64, (int)std::lround(60.0 / P_.bpm / 4 * sr_))); }
     // several pads at once: src = the playing source (stutter … halv, 0 none), mods = bits 6 (crush) and 7 (gate) layered on top
@@ -362,7 +363,7 @@ private:
     StxWant* want_ = nullptr;
   private:
     // mixing
-    dunk::Dunk dunk_; std::array<int, kTracks> dunkCh_{}; std::array<bool, kTracks> dunkTail_{};
+    dunk::Dunk dunk_; std::array<int, kTracks> dunkCh_{}; std::array<bool, kTracks> dunkTail_{}; std::array<long long, kTracks> dunkAud_{}; std::vector<float> audL_, audR_;
     std::array<Strip, kTracks> strips_;
     std::vector<float> chL_[kTracks], chR_[kTracks];
     WebParam duck_{1.f};

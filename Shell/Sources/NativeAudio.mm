@@ -107,6 +107,8 @@
 - (void)livePerform:(BOOL)on f:(float)f fx:(float)fx { _host->perform(on, f, fx); }
 - (void)beatRepeat:(NSInteger)mode div:(NSInteger)div { _host->beatRepeat((int)mode, (int)div); }
 - (void)stxLive:(NSInteger)fx on:(BOOL)on { _host->stxLive((int)fx, on); }
+- (void)dunkAudition:(NSInteger)ch track:(NSInteger)track { _host->dunkAudition((int)ch, (int)track); }
+- (void)previewSample:(NSString*)sid rate:(float)rate gain:(float)gain { _host->previewSample(std::string(sid.UTF8String ?: ""), rate, gain); }
 - (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb { _host->glitchPads((int)src, (int)mods, sl, p, gs, (int)cb); }
 - (double)peak { return _peak->load(std::memory_order_relaxed); }
 - (double)sampleRate { return _engine.isRunning ? _host->sampleRate : 0; }

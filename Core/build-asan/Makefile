@@ -286,6 +286,19 @@ samptest/fast:
 .PHONY : samptest/fast
 
 #=============================================================================
+# Target rules for targets named dunkab
+
+# Build rule for target.
+dunkab: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 dunkab
+.PHONY : dunkab
+
+# fast build rule for target.
+dunkab/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/dunkab.dir/build.make CMakeFiles/dunkab.dir/build
+.PHONY : dunkab/fast
+
+#=============================================================================
 # Target rules for targets named motortest
 
 # Build rule for target.
@@ -297,6 +310,30 @@ motortest: cmake_check_build_system
 motortest/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/motortest.dir/build.make CMakeFiles/motortest.dir/build
 .PHONY : motortest/fast
+
+src/bfx.o: src/bfx.cpp.o
+.PHONY : src/bfx.o
+
+# target to build an object file
+src/bfx.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/bfx.cpp.o
+.PHONY : src/bfx.cpp.o
+
+src/bfx.i: src/bfx.cpp.i
+.PHONY : src/bfx.i
+
+# target to preprocess a source file
+src/bfx.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/bfx.cpp.i
+.PHONY : src/bfx.cpp.i
+
+src/bfx.s: src/bfx.cpp.s
+.PHONY : src/bfx.s
+
+# target to generate assembly for a file
+src/bfx.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/bfx.cpp.s
+.PHONY : src/bfx.cpp.s
 
 src/bris.o: src/bris.cpp.o
 .PHONY : src/bris.o
@@ -394,6 +431,54 @@ src/seq3.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/seq3.cpp.s
 .PHONY : src/seq3.cpp.s
 
+src/stm.o: src/stm.cpp.o
+.PHONY : src/stm.o
+
+# target to build an object file
+src/stm.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/stm.cpp.o
+.PHONY : src/stm.cpp.o
+
+src/stm.i: src/stm.cpp.i
+.PHONY : src/stm.i
+
+# target to preprocess a source file
+src/stm.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/stm.cpp.i
+.PHONY : src/stm.cpp.i
+
+src/stm.s: src/stm.cpp.s
+.PHONY : src/stm.s
+
+# target to generate assembly for a file
+src/stm.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/stm.cpp.s
+.PHONY : src/stm.cpp.s
+
+src/stx.o: src/stx.cpp.o
+.PHONY : src/stx.o
+
+# target to build an object file
+src/stx.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/stx.cpp.o
+.PHONY : src/stx.cpp.o
+
+src/stx.i: src/stx.cpp.i
+.PHONY : src/stx.i
+
+# target to preprocess a source file
+src/stx.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/stx.cpp.i
+.PHONY : src/stx.cpp.i
+
+src/stx.s: src/stx.cpp.s
+.PHONY : src/stx.s
+
+# target to generate assembly for a file
+src/stx.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/src/stx.cpp.s
+.PHONY : src/stx.cpp.s
+
 src/wg.o: src/wg.cpp.o
 .PHONY : src/wg.o
 
@@ -489,6 +574,30 @@ tools/drumprobe.s: tools/drumprobe.cpp.s
 tools/drumprobe.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/drumprobe.dir/build.make CMakeFiles/drumprobe.dir/tools/drumprobe.cpp.s
 .PHONY : tools/drumprobe.cpp.s
+
+tools/dunkab.o: tools/dunkab.cpp.o
+.PHONY : tools/dunkab.o
+
+# target to build an object file
+tools/dunkab.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/dunkab.dir/build.make CMakeFiles/dunkab.dir/tools/dunkab.cpp.o
+.PHONY : tools/dunkab.cpp.o
+
+tools/dunkab.i: tools/dunkab.cpp.i
+.PHONY : tools/dunkab.i
+
+# target to preprocess a source file
+tools/dunkab.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/dunkab.dir/build.make CMakeFiles/dunkab.dir/tools/dunkab.cpp.i
+.PHONY : tools/dunkab.cpp.i
+
+tools/dunkab.s: tools/dunkab.cpp.s
+.PHONY : tools/dunkab.s
+
+# target to generate assembly for a file
+tools/dunkab.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/dunkab.dir/build.make CMakeFiles/dunkab.dir/tools/dunkab.cpp.s
+.PHONY : tools/dunkab.cpp.s
 
 tools/edittest.o: tools/edittest.cpp.o
 .PHONY : tools/edittest.o
@@ -742,6 +851,7 @@ help:
 	@echo "... comptest"
 	@echo "... convtest"
 	@echo "... drumprobe"
+	@echo "... dunkab"
 	@echo "... edittest"
 	@echo "... engprobe"
 	@echo "... hosttest"
@@ -752,6 +862,9 @@ help:
 	@echo "... samptest"
 	@echo "... savetest"
 	@echo "... songrender"
+	@echo "... src/bfx.o"
+	@echo "... src/bfx.i"
+	@echo "... src/bfx.s"
 	@echo "... src/bris.o"
 	@echo "... src/bris.i"
 	@echo "... src/bris.s"
@@ -764,6 +877,12 @@ help:
 	@echo "... src/seq3.o"
 	@echo "... src/seq3.i"
 	@echo "... src/seq3.s"
+	@echo "... src/stm.o"
+	@echo "... src/stm.i"
+	@echo "... src/stm.s"
+	@echo "... src/stx.o"
+	@echo "... src/stx.i"
+	@echo "... src/stx.s"
 	@echo "... src/wg.o"
 	@echo "... src/wg.i"
 	@echo "... src/wg.s"
@@ -776,6 +895,9 @@ help:
 	@echo "... tools/drumprobe.o"
 	@echo "... tools/drumprobe.i"
 	@echo "... tools/drumprobe.s"
+	@echo "... tools/dunkab.o"
+	@echo "... tools/dunkab.i"
+	@echo "... tools/dunkab.s"
 	@echo "... tools/edittest.o"
 	@echo "... tools/edittest.i"
 	@echo "... tools/edittest.s"

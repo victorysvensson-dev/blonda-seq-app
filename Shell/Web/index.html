@@ -2932,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v335</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v336</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4486,13 +4486,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!lib.hidden)closeLi
 let prevSrc=null;
 async function previewSmp(sm,el){initAudio();ctx.resume();if(prevSrc&&prevSrc._sid===sm.id&&!prevSrc._done){try{prevSrc.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}prevSrc=null;return}   /* tap a playing sound again to stop it */
   const b=await ensureBuf(sm);if(!b){toast('Ljudet är inte nedladdat än');return}if(prevSrc)try{prevSrc.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}
-  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;const rate=sm.kind==='loop'&&playing?S.bpm/sm.bpm:1;src.playbackRate.value=rate;g.gain.value=(sm.norm||1)*.8;src.connect(g);g.connect(A.dry);
+  const rate=sm.kind==='loop'&&playing?S.bpm/sm.bpm:1,gain=(sm.norm||1)*.8,NP=globalThis.__natPrev;let src,now=()=>ctx.currentTime;
+  /* native audio: the engine plays the preview (the page's audio is suspended), timed by the page clock */
+  if(NP&&NP.on()){now=()=>performance.now()/1000;src={_done:false,stop(){this._done=true;NP.stop()}};if(!await NP.play(sm,b,rate,gain))return}
+  else{src=ctx.createBufferSource();const g=ctx.createGain();src.buffer=b;src.playbackRate.value=rate;g.gain.value=gain;src.connect(g);g.connect(A.dry)}
   /* a loop previewed while the song plays starts on the next beat, so you hear (and see) it in time */
-  let t0=ctx.currentTime+.02;if(sm.kind==='loop'&&playing){const nb=nextT+((4-step%4)%4)*stepDur()/tapeRate;if(nb>t0)t0=nb}
-  src.start(t0);src._sid=sm.id;src.onended=()=>{src._done=true};prevSrc=src;const len=Math.min(16,b.duration/rate);
-  if(sm.kind==='loop')setTimeout(()=>{try{if(prevSrc===src)src.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}},(t0-ctx.currentTime+len)*1000);
+  let t0=now()+.02;if(sm.kind==='loop'&&playing&&src.start){const nb=nextT+((4-step%4)%4)*stepDur()/tapeRate;if(nb>t0)t0=nb}
+  if(src.start){src.start(t0);src.onended=()=>{src._done=true}}else setTimeout(()=>{src._done=true},Math.min(16,b.duration/rate)*1000+60);src._sid=sm.id;prevSrc=src;const len=Math.min(16,b.duration/rate);
+  if(sm.kind==='loop')setTimeout(()=>{try{if(prevSrc===src)src.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}},(t0-now()+len)*1000);
   if(!el)return;const cv=el.querySelector('canvas'),mt=el.querySelector('.mt'),mt0=mt.textContent,col=sm.kind==='loop'?'#6BE28C':'#F2C318',beats=sm.kind==='loop'?sm.bars*4:0;el.classList.add('playing');
-  const tick=()=>{const t=ctx.currentTime-t0,f=t*rate/b.duration;if(prevSrc!==src||t>len){drawWave(cv,sm.pk,col,null,beats);mt.textContent=mt0;el.classList.remove('playing');return}
+  const tick=()=>{const t=now()-t0,f=t*rate/b.duration;if(prevSrc!==src||t>len){drawWave(cv,sm.pk,col,null,beats);mt.textContent=mt0;el.classList.remove('playing');return}
     if(t>=0){drawWave(cv,sm.pk,col,Math.min(1,f),beats);if(sm.kind==='loop'){const bt=f*beats,bar=Math.floor(bt/4)+1,beat=Math.floor(bt%4)+1;mt.textContent='▶ '+bar+'.'+beat+' / '+sm.bars+' takt · '+Math.round(sm.bpm*rate)+' bpm'}else mt.textContent='▶ '+Math.round(t*1000)+' / '+Math.round(b.duration*1000)+' ms'}
     requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 function assignHit(sm,i){const id=TRACKS[i].id;pushHist();S.dk[id]='smp:'+sm.id;Object.assign(S.params[id],{tone:.5,decay:1,tune:0});ensureBuf(sm).then(()=>{applyTrack(i);audition(i)});save();renderSnd();renderDial();toast(sm.name+' → '+TRACKS[i].name);if(libTarget){closeLib()}if(dedT===i)openEditor(i)}
@@ -11229,7 +11232,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v335</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v336</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -14932,6 +14935,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   const card=document.querySelector('.card[data-card="dunk"]');const body=card&&card.querySelector('.dkb');
   const audition=c=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;const id=MAP[c],i=tIdx(id);
     if(i>=0&&String(S.dk[id]||'')==='dk:'+c){trigger(i,ctx.currentTime+.015,.9);return}
+    if(globalThis.__natDunk&&globalThis.__natDunk(c,i))return;   /* native audio: the engine plays it (the page's audio is suspended) */
     const o=i>=0&&A.ch&&A.ch[i]?(A.ch[i].inp||A.ch[i].g):(A.out||ctx.destination);voice(c,ctx.currentTime+.015,.9,i>=0?S.params[id]:null,o)};
   let sig='';const sigNow=()=>{const d=st();return JSON.stringify([d.kit,d.p,d.fat,d.sel,isOn()])};
   let dirty=false;const touch=()=>{if(!dirty){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}dirty=true}};const settle=()=>{dirty=false;sig=sigNow();try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}};
@@ -15330,6 +15334,13 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     if(d>.003&&VC.off!=null){const te=t-VC.off;NA.note(i,n,v,true,te);if(tr.mel)NA.note(i,n,0,false,te+Math.max(.03,len));return}
     const go=()=>{NA.note(i,n,v,true);if(tr.mel)setTimeout(()=>NA.note(i,n,0,false),Math.max(30,len*1000))};if(d>.01)setTimeout(go,d*1000);else go()}
   /* the live card: the XY pad (filter, echo + space) and the beat repeat */
+  /* the sample library's preview: the page's audio is suspended while the engine plays, so the sample goes to the engine
+     (once; samples are kept) and the engine plays it. Returns false when the engine is not on (the page plays it itself). */
+  globalThis.__natPrev={on:()=>!!(K.on&&NA.preview&&K.st.sr>0),
+    play:async(sm,b,rate,g)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
+      NA.preview(sm.id,rate,g);return true},
+    stop:()=>{if(NA.preview)NA.preview('',1,0)}};
+  globalThis.__natDunk=(c,i)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1);return true};   /* DUNK: a pad tapped that is not its track's sound */
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
   if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;

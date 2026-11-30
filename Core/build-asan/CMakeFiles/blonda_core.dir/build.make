@@ -139,13 +139,58 @@ CMakeFiles/blonda_core.dir/src/seq3.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/blonda_core.dir/src/seq3.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/claude/blonda-seq-app/Core/src/seq3.cpp -o CMakeFiles/blonda_core.dir/src/seq3.cpp.s
 
+CMakeFiles/blonda_core.dir/src/stx.cpp.o: CMakeFiles/blonda_core.dir/flags.make
+CMakeFiles/blonda_core.dir/src/stx.cpp.o: /home/claude/blonda-seq-app/Core/src/stx.cpp
+CMakeFiles/blonda_core.dir/src/stx.cpp.o: CMakeFiles/blonda_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/blonda_core.dir/src/stx.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/blonda_core.dir/src/stx.cpp.o -MF CMakeFiles/blonda_core.dir/src/stx.cpp.o.d -o CMakeFiles/blonda_core.dir/src/stx.cpp.o -c /home/claude/blonda-seq-app/Core/src/stx.cpp
+
+CMakeFiles/blonda_core.dir/src/stx.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/blonda_core.dir/src/stx.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/claude/blonda-seq-app/Core/src/stx.cpp > CMakeFiles/blonda_core.dir/src/stx.cpp.i
+
+CMakeFiles/blonda_core.dir/src/stx.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/blonda_core.dir/src/stx.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/claude/blonda-seq-app/Core/src/stx.cpp -o CMakeFiles/blonda_core.dir/src/stx.cpp.s
+
+CMakeFiles/blonda_core.dir/src/bfx.cpp.o: CMakeFiles/blonda_core.dir/flags.make
+CMakeFiles/blonda_core.dir/src/bfx.cpp.o: /home/claude/blonda-seq-app/Core/src/bfx.cpp
+CMakeFiles/blonda_core.dir/src/bfx.cpp.o: CMakeFiles/blonda_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/blonda_core.dir/src/bfx.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/blonda_core.dir/src/bfx.cpp.o -MF CMakeFiles/blonda_core.dir/src/bfx.cpp.o.d -o CMakeFiles/blonda_core.dir/src/bfx.cpp.o -c /home/claude/blonda-seq-app/Core/src/bfx.cpp
+
+CMakeFiles/blonda_core.dir/src/bfx.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/blonda_core.dir/src/bfx.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/claude/blonda-seq-app/Core/src/bfx.cpp > CMakeFiles/blonda_core.dir/src/bfx.cpp.i
+
+CMakeFiles/blonda_core.dir/src/bfx.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/blonda_core.dir/src/bfx.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/claude/blonda-seq-app/Core/src/bfx.cpp -o CMakeFiles/blonda_core.dir/src/bfx.cpp.s
+
+CMakeFiles/blonda_core.dir/src/stm.cpp.o: CMakeFiles/blonda_core.dir/flags.make
+CMakeFiles/blonda_core.dir/src/stm.cpp.o: /home/claude/blonda-seq-app/Core/src/stm.cpp
+CMakeFiles/blonda_core.dir/src/stm.cpp.o: CMakeFiles/blonda_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/blonda_core.dir/src/stm.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/blonda_core.dir/src/stm.cpp.o -MF CMakeFiles/blonda_core.dir/src/stm.cpp.o.d -o CMakeFiles/blonda_core.dir/src/stm.cpp.o -c /home/claude/blonda-seq-app/Core/src/stm.cpp
+
+CMakeFiles/blonda_core.dir/src/stm.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/blonda_core.dir/src/stm.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/claude/blonda-seq-app/Core/src/stm.cpp > CMakeFiles/blonda_core.dir/src/stm.cpp.i
+
+CMakeFiles/blonda_core.dir/src/stm.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/blonda_core.dir/src/stm.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/claude/blonda-seq-app/Core/src/stm.cpp -o CMakeFiles/blonda_core.dir/src/stm.cpp.s
+
 # Object files for target blonda_core
 blonda_core_OBJECTS = \
 "CMakeFiles/blonda_core.dir/src/bris.cpp.o" \
 "CMakeFiles/blonda_core.dir/src/drums.cpp.o" \
 "CMakeFiles/blonda_core.dir/src/wg.cpp.o" \
 "CMakeFiles/blonda_core.dir/src/engines.cpp.o" \
-"CMakeFiles/blonda_core.dir/src/seq3.cpp.o"
+"CMakeFiles/blonda_core.dir/src/seq3.cpp.o" \
+"CMakeFiles/blonda_core.dir/src/stx.cpp.o" \
+"CMakeFiles/blonda_core.dir/src/bfx.cpp.o" \
+"CMakeFiles/blonda_core.dir/src/stm.cpp.o"
 
 # External object files for target blonda_core
 blonda_core_EXTERNAL_OBJECTS =
@@ -155,9 +200,12 @@ libblonda_core.a: CMakeFiles/blonda_core.dir/src/drums.cpp.o
 libblonda_core.a: CMakeFiles/blonda_core.dir/src/wg.cpp.o
 libblonda_core.a: CMakeFiles/blonda_core.dir/src/engines.cpp.o
 libblonda_core.a: CMakeFiles/blonda_core.dir/src/seq3.cpp.o
+libblonda_core.a: CMakeFiles/blonda_core.dir/src/stx.cpp.o
+libblonda_core.a: CMakeFiles/blonda_core.dir/src/bfx.cpp.o
+libblonda_core.a: CMakeFiles/blonda_core.dir/src/stm.cpp.o
 libblonda_core.a: CMakeFiles/blonda_core.dir/build.make
 libblonda_core.a: CMakeFiles/blonda_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX static library libblonda_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Linking CXX static library libblonda_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/blonda_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/blonda_core.dir/link.txt --verbose=$(VERBOSE)
 

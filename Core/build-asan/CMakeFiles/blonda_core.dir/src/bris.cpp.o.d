@@ -105,6 +105,8 @@ CMakeFiles/blonda_core.dir/src/bris.cpp.o: \
  /usr/include/c++/13/pstl/execution_defs.h /usr/include/c++/13/array \
  /usr/include/c++/13/compare /usr/include/c++/13/bits/range_access.h \
  /home/claude/blonda-seq-app/Core/include/blonda/webparam.hpp \
+ /home/claude/blonda-seq-app/Core/include/blonda/engines.hpp \
+ /home/claude/blonda-seq-app/Core/include/blonda/wg.hpp \
  /usr/include/c++/13/cstring /usr/include/string.h /usr/include/strings.h \
  /usr/include/x86_64-linux-gnu/bits/strings_fortified.h \
  /usr/include/x86_64-linux-gnu/bits/string_fortified.h

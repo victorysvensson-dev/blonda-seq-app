@@ -410,6 +410,7 @@ void Seq3::prepare(float sampleRate) {
     stxFx_.prepare(sr_); stm_.prepare(sr_);
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
+    audL_.assign(maxB, 0); audR_.assign(maxB, 0); dunkAud_.fill(0);
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
     for (auto& b : bus_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
     for (auto& b : kb_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
@@ -658,6 +659,13 @@ void Seq3::renderSamples(long long b0, int n) {
         }
     }
 }
+void Seq3::dunkAudition(int ch, int track) {
+    // web: voice(c, now+.015, .9, i>=0 ? S.params[id] : null, i>=0 ? the track's input : the output)
+    const bool onT = track >= 0 && track < kTracks && isDrumT(track) && trkOn(track);
+    const int d = (int)std::lround(.015 * sr_);
+    if (onT) { const TrackParams& tp = P_.params[track]; dunk_.trigger(ch, d, .9f, dunk::TrackMod{tp.tune, tp.decay, tp.tone}, track); dunkAud_[track] = frame_ + (long long)(6 * sr_); }
+    else dunk_.trigger(ch, d, .9f, dunk::TrackMod{0, .45f, .5f}, kTracks);
+}
 void Seq3::startLoop(int slot, const SampleData* s, long long f, double dur, double rate, float lv) {
     LoopVoice* v = nullptr; long long oldest = LLONG_MAX;
     for (auto& x : lvox_) { if (!x.active) { v = &x; break; } if (x.start < oldest) { oldest = x.start; v = &x; } }
@@ -706,7 +714,8 @@ void Seq3::renderLoops(long long b0, int n) {
             if (v.pos < S.frames - 1) {
                 const float gg = env * v.lv;
                 const float a = hermiteAt(S.L.data(), S.frames, v.pos) * gg, b = hermiteAt(S.R.data(), S.frames, v.pos) * gg;
-                bus_[2].L[x] += a; bus_[2].R[x] += b; if (gxKeep_ && P_.gxExLp) { kb_[2].L[x] += a; kb_[2].R[x] += b; }
+                if (v.slot == -2) { audL_[x] += a; audR_[x] += b; }   // the library preview: web A.dry, past the loop bus and its duck
+                else { bus_[2].L[x] += a; bus_[2].R[x] += b; if (gxKeep_ && P_.gxExLp) { kb_[2].L[x] += a; kb_[2].R[x] += b; } }
             }
             v.pos += v.rate;
         }
@@ -981,7 +990,14 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) { std::memset(chL_[i].data(), 0, sizeof(float) * n); std::memset(chR_[i].data(), 0, sizeof(float) * n); }
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && trkOn(i)) drums_[i].process(chL_[i].data(), n);
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && (dsmp_[i] || sampleTail_[i])) std::memcpy(chR_[i].data(), chL_[i].data(), sizeof(float) * n);
-        for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && isDunk(i)) { dunkTail_[i] = true; dunk_.renderTrack(i, chL_[i].data(), chR_[i].data(), n); }
+        for (int i = 0; i < kTracks; ++i) if (isDrumT(i)) {
+            if (isDunk(i)) { dunkTail_[i] = true; dunk_.renderTrack(i, chL_[i].data(), chR_[i].data(), n); }
+            else if (dunkAud_[i] > b0) {   // an auditioned DUNK channel on a track that plays something else: the strip goes stereo
+                if (!(dsmp_[i] || sampleTail_[i])) std::memcpy(chR_[i].data(), chL_[i].data(), sizeof(float) * n);
+                dunk_.renderTrack(i, chL_[i].data(), chR_[i].data(), n); }
+        }
+        std::memset(audL_.data(), 0, sizeof(float) * n); std::memset(audR_.data(), 0, sizeof(float) * n);
+        dunk_.renderTrack(kTracks, audL_.data(), audR_.data(), n);   // auditions past the tracks (into the dry mix with the preview)
         dunk_.advance(n);
         renderSamples(b0, n);
         for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n);
@@ -1000,7 +1016,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
-            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i)));
+            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
             for (int x = 0; x < n; ++x) {
@@ -1049,6 +1065,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float d = duck_.valueAt(t) * penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);
             busL_[x] = bus_[0].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d;
             if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
+        for (int x = 0; x < n; ++x) { busL_[x] += audL_[x]; busR_[x] += audR_[x]; }   // the library preview (web A.dry) and DUNK auditions past the tracks
         stm_.process(busL_.data(), busR_.data(), n, (double)b0 / sr_);   // Stämmor: its own bus into the dry mix (web mkBus(A.dry))
         // live throw (web: dry -> perf -> dIn + rIn)
         for (int x = 0; x < n; ++x) { const float g = perf_.next(); if (g > 1e-5f) { dInL_[x] += busL_[x] * g; dInR_[x] += busR_[x] * g; rInL_[x] += busL_[x] * g; rInR_[x] += busR_[x] * g; } }

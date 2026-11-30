@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-11-30 · SEQ.3 v336 (iPad test): native audio plays the sample library's preview (tap a sound or loop) and DUNK pads that are not their track's sound (on the default tracks that is every pad); both go past the loop bus's duck as on the web
 - 2026-11-30 · SEQ.3 v335 (iPad test): native audio plays the live card (XY pad and beat repeat); M and S sit in one fixed place on every module, right before the drag handle, open or collapsed, with one look
 - 2026-11-30 · SEQ.3 v334 (iPad test): M and S (mute, solo) on every module that makes sound: DUNK, the drum grid, pads, synths, the multisampler, the synth card, orbit, sound and fx (the selected track); narrow pattern / pads headers put their own controls on a second row
 - 2026-11-30 · SEQ.3 v333 (iPad test): native audio follows the Starter's mixer mute and solo (its echo, room and bed fall silent when a solo leaves it out, as on the web)

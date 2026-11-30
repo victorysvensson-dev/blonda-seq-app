@@ -62,8 +62,19 @@ int main(int argc, char** argv) {
     bool fin = true; for (float v : after) fin &= std::isfinite(v);
     expect(fin && h->loop(0).sid.empty() && !h->hasSample("loop1"), "remove while playing");
     // preview
-    h->togglePlay(); run(50); h->previewSample("hit1", 1.f, .8f); const auto pv = run(60);
+    // (stopped, so only the preview can sound; the drum track plays the same sample)
+    if (h->isPlaying()) h->togglePlay(); run(400); expect(goertzel(run(60), 1000, sr) < 1e-4, "silent before the preview");
+    h->previewSample("hit1", 1.f, .8f); const auto pv = run(60);
     expect(goertzel(pv, 1000, sr) > .01, "preview plays");
+    h->previewSample("hit1", 1.f, .8f); run(10); h->previewSample("", 1.f, 0.f); run(30); expect(goertzel(run(60), 1000, sr) < 1e-4, "an empty id stops the preview");
+    // DUNK audition (web 233b: a pad that is not its track's sound), past the tracks and into drum track 0 (which plays a sample)
+    {   auto rms = [](const std::vector<float>& y) { double e = 0; for (float v : y) e += v * v; return std::sqrt(e / std::max<size_t>(1, y.size())); };
+        run(400); const double q0 = rms(run(40));
+        h->dunkAudition(0, -1); const double a1 = rms(run(60)); run(400);
+        h->dunkAudition(0, 0); const double am = rms(run(60)); run(600);   // track 0 is muted here: silent, as on the web
+        h->setMute(0, false); run(50); h->dunkAudition(0, 0); const double a2 = rms(run(60)); run(600); const double q1 = rms(run(40)); h->setMute(0, true); run(50);
+        std::printf("     dunk audition: quiet %.5f  past the tracks %.4f  muted track %.5f  track 0 %.4f  after %.5f\n", q0, a1, am, a2, q1);
+        expect(q0 < 1e-4 && a1 > .003 && am < 1e-4 && a2 > .003 && q1 < 1e-3 && std::isfinite(a1 + a2), "DUNK audition plays once, both ways"); }
     // ---- sample editor + chop on a drum track (web: S.se / S.chop)
     {
         if (h->isPlaying()) h->togglePlay(); run(50);

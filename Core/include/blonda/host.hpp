@@ -24,7 +24,7 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive };
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud };
     struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kTracks + 1>* racks = nullptr; Seq3::ClipQ* clip = nullptr; };
 
     ~Host() { shutdown(); }
@@ -185,6 +185,9 @@ public:
         ui.se[i] = SampleEdit{}; ui.chop[i] = ChopMap{}; sendRegion(i);   // a new sound starts from scratch
     }
     // BLONDA GLITCH
+    // DUNK: a pad tapped whose channel is not the sound of its track (web 233b audition): played once, into track `track`
+    // (its params and strip) or, with track < 0, past the tracks
+    void dunkAudition(int ch, int track) { Cmd c; c.type = DunkAud; c.a = ch; c.b = track; send(c); }
     void stxLive(int fx, bool on) { Cmd c; c.type = StxLive; c.a = fx; c.b = on ? 1 : 0; send(c); }   // a Starter fx held on the page (web E.live)
     void glitchHold(int fx) { Cmd c; c.type = GlitchHold; c.a = fx; send(c); }
     /// several pads at once: `src` the playing source (1 stutter … 5 halv, 0 none), `mods` bit 6 crush, bit 7 gate
@@ -589,6 +592,7 @@ public:
                 case Kit: if (e) e->setKit(c.a, c.b); break;
                 case GlitchHold: if (e) e->glitchHold(c.a); break;
                 case StxLive: if (e) e->stxLive(c.a, c.b != 0); break;
+                case DunkAud: if (e) e->dunkAudition(c.a, c.b); break;
                 case GlitchAmt: if (e) e->setGlitchAmt(c.f); break;
                 case GlitchMask: if (e) e->setGlitchMask(c.a); break;
                 case GlitchSet: if (e) e->glitchHoldSet(c.a, c.b); break;

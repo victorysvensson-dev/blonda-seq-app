@@ -8,10 +8,13 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "/home/claude/blonda-seq-app/Core/src/bfx.cpp" "CMakeFiles/blonda_core.dir/src/bfx.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/bfx.cpp.o.d"
   "/home/claude/blonda-seq-app/Core/src/bris.cpp" "CMakeFiles/blonda_core.dir/src/bris.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/bris.cpp.o.d"
   "/home/claude/blonda-seq-app/Core/src/drums.cpp" "CMakeFiles/blonda_core.dir/src/drums.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/drums.cpp.o.d"
   "/home/claude/blonda-seq-app/Core/src/engines.cpp" "CMakeFiles/blonda_core.dir/src/engines.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/engines.cpp.o.d"
   "/home/claude/blonda-seq-app/Core/src/seq3.cpp" "CMakeFiles/blonda_core.dir/src/seq3.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/seq3.cpp.o.d"
+  "/home/claude/blonda-seq-app/Core/src/stm.cpp" "CMakeFiles/blonda_core.dir/src/stm.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/stm.cpp.o.d"
+  "/home/claude/blonda-seq-app/Core/src/stx.cpp" "CMakeFiles/blonda_core.dir/src/stx.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/stx.cpp.o.d"
   "/home/claude/blonda-seq-app/Core/src/wg.cpp" "CMakeFiles/blonda_core.dir/src/wg.cpp.o" "gcc" "CMakeFiles/blonda_core.dir/src/wg.cpp.o.d"
   )
 

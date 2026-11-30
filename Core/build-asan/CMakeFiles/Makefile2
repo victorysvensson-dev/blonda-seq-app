@@ -76,6 +76,7 @@ all: CMakeFiles/livetest.dir/all
 all: CMakeFiles/savetest.dir/all
 all: CMakeFiles/edittest.dir/all
 all: CMakeFiles/samptest.dir/all
+all: CMakeFiles/dunkab.dir/all
 all: CMakeFiles/motortest.dir/all
 .PHONY : all
 
@@ -97,6 +98,7 @@ clean: CMakeFiles/livetest.dir/clean
 clean: CMakeFiles/savetest.dir/clean
 clean: CMakeFiles/edittest.dir/clean
 clean: CMakeFiles/samptest.dir/clean
+clean: CMakeFiles/dunkab.dir/clean
 clean: CMakeFiles/motortest.dir/clean
 .PHONY : clean
 
@@ -107,12 +109,12 @@ clean: CMakeFiles/motortest.dir/clean
 CMakeFiles/blonda_core.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/blonda_core.dir/build.make CMakeFiles/blonda_core.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=1,2,3,4,5,6 "Built target blonda_core"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9 "Built target blonda_core"
 .PHONY : CMakeFiles/blonda_core.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/blonda_core.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 6
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 9
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/blonda_core.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/blonda_core.dir/rule
@@ -133,12 +135,12 @@ CMakeFiles/blonda_core.dir/clean:
 CMakeFiles/render.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/render.dir/build.make CMakeFiles/render.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/render.dir/build.make CMakeFiles/render.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=25,26 "Built target render"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=30,31 "Built target render"
 .PHONY : CMakeFiles/render.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/render.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/render.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/render.dir/rule
@@ -159,12 +161,12 @@ CMakeFiles/render.dir/clean:
 CMakeFiles/probe.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/probe.dir/build.make CMakeFiles/probe.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/probe.dir/build.make CMakeFiles/probe.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=23,24 "Built target probe"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=28,29 "Built target probe"
 .PHONY : CMakeFiles/probe.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/probe.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/probe.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/probe.dir/rule
@@ -185,12 +187,12 @@ CMakeFiles/probe.dir/clean:
 CMakeFiles/drumprobe.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/drumprobe.dir/build.make CMakeFiles/drumprobe.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/drumprobe.dir/build.make CMakeFiles/drumprobe.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=11,12 "Built target drumprobe"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=14,15 "Built target drumprobe"
 .PHONY : CMakeFiles/drumprobe.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/drumprobe.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/drumprobe.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/drumprobe.dir/rule
@@ -211,12 +213,12 @@ CMakeFiles/drumprobe.dir/clean:
 CMakeFiles/engprobe.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/engprobe.dir/build.make CMakeFiles/engprobe.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/engprobe.dir/build.make CMakeFiles/engprobe.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=15,16 "Built target engprobe"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=20,21 "Built target engprobe"
 .PHONY : CMakeFiles/engprobe.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/engprobe.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/engprobe.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/engprobe.dir/rule
@@ -237,12 +239,12 @@ CMakeFiles/engprobe.dir/clean:
 CMakeFiles/comptest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/comptest.dir/build.make CMakeFiles/comptest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/comptest.dir/build.make CMakeFiles/comptest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=7,8 "Built target comptest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=10,11 "Built target comptest"
 .PHONY : CMakeFiles/comptest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/comptest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/comptest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/comptest.dir/rule
@@ -263,12 +265,12 @@ CMakeFiles/comptest.dir/clean:
 CMakeFiles/convtest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/convtest.dir/build.make CMakeFiles/convtest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/convtest.dir/build.make CMakeFiles/convtest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=9,10 "Built target convtest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=12,13 "Built target convtest"
 .PHONY : CMakeFiles/convtest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/convtest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/convtest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/convtest.dir/rule
@@ -289,12 +291,12 @@ CMakeFiles/convtest.dir/clean:
 CMakeFiles/songrender.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/songrender.dir/build.make CMakeFiles/songrender.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/songrender.dir/build.make CMakeFiles/songrender.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=31,32 "Built target songrender"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=36,37 "Built target songrender"
 .PHONY : CMakeFiles/songrender.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/songrender.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/songrender.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/songrender.dir/rule
@@ -315,12 +317,12 @@ CMakeFiles/songrender.dir/clean:
 CMakeFiles/hosttest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/hosttest.dir/build.make CMakeFiles/hosttest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/hosttest.dir/build.make CMakeFiles/hosttest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=17,18 "Built target hosttest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=22,23 "Built target hosttest"
 .PHONY : CMakeFiles/hosttest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/hosttest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/hosttest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/hosttest.dir/rule
@@ -341,12 +343,12 @@ CMakeFiles/hosttest.dir/clean:
 CMakeFiles/livetest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/livetest.dir/build.make CMakeFiles/livetest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/livetest.dir/build.make CMakeFiles/livetest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=19,20 "Built target livetest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=24,25 "Built target livetest"
 .PHONY : CMakeFiles/livetest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/livetest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/livetest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/livetest.dir/rule
@@ -367,12 +369,12 @@ CMakeFiles/livetest.dir/clean:
 CMakeFiles/savetest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/savetest.dir/build.make CMakeFiles/savetest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/savetest.dir/build.make CMakeFiles/savetest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=29,30 "Built target savetest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=34,35 "Built target savetest"
 .PHONY : CMakeFiles/savetest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/savetest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/savetest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/savetest.dir/rule
@@ -393,12 +395,12 @@ CMakeFiles/savetest.dir/clean:
 CMakeFiles/edittest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/edittest.dir/build.make CMakeFiles/edittest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/edittest.dir/build.make CMakeFiles/edittest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=13,14 "Built target edittest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=18,19 "Built target edittest"
 .PHONY : CMakeFiles/edittest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/edittest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/edittest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/edittest.dir/rule
@@ -419,12 +421,12 @@ CMakeFiles/edittest.dir/clean:
 CMakeFiles/samptest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/samptest.dir/build.make CMakeFiles/samptest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/samptest.dir/build.make CMakeFiles/samptest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=27,28 "Built target samptest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=32,33 "Built target samptest"
 .PHONY : CMakeFiles/samptest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/samptest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/samptest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/samptest.dir/rule
@@ -439,18 +441,44 @@ CMakeFiles/samptest.dir/clean:
 .PHONY : CMakeFiles/samptest.dir/clean
 
 #=============================================================================
+# Target rules for target CMakeFiles/dunkab.dir
+
+# All Build rule for target.
+CMakeFiles/dunkab.dir/all: CMakeFiles/blonda_core.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/dunkab.dir/build.make CMakeFiles/dunkab.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/dunkab.dir/build.make CMakeFiles/dunkab.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=16,17 "Built target dunkab"
+.PHONY : CMakeFiles/dunkab.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/dunkab.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/dunkab.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
+.PHONY : CMakeFiles/dunkab.dir/rule
+
+# Convenience name for target.
+dunkab: CMakeFiles/dunkab.dir/rule
+.PHONY : dunkab
+
+# clean rule for target.
+CMakeFiles/dunkab.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/dunkab.dir/build.make CMakeFiles/dunkab.dir/clean
+.PHONY : CMakeFiles/dunkab.dir/clean
+
+#=============================================================================
 # Target rules for target CMakeFiles/motortest.dir
 
 # All Build rule for target.
 CMakeFiles/motortest.dir/all: CMakeFiles/blonda_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/motortest.dir/build.make CMakeFiles/motortest.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/motortest.dir/build.make CMakeFiles/motortest.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=21,22 "Built target motortest"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/claude/blonda-seq-app/Core/build-asan/CMakeFiles --progress-num=26,27 "Built target motortest"
 .PHONY : CMakeFiles/motortest.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/motortest.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 8
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/motortest.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/claude/blonda-seq-app/Core/build-asan/CMakeFiles 0
 .PHONY : CMakeFiles/motortest.dir/rule

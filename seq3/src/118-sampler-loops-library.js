@@ -127,13 +127,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!lib.hidden)closeLi
 let prevSrc=null;
 async function previewSmp(sm,el){initAudio();ctx.resume();if(prevSrc&&prevSrc._sid===sm.id&&!prevSrc._done){try{prevSrc.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}prevSrc=null;return}   /* tap a playing sound again to stop it */
   const b=await ensureBuf(sm);if(!b){toast('Ljudet är inte nedladdat än');return}if(prevSrc)try{prevSrc.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}
-  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;const rate=sm.kind==='loop'&&playing?S.bpm/sm.bpm:1;src.playbackRate.value=rate;g.gain.value=(sm.norm||1)*.8;src.connect(g);g.connect(A.dry);
+  const rate=sm.kind==='loop'&&playing?S.bpm/sm.bpm:1,gain=(sm.norm||1)*.8,NP=globalThis.__natPrev;let src,now=()=>ctx.currentTime;
+  /* native audio: the engine plays the preview (the page's audio is suspended), timed by the page clock */
+  if(NP&&NP.on()){now=()=>performance.now()/1000;src={_done:false,stop(){this._done=true;NP.stop()}};if(!await NP.play(sm,b,rate,gain))return}
+  else{src=ctx.createBufferSource();const g=ctx.createGain();src.buffer=b;src.playbackRate.value=rate;g.gain.value=gain;src.connect(g);g.connect(A.dry)}
   /* a loop previewed while the song plays starts on the next beat, so you hear (and see) it in time */
-  let t0=ctx.currentTime+.02;if(sm.kind==='loop'&&playing){const nb=nextT+((4-step%4)%4)*stepDur()/tapeRate;if(nb>t0)t0=nb}
-  src.start(t0);src._sid=sm.id;src.onended=()=>{src._done=true};prevSrc=src;const len=Math.min(16,b.duration/rate);
-  if(sm.kind==='loop')setTimeout(()=>{try{if(prevSrc===src)src.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}},(t0-ctx.currentTime+len)*1000);
+  let t0=now()+.02;if(sm.kind==='loop'&&playing&&src.start){const nb=nextT+((4-step%4)%4)*stepDur()/tapeRate;if(nb>t0)t0=nb}
+  if(src.start){src.start(t0);src.onended=()=>{src._done=true}}else setTimeout(()=>{src._done=true},Math.min(16,b.duration/rate)*1000+60);src._sid=sm.id;prevSrc=src;const len=Math.min(16,b.duration/rate);
+  if(sm.kind==='loop')setTimeout(()=>{try{if(prevSrc===src)src.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}},(t0-now()+len)*1000);
   if(!el)return;const cv=el.querySelector('canvas'),mt=el.querySelector('.mt'),mt0=mt.textContent,col=sm.kind==='loop'?'#6BE28C':'#F2C318',beats=sm.kind==='loop'?sm.bars*4:0;el.classList.add('playing');
-  const tick=()=>{const t=ctx.currentTime-t0,f=t*rate/b.duration;if(prevSrc!==src||t>len){drawWave(cv,sm.pk,col,null,beats);mt.textContent=mt0;el.classList.remove('playing');return}
+  const tick=()=>{const t=now()-t0,f=t*rate/b.duration;if(prevSrc!==src||t>len){drawWave(cv,sm.pk,col,null,beats);mt.textContent=mt0;el.classList.remove('playing');return}
     if(t>=0){drawWave(cv,sm.pk,col,Math.min(1,f),beats);if(sm.kind==='loop'){const bt=f*beats,bar=Math.floor(bt/4)+1,beat=Math.floor(bt%4)+1;mt.textContent='▶ '+bar+'.'+beat+' / '+sm.bars+' takt · '+Math.round(sm.bpm*rate)+' bpm'}else mt.textContent='▶ '+Math.round(t*1000)+' / '+Math.round(b.duration*1000)+' ms'}
     requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 function assignHit(sm,i){const id=TRACKS[i].id;pushHist();S.dk[id]='smp:'+sm.id;Object.assign(S.params[id],{tone:.5,decay:1,tune:0});ensureBuf(sm).then(()=>{applyTrack(i);audition(i)});save();renderSnd();renderDial();toast(sm.name+' → '+TRACKS[i].name);if(libTarget){closeLib()}if(dedT===i)openEditor(i)}

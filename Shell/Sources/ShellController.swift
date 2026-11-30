@@ -338,6 +338,12 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         case "stxlive":
             // a Starter fx button held / let go on the page
             na.stxLive((b["fx"] as? NSNumber)?.intValue ?? 0, on: (b["on"] as? Bool) ?? false)
+        case "dunkaud":
+            // a DUNK pad tapped that is not its track's sound: channel c, into track i (−1: past the tracks)
+            na.dunkAudition((b["c"] as? NSNumber)?.intValue ?? 0, track: (b["i"] as? NSNumber)?.intValue ?? -1)
+        case "preview":
+            // the sample library's preview (an empty id stops it)
+            na.previewSample((b["id"] as? String) ?? "", rate: (b["rate"] as? NSNumber)?.floatValue ?? 1, gain: (b["g"] as? NSNumber)?.floatValue ?? 1)
         case "glitch":
             // the page's glitch pads: source effect, mods bitmask, slice and gate slice in steps, the source's value, crush bits
             let num = { (k: String) -> Double in (b[k] as? NSNumber)?.doubleValue ?? 0 }

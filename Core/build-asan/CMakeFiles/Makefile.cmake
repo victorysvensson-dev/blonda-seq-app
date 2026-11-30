@@ -60,5 +60,6 @@ set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/savetest.dir/DependInfo.cmake"
   "CMakeFiles/edittest.dir/DependInfo.cmake"
   "CMakeFiles/samptest.dir/DependInfo.cmake"
+  "CMakeFiles/dunkab.dir/DependInfo.cmake"
   "CMakeFiles/motortest.dir/DependInfo.cmake"
   )

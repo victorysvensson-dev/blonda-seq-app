@@ -115,6 +115,13 @@
     if(d>.003&&VC.off!=null){const te=t-VC.off;NA.note(i,n,v,true,te);if(tr.mel)NA.note(i,n,0,false,te+Math.max(.03,len));return}
     const go=()=>{NA.note(i,n,v,true);if(tr.mel)setTimeout(()=>NA.note(i,n,0,false),Math.max(30,len*1000))};if(d>.01)setTimeout(go,d*1000);else go()}
   /* the live card: the XY pad (filter, echo + space) and the beat repeat */
+  /* the sample library's preview: the page's audio is suspended while the engine plays, so the sample goes to the engine
+     (once; samples are kept) and the engine plays it. Returns false when the engine is not on (the page plays it itself). */
+  globalThis.__natPrev={on:()=>!!(K.on&&NA.preview&&K.st.sr>0),
+    play:async(sm,b,rate,g)=>{if(!SQ.have.has(sm.id)){const [L,R]=await pcm(b,K.st.sr);if(!K.on)return false;NA.sample(sm.id,b64(L),b64(R));SQ.have.add(sm.id);paint()}
+      NA.preview(sm.id,rate,g);return true},
+    stop:()=>{if(NA.preview)NA.preview('',1,0)}};
+  globalThis.__natDunk=(c,i)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1);return true};   /* DUNK: a pad tapped that is not its track's sound */
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
   if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;
