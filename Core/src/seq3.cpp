@@ -838,7 +838,7 @@ void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = 
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
     nextF_ = (long long)std::llround(nextT_ * sr_); playF0_ = nextF_; outPush({nextF_, 2}); }
-void Seq3::stop() { stm_.stop((double)frame_ / sr_); stxFx_.clear(); if (P_.stx.eng) { stxBus_.kill((double)frame_ / sr_); stxBus_.stopAtm((double)frame_ / sr_); } clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
+void Seq3::stop() { stm_.stop((double)frame_ / sr_); stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)frame_ / sr_); stxBus_.stopAtm((double)frame_ / sr_);   // (v358) the bed stops whatever the Starter's state clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
     knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
 
 // ---------------------------------------------------------------- pump (duckAt)

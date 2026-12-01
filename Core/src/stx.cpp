@@ -388,7 +388,10 @@ void StxBus::swell(double t, const StxState::Sw& w, double dur) {   // web E.swe
     }
 }
 void StxBus::live9(bool on, double t, double sd) { static const StxState kNone{}; const StxState& S = st ? *st : kNone; if (on && S.sw0.nn) swell(t + .01, S.sw0, sd * 4); }
-void StxBus::stopAtm(double t) { if (atmOn_) { compact(atmG_, t); atmG_.setTargetAtTime(0.f, t, .3f); } }
+// (v358) the bed's level for the steps already scheduled ahead (the look-ahead, up to ~.1 s past the stop) is cancelled first:
+// those later "level up" events came after this fade and brought the bed back for good – after a stop the vinyl/rain/room noise
+// stayed on the synth bus forever (iPad: noise on synth and the Starter's "total" with nothing playing, even in a new project)
+void StxBus::stopAtm(double t) { if (atmOn_) { compact(atmG_, t); atmG_.cancelAndHold(t); atmG_.setTargetAtTime(0.f, t, .3f); } }
 void StxBus::kill(double t) {
     for (WebParam* g : {&eG_, &rG_, &pumpE_}) { compact(*g, t); g->cancelAndHold(t); g->setTargetAtTime(1, t, .02f); }
 }

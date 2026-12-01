@@ -13,8 +13,7 @@ $('#actShift').onclick=()=>{pushHist();if(TRACKS[S.sel].mel){S.roll[S.pat][TRACK
 $('#actVar').onclick=()=>{pushHist();const r=S.pats[S.pat][S.sel],t=TRACKS[S.sel];r.forEach(s=>{const p=Math.random();
     if(s.v&&p<.18)clrStep(s);else if(!s.v&&p<.12)s.v=1;else if(s.v&&p<.3){s.v=s.v===2?1:2;delete s.vel}
     if(t.mel&&s.v&&Math.random()<.25){const i=SCALE.indexOf(s.n);s.n=SCALE[clamp((i<0?0:i)+(Math.random()<.5?-2:2),0,SCALE.length-1)]}});renderCells();save();toast('Variation på '+t.name)};
-$('#actMute').onclick=()=>{S.mute[S.sel]=S.mute[S.sel]?0:1;applyAll();renderSel();save()};
-$('#actSolo').onclick=()=>{soloTog(S.sel);applyAll();renderSel();save()};
+/* (v358) the pattern card's own mute and solo are gone: every module card and the mixer have M and S */
 const tabBtns=[...document.querySelectorAll('.tabs button')];
 function setView(v,anim){tabBtns.forEach((b,i)=>{const on=b.dataset.v===v;b.classList.toggle('cur',on);if(on)$('#tabInd').style.transform=`translateX(${i*100}%)`});panes.dataset.v=v;
   try{localStorage.setItem(KEY+'-view',v)}catch(e){globalThis.__el&&globalThis.__el(e)}

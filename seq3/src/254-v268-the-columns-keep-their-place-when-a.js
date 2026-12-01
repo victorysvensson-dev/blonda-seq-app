@@ -12,7 +12,12 @@
   const scrollers=()=>{const l=[...panes.querySelectorAll(':scope>.pane')].filter(p=>p.clientHeight>0);if(panes.scrollHeight>panes.clientHeight+1&&getComputedStyle(panes).overflowY!=='visible')l.push(panes);return l};
   const touch=new Set();
   const keep=p=>{let m=M.get(p);if(!m||m.parentElement!==p){m=document.createElement('i');m.className='pane-keep';m.setAttribute('aria-hidden','true');p.appendChild(m);M.set(p,m)}
-    const bottom=p.scrollTop+p.clientHeight;
+    /* never past the column's own end: when iOS bounces beyond the bottom the view goes below the cards for a moment, and the
+       marker following it there made the column longer each time (v356: you could scroll forever). The end is measured from
+       the cards themselves (offsetTop/offsetHeight, not the screen), so it does not depend on the scroll. */
+    let end=0;for(const c of (p===panes?panes.querySelectorAll(':scope>*,:scope>.pane>*'):p.children)){if(c===m||c.classList.contains('pane-keep')||!c.getClientRects().length||getComputedStyle(c).display==='contents')continue;end=Math.max(end,c.offsetTop+c.offsetHeight)}
+    end+=parseFloat(getComputedStyle(p).paddingBottom)||0;
+    const bottom=Math.min(p.scrollTop+p.clientHeight,Math.max(end,p.clientHeight));
     /* while a finger is on it (iOS may tell the page the scroll late) the marker only goes down; once let go it follows exactly */
     const was=parseFloat(m.style.top)||0,y=touch.has(p)?Math.max(was,bottom-1):bottom-1;if(Math.abs(y-was)>.5)m.style.top=y.toFixed(1)+'px'};
   const all=()=>scrollers().forEach(keep);

@@ -2945,7 +2945,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v357</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v358</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3052,8 +3052,6 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
           <button class="chip" id="actShift"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8h11M10 5l3 3-3 3"/></svg>Flytta</button>
           <button class="chip" id="actClear"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l10 10M13 3L3 13"/></svg>Rensa<span class="xs"> spår</span></button>
           <span class="asep"></span>
-          <button class="chip" id="actMute">Mute</button>
-          <button class="chip" id="actSolo">Solo</button>
           <span class="asep"></span><button class="chip ic" id="actUndo" title="Ångra (⌘Z)" aria-label="Ångra"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3L2 6l3 3"/><path d="M2 6h7a4 4 0 010 8H6"/></svg></button>
           <button class="chip ic" id="actRedo" title="Gör om (⇧⌘Z)" aria-label="Gör om"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3"/><path d="M14 6H7a4 4 0 000 8h3"/></svg></button>
         </div>
@@ -4263,7 +4261,7 @@ function stepDeco(el,st,ti,s){el.style.setProperty('--vel',stepVel(st,ti,s).toFi
 function renderSel(){[...tagsEl.children].forEach((b,i)=>{b.classList.toggle('sel',i===S.sel);b.classList.toggle('mute',isMuted(i))});
   (window._TRKROW||[...gridEl.children]).forEach((r,i)=>{r.classList.toggle('sel',i===S.sel);r.querySelector('.rl').classList.toggle('mute',isMuted(i))});
   const t=TRACKS[S.sel];$('#knobTitle').textContent=t.name+' · '+t.sub;
-  $('#melHint').textContent=t.mel?'· dra = ton':'';$('#actMute').classList.toggle('on',!!S.mute[S.sel]);$('#actSolo').classList.toggle('on',soloOn(S.sel))}
+  $('#melHint').textContent=t.mel?'· dra = ton':'';}
 let lastPat=-1;function renderPats(){const seg=document.querySelector('.patseg');if(seg)seg.style.setProperty('--pi',S.pat);
   if(lastPat>=0&&lastPat!==S.pat&&!RM){const g=$('#grid');if(g){g.classList.remove('swap');void g.offsetWidth;g.classList.add('swap');clearTimeout(g._sw);g._sw=setTimeout(()=>g.classList.remove('swap'),800)}}lastPat=S.pat;document.querySelectorAll('.pat').forEach(b=>{const p=+b.dataset.p;b.classList.toggle('cur',p===S.pat);b.classList.toggle('queued',p===queued)});$('#patName').textContent='ABCD'[S.pat]}
 function renderAll(){if(sins&&sins.pat!==S.pat)closeInsp();renderCells();renderSel();renderPats();setDM($('#bpmNum'),String(S.bpm))}
@@ -4941,8 +4939,7 @@ $('#actShift').onclick=()=>{pushHist();if(TRACKS[S.sel].mel){S.roll[S.pat][TRACK
 $('#actVar').onclick=()=>{pushHist();const r=S.pats[S.pat][S.sel],t=TRACKS[S.sel];r.forEach(s=>{const p=Math.random();
     if(s.v&&p<.18)clrStep(s);else if(!s.v&&p<.12)s.v=1;else if(s.v&&p<.3){s.v=s.v===2?1:2;delete s.vel}
     if(t.mel&&s.v&&Math.random()<.25){const i=SCALE.indexOf(s.n);s.n=SCALE[clamp((i<0?0:i)+(Math.random()<.5?-2:2),0,SCALE.length-1)]}});renderCells();save();toast('Variation på '+t.name)};
-$('#actMute').onclick=()=>{S.mute[S.sel]=S.mute[S.sel]?0:1;applyAll();renderSel();save()};
-$('#actSolo').onclick=()=>{soloTog(S.sel);applyAll();renderSel();save()};
+/* (v358) the pattern card's own mute and solo are gone: every module card and the mixer have M and S */
 const tabBtns=[...document.querySelectorAll('.tabs button')];
 function setView(v,anim){tabBtns.forEach((b,i)=>{const on=b.dataset.v===v;b.classList.toggle('cur',on);if(on)$('#tabInd').style.transform=`translateX(${i*100}%)`});panes.dataset.v=v;
   try{localStorage.setItem(KEY+'-view',v)}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -11332,7 +11329,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v357</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v358</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16271,7 +16268,12 @@ body.mob .card[data-card="dunk"].mhero .orb{max-width:min(420px,100%,var(--orbMa
   const scrollers=()=>{const l=[...panes.querySelectorAll(':scope>.pane')].filter(p=>p.clientHeight>0);if(panes.scrollHeight>panes.clientHeight+1&&getComputedStyle(panes).overflowY!=='visible')l.push(panes);return l};
   const touch=new Set();
   const keep=p=>{let m=M.get(p);if(!m||m.parentElement!==p){m=document.createElement('i');m.className='pane-keep';m.setAttribute('aria-hidden','true');p.appendChild(m);M.set(p,m)}
-    const bottom=p.scrollTop+p.clientHeight;
+    /* never past the column's own end: when iOS bounces beyond the bottom the view goes below the cards for a moment, and the
+       marker following it there made the column longer each time (v356: you could scroll forever). The end is measured from
+       the cards themselves (offsetTop/offsetHeight, not the screen), so it does not depend on the scroll. */
+    let end=0;for(const c of (p===panes?panes.querySelectorAll(':scope>*,:scope>.pane>*'):p.children)){if(c===m||c.classList.contains('pane-keep')||!c.getClientRects().length||getComputedStyle(c).display==='contents')continue;end=Math.max(end,c.offsetTop+c.offsetHeight)}
+    end+=parseFloat(getComputedStyle(p).paddingBottom)||0;
+    const bottom=Math.min(p.scrollTop+p.clientHeight,Math.max(end,p.clientHeight));
     /* while a finger is on it (iOS may tell the page the scroll late) the marker only goes down; once let go it follows exactly */
     const was=parseFloat(m.style.top)||0,y=touch.has(p)?Math.max(was,bottom-1):bottom-1;if(Math.abs(y-was)>.5)m.style.top=y.toFixed(1)+'px'};
   const all=()=>scrollers().forEach(keep);

@@ -8,7 +8,7 @@ function stepDeco(el,st,ti,s){el.style.setProperty('--vel',stepVel(st,ti,s).toFi
 function renderSel(){[...tagsEl.children].forEach((b,i)=>{b.classList.toggle('sel',i===S.sel);b.classList.toggle('mute',isMuted(i))});
   (window._TRKROW||[...gridEl.children]).forEach((r,i)=>{r.classList.toggle('sel',i===S.sel);r.querySelector('.rl').classList.toggle('mute',isMuted(i))});
   const t=TRACKS[S.sel];$('#knobTitle').textContent=t.name+' · '+t.sub;
-  $('#melHint').textContent=t.mel?'· dra = ton':'';$('#actMute').classList.toggle('on',!!S.mute[S.sel]);$('#actSolo').classList.toggle('on',soloOn(S.sel))}
+  $('#melHint').textContent=t.mel?'· dra = ton':'';}
 let lastPat=-1;function renderPats(){const seg=document.querySelector('.patseg');if(seg)seg.style.setProperty('--pi',S.pat);
   if(lastPat>=0&&lastPat!==S.pat&&!RM){const g=$('#grid');if(g){g.classList.remove('swap');void g.offsetWidth;g.classList.add('swap');clearTimeout(g._sw);g._sw=setTimeout(()=>g.classList.remove('swap'),800)}}lastPat=S.pat;document.querySelectorAll('.pat').forEach(b=>{const p=+b.dataset.p;b.classList.toggle('cur',p===S.pat);b.classList.toggle('queued',p===queued)});$('#patName').textContent='ABCD'[S.pat]}
 function renderAll(){if(sins&&sins.pat!==S.pat)closeInsp();renderCells();renderSel();renderPats();setDM($('#bpmNum'),String(S.bpm))}
