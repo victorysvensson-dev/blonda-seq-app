@@ -261,4 +261,5 @@
 256b-worklets-first.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257b-error-log-view.js
+257c-piano-roll-flat.js
 258-html.html

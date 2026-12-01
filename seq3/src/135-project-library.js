@@ -19,7 +19,7 @@ function loadProject(p){if(playing)stop();const d=JSON.parse(JSON.stringify(p.da
   refreshSound();renderAll();renderChain();applyMaster();save();libWrite();$('#projName').textContent=p.name.toLowerCase()}
 function freshData(){const d=pjData();d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(c=>({v:0,n:c.n}))));
   d.roll=d.pats.map(()=>{const o={};TRACKS.forEach(t=>{if(t.mel)o[t.id]=[]});return o});d.chain=[0,0,0,0,0,0,0,0];d.song=0;d.pat=0;
-  d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */return d}
+  d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */d.orb=null;/* (v348) and an empty Orbit */return d}
 
 /* fan UI */
 const pj=$('#proj'),stage=$('#pjStage');let pjFocus=0,pjF=0,pjV=0,pjRaf=0,pjEls=[],pjOrder=[],delArm=0;

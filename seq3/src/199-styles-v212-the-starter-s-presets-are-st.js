@@ -129,6 +129,7 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
     soundsNew();stmIdea((S.dice&&S.dice.style)||'house');proMix((S.dice&&S.dice.style)||'house');const P=stx(),e=[...new Set(Object.values(P.ls).filter(L=>L.snd&&L.snd.startsWith('e:')).map(L=>STX_ENGN[L.snd.slice(2)]||L.snd.slice(2)))];return 'Nya ljud'+(e.length?' · '+e.join(' + '):'')}};
 /* (v277) an idea says what kept it from changing things: locked synth tracks (the lock on the track row – the Starter never
    writes there, so those chords, rhythms and glides stay), and the song in Studio playing its own saved parts */
+{const f=act.idea;act.idea=function(){const m=f.apply(this,arguments);try{if(window.orbIdea&&orbIdea())return m+' · orbit'}catch(e){globalThis.__el&&globalThis.__el(e)}return m}}
 ['idea','ch'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);let w=[];
   try{const lk=TRACKS.filter(t=>t.mel&&S.lock&&S.lock[t.id]).map(t=>t.name.toLowerCase());if(lk.length)w.push('locked, not changed: '+lk.join(', '))}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{if(typeof ARR!=='undefined'&&ARR.active)w.push('song mode is on – it plays the song, turn it off to hear the idea')}catch(e){globalThis.__el&&globalThis.__el(e)}

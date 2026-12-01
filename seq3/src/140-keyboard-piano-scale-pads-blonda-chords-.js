@@ -1,6 +1,6 @@
 /* ---------- keyboard: piano / scale pads / BLONDA CHORDS, computer keys ---------- */
 (function keyboard(){const kb=$('#kb'),keysEl=$('#kbKeys'),kc=$('#kc'),btn=$('#kbBtn'),DEF_OCT={bass:2,keys:3,lead:4,pad:3};
-  const CHD={on:0,mode:'noter',bank:0,strum:0,inv:0,oct:0,sev:0,dir:'upp',arp:'av',fol:'av'};
+  const CHD={on:0,mode:'noter',bank:0,strum:0,inv:0,oct:0,sev:0,dir:'upp',arp:'av',fol:'av',half:1};   /* half (v348): own chords on half the keys, a piano on the rest */
   const K=()=>{if(!S.kb||typeof S.kb!=='object')S.kb={};const k=S.kb;if(!k.oct)k.oct={};if(k.scale==null)k.scale=0;k.ch=Object.assign({},CHD,k.ch||{});if(!Array.isArray(k.own)||k.own.length!==24)k.own=Array(24).fill(null);return k};
   /* (v345) the arp for single notes, outside chord mode: S.kb.arp = {r: rate ('av' = off), lr: the rate it comes back on with (v346),
      dir, oc: octaves 1–3}. In chord mode the chord panel's own arp and direction decide, as before. */
@@ -113,6 +113,19 @@
   function layout(){if(!open)return;const i=kTrack(),col=trkCol(i),w=keysEl.clientWidth,k=K(),C=k.ch,sc=!!k.scale,chOn=!!C.on&&!learn;kb.classList.toggle('sc',sc&&!(chOn&&(C.mode==='palett'||C.mode==='egen')));kb.style.setProperty('--kc',col);kb.classList.toggle('own-edit',!!editOwn&&chOn&&C.mode==='egen');
     keysEl.innerHTML='';keyEls=new Map();keysEl.style.height='';const base=12*(oct()+1);
     const mk=(cls,x,wd,html,ds)=>{const d=document.createElement('div');d.className=cls;d.style.left=x+'px';d.style.width=wd+'px';Object.assign(d.dataset,ds);d.innerHTML=html;keysEl.appendChild(d);return d};
+    /* a piano strip (the split mode's melody keys): from `start`, white keys about 44 px wide */
+    const WH0=[0,2,4,5,7,9,11],melody=(x0,mw,top,h,start)=>{const whites=Math.max(5,Math.floor(mw/(w<520?36:44))),kw=mw/whites;let n=start,x=0,wc=0;
+        while(wc<whites){const pc=n%12,white=WH0.includes(pc);let d;const lab=pc===0?`<span>${nm(n)}</span>`:'';
+          if(white){d=mk('kk'+(isRoot(n)?' rt':''),x0+x+1,kw-2,lab,{k:'n',n});x+=kw;wc++}else d=mk('kk bk',x0+x-kw*.31,kw*.62,'',{k:'n',n});
+          d.style.top=top+'px';d.style.bottom='auto';d.style.height=(white?h:h*.6)+'px';keyEls.set(n,d);n++}};
+    /* (v348) own chords with half a piano: the 24 chords on the left half (or above, on a narrow screen), the piano beside them */
+    if(chOn&&C.mode==='egen'&&C.half){const inline=w>=900,gap=5,gz=10;let px=0,pwT=w,py=0,ph0,mx,mwT,my,mh;
+      if(inline){const H=keysEl.clientHeight||184;pwT=Math.round((w-gz)*.5);ph0=H;mx=pwT+gz;mwT=w-pwT-gz;my=0;mh=H}
+      else{const rows=4,rh=w<520?34:38,Hp=rows*rh+gap*(rows-1),Hm=w<520?100:116;keysEl.style.height=(Hp+8+Hm)+'px';ph0=Hp;mx=0;mwT=w;my=Hp+8;mh=Hm}
+      const cols=6,rows=4,pw=(pwT-gap*(cols-1))/cols,ph=(ph0-gap*(rows-1))/rows;
+      for(let s2=0;s2<24;s2++){const x=px+(s2%cols)*(pw+gap),y=py+Math.floor(s2/cols)*(ph+gap),o=k.own[s2];
+        const d=o&&o.length?mk('cp',x,pw,`<small>${s2+1}</small><b>${nameOf(o)}</b>${pcDots(o,((Math.min(...o)%12)+12)%12)}`,{k:'p',s:s2}):mk('cp empty',x,pw,'+',{k:'p',s:s2});d.style.top=y+'px';d.style.height=ph+'px'}
+      melody(mx,mwT,my,mh,base+12);return finish()}
     if(chOn&&(C.mode==='palett'||C.mode==='egen')){const cols=w<520?6:12,rows=Math.ceil(24/cols),gap=5,pw=(w-gap*(cols-1))/cols;if(w<520)keysEl.style.height=(rows*46+gap*(rows-1))+'px';const H=keysEl.clientHeight||150,ph=(H-gap*(rows-1))/rows;
       for(let s2=0;s2<24;s2++){const x=(s2%cols)*(pw+gap),y=Math.floor(s2/cols)*(ph+gap);let d;
         if(C.mode==='egen'){const o=k.own[s2];d=o&&o.length?mk('cp',x,pw,`<small>${s2+1}</small><b>${nameOf(o)}</b>${pcDots(o,((Math.min(...o)%12)+12)%12)}`,{k:'p',s:s2}):mk('cp empty',x,pw,'+',{k:'p',s:s2})}
@@ -156,9 +169,9 @@
     if(learn){h+=`<div class="kc-learn"><span>lär ${learn.slot+1} · <span id="kcLearnTxt"></span></span><button class="go" id="kcSave">spara</button><button id="kcClr">töm</button><button id="kcCancel">avbryt</button></div>`}
     else{h+='<div class="kc-seg" id="kcMode">'+['noter','palett','split','egen'].map(m=>`<button data-m="${m}" class="${C.mode===m?'on':''}">${m}</button>`).join('')+'</div>';
       if(C.mode==='palett')h+=`<div class="kc-bank"><button id="kcPrev" aria-label="Föregående bank">‹</button><b><i>${C.bank+1}</i>${BANKS[C.bank][0]}</b><button id="kcNext" aria-label="Nästa bank">›</button></div>`;
-      if(C.mode==='egen')h+=`<div class="kc-bank"><b><i>✎</i>${editOwn?'tap a chord to edit it':'tryck + för att lära'}</b><button class="kc-ed${editOwn?' on':''}" id="kcEdit" title="Edit a saved chord">${editOwn?'done':'edit'}</button></div>`;
+      if(C.mode==='egen')h+=`<div class="kc-bank"><b><i>✎</i>${editOwn?'tap a chord to edit it':'tryck + för att lära'}</b><button class="kc-ed${editOwn?' on':''}" id="kcEdit" title="Edit a saved chord">${editOwn?'done':'edit'}</button><button class="kc-ed${C.half?' on':''}" id="kcHalf" title="Halva tangenterna som piano">piano</button></div>`;
       PARAMS.forEach(([k,l,vals,f])=>{h+=`<div class="kc-p${(k==='arp'&&C.arp!=='av')||(k==='fol'&&C.fol!=='av')||(k==='sev'&&C.sev)?' hot':''}" data-p="${k}" title="Tryck eller dra i sidled"><small>${l}</small><b>${f(C[k])}</b></div>`})}
-    kc.innerHTML=h+'</div>';paintNow();{const eb=document.getElementById('kcEdit');if(eb)eb.onclick=()=>{editOwn=!editOwn;layout();paintCtl()}}
+    kc.innerHTML=h+'</div>';paintNow();{const eb=document.getElementById('kcEdit');if(eb)eb.onclick=()=>{editOwn=!editOwn;layout();paintCtl()}}{const hb=document.getElementById('kcHalf');if(hb)hb.onclick=()=>{allOff();C.half=C.half?0:1;S.kb.ch=C;save();layout();paintCtl()}}
     if(learn){paintLearn();$('#kcSave').onclick=()=>{const ns=[...learn.notes].sort((a,b)=>a-b);K().own[learn.slot]=ns.length?ns:null;learn=null;save();layout();paintCtl();if(ns.length)toast('Sparat · '+nameOf(ns))};
       $('#kcClr').onclick=()=>{learn.notes.clear();paintLearn()};$('#kcCancel').onclick=()=>{learn=null;layout();paintCtl()};return}
     kc.querySelectorAll('#kcMode button').forEach(b=>b.onclick=()=>{allOff();C.mode=b.dataset.m;S.kb.ch=C;save();layout();paintCtl()});
@@ -213,7 +226,8 @@
   addEventListener('blur',()=>{if(!hold)allOff()});
   /* ---------------- MIDI notes in (from the MIDI module) ---------------- */
   function midiNote(n,v,isOn){const id='m'+n;if(!isOn){release(id);return}if(learnMidi(n))return;const C=K().ch;
-    if(C.on&&(C.mode==='palett'||C.mode==='egen')){const slot=n-48;if(slot>=0&&slot<24){let el=open&&keysEl.querySelector(`.cp[data-s="${slot}"]`);if(!el){el=document.createElement('div');el.dataset.k='p';el.dataset.s=slot}press(id,el,v)}return}
+    if(C.on&&(C.mode==='palett'||C.mode==='egen')){const slot=n-48;if(slot>=0&&slot<24){let el=open&&keysEl.querySelector(`.cp[data-s="${slot}"]`);if(!el){el=document.createElement('div');el.dataset.k='p';el.dataset.s=slot}press(id,el,v);return}
+      if(!(C.mode==='egen'&&C.half))return}   /* (v348) own chords with the piano: the notes outside the 24 chords play the piano */
     if(C.on&&C.mode==='noter'){const el=document.createElement('div');el.dataset.k='c';el.dataset.n=n;press(id,el,v);return}
     if(C.on&&C.mode==='split'&&n<60){const el=document.createElement('div');el.dataset.k=n<48?'m':'M';el.dataset.n=n<48?n:n-12;press(id,el,v);return}
     const el=document.createElement('div');el.dataset.k='n';el.dataset.n=n;press(id,el,v)}

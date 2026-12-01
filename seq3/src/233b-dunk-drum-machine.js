@@ -413,6 +413,11 @@
   const STYLES=[...GROOVES.map(g=>g[0]),'Euclid'];
   const rr=()=>Math.random(),pk=a=>a[Math.floor(rr()*a.length)%a.length],clp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function putE(R,k,L,rot){R.s.fill(0);R.l=L;R.rot=rot;euclid(k,L,rot).forEach((v,q)=>R.s[q]=v)}
+  /* (v348) a new idea gives Orbit a new pattern too, in the idea's style – when Orbit is in use (an empty Orbit stays empty,
+     so it never adds drums nobody asked for). Its sounds are the kit, which the idea already changes. */
+  const IDEA_GR={house:0,techno:0,disco:0,minimal:1,brk:2,breaks:2,electro:3,synthwave:3,psy:4,trap:5,drill:5,hiphop:6,lofi:6,garage:7,afro:7,dub:8};
+  window.orbIdea=()=>{const o=ost();if(!o.r.some(R=>R.s.some(x=>x)))return false;const st=S.dice&&S.dice.style,g=st!=null&&IDEA_GR[st]!=null?IDEA_GR[st]:o.sty;
+    o.sty=g;genPattern(g);done();return true};
   function genPattern(si){const o=ost();
     if(si<GROOVES.length){const G=GROOVES[si][1];
       MAP.forEach((id,c)=>{const src=G[id]||'',R=o.r[c];R.l=16;R.rot=0;for(let q=0;q<16;q++)R.s[q]=src[q]==='X'?2:src[q]==='x'?1:0;

@@ -15,7 +15,7 @@ function rCenter(){const ns=RN().map(n=>n.n);if(!ns.length)ns.push(firstNote(rT)
 const rX=s=>KW+s*rGeom().sw-rSX,rY=n=>(HI-n)*rRowH-rSY;
 const posS=x=>(x-KW+rSX)/rGeom().sw,posN=y=>HI-Math.floor((y+rSY)/rRowH);
 const scaleFix=n=>(!rScale||inScale(n))?n:(inScale(n+1)?n+1:n-1);
-function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,1,w/2,h/2));   /* (v348) the BLONDA look: square notes (a 1 px softening at most) */c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function commitRoll(){RN().sort((a,b)=>a.s-b.s||a.n-b.n);syncCells(S.pat,rT);renderCells();save();rInfo()}
 function rInfo(){const id=TRACKS[rT].id,e=S.inst[id]||'analog';$('#rollName').textContent=TRACKS[rT].name;
   $('#rollInfo').textContent='mönster '+'ABCD'[S.pat]+' · '+RN().length+' toner · '+ENG[e].name.toLowerCase()+(rSel.size?' · '+rSel.size+' markerade':'')+(rDrag&&/resize/.test(rDrag.type)&&rDrag.nt?' · längd '+(Math.round(rDrag.nt.l*1000)/1000).toString().replace('.',',')+' steg':'')}
@@ -30,6 +30,7 @@ MEL.forEach(ti=>{const t=TRACKS[ti],b=document.createElement('button');b.classNa
   b.onclick=()=>{if(rT===ti)return;rT=ti;rSel.clear();select(ti);rCenter();rUI();rAud(firstNote(ti),.8)};$('#rollTrk').appendChild(b)});
 function openRoll(ti){rT=TRACKS[ti]&&TRACKS[ti].mel?ti:(TRACKS[S.sel].mel?S.sel:8);rSel.clear();rOpen=true;roll.classList.add('open');roll.setAttribute('aria-hidden','false');rUI();requestAnimationFrame(()=>{rCenter()})}
 function closeRoll(){rOpen=false;roll.classList.remove('open');roll.setAttribute('aria-hidden','true');rDrag=null;requestAnimationFrame(()=>{synIn.style.setProperty('--rx','0deg');synIn.style.setProperty('--ry','0deg');synCard.style.display='none';void synCard.offsetWidth;synCard.style.display='';refreshInst()})}
+window.openRoll=openRoll;window.closeRoll=closeRoll;window.rollIsOpen=()=>rOpen;
 $('#actRoll').onclick=()=>openRoll(S.sel);$('#synRoll').onclick=e=>{e.stopPropagation();openRoll(synT)};$('#rollClose').onclick=closeRoll;
 $('#rollPlay').onclick=play;$('#rollRec').onclick=()=>$('#recBtn').click();
 const _spi2=setPlayIcon;setPlayIcon=function(){_spi2();$('#rollPlayIco').innerHTML=$('#playIco').innerHTML};
