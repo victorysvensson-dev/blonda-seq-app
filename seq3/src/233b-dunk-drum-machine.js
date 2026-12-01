@@ -543,5 +543,6 @@
 .dk-mv small{font-size:8px;letter-spacing:.14em;opacity:.5}.dk-mvl{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.dk-mvl:empty{display:none}
 .dk-mvr{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 0 0 8px;font:500 9.5px var(--f-mono);box-shadow:inset 0 0 0 1px #2E3032}.dk-mvr b{color:#F2C318;font-weight:600}
 .dk-mvr button{width:26px;height:26px;border:0;background:none;color:inherit;font-size:13px;opacity:.7}.dk-mvc{height:26px;padding:0 9px;font:600 9px var(--f-mono);color:inherit;background:none;border:0;box-shadow:inset 0 0 0 1px #3A3C3F}
-.dk-msg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10px;min-height:0}.dk-msg:empty{display:none}.dk-msg button{height:26px;padding:0 9px;font:600 9.5px var(--f-mono);color:#141517;background:#F2C318;border:0}`;document.head.appendChild(css)}
+/* (v354) the message lies over the bottom edge of the card instead of being a row of its own – the card no longer grows for a few seconds when it says something */
+.dkb{position:relative}.dk-msg{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10px;min-height:0;padding:8px 10px;background:#1E1E20;border:1px solid #3A3A3D;box-shadow:0 -8px 18px rgba(0,0,0,.45)}.dk-msg:empty{display:none}.dk-msg button{height:26px;padding:0 9px;font:600 9.5px var(--f-mono);color:#141517;background:#F2C318;border:0}`;document.head.appendChild(css)}
 })();

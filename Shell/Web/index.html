@@ -2943,7 +2943,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v353</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v354</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11312,7 +11312,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v353</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v354</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15360,7 +15360,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 .dk-mv small{font-size:8px;letter-spacing:.14em;opacity:.5}.dk-mvl{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.dk-mvl:empty{display:none}
 .dk-mvr{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 0 0 8px;font:500 9.5px var(--f-mono);box-shadow:inset 0 0 0 1px #2E3032}.dk-mvr b{color:#F2C318;font-weight:600}
 .dk-mvr button{width:26px;height:26px;border:0;background:none;color:inherit;font-size:13px;opacity:.7}.dk-mvc{height:26px;padding:0 9px;font:600 9px var(--f-mono);color:inherit;background:none;border:0;box-shadow:inset 0 0 0 1px #3A3C3F}
-.dk-msg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10px;min-height:0}.dk-msg:empty{display:none}.dk-msg button{height:26px;padding:0 9px;font:600 9.5px var(--f-mono);color:#141517;background:#F2C318;border:0}`;document.head.appendChild(css)}
+/* (v354) the message lies over the bottom edge of the card instead of being a row of its own – the card no longer grows for a few seconds when it says something */
+.dkb{position:relative}.dk-msg{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10px;min-height:0;padding:8px 10px;background:#1E1E20;border:1px solid #3A3A3D;box-shadow:0 -8px 18px rgba(0,0,0,.45)}.dk-msg:empty{display:none}.dk-msg button{height:26px;padding:0 9px;font:600 9.5px var(--f-mono);color:#141517;background:#F2C318;border:0}`;document.head.appendChild(css)}
 })();
 /* ================= follow external MIDI clock (v245) =================
    Tempo, start, stop and the beat itself follow the clock (OP-XY, EP-133, Ableton …).
@@ -16247,15 +16248,36 @@ body.mob .card[data-card="dunk"].mhero .orb{max-width:min(420px,100%,var(--orbMa
   /* while a finger is on a column, or it still glides, the page leaves its scroll alone */
   const T=new WeakMap(),touching=p=>(T.get(p)||0)>performance.now();
   let busy=false;
-  const fix=p=>{const a=A.get(p);if(a&&a.el.isConnected&&a.el.parentElement===p&&!touching(p)&&p.scrollTop>0){const d=a.el.getBoundingClientRect().top-base(p)-a.at;if(Math.abs(d)>.5){busy=true;p.scrollTop+=d;OWN.set(p,p.scrollTop);busy=false}}pick(p)};
+  /* (v354) where you put the column yourself. When the cards are drawn anew (the pattern changes, e.g. when play starts the
+     chain from A) the iPad can show the column a moment shorter than it is; standing at the bottom, the browser then has to move
+     the scroll up, and it stayed there when the cards were back at full height. Such a forced move is not taken as where you
+     want to be: once the column is long enough again it goes back (for a short while – after that the shorter column counts). */
+  const WANT=new WeakMap(),CL=new WeakMap(),maxOf=p=>Math.max(0,p.scrollHeight-p.clientHeight);
+  const fix=p=>{if(touching(p)){pick(p);return}const a=A.get(p);let d=0;if(a&&a.el.isConnected&&a.el.parentElement===p&&p.scrollTop>0)d=a.el.getBoundingClientRect().top-base(p)-a.at;
+    const now=performance.now(),st=p.scrollTop,ww=WANT.get(p);
+    /* only a column the browser itself pushed up a moment ago goes back; anything else starts from where it is
+       (on the iPad a scroll the page has not heard about yet must never be undone) */
+    const dd=Math.abs(d)>.5?d:0,back=ww!=null&&ww>st+.5&&now-(CL.get(p)||-1e9)<1200;let w=(back?ww:st)+dd;
+    const t=Math.min(w,maxOf(p));if(Math.abs(t-p.scrollTop)>.5){busy=true;p.scrollTop=t;OWN.set(p,p.scrollTop);busy=false}
+    /* the browser's own scroll event may still be on its way: a place above where the column now is is kept until that is known */
+    WANT.set(p,!back&&ww!=null&&ww>st+.5?ww+dd:w);pick(p)};
   const OWN=new WeakMap();/* the scroll the page set itself – its scroll event comes later and is not a finger */
   const ro=new ResizeObserver(es=>{const ps=new Set();es.forEach(e=>{const p=e.target.parentElement;if(p&&p.parentElement===panes)ps.add(p)});ps.forEach(fix)});
   const seen=new WeakSet();
   const watch=()=>{panes.querySelectorAll(':scope>.pane').forEach(p=>{if(!seen.has(p)){seen.add(p);pick(p)}
     p.querySelectorAll(':scope>.card').forEach(c=>{if(!seen.has(c)){seen.add(c);ro.observe(c)}})})};
   /* where you are: noted on every scroll of a column (one listener for all of them, so a column added later counts too) */
-  document.addEventListener('scroll',e=>{const p=e.target;if(!busy&&p&&p.parentElement===panes){const mine=OWN.has(p)&&Math.abs(p.scrollTop-OWN.get(p))<1;OWN.delete(p);if(!mine&&!touch.has(p))T.set(p,Math.max(T.get(p)||0,performance.now()+(TOUCHED.has(p)?250:0)));pick(p)}},{passive:true,capture:true});
+  document.addEventListener('scroll',e=>{const p=e.target;if(!busy&&p&&p.parentElement===panes){const mine=OWN.has(p)&&Math.abs(p.scrollTop-OWN.get(p))<1;OWN.delete(p);if(!mine){const w=WANT.get(p),st=p.scrollTop;
+      /* a move with no hand on that column (finger, wheel, keys, its rail, or the app jumping to a card) and upwards is the
+         browser's own: the column got shorter for a moment. Not where you want to be. */
+      if(yours(p)){WANT.set(p,st);CL.delete(p);if(!touch.has(p))T.set(p,Math.max(T.get(p)||0,performance.now()+(TOUCHED.has(p)?250:0)))}
+      else if(w!=null&&st<w-1){if(!CL.has(p)||performance.now()-CL.get(p)>1200)CL.set(p,performance.now());requestAnimationFrame(()=>fix(p))}else WANT.set(p,st)}pick(p)}},{passive:true,capture:true});
   const touch=new Set(),TOUCHED=new WeakSet(),paneOf=e=>{let x=e.target;while(x&&x.parentElement!==panes)x=x.parentElement;return x};
+  const IN=new WeakMap();let APP=-1e9;const hand=e=>{const p=paneOf(e);if(p)IN.set(p,performance.now())};
+  const yours=p=>touch.has(p)||touching(p)||performance.now()-(IN.get(p)||-1e9)<700||performance.now()-APP<1000;
+  ['wheel','pointerdown','keydown'].forEach(t=>document.addEventListener(t,e=>{if(e.target&&e.target.closest&&e.target.closest('.srail'))APP=performance.now();else hand(e)},{passive:true,capture:true}));
+  document.addEventListener('pointermove',e=>{if(e.buttons&&e.target&&e.target.closest&&e.target.closest('.srail'))APP=performance.now()},{passive:true,capture:true});
+  {const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){APP=performance.now();return siv.apply(this,a)}}
   document.addEventListener('touchstart',e=>{const p=paneOf(e);if(p){touch.add(p);TOUCHED.add(p);T.set(p,Infinity)}},{passive:true,capture:true});
   const lift=e=>{if(e.touches&&e.touches.length)return;touch.forEach(p=>{T.set(p,performance.now()+250);pick(p)});touch.clear()};
   document.addEventListener('touchend',lift,{passive:true,capture:true});document.addEventListener('touchcancel',lift,{passive:true,capture:true});
