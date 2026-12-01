@@ -89,17 +89,23 @@ public:
     const ModSet* mod = nullptr; StxKnobs shared; uint16_t mask = 0; float bpm = 120; double modT0 = 0;
     double now() const { return now_; }
     // a step's notes (chord intervals), length in seconds, offset in this block
-    void trigger(float vel, int note, float len, const int* iv, int n, int offset, const Glide* gl = nullptr);   // gl: the top line's glide (web GL)
+    void trigger(float vel, int note, float len, const int* iv, int n, int offset, const Glide* gl = nullptr, int live = -1);   // gl: the top line's glide (web GL)
+    // (v347) a live note (the keyboard, MIDI): trigger with live = the key and a long length; releaseLive starts the note's own
+    // release (the ADSR's R) when the key is let go. Live notes are not cut by the next step (web 181 flush, v.kb)
+    void releaseLive(int key, int offset);
     void process(float* L, float* R, int frames);   // adds the lane output
     void dropSample(const SampleData* s) { for (auto& v : sv_) if (v.buf == s) v.on = false; }   // nothing plays it after this
     float level() const { return level_; }
     bool routeP() const { return !sampler && sound.compare(0, 2, "s:") != 0; }   // glue input: chords → P, subs and samples → D
 private:
-    struct Pend { int off; float vel; int note; float len; int iv[6]; int n; bool hasGl; Glide gl; };
-    std::array<Pend, 8> pend_{}; int nPend_ = 0;
+    struct Pend { int off; float vel; int note; float len; int iv[6]; int n; bool hasGl; Glide gl; int live = -1; bool rel = false; };
+    std::array<Pend, 8> pend_{}; int nPend_ = 0; int curLive_ = -1;
+    std::array<int, kVoices> gLive_{}; std::array<bool, kVoices> gLiveAny_{}; std::array<int, kVoices> gVa_{}; std::array<float, kVoices> gRt_{}, gStp_{};
+    void doRelease(int key, double t);
     std::array<wg::Graph, kVoices> g_{}; std::array<double, kVoices> t0_{}; std::array<bool, kVoices> cut_{}; std::array<uint32_t, kVoices> age_{}; uint32_t ages_ = 0;
     struct SmpV { bool on = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, len = 0; float pv = 0; float hpc[5]{}; float z[2][2]{}; float ck = 1, ckTo = 1, ckStep = 0; double ckT = 0; double end = 0;
         // a rendered instrument note (web E.free for INS): lowpass, the envelope (attack, decay to sustain, release at the note's end), pan, lane or sub
+        int live = -1; bool liveAny = false;
         bool ins = false, mono = true, toLane = false; float lpc[5]{}; float lz[2][2]{}; float e = 0, pk = 0, at = 0, sl = 1, dtau = 1, rtau = .1f, pl = 1, pr = 1, pan = 0; double nEnd = 0, rateTo = 1; };
     std::array<SmpV, 8> sv_{};
     float sr_ = 48000; int k_ = 0; double now_ = 0; Noise rng_; int leadSide_ = 1;
@@ -120,13 +126,15 @@ public:
     const StxState* st = nullptr; float tune = 0;
     const ModSet* mod = nullptr; float bpm = 120; double modT0 = 0;   // S.mods.msx: the envelope knobs per note
     double now() const { return now_; }
-    void trigger(float vel, int note, float len, const int* iv, int n, int offset);
+    void trigger(float vel, int note, float len, const int* iv, int n, int offset, int live = -1);
+    void releaseLive(int key, int offset);   // (v347) a live note let go: its own release from now
     void process(float* L, float* R, int frames);   // adds into the track's channel (stereo)
     void dropSample(const SampleData* s) { for (auto& v : v_) if (v.buf == s) v.on = false; }
 private:
-    struct Pend { int off; float vel; int note; float len; int iv[6]; int n; };
-    std::array<Pend, 8> pend_{}; int nPend_ = 0;
-    struct V { bool on = false, loop = false, jumped = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, end = 0, stop = 0, loopS = 0, loopE = 0; float lv = 0, att = 0, sus = 1, dec = 1, rel = 1, e = 0; bool decays = false; int ch = -1; };
+    struct Pend { int off; float vel; int note; float len; int iv[6]; int n; int live = -1; bool rel = false; };
+    std::array<Pend, 8> pend_{}; int nPend_ = 0; int curLive_ = -1;
+    void doRelease(int key, double t);
+    struct V { int live = -1; bool on = false, loop = false, jumped = false; const SampleData* buf = nullptr; double pos = 0, rate = 1, t0 = 0, end = 0, stop = 0, loopS = 0, loopE = 0; float lv = 0, att = 0, sus = 1, dec = 1, rel = 1, e = 0; bool decays = false; int ch = -1; };
     std::array<ModChain, 12> ch_{};   // the efter chain per note (S.mods.msx x.* rows)
     std::array<V, 24> v_{}; float sr_ = 48000; int k_ = 0; double now_ = 0;
     void voice(const MsxInst& I, double t, float v, int n, float len, float att, float dec, float sus, float rel, int ch = -1);

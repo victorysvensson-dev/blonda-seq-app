@@ -2932,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v346</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v347</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -5921,9 +5921,10 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
     try{VOICE[tr.id](t,v,S.params[tr.id],ng,null,n,len)}catch(e){console.warn(e)}finally{VOIC1=false}if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i}}
   let single=false;
   function on(n,v,dt){initAudio();ctx.resume();if(n<24||n>96)return;const ex=vc.get(n);if(ex){ex.c++;return}const t=ctx.currentTime+.004+(dt||0);
-    const o=voiceStart(n,v,t,(S.inst[TRACKS[kTrack()].id]==='msx')?60:60/S.bpm/4*24);o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t)}
+    /* (v347) STX_LIVE: Simple and the sampler hold the note as long as the key and release it on let go (SIMPLE.release in off) */
+    window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,(S.inst[TRACKS[kTrack()].id]==='msx')?60:60/S.bpm/4*24)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t)}
   function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const e=S.inst[TRACKS[i].id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
-  function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);
+  function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
     o.ng.gain.cancelAndHoldAtTime(at);o.ng.gain.setValueAtTime(o.ng.gain.value||1,at);o.ng.gain.setTargetAtTime(0,at,rel/3);setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(rel*4+.4+(at-now))*1000);recOff(n)}
   function blip(n,v,t,lenS){const o=voiceStart(n,v,t,lenS);if(o&&o.nat!=null){if(NATIVE.timed&&NATIVE.timed())NATIVE.note(o.i,o.nat,0,false,t+lenS);else setTimeout(()=>NATIVE.note(o.i,o.nat,0,false),Math.max(30,(t+lenS-ctx.currentTime)*1000))}const end=t+lenS,rel=relTime(o.i);o.ng.gain.setValueAtTime(1,end);o.ng.gain.setTargetAtTime(0,end,rel/3);
     setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(end-ctx.currentTime+rel*4+.4)*1000);if(recording&&playing)recNote(o.i,n,v,t,1);
@@ -8121,13 +8122,13 @@ function stxEngine(c,dest){const E={c,vo:{ack:[],klo:[],sub:[],luft:[],sw:[]},fx
       vf.frequency.setValueAtTime(Math.min(19000,base*2.6*Math.pow(2,(ton-.5)*3)*(.55+vel*.75)),t);s.connect(vf);vf.connect(va);va.connect(ck);if(pr!==1)s.playbackRate.setValueAtTime(pr,t);if(fr){s.playbackRate.setValueAtTime(fr*pr,t);s.playbackRate.setTargetAtTime(pr,t,.028)}
       const pk=I.pk*vel*gn;if(!env){va.gain.setValueAtTime(pk,t);va.gain.setTargetAtTime(0,end,Math.max(.02,ring/3));s.start(t);s.stop(end+ring+.1);return {ck,t0:t,end:end+ring,va,ins:1}}
       const at=envT(ev.a,.001,.001,2.5),sl=envS(ev.s,1),dt=envT(ev.d,.35,.01,4),rt=envT(ev.r,Math.max(.02,ring/3),.004,2.5);
-      va.gain.setValueAtTime(at>.0015?0:pk,t);if(at>.0015)va.gain.linearRampToValueAtTime(pk,t+at);if(sl<.999)va.gain.setTargetAtTime(pk*sl,t+at,dt);va.gain.setTargetAtTime(0,end,rt);s.start(t);s.stop(end+rt*6+.1);return {ck,t0:t,end:end+rt*6,va,ins:1}}
+      va.gain.setValueAtTime(at>.0015?0:pk,t);if(at>.0015)va.gain.linearRampToValueAtTime(pk,t+at);if(sl<.999)va.gain.setTargetAtTime(pk*sl,t+at,dt);va.gain.setTargetAtTime(0,end,rt);s.start(t);s.stop(end+rt*6+.1);return {ck,t0:t,end:end+rt*6,va,ins:1,s,rt}}
     const key=sub?'s:'+(STX_SUBS.includes(snd)?snd:'sinus'):(REC[snd]?snd:'juno'),R=REC[key],end=t+dur,len=Math.max(0,Math.min(1,lenK)),tau=R.tau?R.tau(len):.035*Math.pow(2,len*4.2);
     const va=G(0),vf=c.createBiquadFilter();vf.type='lowpass';vf.Q.value=.55;vf.connect(va);va.connect(ck);
     const b0=160*Math.pow(2,.34*6.6),base=Math.min(16000,b0*R.fb*Math.pow(2,(ton-.5)*3)),pkf=Math.min(17000,base*R.fe(vel));vf.frequency.setValueAtTime(pkf,t);vf.frequency.setTargetAtTime(base,t+.004,R.ft(len));
     const AT=envT(ev.a,R.att,.001,2.5),TAU=envT(ev.d,tau,.01,4),RT=envT(ev.r,.009+tl*.11,.003,2.5),os=R.b(f,t,vel,vf);/* (v275) on a track: each note a few cents off, like an analog poly – chords breathe instead of sounding frozen */if(env)os.forEach(o=>{try{if(o.detune)o.detune.value+=(Math.random()-.5)*5}catch(_){globalThis.__el&&globalThis.__el(_)}});if(fr){os.forEach(o=>{if(!o.frequency)return;const tf=o._f||f;o.frequency.cancelAndHoldAtTime(t);o.frequency.setValueAtTime(tf*fr,t);o.frequency.setTargetAtTime(tf,t,.028)})}else if(R.sc)scoop(os,t,(18*.45+6)*R.sc);
     const p=R.pk*vel*gn,sus=envS(ev.s,R.sus(len)),stp=env?Math.max(.08+tl*.55,RT*6):.08+tl*.55;va.gain.setValueAtTime(fr?p*.7:0,t);va.gain.linearRampToValueAtTime(p,t+(fr?.012:AT));va.gain.setTargetAtTime(p*sus,t+AT,TAU);va.gain.setTargetAtTime(0,end-.004,RT);
-    os.forEach(o=>{o.start(t);o.stop(end+stp)});return {ck,t0:t,end:end+stp,va}};
+    os.forEach(o=>{o.start(t);o.stop(end+stp)});return {ck,t0:t,end:end+stp,va,os,rt:RT}};
   /* v215: a sample slot played as notes (the sampler module on synth 5/6): the slice or voice chop nearest the note, pitched to it */
   E.freeSmp=(dest,k,t,n,vel,dur,P)=>{const Q=P&&P.smp&&P.smp[k];if(!Q)return null;stxSmpLoad(Q.id);const D=STX.sb[Q.id];if(!D||!D.sl||!D.sl.length)return null;
     let x=null,bd=99;const pool=D.kit?D.kit.filter(q=>dur>=.5||!q.whole):D.sl;const cand=(pool.length?pool:D.sl).map(q=>({q,d:n-q.n})).sort((a,b2)=>Math.abs(a.d)-Math.abs(b2.d));
@@ -8949,10 +8950,11 @@ function stxLaneOf(l){return {g:1,pan:0}}
   function flush(id){const q=VQ[id];delete VQ[id];if(!q||!q.length)return;const E=stxEnsure(),C=chainOf(id);if(!E||!E.free||!C)return;const K=q[0].kn||Object.assign(EK(),(S.enkT||{})[id]||{}),t=q[0].t;
     /* (v276) the next step always cuts the last notes (they piled up into mush when they rang on); a longer release only
        makes that cut softer */
-    (VO[id]||[]).forEach(v=>{if(!v.cut&&t>v.t0+1e-4&&v.end>t){v.cut=1;const g=v.ck.gain,fd=Math.min(.2,(.006+K.tail*.045)*Math.pow(4,Math.max(0,(K.r??.5)-.5)*2));try{g.cancelAndHoldAtTime(t);g.setValueAtTime(1,t);g.linearRampToValueAtTime(0,t+fd)}catch(e){globalThis.__el&&globalThis.__el(e)}}});
+    (VO[id]||[]).forEach(v=>{if(!v.cut&&!v.live&&t>v.t0+1e-4&&v.end>t){v.cut=1;const g=v.ck.gain,fd=Math.min(.2,(.006+K.tail*.045)*Math.pow(4,Math.max(0,(K.r??.5)-.5)*2));try{g.cancelAndHoldAtTime(t);g.setValueAtTime(1,t);g.linearRampToValueAtTime(0,t+fd)}catch(e){globalThis.__el&&globalThis.__el(e)}}});
     VO[id]=(VO[id]||[]).filter(v=>v.end>t-.05);
     q.sort((a,b)=>a.n-b.n);const n=q.length,br=K.br,k=1/Math.sqrt(n);
-    q.forEach((o,j)=>{let pan=0;if(id==='keys'||!RL[id])pan=n>1?(j/(n-1)*2-1)*Math.min(1,br*1.1)*.9:0;else if(id==='pad')pan=n>1?(j%2?1:-1)*.4*br:0;else if(id==='lead'){LP[id]=-(LP[id]||1);pan=LP[id]*.5*br}
+    q.forEach((o,j)=>{const n0=VO[id].length;try{one(o,j)}finally{if(o.kb!=null){const nv=VO[id].slice(n0);nv.forEach(v=>{v.kb=o.kb;v.live=1});if(o.relAt!=null)nv.forEach(v=>relV(v,Math.max(o.relAt,v.t0)))}}});
+    function one(o,j){let pan=0;if(id==='keys'||!RL[id])pan=n>1?(j/(n-1)*2-1)*Math.min(1,br*1.1)*.9:0;else if(id==='pad')pan=n>1?(j%2?1:-1)*.4*br:0;else if(id==='lead'){LP[id]=-(LP[id]||1);pan=LP[id]*.5*br}
       let v=null;if(o.smp!=null)v=E.freeSmp(C.sub,o.smp,t,o.n,o.v,o.d,stx());
       else{const snd=enkOf(id),sub=snd.startsWith('s:'),nm=sub?snd.slice(2):snd,p=o.p,ton=Math.max(0,Math.min(1,(p.tone??.5)+(K.ton-.34)*2.2)),lenK=Math.max(0,Math.min(1,K.len+((p.decay??.5)-.5)*.9));
         const dst=sub?C.sub:C.in,vel=Math.min(1,o.v),G=o.gl;
@@ -8962,7 +8964,11 @@ function stxLaneOf(l){return {g:1,pan:0}}
           let pv=null;seg.forEach((x,k)=>{if(pv&&!pv.cut){pv.cut=1;try{const g=pv.ck.gain;g.cancelAndHoldAtTime(x.t);g.setValueAtTime(1,x.t);g.linearRampToValueAtTime(0,x.t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}}
             const w=E.free(dst,nm,sub,x.t,x.n,k?Math.min(1,vel*.92):vel,x.d,ton,lenK,pan,o.k??1,K.tail,k?seg[k-1].n:null,0,K);if(w){VO[id].push(w);pv=w}stack(id,E,C,x.t,x.n,vel,x.d,ton,lenK,pan,j,n,K)})}
         return}
-      if(v)VO[id].push(v)})}
+      if(v)VO[id].push(v)}}
+  /* (v347) a live note (the keyboard, MIDI on the page) is held as long as the key: on release each of its voices starts its own
+     release (the ADSR's R / the instrument's release / a short fade for a sample), and its oscillators stop after it */
+  function relV(v,at){if(v.rel)return;v.rel=1;try{if(v.va){const g=v.va.gain,rt=v.rt||.05,t2=at+rt*6+.1;g.cancelAndHoldAtTime(at);g.setTargetAtTime(0,at,rt);(v.os||[]).forEach(o=>{try{o.stop(t2)}catch(e){}});if(v.s)try{v.s.stop(t2)}catch(e){}v.end=Math.min(v.end,t2)}
+    else{const g=v.ck.gain;g.cancelAndHoldAtTime(at);g.setTargetAtTime(0,at,.008);v.end=Math.min(v.end,at+.06)}}catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* the stack: a second instrument on the same notes (the Starter's "stack" on chords and top line) – its own sound, octave, level and side */
   const layOf=id=>{for(const l in STX_LTRK)if(STX_LTRK[l]===id)return l;return null};
   function stack(id,E,C,t,nn,vel,d,ton,lenK,pan,j,n,K){try{const P=stx(),lay=layOf(id),L=P&&P.on&&lay&&P.ls[lay],st=L&&L.st;if(!st||typeof INS==='undefined'||!INS[st.snd])return;
@@ -8976,8 +8982,8 @@ function stxLaneOf(l){return {g:1,pan:0}}
        velocity …) of the full synth, the same way the other engines get it */
     const k=Object.assign(EK(),(S.enkT||{})[id]||{});
     try{if(typeof MODN!=='undefined'&&MODN&&MODN.e==='enkel'&&MODN.M&&MODN.M.rows)MODN.M.rows.forEach(r=>{if(!r.amt||r.dst.startsWith('x.')||typeof k[r.dst]!=='number')return;k[r.dst]=Math.max(0,Math.min(1,k[r.dst]+r.amt*modSrc(MODN.M,r.src,t,MODN.n)))})}catch(e){globalThis.__el&&globalThis.__el(e)}
-    N.forEach(iv=>queue(id,{t,n:note+iv+(p.tune||0),v,d:Math.max(.03,len||.2),p,gl,kn:k}))};
-  window.smpVoice2=(id,t,v,p,out,note,len)=>{if(!S.smpk)S.smpk={};const k=S.smpk[id]??(id==='syn6'?1:0);queue(id,{t,n:note+(p.tune||0),v,d:Math.max(.03,len||.2),p,smp:k})};
+    const kb=window.STX_LIVE??null;N.forEach(iv=>queue(id,{t,n:note+iv+(p.tune||0),v,d:kb!=null?120:Math.max(.03,len||.2),p,gl,kn:k,kb}))};
+  window.smpVoice2=(id,t,v,p,out,note,len)=>{if(!S.smpk)S.smpk={};const k=S.smpk[id]??(id==='syn6'?1:0),kb=window.STX_LIVE??null;queue(id,{t,n:note+(p.tune||0),v,d:kb!=null?120:Math.max(.03,len||.2),p,smp:k,kb})};
 
   /* the engine buttons in the synth card */
   {const row=document.getElementById('engs');if(row){[['enkel','Simple','#F07AB0'],['smp','Sampler','#F3EEDD']].forEach(([e,nm,col],j)=>{if(row.querySelector(`[data-e="${e}"]`))return;const b=document.createElement('button');b.className='eng';b.dataset.e=e;b.innerHTML=`<i style="--d:${col}"></i>${nm}`;
@@ -8999,7 +9005,7 @@ function stxLaneOf(l){return {g:1,pan:0}}
   const pick=(id,v)=>{if(!S.enk)S.enk={};S.enk[id]=v;
     /* a rendered sound: its notes get ready in the background right away */try{if(typeof INS!=='undefined'&&INS[v]&&typeof ctx!=='undefined'&&ctx)for(let n=40;n<=76;n++)insWant(ctx,v,n,0)}catch(e){globalThis.__el&&globalThis.__el(e)}};
   let hush=false;
-  window.SIMPLE={pick,quiet:f=>{hush=true;try{f()}finally{hush=false;const E=S.eng.enkel;if(E){SNAP=snap(E);SNO=E;SS=S}}},trk:(id)=>{if(hush)return;(STK.t[id]=STK.t[id]||{}).p=Object.assign({},(S.enkT||{})[id]||{});stkSave()},
+  window.SIMPLE={pick,release:(id,kb,at)=>{(VQ[id]||[]).forEach(o=>{if(o.kb===kb&&o.relAt==null)o.relAt=at});(VO[id]||[]).forEach(v=>{if(v.kb===kb&&!v.rel)relV(v,Math.max(at,v.t0))})},quiet:f=>{hush=true;try{f()}finally{hush=false;const E=S.eng.enkel;if(E){SNAP=snap(E);SNO=E;SS=S}}},trk:(id)=>{if(hush)return;(STK.t[id]=STK.t[id]||{}).p=Object.assign({},(S.enkT||{})[id]||{});stkSave()},
     free:()=>{STK={e:{},t:{}};stkSave();if(S.enkT)S.enkT={};SNAP=S.eng.enkel?snap(S.eng.enkel):null},
     get sticky(){return JSON.parse(JSON.stringify(STK))},watch:stkWatch,PT};
   window.ENK={poly:()=>POLY(),subs:()=>SUBS(),get:enkOf,set:pick};
@@ -11290,7 +11296,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v346</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v347</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15787,7 +15793,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 @media (max-width:560px){.kx-sh header .hint{display:none}.kx-sh header{white-space:nowrap}.kb-trk{max-width:100%;overflow-x:auto;scrollbar-width:none}.kb-trk::-webkit-scrollbar{display:none}.kx-cols{grid-template-columns:1fr;grid-template-rows:auto 1fr}.kx-col+.kx-col{border-left:0;border-top:1px solid rgba(255,255,255,.07)}
   .kx-col.en{display:flex;gap:4px;overflow-x:auto;padding:8px}.kx-col.en h6{display:none}.kx-col.en .kx-e{width:auto;flex:none;padding:8px 11px;white-space:nowrap}.kx-col.en .kx-e small{display:none}
   .kx-ps{grid-template-columns:1fr 1fr}.kx-k{width:40px}.kx-sh{left:6px;right:6px}}
-@media (max-height:520px){.kx-sh{max-height:calc(100vh - 40px)}}`;
+@media (max-height:520px){.kx-sh{max-height:calc(100vh - 40px)}}
+.kx-sh.kx-top{position:fixed;z-index:2147482900;font-family:inherit}`;
   document.head.appendChild(css);
   const row=document.createElement('div');row.className='kx';
   row.innerHTML=`<div class="kx-snd"><button class="st" data-st="-1" aria-label="Previous sound">‹</button><button class="kx-nm" aria-label="Pick the sound"><i></i><span><small></small><b></b></span><em></em></button><button class="st" data-st="1" aria-label="Next sound">›</button></div>
@@ -15835,7 +15842,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const lr={position:'fixed',left:(r.left+(innerWidth<=560?6:12))+'px',right:(innerWidth-r.right+(innerWidth<=560?6:12))+'px'};
     if(r.top-hb-8<260)Object.assign(sheet.style,lr,{top:(hb+4)+'px',bottom:'8px',maxHeight:'none'});/* not enough room above the keys: between the top row and the bottom */
     else Object.assign(sheet.style,lr,{top:'auto',bottom:(innerHeight-r.top+8)+'px',maxHeight:Math.min(room,560)+'px'})}
-  function openSheet(){closeSheet();sheet=document.createElement('div');sheet.className='kx-sh';kb.appendChild(sheet);selE=engOf(kTrk());drawSheet();placeSheet()}
+  /* (v347) the picker lives on the page's top layer (in body, above every card and window; below the dots look's tint) and
+     stays open until you close it (×, the sound name, Esc): playing the keys or anything else on the page leaves it */
+  function openSheet(){closeSheet();sheet=document.createElement('div');sheet.className='kx-sh kx-top';document.body.appendChild(sheet);selE=engOf(kTrk());drawSheet();placeSheet()}
   addEventListener('resize',placeSheet);
   function drawSheet(){if(!sheet)return;const i=kTrk(),cur=engOf(i),id=TRACKS[i].id,B=BANKS();
     const eBtn=(e,n)=>`<button class="kx-e${e===selE?' sel':''}${e===cur?' on':''}" data-e="${e}"><i style="--d:${engDot(e)}"></i>${engName(e)}<small>bank ${n}</small></button>`;
@@ -15849,7 +15858,6 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     sheet.querySelector('.x').onclick=closeSheet;
     sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const e=b.dataset.e;selE=e;if(e!==cur&&(e!=='msx'||msList().length))setEngine(i,e);drawSheet()});
     sheet.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{loadPreset(i,selE,+b.dataset.p);drawSheet()})}
-  addEventListener('pointerdown',ev=>{if(sheet&&!sheet.contains(ev.target)&&!nmB.contains(ev.target))closeSheet()},true);
   addEventListener('keydown',ev=>{if(sheet&&ev.key==='Escape')closeSheet()});
   new MutationObserver(()=>{if(kb.hidden)closeSheet();else paint(true)}).observe(kb,{attributes:true,attributeFilter:['hidden']});
   /* ---- MIDI bank select + program change ---- */

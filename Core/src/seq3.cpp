@@ -958,8 +958,8 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     const int k = melK(track);
     if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
-    if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0); } return; }
-    if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0); } return; }
+    if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, 120.f, iv, 1, 0, nullptr, note); } else stx_[k].releaseLive(note, 0); return; }   // (v347) held as long as the key, then its own release
+    if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, 120.f, iv, 1, 0, note); } else msx_[k].releaseLive(note, 0); return; }   // (v347) as long as the key
     if (on) { const int iv[1] = {0}; mel_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0, nullptr, true); }
     else mel_[k].releaseLive(note);
 }

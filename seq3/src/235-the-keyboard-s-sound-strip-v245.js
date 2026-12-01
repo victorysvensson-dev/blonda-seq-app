@@ -92,7 +92,8 @@
 @media (max-width:560px){.kx-sh header .hint{display:none}.kx-sh header{white-space:nowrap}.kb-trk{max-width:100%;overflow-x:auto;scrollbar-width:none}.kb-trk::-webkit-scrollbar{display:none}.kx-cols{grid-template-columns:1fr;grid-template-rows:auto 1fr}.kx-col+.kx-col{border-left:0;border-top:1px solid rgba(255,255,255,.07)}
   .kx-col.en{display:flex;gap:4px;overflow-x:auto;padding:8px}.kx-col.en h6{display:none}.kx-col.en .kx-e{width:auto;flex:none;padding:8px 11px;white-space:nowrap}.kx-col.en .kx-e small{display:none}
   .kx-ps{grid-template-columns:1fr 1fr}.kx-k{width:40px}.kx-sh{left:6px;right:6px}}
-@media (max-height:520px){.kx-sh{max-height:calc(100vh - 40px)}}`;
+@media (max-height:520px){.kx-sh{max-height:calc(100vh - 40px)}}
+.kx-sh.kx-top{position:fixed;z-index:2147482900;font-family:inherit}`;
   document.head.appendChild(css);
   const row=document.createElement('div');row.className='kx';
   row.innerHTML=`<div class="kx-snd"><button class="st" data-st="-1" aria-label="Previous sound">‹</button><button class="kx-nm" aria-label="Pick the sound"><i></i><span><small></small><b></b></span><em></em></button><button class="st" data-st="1" aria-label="Next sound">›</button></div>
@@ -140,7 +141,9 @@
     const lr={position:'fixed',left:(r.left+(innerWidth<=560?6:12))+'px',right:(innerWidth-r.right+(innerWidth<=560?6:12))+'px'};
     if(r.top-hb-8<260)Object.assign(sheet.style,lr,{top:(hb+4)+'px',bottom:'8px',maxHeight:'none'});/* not enough room above the keys: between the top row and the bottom */
     else Object.assign(sheet.style,lr,{top:'auto',bottom:(innerHeight-r.top+8)+'px',maxHeight:Math.min(room,560)+'px'})}
-  function openSheet(){closeSheet();sheet=document.createElement('div');sheet.className='kx-sh';kb.appendChild(sheet);selE=engOf(kTrk());drawSheet();placeSheet()}
+  /* (v347) the picker lives on the page's top layer (in body, above every card and window; below the dots look's tint) and
+     stays open until you close it (×, the sound name, Esc): playing the keys or anything else on the page leaves it */
+  function openSheet(){closeSheet();sheet=document.createElement('div');sheet.className='kx-sh kx-top';document.body.appendChild(sheet);selE=engOf(kTrk());drawSheet();placeSheet()}
   addEventListener('resize',placeSheet);
   function drawSheet(){if(!sheet)return;const i=kTrk(),cur=engOf(i),id=TRACKS[i].id,B=BANKS();
     const eBtn=(e,n)=>`<button class="kx-e${e===selE?' sel':''}${e===cur?' on':''}" data-e="${e}"><i style="--d:${engDot(e)}"></i>${engName(e)}<small>bank ${n}</small></button>`;
@@ -154,7 +157,6 @@
     sheet.querySelector('.x').onclick=closeSheet;
     sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const e=b.dataset.e;selE=e;if(e!==cur&&(e!=='msx'||msList().length))setEngine(i,e);drawSheet()});
     sheet.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{loadPreset(i,selE,+b.dataset.p);drawSheet()})}
-  addEventListener('pointerdown',ev=>{if(sheet&&!sheet.contains(ev.target)&&!nmB.contains(ev.target))closeSheet()},true);
   addEventListener('keydown',ev=>{if(sheet&&ev.key==='Escape')closeSheet()});
   new MutationObserver(()=>{if(kb.hidden)closeSheet();else paint(true)}).observe(kb,{attributes:true,attributeFilter:['hidden']});
   /* ---- MIDI bank select + program change ---- */

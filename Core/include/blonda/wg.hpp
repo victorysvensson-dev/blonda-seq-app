@@ -100,6 +100,7 @@ public:
     bool active() const { return active_; }
     double endTime() const { return end_; }
     void kill() { active_ = false; }
+    void endAt(double t) { if (t < end_) end_ = t; }   // free the graph earlier (a live note let go)
     // live-note release: an outer gain (like the web keyboard's per-note GainNode) decays to 0 from `at`,
     // and the graph is freed at `freeAt`
     void release(double at, float tau, double freeAt) {

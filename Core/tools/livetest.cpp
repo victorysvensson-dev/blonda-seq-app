@@ -31,6 +31,22 @@ int main(int argc, char** argv) {
         std::printf("%-7s held %6.1f dB  after release %6.1f dB  %s\n", e, held, tail, good ? "ok" : "FAIL");
         ok &= good;
     }
+    // (v347) Simple (enkel): a short note stops at release (its own R), a held note sounds past the old 24-step cap
+    for (const char* snd : {"orgel", "juno", "s:sinus"}) {
+        p.inst[1] = "enkel"; p.enk[1] = snd; auto sp = std::make_unique<blonda::Seq3>(); blonda::Seq3& s = *sp; s.prepare(48000); s.load(p);
+        std::vector<float> L(48000 * 8), R(48000 * 8);
+        const int on1 = 128 * 38, off1 = 128 * 94, on2 = 128 * 750, off2 = 128 * 2700;   // 0.1–0.25 s; 2.0–7.2 s
+        for (int i = 0; i < (int)L.size(); i += 128) {
+            if (i == on1 || i == on2) s.liveNote(7, 57, .85f, true);
+            if (i == off1 || i == off2) s.liveNote(7, 57, 0, false);
+            s.render(&L[i], &R[i], 128);
+        }
+        auto rms = [&](double a, double b) { double q = 0; int n = 0; for (int i = (int)(a * 48000); i < (int)(b * 48000); ++i, ++n) q += (double)L[i] * L[i] + (double)R[i] * R[i]; return 10 * std::log10(q / std::max(1, n) + 1e-20); };
+        const double held = rms(.12, .24), after = rms(1.2, 1.9), late = rms(6.6, 7.1), tail = rms(7.6, 7.95);
+        const bool good = held > -45 && after < held - 50 && late > -45 && tail < late - 50;
+        std::printf("enkel %-7s short: held %6.1f after %6.1f · long: at 6.6 s %6.1f after %6.1f dB  %s\n", snd, held, after, late, tail, good ? "ok" : "FAIL");
+        ok &= good;
+    }
     std::puts(ok ? "LIVETEST OK" : "LIVETEST FAIL");
     return ok ? 0 : 1;
 }

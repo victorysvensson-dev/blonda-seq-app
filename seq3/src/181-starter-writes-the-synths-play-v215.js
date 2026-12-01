@@ -95,10 +95,11 @@ function stxLaneOf(l){return {g:1,pan:0}}
   function flush(id){const q=VQ[id];delete VQ[id];if(!q||!q.length)return;const E=stxEnsure(),C=chainOf(id);if(!E||!E.free||!C)return;const K=q[0].kn||Object.assign(EK(),(S.enkT||{})[id]||{}),t=q[0].t;
     /* (v276) the next step always cuts the last notes (they piled up into mush when they rang on); a longer release only
        makes that cut softer */
-    (VO[id]||[]).forEach(v=>{if(!v.cut&&t>v.t0+1e-4&&v.end>t){v.cut=1;const g=v.ck.gain,fd=Math.min(.2,(.006+K.tail*.045)*Math.pow(4,Math.max(0,(K.r??.5)-.5)*2));try{g.cancelAndHoldAtTime(t);g.setValueAtTime(1,t);g.linearRampToValueAtTime(0,t+fd)}catch(e){globalThis.__el&&globalThis.__el(e)}}});
+    (VO[id]||[]).forEach(v=>{if(!v.cut&&!v.live&&t>v.t0+1e-4&&v.end>t){v.cut=1;const g=v.ck.gain,fd=Math.min(.2,(.006+K.tail*.045)*Math.pow(4,Math.max(0,(K.r??.5)-.5)*2));try{g.cancelAndHoldAtTime(t);g.setValueAtTime(1,t);g.linearRampToValueAtTime(0,t+fd)}catch(e){globalThis.__el&&globalThis.__el(e)}}});
     VO[id]=(VO[id]||[]).filter(v=>v.end>t-.05);
     q.sort((a,b)=>a.n-b.n);const n=q.length,br=K.br,k=1/Math.sqrt(n);
-    q.forEach((o,j)=>{let pan=0;if(id==='keys'||!RL[id])pan=n>1?(j/(n-1)*2-1)*Math.min(1,br*1.1)*.9:0;else if(id==='pad')pan=n>1?(j%2?1:-1)*.4*br:0;else if(id==='lead'){LP[id]=-(LP[id]||1);pan=LP[id]*.5*br}
+    q.forEach((o,j)=>{const n0=VO[id].length;try{one(o,j)}finally{if(o.kb!=null){const nv=VO[id].slice(n0);nv.forEach(v=>{v.kb=o.kb;v.live=1});if(o.relAt!=null)nv.forEach(v=>relV(v,Math.max(o.relAt,v.t0)))}}});
+    function one(o,j){let pan=0;if(id==='keys'||!RL[id])pan=n>1?(j/(n-1)*2-1)*Math.min(1,br*1.1)*.9:0;else if(id==='pad')pan=n>1?(j%2?1:-1)*.4*br:0;else if(id==='lead'){LP[id]=-(LP[id]||1);pan=LP[id]*.5*br}
       let v=null;if(o.smp!=null)v=E.freeSmp(C.sub,o.smp,t,o.n,o.v,o.d,stx());
       else{const snd=enkOf(id),sub=snd.startsWith('s:'),nm=sub?snd.slice(2):snd,p=o.p,ton=Math.max(0,Math.min(1,(p.tone??.5)+(K.ton-.34)*2.2)),lenK=Math.max(0,Math.min(1,K.len+((p.decay??.5)-.5)*.9));
         const dst=sub?C.sub:C.in,vel=Math.min(1,o.v),G=o.gl;
@@ -108,7 +109,11 @@ function stxLaneOf(l){return {g:1,pan:0}}
           let pv=null;seg.forEach((x,k)=>{if(pv&&!pv.cut){pv.cut=1;try{const g=pv.ck.gain;g.cancelAndHoldAtTime(x.t);g.setValueAtTime(1,x.t);g.linearRampToValueAtTime(0,x.t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}}
             const w=E.free(dst,nm,sub,x.t,x.n,k?Math.min(1,vel*.92):vel,x.d,ton,lenK,pan,o.k??1,K.tail,k?seg[k-1].n:null,0,K);if(w){VO[id].push(w);pv=w}stack(id,E,C,x.t,x.n,vel,x.d,ton,lenK,pan,j,n,K)})}
         return}
-      if(v)VO[id].push(v)})}
+      if(v)VO[id].push(v)}}
+  /* (v347) a live note (the keyboard, MIDI on the page) is held as long as the key: on release each of its voices starts its own
+     release (the ADSR's R / the instrument's release / a short fade for a sample), and its oscillators stop after it */
+  function relV(v,at){if(v.rel)return;v.rel=1;try{if(v.va){const g=v.va.gain,rt=v.rt||.05,t2=at+rt*6+.1;g.cancelAndHoldAtTime(at);g.setTargetAtTime(0,at,rt);(v.os||[]).forEach(o=>{try{o.stop(t2)}catch(e){}});if(v.s)try{v.s.stop(t2)}catch(e){}v.end=Math.min(v.end,t2)}
+    else{const g=v.ck.gain;g.cancelAndHoldAtTime(at);g.setTargetAtTime(0,at,.008);v.end=Math.min(v.end,at+.06)}}catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* the stack: a second instrument on the same notes (the Starter's "stack" on chords and top line) – its own sound, octave, level and side */
   const layOf=id=>{for(const l in STX_LTRK)if(STX_LTRK[l]===id)return l;return null};
   function stack(id,E,C,t,nn,vel,d,ton,lenK,pan,j,n,K){try{const P=stx(),lay=layOf(id),L=P&&P.on&&lay&&P.ls[lay],st=L&&L.st;if(!st||typeof INS==='undefined'||!INS[st.snd])return;
@@ -122,8 +127,8 @@ function stxLaneOf(l){return {g:1,pan:0}}
        velocity …) of the full synth, the same way the other engines get it */
     const k=Object.assign(EK(),(S.enkT||{})[id]||{});
     try{if(typeof MODN!=='undefined'&&MODN&&MODN.e==='enkel'&&MODN.M&&MODN.M.rows)MODN.M.rows.forEach(r=>{if(!r.amt||r.dst.startsWith('x.')||typeof k[r.dst]!=='number')return;k[r.dst]=Math.max(0,Math.min(1,k[r.dst]+r.amt*modSrc(MODN.M,r.src,t,MODN.n)))})}catch(e){globalThis.__el&&globalThis.__el(e)}
-    N.forEach(iv=>queue(id,{t,n:note+iv+(p.tune||0),v,d:Math.max(.03,len||.2),p,gl,kn:k}))};
-  window.smpVoice2=(id,t,v,p,out,note,len)=>{if(!S.smpk)S.smpk={};const k=S.smpk[id]??(id==='syn6'?1:0);queue(id,{t,n:note+(p.tune||0),v,d:Math.max(.03,len||.2),p,smp:k})};
+    const kb=window.STX_LIVE??null;N.forEach(iv=>queue(id,{t,n:note+iv+(p.tune||0),v,d:kb!=null?120:Math.max(.03,len||.2),p,gl,kn:k,kb}))};
+  window.smpVoice2=(id,t,v,p,out,note,len)=>{if(!S.smpk)S.smpk={};const k=S.smpk[id]??(id==='syn6'?1:0),kb=window.STX_LIVE??null;queue(id,{t,n:note+(p.tune||0),v,d:kb!=null?120:Math.max(.03,len||.2),p,smp:k,kb})};
 
   /* the engine buttons in the synth card */
   {const row=document.getElementById('engs');if(row){[['enkel','Simple','#F07AB0'],['smp','Sampler','#F3EEDD']].forEach(([e,nm,col],j)=>{if(row.querySelector(`[data-e="${e}"]`))return;const b=document.createElement('button');b.className='eng';b.dataset.e=e;b.innerHTML=`<i style="--d:${col}"></i>${nm}`;
@@ -145,7 +150,7 @@ function stxLaneOf(l){return {g:1,pan:0}}
   const pick=(id,v)=>{if(!S.enk)S.enk={};S.enk[id]=v;
     /* a rendered sound: its notes get ready in the background right away */try{if(typeof INS!=='undefined'&&INS[v]&&typeof ctx!=='undefined'&&ctx)for(let n=40;n<=76;n++)insWant(ctx,v,n,0)}catch(e){globalThis.__el&&globalThis.__el(e)}};
   let hush=false;
-  window.SIMPLE={pick,quiet:f=>{hush=true;try{f()}finally{hush=false;const E=S.eng.enkel;if(E){SNAP=snap(E);SNO=E;SS=S}}},trk:(id)=>{if(hush)return;(STK.t[id]=STK.t[id]||{}).p=Object.assign({},(S.enkT||{})[id]||{});stkSave()},
+  window.SIMPLE={pick,release:(id,kb,at)=>{(VQ[id]||[]).forEach(o=>{if(o.kb===kb&&o.relAt==null)o.relAt=at});(VO[id]||[]).forEach(v=>{if(v.kb===kb&&!v.rel)relV(v,Math.max(at,v.t0))})},quiet:f=>{hush=true;try{f()}finally{hush=false;const E=S.eng.enkel;if(E){SNAP=snap(E);SNO=E;SS=S}}},trk:(id)=>{if(hush)return;(STK.t[id]=STK.t[id]||{}).p=Object.assign({},(S.enkT||{})[id]||{});stkSave()},
     free:()=>{STK={e:{},t:{}};stkSave();if(S.enkT)S.enkT={};SNAP=S.eng.enkel?snap(S.eng.enkel):null},
     get sticky(){return JSON.parse(JSON.stringify(STK))},watch:stkWatch,PT};
   window.ENK={poly:()=>POLY(),subs:()=>SUBS(),get:enkOf,set:pick};
