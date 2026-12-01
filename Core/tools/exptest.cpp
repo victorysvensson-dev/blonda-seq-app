@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
         Host h; h.sampleRate = sr; h.load(js, &err); float bl[128], br[128]; h.render(bl, br, 128); h.setPlaying(true);
         float tp[kTracks], tr[kTracks], bp[kBuses], brm[kBuses], kMax = 0, dMax = 0, kR = 0, sR = 0; const long long N = (long long)((secs - 2.2) * sr);
         for (long long f = 0; f < N; f += 128) { h.render(bl, br, 128); if ((f / 128) % 12 == 0) { h.meters(tp, tr, bp, brm); kMax = std::max(kMax, tp[0]); dMax = std::max(dMax, bp[0]); kR = std::max(kR, tr[0]); sR = std::max(sR, tr[6]); } }
-        float xm[11]; h.extraMeters(xm); float xs = 0; for (long long f = 0; f < (long long)(sr / 2); f += 128) { h.render(bl, br, 128); float y[11]; h.extraMeters(y); xs = std::max(xs, y[0]); xm[4] = std::min(xm[4], y[4]); xm[5] = std::min(xm[5], y[5]); }
+        float xm[blonda::kExtraMeters]; h.extraMeters(xm); float xs = 0; for (long long f = 0; f < (long long)(sr / 2); f += 128) { h.render(bl, br, 128); float y[blonda::kExtraMeters]; h.extraMeters(y); xs = std::max(xs, y[0]); xm[4] = std::min(xm[4], y[4]); xm[5] = std::min(xm[5], y[5]); }
         std::printf("     extra: Starter chain peak %.4f · Stämmor %.4f · glue GR %.2f dB · limiter GR %.2f dB · multiband %.2f %.2f %.2f\n", xs, xm[2], xm[4], xm[5], xm[6], xm[7], xm[8]);
         bool fin = true; for (float v : xm) fin = fin && std::isfinite(v);
         expect(fin && xm[4] <= 0 && xm[5] <= 0 && xm[6] <= 0, "the extra meters: the Starter's and Stämmor's levels and the compressors' reduction, in the web's units");
@@ -96,6 +96,14 @@ int main(int argc, char** argv) {
         if (f3.size() == 2) { wavRead(f3[0].data, oL, oR, w3); wavRead(f3[1].data, dL, dR, w3); }
         std::printf("     orbit bus stem rms %.4f · drum bus stem rms %.6f\n", rms(oL), rms(dL));
         expect(f3.size() == 2 && rms(oL) > .01 && rms(dL) < 1e-5, "Orbit's bus is its own stem");
+    }
+    {   // v346: Orbit's bus pumps like the loops' (follow kick): its stem (after the pump) is quieter with the pump on
+        auto stem = [&](double amt) { json::Value Q = P; json::Value o; json::parse(R"({"r":[{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16}],"lc":20,"lv":1,"mu":0})", o); Q.at("orb") = o;
+            json::Value b; json::parse("{\"or\":{\"pump\":{\"src\":\"kick\",\"amt\":" + std::to_string(amt) + "}}}", b); Q.at("bus") = b;
+            ExportJob j; j.json = json::dump(Q); j.secs = 3; j.plan = {{"bus-or", "o.wav", false}}; const auto f = unzip(exportZip(j, live, sr, &err)); std::vector<float> l, r; int w = 0; if (f.size() == 1) wavRead(f[0].data, l, r, w); return rms(l); };
+        const double a0 = stem(0), a8 = stem(.8);
+        std::printf("     orbit bus rms: no pump %.4f · pump .8 %.4f (%.1f dB)\n", a0, a8, 20 * std::log10(a8 / std::max(1e-9, a0)));
+        expect(a0 > .005 && 20 * std::log10(a8 / a0) < -1, "the orbit bus pumps with the kick");
     }
     {   // cancel
         ExportJob j2; j2.json = js; j2.secs = 60; j2.plan = job.plan; j2.progress = [&](double p) { if (p > .05) j2.cancel = true; };

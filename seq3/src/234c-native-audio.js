@@ -163,7 +163,7 @@
     {const pd=Object.getOwnPropertyDescriptor(AudioParam.prototype,'value'),done=new WeakSet();
       const patch=(prm,i)=>{if(!prm||done.has(prm)||!pd||!pd.get)return;done.add(prm);
         Object.defineProperty(prm,'value',{configurable:true,get(){if(ON()){wantIt(2048);if(live()&&NM.d.x.length>i)return NM.d.x[i]}return pd.get.call(this)},set(v){pd.set.call(this,v)}})};
-      setInterval(()=>{if(typeof A==='undefined'||!A)return;if(A.duck)patch(A.duck.gain,9);if(A.buses&&A.buses.lp)patch(A.buses.lp.pg.gain,10)},700)}
+      setInterval(()=>{if(typeof A==='undefined'||!A)return;if(A.duck)patch(A.duck.gain,9);if(A.buses&&A.buses.lp)patch(A.buses.lp.pg.gain,10);if(A.buses&&A.buses.or)patch(A.buses.or.pg.gain,11)},700)}
     globalThis.__natMeterState=()=>({on:NM.on,want:NM.want,age:NM.d?Math.round(performance.now()-NM.t):-1});
     /* for the tests (a browser has no engine): the adapter on, with data fed by hand, and the original readers */
     globalThis.__natMeterProbe={force:v=>{NM.force=!!v},tapOf,orig:{oF,oB,oFF,oBF}}}

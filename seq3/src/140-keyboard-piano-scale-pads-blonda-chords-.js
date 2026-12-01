@@ -2,10 +2,11 @@
 (function keyboard(){const kb=$('#kb'),keysEl=$('#kbKeys'),kc=$('#kc'),btn=$('#kbBtn'),DEF_OCT={bass:2,keys:3,lead:4,pad:3};
   const CHD={on:0,mode:'noter',bank:0,strum:0,inv:0,oct:0,sev:0,dir:'upp',arp:'av',fol:'av'};
   const K=()=>{if(!S.kb||typeof S.kb!=='object')S.kb={};const k=S.kb;if(!k.oct)k.oct={};if(k.scale==null)k.scale=0;k.ch=Object.assign({},CHD,k.ch||{});if(!Array.isArray(k.own)||k.own.length!==24)k.own=Array(24).fill(null);return k};
-  /* (v345) the arp for single notes, outside chord mode: S.kb.arp = {r: rate ('av' = off), dir, oc: octaves 1–3}. In chord mode the
-     chord panel's own arp and direction decide, as before. */
-  const ARP_R=['av','1/8','1/16','1/32','1/16T'],ARP_DIR=['upp','ner','upp-ner','slump'];
-  const AR=()=>{const k=K();const a=k.arp&&typeof k.arp==='object'?k.arp:{};k.arp={r:ARP_R.includes(a.r)?a.r:'av',dir:ARP_DIR.includes(a.dir)?a.dir:'upp',oc:Math.max(1,Math.min(3,a.oc|0||1))};return k.arp};
+  /* (v345) the arp for single notes, outside chord mode: S.kb.arp = {r: rate ('av' = off), lr: the rate it comes back on with (v346),
+     dir, oc: octaves 1–3}. In chord mode the chord panel's own arp and direction decide, as before. */
+  const ARP_R=['av','1/8','1/16','1/32','1/16T'],ARP_RATES=ARP_R.slice(1),ARP_DIR=['upp','ner','upp-ner','slump'];
+  const AR=()=>{const k=K();const a=k.arp&&typeof k.arp==='object'?k.arp:{};const r=ARP_R.includes(a.r)?a.r:'av';
+    k.arp={r,lr:r!=='av'?r:(ARP_RATES.includes(a.lr)?a.lr:'1/16'),dir:ARP_DIR.includes(a.dir)?a.dir:'upp',oc:Math.max(1,Math.min(3,a.oc|0||1))};return k.arp};
   const arpR=()=>K().ch.on?K().ch.arp:AR().r,arpDir=()=>K().ch.on?K().ch.dir:AR().dir,arpOc=()=>K().ch.on?1:AR().oc;
   let kt=MEL[0],hold=false,open=false;
   const kTrack=()=>{if(TRACKS[S.sel].mel)kt=S.sel;else if(!TRACKS[kt]||!TRACKS[kt].mel)kt=typeof synT==='number'&&TRACKS[synT].mel?synT:MEL[0];return kt};
@@ -187,14 +188,16 @@
   $('#kbScale').onclick=()=>{K().scale=K().scale?0:1;allOff();layout();save()};
   $('#kbChord').onclick=()=>{const C=K().ch;C.on=C.on?0:1;S.kb.ch=C;allOff();learn=null;save();layout();paintCtl();if(C.on)toast('Ackordläge · '+C.mode+' · en tangent ger ett ackord')};
   $('#kbHold').onclick=()=>{hold=!hold;if(!hold){latched.forEach(k=>{if(![...pEl.values()].length||true)dropHeld(k)});latched.clear()}layout()};
-  /* (v345) arp buttons: rate (off → 1/8 → 1/16 → 1/32 → 1/16T; shift = back), direction and octaves show while it plays */
-  const paintArp=()=>{const a=AR(),C=K().ch,b=$('#kbArp'),d=$('#kbArpDir'),o=$('#kbArpOc');if(!b)return;const show=!C.on,act=show&&a.r!=='av';
-    b.hidden=!show;b.classList.toggle('on',act);b.textContent=act?'arp '+a.r:'arp';d.hidden=o.hidden=!act;d.textContent=a.dir;o.textContent='×'+a.oc};
+  /* (v345, v346) arp buttons: one tap turns it on or off (back on with its last rate); while it plays the rate (1/8 → 1/16 → 1/32 →
+     1/16T; shift = back), the direction and the octaves show next to it */
+  const paintArp=()=>{const a=AR(),C=K().ch,b=$('#kbArp'),rt=$('#kbArpR'),d=$('#kbArpDir'),o=$('#kbArpOc');if(!b)return;const show=!C.on,act=show&&a.r!=='av';
+    b.hidden=!show;b.classList.toggle('on',act);rt.hidden=d.hidden=o.hidden=!act;rt.textContent=a.lr;d.textContent=a.dir;o.textContent='×'+a.oc};
   const arpStep=(list,v,dir)=>list[(list.indexOf(v)+dir+list.length)%list.length];
   const arpRestart=()=>{const ids=[...held.keys()];if(arpT){clearInterval(arpT);arpT=0}
     ids.forEach(id=>{const h=held.get(id);if(!h)return;if(arpR()==='av'){if(h.chord&&!K().ch.on){h.chord=false;single=true;h.notes.forEach(n=>on(n,.82));single=false}}else if(!h.chord){h.notes.forEach(n=>off(n));h.chord=true}});
     if(arpR()!=='av'&&ids.length)arpKick()};
-  $('#kbArp').onclick=e=>{const a=AR();a.r=arpStep(ARP_R,a.r,e.shiftKey?-1:1);save();arpRestart();paintArp()};
+  $('#kbArp').onclick=()=>{const a=AR();a.r=a.r==='av'?a.lr:'av';save();arpRestart();paintArp()};
+  $('#kbArpR').onclick=e=>{const a=AR();a.lr=arpStep(ARP_RATES,a.lr,e.shiftKey?-1:1);if(a.r!=='av')a.r=a.lr;save();arpRestart();paintArp()};
   $('#kbArpDir').onclick=e=>{const a=AR();a.dir=arpStep(ARP_DIR,a.dir,e.shiftKey?-1:1);save();paintArp()};
   $('#kbArpOc').onclick=e=>{const a=AR();a.oc=a.oc%3+1;save();paintArp()};
   new ResizeObserver(()=>layout()).observe(keysEl);

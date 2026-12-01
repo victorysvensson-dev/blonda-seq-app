@@ -49,6 +49,7 @@ struct MasterParams { float filter = 0, echo = .38f, space = .4f, drive = .12f, 
 struct PumpParams { int src = 0; int rate = 4; float shape = -1, rel = -1, amt = 0; };   // src 0 = follow kick, 1 = beat (every `rate` 16ths); shape/rel -1 = classic (web null); amt: loopar (synth uses master.pump)
 struct BusParams { float lv = 1, filter = 0, drive = 0, glue = 0; int mute = 0, solo = 0; PumpParams pump; };
 constexpr int kBuses = 4;
+constexpr int kExtraMeters = 12;   // Seq3::extraMeters: see there
 static const char* const kBusIds[kBuses] = {"dr", "sy", "lp", "or"};
 struct FxParams { bool echoOn = true; float echoFb = .38f, echoTime = .75f; bool spaceOn = true; float spaceSize = 2.6f; bool tapeOn = true; float tapeColor = .75f;
                   bool crushOn = false; float crushBits = 6, crushMix = .4f; };
@@ -139,8 +140,8 @@ inline void paramRange(int group, int field, float& lo, float& hi) {
     if (group == PG_BUS && field == 1) { lo = -1; }
 }
 
-// pump curve (web pumpGain / pumpRel): b = 1 synth (amount = master pump), 2 loopar
-inline float pumpAmount(const Project& P, int b) { return b == 1 ? P.master.pump : (b == 2 ? P.bus[2].pump.amt : 0.f); }
+// pump curve (web pumpGain / pumpRel): b = 1 synth (amount = master pump), 2 loopar, 3 orbit (v346)
+inline float pumpAmount(const Project& P, int b) { return b == 1 ? P.master.pump : (b == 2 || b == 3 ? P.bus[b].pump.amt : 0.f); }
 inline float pumpRelease(const Project& P, int b) { const PumpParams& c = P.bus[b].pump; return c.rel >= 0 ? c.rel : .06f + std::min(pumpAmount(P, b), 1.f) * .33f; }
 inline float pumpExponent(const Project& P, int b) { const float sh = P.bus[b].pump.shape < 0 ? .5f : P.bus[b].pump.shape; return std::pow(2.f, (sh - .5f) * 3.2f); }
 inline float pumpCurve(const Project& P, int b, float u) { const float a = std::min(1.f, pumpAmount(P, b)), fl = 1 - std::pow(a, .7f); return fl + (1 - fl) * std::pow(std::max(0.f, std::min(1.f, u)), pumpExponent(P, b)); }
@@ -285,7 +286,7 @@ public:
     void setChain(int k, int v) { if (k >= 0 && k < 8) P_.chain[k] = (v >= 0 && v < kPatterns) ? v : -1; }
     int chainIndex() const { return P_.song && playing_ ? chainIdx_ : -1; }
     void setSoloOn(int t, bool on) { if (P_.solo >= 0) { P_.solos[P_.solo] = 1; P_.solo = -1; } if (t >= 0 && t < kTracks) P_.solos[t] = on; else { P_.solos.fill(0); P_.soloX.clear(); } applyParams(); }   // several channels can be soloed; t < 0 clears
-    void setBusPump(int b, int src, int rate, float shape, float rel, float amt) { if (b < 1 || b > 2) return; PumpParams& P = P_.bus[b].pump; P.src = src; P.rate = std::max(1, rate); P.shape = shape; P.rel = rel; P.amt = amt; }
+    void setBusPump(int b, int src, int rate, float shape, float rel, float amt) { if (b < 1 || b > 3) return; PumpParams& P = P_.bus[b].pump; P.src = src; P.rate = std::max(1, rate); P.shape = shape; P.rel = rel; P.amt = amt; }
     void setBusMute(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].mute = m; applyParams(); } }
     void setBusSolo(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].solo = m; applyParams(); } }
     bool busOn(int b) const { bool any = false; for (const auto& o : P_.bus) any = any || o.solo; return any ? P_.bus[b].solo != 0 : !P_.bus[b].mute; }
@@ -429,9 +430,9 @@ private:
         void push(double t0, float floor, float rel, float p) { const float st = at(t0); while (n > 0 && e[n - 1].t0 >= t0) --n; if (n == 8) { for (int i = 1; i < 8; ++i) e[i - 1] = e[i]; --n; } e[n++] = {t0, st, floor, std::max(.02f, rel), p}; }
         void prune(double now) { while (n > 1 && e[1].t0 <= now) { for (int i = 1; i < n; ++i) e[i - 1] = e[i]; --n; } }
         void clear() { n = 0; } };
-    PumpEnv penv_[3]; WebParam lpDuck_{1.f};
+    PumpEnv penv_[kBuses]; WebParam lpDuck_{1.f}, orDuck_{1.f};   // orDuck_: web A.buses.or.pg (v346)
     void pumpHit(int b, double t);
-    double pumpLast_[3] = {-9, -9, -9};
+    double pumpLast_[kBuses] = {-9, -9, -9, -9};
     public: float busPeak(int b) const { return busPk_[b]; } private: float busPk_[kBuses] = {};
     // meters for the page in the app (its analysers hear nothing there): each track after fader + pan, each bus after its pump
     // (as the web's analysers tap them): this block's peak and a mean square smoothed over ~50 ms
@@ -442,7 +443,7 @@ private:
     public: void extraMeters(float* x) const { x[0] = stxPo_; x[1] = std::sqrt(std::max(0.f, stxMo_)); x[2] = stmPo_; x[3] = std::sqrt(std::max(0.f, stmMo_));
         auto db = [](float g) { return -std::fabs(20.f * std::log10(std::max(1e-6f, g))); };
         x[4] = db(comp_.reduction()); x[5] = db(lim_.reduction()); for (int b = 0; b < 3; ++b) x[6 + b] = db(mb_.cp[b].reduction());
-        const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain
+        const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); x[11] = orDuck_.valueAt(t) * penv_[3].at(t); }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain, A.buses.or.pg.gain
     private: float stxPo_ = 0, stxMo_ = 0, stmPo_ = 0, stmMo_ = 0;
     void measureAdd(const float* L0, const float* R0, const float* L1, const float* R1, int n, float& pk, float& ms);
     // mastering: EQ shelves/peak, M/S width, loudness gain between the filter and the glue / limiter
