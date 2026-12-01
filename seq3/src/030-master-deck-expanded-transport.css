@@ -3,6 +3,8 @@
 .transport::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(17,18,17,.28)}
 .deck-scrim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .4s}
 .deck-scrim.on{opacity:1;pointer-events:auto}
+/* (v356) open, the master view lies above everything on the page – the studio (57) and the piano roll (59) included; toasts (62) and menus (80+) still come above it */
+.deck-scrim.on{z-index:60}.deck.open,.deck.dragging{z-index:61}
 .deck{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 26px);z-index:40;background:var(--yellow);color:#111211;border-radius:26px 26px 0 0;
   transform:translateY(105%);transition:transform .55s cubic-bezier(.2,.9,.25,1.04);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -24px 60px rgba(0,0,0,.45);
   padding:8px max(18px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}

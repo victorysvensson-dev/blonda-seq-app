@@ -449,7 +449,8 @@
     d.p=base.p.map((q0,c)=>{const p=fix(q0),big=c===0||c===6;p.freq=clp(J(p.freq,big?.18:.3),20,12000);p.dcy=clp(J(p.dcy,.45),1,8000);p.nfreq=clp(J(p.nfreq,.4),20,20000);p.ndcy=clp(J(p.ndcy,.45),1,8000);
       p.dist=clp(p.dist+(rr()-.5)*24,0,70);p.mix=clp(p.mix+(rr()-.5)*20,0,100);p.amt=clp(p.amt*(.7+rr()*.6),-96,96);p.eqg=clp(p.eqg+(rr()-.5)*4,-24,24);
       if(c===0)p.sub=clp(rr()*.45,0,1);if(rr()<.12)p.crush=clp(rr()*.35,0,1);return fix(p)})}
-  function msg(t,btns){const m=body&&body.querySelector('.dk-msg');if(!m)return;m.innerHTML='';const s=document.createElement('span');s.textContent=t;m.appendChild(s);
+  /* (v356) a plain message is the same toast as new chords and dice (one style everywhere); only a question with buttons stays in the card */
+  function msg(t,btns){if(!btns&&typeof toast==='function'){toast(t);return}const m=body&&body.querySelector('.dk-msg');if(!m)return;m.innerHTML='';const s=document.createElement('span');s.textContent=t;m.appendChild(s);
     (btns||[]).forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{m.innerHTML='';f()};m.appendChild(b)});if(!btns){clearTimeout(msg._t);msg._t=setTimeout(()=>{if(m.firstChild===s)m.innerHTML=''},4000)}}
   /* (v286) the file input has no accept list: iPadOS greys out file types it doesn't know (.mtpreset), so any file can be
      picked and the content decides */
