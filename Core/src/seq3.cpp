@@ -115,6 +115,12 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     { auto& o = eng.mini; const auto& j = E["mini"]; NI(o, j, o1r) NI(o, j, o1w) NI(o, j, o2r) NI(o, j, o2w) NF(o, j, o2f) NI(o, j, o3r) NI(o, j, o3w) NF(o, j, o3f) NI(o, j, o3lfo)
       NF(o, j, m1) NI(o, j, m1on) NF(o, j, m2) NI(o, j, m2on) NF(o, j, m3) NI(o, j, m3on) NF(o, j, mn) NI(o, j, mnon) NI(o, j, ncol) NF(o, j, cut) NF(o, j, emph) NF(o, j, contour)
       NF(o, j, fA) NF(o, j, fD) NF(o, j, fS) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NI(o, j, decSw) NI(o, j, kt1) NI(o, j, kt2) NF(o, j, glide) NI(o, j, glideOn) NF(o, j, modmix) NI(o, j, oscMod) NI(o, j, filtMod) NF(o, j, modAmt) NF(o, j, vol) }
+    {   // (v356) KORN (web S.eng.korn); its source: "korn:<built-in>" or a library sample's id ("smp:<id>" on the page)
+        auto& o = korn; const auto& j = E["korn"]; NF(o, j, pos) NF(o, j, size) NF(o, j, dens) NF(o, j, scat) NF(o, j, spread) NF(o, j, pjit) NF(o, j, oct) NF(o, j, rev) NF(o, j, motion) NF(o, j, tone) NF(o, j, att) NF(o, j, rel)
+        o.key = j["key"].numOr(1) > .5; o.frz = j["frz"].numOr(0) > .5;
+        const std::string src = j["src"].strOr("vox");
+        if (src.compare(0, 4, "smp:") == 0 && src.size() > 4) kornSrc = src.substr(4);
+        else kornSrc = std::string("korn:") + (src == "glass" || src == "string" || src == "air" ? src : "vox"); }
     { auto& o = eng.grime; const auto& j = E["grime"]; NI(o, j, wave) NF(o, j, cut) NF(o, j, res) NF(o, j, wob) NI(o, j, rate) NI(o, j, shape) NF(o, j, amp) NF(o, j, env) NF(o, j, dec) NF(o, j, dive) NF(o, j, dt)
       NF(o, j, glide) NF(o, j, sub) NF(o, j, drive) NF(o, j, growl) NF(o, j, vol) NI(o, j, oct) NF(o, j, uni) NI(o, j, ratio) NF(o, j, fold) NF(o, j, form) NF(o, j, vowel) NF(o, j, talk) NI(o, j, trate) NF(o, j, grow) NF(o, j, grT) }
     { auto& o = bris; const auto& j = E["bris"]; NF(o, j, wave) NF(o, j, pw) NF(o, j, det) NF(o, j, sub) NF(o, j, noise) NF(o, j, glide) NF(o, j, drift) NF(o, j, cut) NF(o, j, res) NF(o, j, fenv) NF(o, j, kt) NF(o, j, fvel)
@@ -419,7 +425,7 @@ void Seq3::prepare(float sampleRate) {
     dunk_.prepare(sr_);
     drums_[T_HAT].chokeTarget = &drums_[T_OHAT];
     for (auto& m : mot_) m.prepare(sr_);
-    for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); stx_[k].prepare(sr_, k); msx_[k].prepare(sr_, k); }
+    for (int k = 0; k < kMel; ++k) { mel_[k].prepare(sr_, k == 0); bris_[k].prepare(sr_); stx_[k].prepare(sr_, k); msx_[k].prepare(sr_, k); korn_[k].prepare(sr_); }
     stxBus_.prepare(sr_);
     stxFx_.prepare(sr_); stm_.prepare(sr_);
     const int maxB = 4096;
@@ -558,6 +564,7 @@ void Seq3::applyParams() {
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
+        { const bool kn = in == "korn"; if (kornOn_[k] && !kn) korn_[k].allOff(); kornOn_[k] = kn; korn_[k].P = P_.korn; korn_[k].tune = tp.tune; }   // (v356) KORN
         msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune; msx_[k].bpm = P_.bpm; msx_[k].mod = (P_.mods[11].rowsAny || P_.mods[11].xOn) ? &P_.mods[11] : nullptr;
         X.mod = P_.mods[10].rowsAny ? &P_.mods[10] : nullptr; X.shared = P_.enkel; X.mask = P_.enkMask[k]; X.bpm = P_.bpm;
     }
@@ -672,6 +679,7 @@ void Seq3::dropSample(const SampleData* smp) {
     for (auto& I : stxSt_.ins) for (int n = 0; n < 128; ++n) if (I.b[n] == smp) I.b[n] = nullptr;
     for (auto& M : stxSt_.msx) for (int i = 0; i < M.nrg; ++i) if (M.rg[i].buf == smp) { M.rg[i].buf = nullptr; }
     for (auto& m : msx_) m.dropSample(smp);
+    if (stxSt_.kornBuf == smp) stxSt_.kornBuf = nullptr; for (auto& q : korn_) q.dropSample(smp);
     for (auto& Q : stxSt_.smp) { if (Q.buf == smp) { Q.buf = nullptr; Q.valid = false; } for (int i = 0; i < Q.nsl; ++i) if (Q.sl[i].buf == smp) { Q.sl[i].buf = nullptr; Q.valid = false; } }
     for (auto& T : stx_) T.dropSample(smp);
 }
@@ -1001,6 +1009,7 @@ void Seq3::dispatch(long long blockStart, int frames) {
                 for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr, md ? &mp : nullptr);
             } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);   // Simple / Sampler: the Starter's engine
             else if (msxOn_[k]) msx_[k].trigger(ev.vel, ev.note, len, iv, n, off);    // Sample+
+            else if (kornOn_[k]) korn_[k].trigger(ev.vel, ev.note, len, iv, n, off);  // KORN
             else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
         }
         evq_.erase(evq_.begin() + e);
@@ -1013,7 +1022,8 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
     if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, 120.f, iv, 1, 0, nullptr, note); } else stx_[k].releaseLive(note, 0); return; }   // (v347) held as long as the key, then its own release
-    if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, 120.f, iv, 1, 0, note); } else msx_[k].releaseLive(note, 0); return; }   // (v347) as long as the key
+    if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, 120.f, iv, 1, 0, note); } else msx_[k].releaseLive(note, 0); return; }
+    if (kornOn_[k]) { if (on) { const int iv[1] = {0}; korn_[k].trigger(vel, note, 600.f, iv, 1, 0, note); } else korn_[k].releaseLive(note, 0); return; }   // KORN: as long as the key   // (v347) as long as the key
     if (on) { const int iv[1] = {0}; mel_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0, nullptr, true); }
     else mel_[k].releaseLive(note);
 }
@@ -1105,7 +1115,7 @@ void Seq3::render(float* L, float* R, int frames) {
         renderSamples(b0, n);
         for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n);
             bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.mods[9].xOn ? &P_.mods[9] : nullptr;   // web 187: the efter chain on every Bris voice
-            bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
+            bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); if (kornOn_[k] || korn_[k].active()) { korn_[k].buf = stxSt_.kornBuf; korn_[k].process(chL_[t].data(), chR_[t].data(), n); } }
         if (stxAny_) { std::memset(stxPL_.data(), 0, sizeof(float) * n); std::memset(stxPR_.data(), 0, sizeof(float) * n); std::memset(stxDL_.data(), 0, sizeof(float) * n); std::memset(stxDR_.data(), 0, sizeof(float) * n); }
         for (int k = 0; k < kMel; ++k) renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data());
         std::memset(busL_.data(), 0, sizeof(float) * n); std::memset(busR_.data(), 0, sizeof(float) * n);
@@ -1119,7 +1129,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
-            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
+            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || kornOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
             for (int x = 0; x < n; ++x) {

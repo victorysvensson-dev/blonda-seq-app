@@ -68,6 +68,7 @@ public:
             + std::to_string(S.tail) + std::to_string(S.br) + std::to_string(S.len) + (S.on ? "O" : "o") + (S.eng ? "E" : "e") + std::to_string(S.fx) + "p" + std::to_string(S.steps)
             + std::to_string(S.lx[0]) + "," + std::to_string(S.lx[1]) + "," + std::to_string(S.lx[2]) + "," + std::to_string(S.lx[3]) + "a" + std::to_string(S.atm) + std::to_string(S.atmK) + (S.muteAll ? "M" : "m") + (S.muteAck ? "K" : "k")
             + (bank_.count(atmId(S.atmK)) ? "+" : "-"); }   // everything StxBus reads from this copy
+        sig += "k" + ui.kornSrc + (bank_.count(ui.kornSrc) ? "+" : "-") + ";";   // (v356) KORN's source
         if (sig == bindSig_) return; bindSig_ = sig;
         {   // the Starter's state with the sample slots' buffers (bank pointers; the bank keeps them alive)
             auto* S = new StxState(ui.stx);
@@ -79,6 +80,7 @@ public:
                 Q.valid = Q.nsl > 0 && (M.kit || Q.buf);
             }
             { auto it = bank_.find(atmId(S->atmK)); S->atmBuf = it == bank_.end() ? nullptr : it->second; }   // the atmosphere bed (rendered by the page)
+            { auto it = bank_.find(ui.kornSrc); S->kornBuf = it == bank_.end() ? nullptr : it->second; }   // (v356) KORN's source
             // the rendered instrument notes: "ins:<name>:<note>" (":m" mono)
             for (const auto& kv : bank_) { const std::string& id = kv.first; if (id.compare(0, 4, "ins:") != 0) continue;
                 const size_t a = id.find(':', 4); if (a == std::string::npos) continue; const int ii = stxInsIndex(id.substr(4, a - 4)); if (ii < 0) continue;

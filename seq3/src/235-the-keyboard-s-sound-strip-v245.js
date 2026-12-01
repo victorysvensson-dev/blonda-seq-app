@@ -28,6 +28,7 @@
     sub:{o:()=>engE('sub'),A:null,D:['decay',v=>TS(.1+v*2.5),nrm,v=>.1+v*2.5],S:null,R:null},
     grime:{o:()=>engE('grime'),A:null,D:['dec',v=>TS(.02+v*.5),nrm,v=>.02+v*.5,'filter decay (shapes the filter sweep, the volume stays)'],S:null,R:null,held:1},
     chip:{o:()=>engE('chip'),A:null,D:['dec',v=>TS(.05+v*1.4),nrm,v=>.05+v*1.4],S:null,R:null},
+    korn:{o:()=>engE('korn'),A:['att',v=>TS(.002+v*v*4),nrm,v=>.002+v*v*4],D:null,S:null,R:['rel',v=>TS(.02+v*v*8),nrm,v=>.02+v*v*8]},
     msx:{o:()=>engE('msx'),A:['att',v=>TS(.001+v*v*2),nrm,v=>.001+v*v*2],D:['dec',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4],S:['sus',P,nrm],R:['rel',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4]}};
   /* ---- which track, which sound ---- */
   const kTrk=()=>{const b=kb.querySelector('#kbTrk button.on');const i=b?+b.dataset.i:S.sel;return TRACKS[i]&&TRACKS[i].mel?i:TRACKS.findIndex(t=>t.mel)};

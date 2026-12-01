@@ -2945,7 +2945,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v356</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v357</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3029,6 +3029,10 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
       <div class="card clone s101 in-pads" data-card="sh101" data-clone="sh101">
         <div class="cap"><span class="t">SH-101 · <b>mono synth</b></span><button class="grab" aria-label="Dra kortet"></button></div>
         <div class="cl-body"></div>
+      </div>
+      <div class="card korn in-pads" data-card="korn" data-clone="korn">
+        <div class="cap"><span class="t">Korn · <b>granular</b></span><button class="grab" aria-label="Dra kortet"></button></div>
+        <div class="kn-body"></div>
       </div>
       <div class="card in-pads in-mix in-live" data-card="scope">
         <div class="cap"><span class="t">Ut · nivå</span><button class="grab" aria-label="Dra kortet"></button></div>
@@ -3359,7 +3363,7 @@ const TRACKS=[
  {id:'syn8', name:'Acid', sub:'303',    hex:'#C6E85A', mel:true, x:1},
 ];
 /* melodic channels are named after what is actually loaded on them */
-const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
+const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+',korn:'Korn'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
 let _mnKey='',_mn={};
 function melNames(){let inst;try{inst=S.inst}catch(e){return null}if(!inst)return null;const k=JSON.stringify(inst);if(k===_mnKey)return _mn;_mnKey=k;_mn={};const used={};
   TRACKS.forEach(t=>{if(!t.mel)used[t.base.toLowerCase()]=1});
@@ -3479,7 +3483,7 @@ const DEFS={
         lead:{wave:'square',a:.005,d:.3,s:.5,r:.2,cut:.55,res:.25,env:.4},pad:{wave:'sawtooth',a:.6,d:1,s:.7,r:1.2,cut:.45,res:.1,env:.2},
         syn5:{wave:'sawtooth',a:.012,d:.7,s:.25,r:.35,cut:.5,res:.12,env:.35},syn6:{wave:'square',a:.005,d:.3,s:.5,r:.2,cut:.55,res:.25,env:.4},syn7:{wave:'sawtooth',a:.004,d:.22,s:.35,r:.12,cut:.42,res:.35,env:.55},syn8:{wave:'sawtooth',a:.004,d:.22,s:.35,r:.12,cut:.42,res:.35,env:.55}},
  inst:{bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'},
- eng:{msx:{att:.03,dec:.5,sus:1,rel:.25},acid:{cut:.32,res:.72,env:.6,dec:.3,acc:.6,drive:.35,dtone:.5,st:.2,wave:'sawtooth',slide:0},fm:{ratio:3,index:.42,decay:.4,bell:.3,rel:.25,bright:.6},
+ eng:{korn:{src:'vox',pos:.3,size:.45,dens:.5,scat:.25,spread:.5,pjit:.08,oct:0,rev:.1,motion:.58,tone:.8,att:.25,rel:.45,key:1,frz:0},msx:{att:.03,dec:.5,sus:1,rel:.25},acid:{cut:.32,res:.72,env:.6,dec:.3,acc:.6,drive:.35,dtone:.5,st:.2,wave:'sawtooth',slide:0},fm:{ratio:3,index:.42,decay:.4,bell:.3,rel:.25,bright:.6},
       sub:{decay:.5,punch:.45,drive:.3,tone:.5,glide:.2,click:.4},pluck:{damp:.55,bright:.6,body:.35,len:.45,width:.5,drive:.2},
       super:{detune:.45,attack:.3,release:.5,bright:.5,width:.75,air:.4},
       sh101:{lfoR:.45,lfoW:0,vcoMod:0,range:1,pw:.35,pwmSrc:0,pulse:.55,saw:.7,sub:.45,subMode:0,noise:0,cut:.35,res:.45,env:.5,vcfMod:0,kybd:.5,vcaMode:0,A:.02,D:.35,S:.3,R:.18,porta:.2,portaMode:2,vol:.8},
@@ -3734,6 +3738,11 @@ function scaleChord(n){let i=SCALE.indexOf(n);if(i<0)i=SCALE.findIndex(x=>x>=n);
 const pc=v=>[String(Math.round(v*100)),'%'],msF=x=>x<1?[String(Math.round(x*1000)),'ms']:[x.toFixed(2),'s'];
 const FM_R=[.5,1,1.5,2,3,3.5,7];
 const ENG={
+ /* (v356) KORN: granular (piece 256e) */
+ korn:{name:'Korn',tag:'granular · grains of a sound',dot:'#E9C54A',ps:[{k:'pos',l:'position',f:pc},{k:'size',l:'size',f:v=>msF(.01*Math.pow(100,v))},{k:'dens',l:'density',f:v=>[(2*Math.pow(50,v)).toFixed(v<.6?1:0),'/s']},{k:'scat',l:'scatter',f:pc},
+   {k:'motion',l:'motion',f:v=>{const s=(v-.5)*2,x=s<0?-s*s:s*s;return [(x>=0?'+':'')+x.toFixed(2),'×']}},{k:'rev',l:'reverse',f:pc},{k:'pjit',l:'pitch drift',f:v=>['±'+(v*v*7).toFixed(1),'st']},{k:'spread',l:'spread',f:pc},
+   {k:'tone',l:'tone',f:v=>{const h=150*Math.pow(120,v);return h>=1000?[(h/1000).toFixed(1),'khz']:[String(Math.round(h)),'hz']}},{k:'oct',l:'octave up',f:pc},{k:'att',l:'attack',f:v=>msF(.002+v*v*4)},{k:'rel',l:'release',f:v=>msF(.02+v*v*8)}],
+   opts:[{k:'src',ch:[['vox','vox'],['glass','glass'],['string','string'],['air','air']]},{k:'key',ch:[[1,'follows the key'],[0,'fixed pitch']]},{k:'frz',ch:[[0,'moving'],[1,'frozen']]}]},
  msx:{name:'Sample+',tag:'your sampled instruments · multisample',dot:'#EDEBE3',ps:[{k:'att',l:'attack',f:v=>msF(.001+v*v*2)},{k:'dec',l:'decay',f:v=>msF(.02+v*v*4)},{k:'sus',l:'sustain',f:pc},{k:'rel',l:'release',f:v=>msF(.02+v*v*4)}],opts:[]},
  analog:{name:'Analog',tag:'subtractive · envelope',dot:'#F2788E'},
  enkel:{name:'Enkel',tag:'starterns ljud · enkel synt',ps:[],opts:[]},
@@ -3777,7 +3786,7 @@ const ENG={
 function engOvf(){const e=document.getElementById('engs');if(e)e.classList.toggle('ovf',e.scrollWidth>e.clientWidth+2)}
 addEventListener('resize',()=>{engOvf();requestAnimationFrame(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}})});
 try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();
-const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx'];
+const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx','korn'];
 let GL=null;
 /* (v272) VGL: the glide from the track's last note (voice mode), on top of any glide drawn in the notes */
 let VGL=null,VMONO=false;const VMS={};
@@ -3797,7 +3806,7 @@ function melVoice(id,t,v,p,out,note,len){const M=(S.vm||{})[id],m=M?M.m|0:0,gl=M
   try{melVoice0(id,t,v,p,o,note,len)}finally{VGL=null;VMONO=false}}
 function melVoice0(id,t,v,p,out,note,len){const e=S.inst[id]||'analog',vc=(VOIC1||VMONO||(S.chord&&S.chord[id]===0))?[0]:id==='pad'?scaleChord(note):VOIC[id];
   switch(e){case 'acid':acidVoice(id,t,v,p,out,note,len);break;case 'sub':subVoice(id,t,v,p,out,note,len);break;case 'fm':fmVoice(t,v,p,out,note,len,vc);break;
-    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
+    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'korn':if(window.kornVoice)kornVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
     default:synthVoice(t,v,p,out,note,len,S.synth[id],vc,id==='bass')}}
 function acidVoice(id,t,v,p,out,note,len){const E=S.eng.acid,fr=hz(note+p.tune),acc=v>=.95,last=acidLast[id],o=ctx.createOscillator();o.type=E.wave;
   if(E.slide&&last&&t>last.t&&t-last.t<len*1.6){o.frequency.setValueAtTime(last.f,t);o.frequency.exponentialRampToValueAtTime(fr,t+.02+E.st*.28)}else o.frequency.setValueAtTime(fr,t);acidLast[id]={t,f:fr};glideOsc(o.frequency,fr,t);
@@ -5894,7 +5903,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   function on(n,v,dt){initAudio();ctx.resume();if(n<24||n>96)return;const ex=vc.get(n);if(ex){ex.c++;return}const t=ctx.currentTime+.004+(dt||0);
     /* (v347) STX_LIVE: Simple and the sampler hold the note as long as the key and release it on let go (SIMPLE.release in off) */
     window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,(S.inst[TRACKS[kTrack()].id]==='msx')?60:60/S.bpm/4*24)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t)}
-  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const e=S.inst[TRACKS[i].id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
+  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const e=S.inst[TRACKS[i].id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));if(e==='korn')return Math.min(8,.02+engE('korn').rel*engE('korn').rel*8);return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
   function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
     o.ng.gain.cancelAndHoldAtTime(at);o.ng.gain.setValueAtTime(o.ng.gain.value||1,at);o.ng.gain.setTargetAtTime(0,at,rel/3);setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(rel*4+.4+(at-now))*1000);recOff(n)}
   function blip(n,v,t,lenS){const o=voiceStart(n,v,t,lenS);if(o&&o.nat!=null){if(NATIVE.timed&&NATIVE.timed())NATIVE.note(o.i,o.nat,0,false,t+lenS);else setTimeout(()=>NATIVE.note(o.i,o.nat,0,false),Math.max(30,(t+lenS-ctx.currentTime)*1000))}const end=t+lenS,rel=relTime(o.i);o.ng.gain.setValueAtTime(1,end);o.ng.gain.setTargetAtTime(0,end,rel/3);
@@ -6281,7 +6290,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   [panes,pl,pr].forEach(el=>el&&el.addEventListener('scroll',onScroll,{passive:true}));setTimeout(()=>{const x=document.querySelector('.pane.extra');x&&x.addEventListener('scroll',onScroll,{passive:true})},400);fh&&fh.addEventListener('scroll',onScroll,{passive:true,capture:true});
   addEventListener('resize',all);setInterval(()=>{if(CO.matches)all()},300);all();
   /* intent gate: on touch, a swipe that starts on a control scrolls the page; a short hold (or a sideways drag on sideways controls) grabs the control */
-  const GV='.knob,.bkn,.cl-k,.cl-st,.edial,.snd-tile:not(.wide),.dl-disc,.dl-it,.syn-big,.syn-sm,.pnum,.ms .fd,.orb-ctl b,.xy,.syn-cv',GH='.cells,.bigsteps,.snd-hero,.snd-tile.wide,.dl-ruler,.sins-vel,.lp .vol,.ms .pn,.orb',GA=GV+','+GH,HOLD=160,SLOP=7;
+  const GV='.knob,.kn-k,.bkn,.cl-k,.cl-st,.edial,.snd-tile:not(.wide),.dl-disc,.dl-it,.syn-big,.syn-sm,.pnum,.ms .fd,.orb-ctl b,.xy,.syn-cv',GH='.cells,.bigsteps,.snd-hero,.snd-tile.wide,.dl-ruler,.sins-vel,.lp .vol,.ms .pn,.orb',GA=GV+','+GH,HOLD=160,SLOP=7;
   /* one gate per finger, so two hands can work at once (keyboard + knob, two knobs …) */
   const GS=new Map();
   const performing=()=>{if(window.__kb&&__kb.touching&&__kb.touching())return true;for(const g of GS.values())if(g.st===1)return true;return false};
@@ -10255,6 +10264,7 @@ const RS_SEC={
   chip:[['puls',['@duty','@oct','crush']],['rörelse',['@arpm','arp','vib','dec']]],
   super:[['oscillatorer',['detune','bright','air']],['form',['attack','release','width']]],
   msx:[['envelope',['att','dec','sus','rel']]],
+  korn:[['grain',['pos','size','dens','scat']],['motion',['motion','rev','pjit','spread']],['colour',['tone','oct','att','rel']]],
   grime:[['oscillator',['@wave','@oct','uni','ratio','growl','sub']],['växt',['grow','grT','fold']],['filter',['cut','res','env','dec','drive']],['wob',['@shape','wob','rate','amp']],['formant',['form','vowel','talk','trate']],['tonhöjd',['dive','dt','glide']]]};
 const RS_CLONE={mini:'mini',sh101:'sh101',bris:'bris'};
 const RS_WAVE=[['sawtooth','såg'],['square','fyrkant'],['triangle','triangel'],['sine','sine']];
@@ -10603,6 +10613,7 @@ body:has(#deck.open) .srail,body:has(#deckScrim.on) .srail{visibility:hidden!imp
   function presetList(e){const L=[];if(e==='grime')GR_PRE.forEach((p,i)=>L.push({l:p[0],g:'grime',f:()=>{grimeLoadPre(i);try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}}}));
     if(e==='mini'&&window.__mini)__mini.pre.forEach(p=>L.push({l:p[0],g:'moog',f:()=>__mini.load(p)}));if(e==='sh101'&&window.__sh101&&__sh101.pre)__sh101.pre.forEach(p=>L.push({l:p[0],g:'sh-101',f:()=>__sh101.load(p)}));
     if(e==='bris'&&typeof BR_PRE!=='undefined')BR_PRE.forEach(p=>L.push({l:p[1],g:'bris · '+p[0].toLowerCase(),f:()=>{if(window.__bris&&__bris.load)__bris.load(p);else{Object.assign(engE('bris'),BR_DEF,p[2]);try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}}));
+    if(e==='korn'&&window.__korn&&__korn.pre)__korn.pre.forEach(p=>L.push({l:p[0],g:'korn · scenes',f:()=>__korn.load(p)}));
     if(e==='acid')ACID_PRE.forEach(p=>L.push({l:p[0],g:'acid · '+p[1],f:()=>{Object.assign(engE('acid'),JSON.parse(JSON.stringify(DEFS.eng.acid)),p[2])}}));
     if(e==='analog')ANA_PRE.forEach(p=>L.push({l:p[0],g:'analog · '+p[1],f:()=>{const o=S.synth[RS.id];if(o)Object.assign(o,JSON.parse(JSON.stringify(DEFS.synth[RS.id]||DEFS.synth.bass)),p[2])}}));
     if(e==='enkel'&&window.ENK_PRE){ENK_PRE.forEach(p=>L.push({l:p[0],g:'simple · '+p[1],f:()=>SIMPLE.quiet(()=>{const o=rsObj('enkel'),D=DEFS.eng.enkel;ENK_PT.forEach(k=>o[k]=D[k]);Object.assign(o,p[3]);if(!S.mods)S.mods={};S.mods.enkel=p[4]?JSON.parse(JSON.stringify(p[4])):null;modOf('enkel');try{SIMPLE.pick(RS.id,p[2]);refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}})}));
@@ -11321,7 +11332,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v356</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v357</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15568,7 +15579,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
      float32 at the engine's rate (resampled here by the browser if the page runs at another rate). The app puts them in
      the engine's bank and the engine binds them where the project uses them. */
   function needIds(){const s=new Set();try{Object.values(S.dk||{}).forEach(k=>{if(typeof k==='string'&&k.startsWith('smp:'))s.add(k.slice(4))});
-    (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)})}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
+    (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)});
+    /* (v356) KORN playing a library sample */const kE=S.eng&&S.eng.korn;if(kE&&String(kE.src||'').startsWith('smp:')&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='korn'))s.add(String(kE.src).slice(4))}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
   const SQ={have:new Set(),busy:false,want:new Set()};
   /* Simple's rendered instruments (rhodes, flygel …): the notes the C++ engine plays are rendered here at its rate and sent like
      samples ("ins:<name>:<note>", ":m" when mono). A coarse set goes first so the engine always has a note within a few
@@ -15586,6 +15598,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     try{const list=needIds().map(id=>({id,get:async()=>{const sm=SMP.get(id);return sm?await ensureBuf(sm):null}}));
       stxSlots().forEach(s=>{if(s)s.bufs.forEach(b=>list.push({id:b.id,get:async()=>b.buf}))});
       msxBufs().forEach(b=>list.push({id:b.id,get:async()=>b.buf}));
+      /* (v356) KORN's built-in source: made here (seeded, the same every time) at the engine's rate, sent as "korn:<name>" */
+      try{const kE=S.eng&&S.eng.korn,src=kE?String(kE.src||'vox'):'vox';if(window.KORN_API&&!src.startsWith('smp:')&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='korn')){const id=KORN_API.srcId(kE);
+        list.push({id,get:async()=>{const sr=K.st.sr,[L,R]=KORN_API.src(id.slice(5),sr),b=new AudioBuffer({length:L.length,numberOfChannels:2,sampleRate:sr});b.copyToChannel(L,0);b.copyToChannel(R,1);return b}})}}catch(e){globalThis.__el&&globalThis.__el(e)}
       /* the Starter's atmosphere bed: the page makes it (seeded, the same every time) at the engine's rate */
       try{const P=S.stx;if(P&&+(P.k&&P.k.atm||0)>0&&typeof insAtmos==='function'){const kind=INS_ATM.includes(P.atmK)?P.atmK:'vinyl';list.push({id:'atm:'+kind,get:async()=>insAtmos(new OfflineAudioContext(2,1,K.st.sr),kind)})}}catch(e){globalThis.__el&&globalThis.__el(e)}
       for(const it of insItems()){if(!K.on)break;if(SQ.have.has(it.base)||SQ.have.has(it.base+':m'))continue;let ch=null;try{ch=it.get()}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -15792,6 +15807,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     sub:{o:()=>engE('sub'),A:null,D:['decay',v=>TS(.1+v*2.5),nrm,v=>.1+v*2.5],S:null,R:null},
     grime:{o:()=>engE('grime'),A:null,D:['dec',v=>TS(.02+v*.5),nrm,v=>.02+v*.5,'filter decay (shapes the filter sweep, the volume stays)'],S:null,R:null,held:1},
     chip:{o:()=>engE('chip'),A:null,D:['dec',v=>TS(.05+v*1.4),nrm,v=>.05+v*1.4],S:null,R:null},
+    korn:{o:()=>engE('korn'),A:['att',v=>TS(.002+v*v*4),nrm,v=>.002+v*v*4],D:null,S:null,R:['rel',v=>TS(.02+v*v*8),nrm,v=>.02+v*v*8]},
     msx:{o:()=>engE('msx'),A:['att',v=>TS(.001+v*v*2),nrm,v=>.001+v*v*2],D:['dec',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4],S:['sus',P,nrm],R:['rel',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4]}};
   /* ---- which track, which sound ---- */
   const kTrk=()=>{const b=kb.querySelector('#kbTrk button.on');const i=b?+b.dataset.i:S.sel;return TRACKS[i]&&TRACKS[i].mel?i:TRACKS.findIndex(t=>t.mel)};
@@ -16457,6 +16473,222 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=document.getElement
 .ptile.mm-tile{cursor:pointer}.ptile.mm-tile:not(.on){opacity:.7}
 @media (max-width:560px){.mm-r{display:flex;flex-wrap:wrap}.mm-r select{flex:1 1 0}.mm-r input[type=range]{flex:1 1 70%}}`;document.head.appendChild(st);
 })();
+/* ================= (v356) KORN – a granular synth. A sound (a built-in source or one of your samples) is cut into small grains
+   that play over each other: where in the sound (pos), how long each grain is (size), how many per second (density), how far
+   they stray (scatter), their pitch and stereo spread, some backwards, the place moving through the sound (motion) or frozen.
+   Every note is its own voice. The same algorithm runs in the app's C++ engine (Core/include/blonda/korn.hpp): change both.
+   The built-in sources are made here (seeded, the same every time) and sent to the C++ engine like a sample ("korn:<name>"). ================= */
+const KORN_DEF={src:'vox',pos:.3,size:.45,dens:.5,scat:.25,spread:.5,pjit:.08,oct:0,rev:.1,motion:.58,tone:.8,att:.25,rel:.45,key:1,frz:0};
+const KORN_SRCS=[['vox','vox','a choir that turns from a to o to e'],['glass','glass','struck glass and a soft tone'],['string','string','bowed strings that open up'],['air','air','wind and a faint whistle']];
+/* the six scenes: a starting point each (the rest of the knobs from KORN_DEF) */
+const KORN_SCN=[
+ ['fog','slow and wide, long soft grains',{src:'vox',pos:.35,size:.72,dens:.62,scat:.35,spread:.8,pjit:.06,oct:0,rev:.15,motion:.54,tone:.62,att:.6,rel:.7}],
+ ['sand','tiny bright specks scattered in space',{src:'glass',pos:.2,size:.12,dens:.82,scat:.7,spread:1,pjit:.35,oct:.25,rev:.3,motion:.6,tone:.92,att:.2,rel:.55}],
+ ['tape','one place in the sound, worn and wobbly',{src:'string',pos:.5,size:.5,dens:.45,scat:.08,spread:.25,pjit:.22,oct:0,rev:0,motion:.5,tone:.48,att:.1,rel:.35,frz:1}],
+ ['halo','rising octaves, a shimmer above',{src:'vox',pos:.55,size:.58,dens:.6,scat:.3,spread:.7,pjit:.04,oct:.6,rev:.05,motion:.56,tone:.85,att:.45,rel:.8}],
+ ['pulse','short grains in a steady stream',{src:'glass',pos:.1,size:.22,dens:.38,scat:.05,spread:.4,pjit:0,oct:0,rev:0,motion:.62,tone:.75,att:.02,rel:.2}],
+ ['tide','the place drifts back and forth, half backwards',{src:'air',pos:.4,size:.62,dens:.55,scat:.45,spread:.9,pjit:.12,oct:.1,rev:.5,motion:.38,tone:.7,att:.5,rel:.75}]];
+/* the derived numbers: the page's voice and the C++ engine use the same ones */
+const kornN={size:v=>.01*Math.pow(100,v),dens:v=>2*Math.pow(50,v),speed:(v,frz)=>{if(frz)return 0;const s=(v-.5)*2;return s<0?-s*s:s*s},
+  tone:v=>150*Math.pow(120,v),att:v=>.002+v*v*4,rel:v=>.02+v*v*8};
+/* ---- the built-in sources (3 s, stereo, at the engine's rate), from a seeded random so they are the same everywhere ---- */
+function kornRng(seed){let x=(seed>>>0)||1;return ()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function kornSrcBuild(name,sr){const N=Math.round(sr*3),L=new Float32Array(N),R=new Float32Array(N),T=N/sr,TW=Math.PI*2,rnd=kornRng(0x4B0E1+name.length*977);
+  const f0=261.6256;
+  if(name==='glass'){const parts=[[1,1],[2.756,.55],[5.404,.32],[8.933,.2],[13.34,.12]],hits=[0,.42,.95,1.38,1.9,2.4];
+    hits.forEach((h,j)=>{const base=f0*(j%3===1?1.5:j%3===2?2:1),pan=(rnd()*2-1)*.6,gL=Math.sqrt(.5*(1-pan)),gR=Math.sqrt(.5*(1+pan)),s0=Math.round(h*sr);
+      parts.forEach(([r,a])=>{const f=base*r;if(f>sr*.45)return;const dec=1.6/Math.sqrt(r),w=TW*f/sr;for(let i=s0;i<N;i++){const t=(i-s0)/sr,e=a*Math.exp(-t/dec)*Math.min(1,t*400);if(e<1e-4)break;const v=Math.sin(w*(i-s0))*e;L[i]+=v*gL;R[i]+=v*gR}})});
+    for(let i=0;i<N;i++){const t=i/sr,s=Math.sin(TW*f0*t)*.08*(.5+.5*Math.sin(TW*.33*t));L[i]+=s;R[i]+=s}}
+  else if(name==='air'){let b1L=0,b2L=0,b1R=0,b2R=0;
+    for(let i=0;i<N;i++){const t=i/sr,fc=500+1600*(.5+.5*Math.sin(TW*.21*t+.6)),q=6,w=TW*fc/sr,al=Math.sin(w)/(2*q),cs=Math.cos(w),a0=1+al;
+      const nL=rnd()*2-1,nR=rnd()*2-1;/* a resonant band-pass (state-variable, two poles) on each side */
+      const yL=(al*nL+2*cs*b1L-(1-al)*b2L)/a0;b2L=b1L;b1L=yL;const yR=(al*nR+2*cs*b1R-(1-al)*b2R)/a0;b2R=b1R;b1R=yR;
+      const wh=Math.sin(TW*f0*4*t+.3*Math.sin(TW*4.2*t))*.05*(.5+.5*Math.sin(TW*.5*t));L[i]=yL*1.6+wh;R[i]=yR*1.6+wh*.8}}
+  else{/* vox / string: harmonics with a moving spectrum, a little vibrato, the right side slightly apart */
+    const H=Math.max(1,Math.floor(sr*.45/f0)),ph=[new Float64Array(H+1),new Float64Array(H+1)],amp=new Float64Array(H+1);
+    const VOW=[[800,1150,2900],[450,800,2830],[400,2000,2550]],g=(x,b)=>Math.exp(-(x*x)/(2*b*b));
+    let breath=0;
+    for(let i=0;i<N;i++){const t=i/sr,u=t/T;
+      if((i&63)===0){for(let h=1;h<=H;h++){const f=h*f0;let a;
+          if(name==='string'){const br=.25+.75*(.5-.5*Math.cos(TW*u*.5+.2));a=Math.pow(h,-1)*Math.exp(-h*(1.2-br)*.18)}
+          else{const k=Math.min(1.999,u*2),j=Math.floor(k),fr=k-j,F=VOW[j].map((x,m)=>x+(VOW[j+1][m]-x)*fr);
+            a=.08/h+g(f-F[0],110)+.6*g(f-F[1],140)+.3*g(f-F[2],210)}amp[h]=a}}
+      const vib=1+.004*Math.sin(TW*5.1*t)+(name==='string'?.002*Math.sin(TW*.7*t):0);
+      for(let c=0;c<2;c++){const det=c?1.003:1,vb=c?1+.004*Math.sin(TW*5.1*t+1.3):vib;let s=0;
+        for(let h=1;h<=H;h++){const P=ph[c];P[h]+=h*f0*det*vb/sr;if(P[h]>=1)P[h]-=Math.floor(P[h]);s+=Math.sin(TW*P[h])*amp[h]}(c?R:L)[i]=s}
+      if(name==='vox'){breath+=.08*((rnd()*2-1)-breath);L[i]+=breath*.15;R[i]+=breath*.15}}}
+  /* soft start and end, then all sources to the same loudness (rms .2, the peak never above .95) */
+  let mx=0,ss=0;const fd=Math.round(sr*.02);for(let i=0;i<N;i++){const e=Math.min(1,i/fd,(N-1-i)/fd);L[i]*=e;R[i]*=e;mx=Math.max(mx,Math.abs(L[i]),Math.abs(R[i]));ss+=L[i]*L[i]+R[i]*R[i]}
+  const rms=Math.sqrt(ss/(2*N)),k=rms>0?Math.min(.2/rms,.95/mx):1;for(let i=0;i<N;i++){L[i]*=k;R[i]*=k}return [L,R]}
+const KORN_CACHE=new Map();/* "name@sr" -> [L, R] */
+function kornSrc(name,sr){const k=name+'@'+sr;let v=KORN_CACHE.get(k);if(!v){v=kornSrcBuild(name,sr);KORN_CACHE.set(k,v)}return v}
+/* ---- the voice: one AudioWorklet node per note (the same steps as KornVoice in the C++ engine) ---- */
+const KORN_WK=`const KB=globalThis.__kornBuf||(globalThis.__kornBuf=new Map());
+const WT=new Float32Array(1025);for(let i=0;i<=1024;i++)WT[i]=.5-.5*Math.cos(2*Math.PI*i/1024);
+class Load extends AudioWorkletProcessor{constructor(){super();this.port.onmessage=e=>{const d=e.data;if(d&&d.id)KB.set(d.id,{L:d.L,R:d.R,n:d.L.length})}}process(){return true}}
+registerProcessor('blonda-korn-load',Load);
+class V extends AudioWorkletProcessor{constructor(o){super();const p=o.processorOptions;this.p=p;this.x=(p.seed>>>0)||1;this.g=[];for(let i=0;i<32;i++)this.g.push({on:false,pos:0,inc:0,k:0,L:1,ws:0,gl:0,gr:0});
+    this.env=0;this.rel=false;this.cd=0;this.ph=-1;this.yl=0;this.yr=0;this.done=false;this.off=p.off;this.port.onmessage=e=>{if(e.data&&e.data.off!=null)this.off=Math.min(this.off,e.data.off)}}
+  rnd(){let x=this.x;x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;this.x=x;return x/4294967296}
+  process(_,outs){const o=outs[0],oL=o[0],oR=o[1]||o[0],n=oL.length,p=this.p,B=KB.get(p.src);if(this.done)return false;
+    if(!B){if(currentFrame>p.t0+sampleRate*2)return false;return true}
+    const N=B.n,sL=B.L,sR=B.R;if(this.ph<0)this.ph=p.pos*N;
+    for(let i=0;i<n;i++){const f=currentFrame+i;if(f<p.t0){oL[i]=0;if(oR!==oL)oR[i]=0;continue}
+      if(!this.rel&&f>=this.off)this.rel=true;
+      if(this.rel){this.env-=p.rd;if(this.env<=0){this.env=0;this.done=true;for(let z=i;z<n;z++){oL[z]=0;if(oR!==oL)oR[z]=0}break}}else if(this.env<1){this.env+=p.ad;if(this.env>1)this.env=1}
+      if(this.cd<=0){const r0=this.rnd(),r1=this.rnd(),r2=this.rnd(),r3=this.rnd(),r4=this.rnd(),r5=this.rnd();this.cd+=p.iv*(.7+.6*r0);
+        let s=null;for(const q of this.g)if(!q.on){s=q;break}
+        if(s){let st=this.ph+(r1*2-1)*p.jit*N;st-=Math.floor(st/N)*N;const pj=(r2*2-1)*p.pj,up=r3<p.oct,bk=r4<p.rev,pn=(r5*2-1)*p.spread;
+          const rate=p.kr*Math.pow(2,pj/12)*(up?2:1);s.on=true;s.pos=st;s.inc=bk?-rate:rate;s.k=0;s.L=p.gl;s.ws=1024/p.gl;s.gl=Math.sqrt(.5*(1-pn));s.gr=Math.sqrt(.5*(1+pn))}}
+      this.cd-=1;let aL=0,aR=0;
+      for(const q of this.g){if(!q.on)continue;const x=q.k*q.ws,xi=x|0,w=WT[xi]+(WT[xi+1]-WT[xi])*(x-xi);
+        let ps=q.pos;ps-=Math.floor(ps/N)*N;const j=ps|0,fr=ps-j,j2=j+1<N?j+1:0;
+        aL+=(sL[j]+(sL[j2]-sL[j])*fr)*w*q.gl;aR+=(sR[j]+(sR[j2]-sR[j])*fr)*w*q.gr;q.pos+=q.inc;if(++q.k>=q.L)q.on=false}
+      this.ph+=p.sp;if(this.ph>=N||this.ph<0)this.ph-=Math.floor(this.ph/N)*N;
+      const e=this.env*p.nm;this.yl+=p.la*(aL*e-this.yl);this.yr+=p.la*(aR*e-this.yr);oL[i]=this.yl;if(oR!==oL)oR[i]=this.yr}
+    return !this.done}}
+registerProcessor('blonda-korn',V);`;
+/* the numbers a voice needs, from the knobs (the C++ engine computes the same in KornVoice::start) */
+function kornPlan(E,sr,note,vel){const sz=kornN.size(E.size),gps=kornN.dens(E.dens),gl=Math.max(16,Math.round(sz*sr));
+  return {pos:E.pos,gl,iv:sr/gps,jit:E.scat*.25,pj:E.pjit*E.pjit*7,oct:E.oct*.6,rev:E.rev,spread:E.spread,sp:kornN.speed(E.motion,E.frz),
+    kr:E.key?Math.pow(2,(note-60)/12):1,nm:.6/Math.sqrt(Math.max(1,gps*sz))*(.25+.75*vel),la:1-Math.exp(-2*Math.PI*Math.min(kornN.tone(E.tone),sr*.45)/sr),
+    ad:1/(kornN.att(E.att)*sr),rd:1/(kornN.rel(E.rel)*sr)}}
+const KORN={ld:new WeakMap(),live:new Map(),seed:1};
+/* the source's id: built-in "korn:<name>", or a sample from the library (its own id, the same one the C++ engine is sent) */
+function kornSrcId(E){const s=String(E.src||'vox');return s.startsWith('smp:')?s.slice(4):'korn:'+(KORN_SRCS.some(x=>x[0]===s)?s:'vox')}
+async function kornBufOf(E,sr){const s=String(E.src||'vox');if(s.startsWith('smp:')){const sm=SMP.get(s.slice(4));if(!sm)return null;const b=await ensureBuf(sm);if(!b)return null;
+    if(b.sampleRate===sr)return [b.getChannelData(0),b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)];
+    const oc=new OfflineAudioContext(2,Math.max(1,Math.ceil(b.duration*sr)),sr),n=oc.createBufferSource();n.buffer=b;n.connect(oc.destination);n.start(0);const r=await oc.startRendering();return [r.getChannelData(0),r.getChannelData(1)]}
+  return kornSrc(KORN_SRCS.some(x=>x[0]===s)?s:'vox',sr)}
+/* the context's loader node and the sources it has been given */
+function kornCtx(c){let m=KORN.ld.get(c);if(m)return m;m={ready:null,node:null,has:new Set(),busy:new Map()};KORN.ld.set(c,m);
+  m.ready=wkLoad(c,'korn',KORN_WK).then(()=>{m.node=new AudioWorkletNode(c,'blonda-korn-load',{numberOfInputs:0,numberOfOutputs:1});return m}).catch(e=>{globalThis.__el&&globalThis.__el(e);m.err=e;return m});return m}
+function kornFeed(c,E){const m=kornCtx(c),id=kornSrcId(E);if(m.has.has(id)||m.busy.has(id))return;
+  m.busy.set(id,(async()=>{try{await m.ready;if(!m.node)return;const ch=await kornBufOf(E,c.sampleRate);if(!ch)return;
+    m.node.port.postMessage({id,L:new Float32Array(ch[0]),R:new Float32Array(ch[1])});m.has.add(id)}catch(e){globalThis.__el&&globalThis.__el(e)}finally{m.busy.delete(id)}})())}
+function kornVoice(id,t,v,p,out,note,len,vc){if(!out||!out.context||!out.context.audioWorklet)return;const c=out.context,E=engE('korn');kornFeed(c,E);const m=kornCtx(c);
+  const ivs=Array.isArray(vc)&&vc.length?vc:[0],live=window.STX_LIVE!=null,lk=live?id+':'+window.STX_LIVE:null;
+  const go=()=>{if(!m.node)return;const sr=c.sampleRate,t0=Math.max(t,c.currentTime),f0=Math.round(t0*sr),nodes=[];
+    if(lk){const was=KORN.live.get(lk);if(was)was.forEach(x=>{try{x.port.postMessage({off:f0})}catch(_){globalThis.__el&&globalThis.__el(_)}})}
+    ivs.forEach((iv,j)=>{const nn=note+iv+(p&&p.tune||0),P=kornPlan(E,sr,nn,v*(j?.8:1));
+      P.src=kornSrcId(E);P.t0=f0;P.off=live?f0+Math.round(sr*600):f0+Math.round(Math.max(.02,len||.2)*sr);P.seed=(Math.imul(nn+1,2654435761)^Math.imul(KORN.seed++,40503))>>>0;
+      let n;try{n=new AudioWorkletNode(c,'blonda-korn',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:P})}catch(e){globalThis.__el&&globalThis.__el(e);return}
+      n.connect(out);nodes.push(n);
+      if(!live){const life=(P.off-P.t0)/sr+kornN.rel(E.rel)+(t0-c.currentTime)+1;setTimeout(()=>{try{n.disconnect()}catch(_){globalThis.__el&&globalThis.__el(_)}},life*1000)}});
+    if(lk)KORN.live.set(lk,nodes)};
+  if(m.node)go();else m.ready.then(go)}
+window.kornVoice=kornVoice;
+/* a key let go: the held voice starts its release (the keyboard calls SIMPLE.release for every voice it plays itself) */
+{const rel=(trk,n,at)=>{const k=trk+':'+n,nodes=KORN.live.get(k);if(!nodes)return;KORN.live.delete(k);
+    nodes.forEach(node=>{const c=node.context;try{node.port.postMessage({off:Math.round(Math.max(at||0,c.currentTime)*c.sampleRate)})}catch(e){globalThis.__el&&globalThis.__el(e)}
+      setTimeout(()=>{try{node.disconnect()}catch(e){globalThis.__el&&globalThis.__el(e)}},(kornN.rel(engE('korn').rel)+Math.max(0,(at||0)-c.currentTime)+1)*1000)})};
+  const hook=()=>{const S0=window.SIMPLE;if(!S0||S0.__korn)return !!(S0&&S0.__korn);const r0=S0.release;S0.release=function(trk,n,at){try{rel(trk,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}return r0?r0.apply(this,arguments):undefined};S0.__korn=1;return true};
+  if(!hook()){let k=0;const tm=setInterval(()=>{if(hook()||++k>40)clearInterval(tm)},250)}}
+/* the sources load as soon as the sound starts, so the first note is not silent */
+{const _ia=initAudio;initAudio=function(){const fresh=!ctx;const r=_ia.apply(this,arguments);
+  if(fresh&&ctx&&ctx.audioWorklet)try{kornCtx(ctx);if(TRACKS.some(t=>t.mel&&S.inst[t.id]==='korn'))kornFeed(ctx,engE('korn'))}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
+window.KORN_API={WK:KORN_WK,DEF:KORN_DEF,SRCS:KORN_SRCS,SCN:KORN_SCN,N:kornN,src:kornSrc,srcId:kornSrcId,bufOf:kornBufOf,plan:kornPlan,feed:kornFeed};
+/* ================= the KORN card: the sound around a circle with its grains, four pages of knobs, six scenes, dice, freeze ================= */
+(()=>{const card=document.querySelector('.card[data-card="korn"]');if(!card)return;const body=card.querySelector('.kn-body');const E=()=>engE('korn');
+  const PAGES=[['grain',[['pos','position'],['size','size'],['dens','density'],['scat','scatter']]],['motion',[['motion','motion'],['rev','reverse'],['pjit','pitch drift'],['spread','spread']]],
+    ['colour',[['tone','tone'],['oct','octave up'],['att','attack'],['rel','release']]],['space',[['p:echo','echo'],['p:space','space'],['p:level','level'],['p:pan','pan']]]];
+  const st={page:0,scn:-1,peaks:null,pkId:'',grains:[],last:0,ph:0};
+  const fmt=k=>{const D=(ENG.korn.ps||[]).find(q=>q.k===k);return D&&D.f?D.f(E()[k]).join(' '):''};
+  const trk=()=>{const t=TRACKS[synT];return t&&t.mel?t:null};
+  body.innerHTML=`<div class="kn-head"><b class="kn-logo">KORN</b><span class="kn-nav"><button data-d="-1" aria-label="Previous scene">‹</button><b class="kn-scn" data-noi18n>—</b><button data-d="1" aria-label="Next scene">›</button></span>
+      <span class="kn-acts"><button class="kn-dice" title="Dice: new grains, the same sound">DICE</button><button class="kn-frz" title="Freeze the place in the sound">FREEZE</button><button class="kn-key" title="Pitch follows the key">KEY</button></span></div>
+    <div class="kn-ring"><canvas></canvas><div class="kn-mid"><b data-noi18n></b><small data-noi18n></small></div></div>
+    <div class="kn-src"><small>SOURCE</small><div class="kn-srcs">${KORN_SRCS.map(s=>`<button data-s="${s[0]}" title="${s[2]}">${s[1]}</button>`).join('')}<button data-s="lib" class="kn-lib">SAMPLE…</button></div></div>
+    <div class="kn-list" hidden></div>
+    <div class="kn-tabs">${PAGES.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('')}</div>
+    <div class="kn-knobs"></div>`;
+  const cv=body.querySelector('canvas'),g2=cv.getContext('2d'),knobs=body.querySelector('.kn-knobs'),list=body.querySelector('.kn-list');
+  /* a knob: drag up/down (or sideways), double-click for the start value */
+  const val=k=>{if(k.startsWith('p:')){const t=trk(),P=t&&S.params[t.id];const c=k.slice(2);if(!P)return 0;const v=+P[c]||0;return c==='pan'?(v+1)/2:v}return +E()[k]||0};
+  const setV=(k,v)=>{v=Math.max(0,Math.min(1,v));if(k.startsWith('p:')){const t=trk();if(!t||!S.params[t.id])return;const c=k.slice(2);let x=c==='pan'?v*2-1:v;if(c==='pan'&&Math.abs(x)<.03)x=0;S.params[t.id][c]=x;try{applyTrack(tIx(t.id))}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    else E()[k]=v;st.scn=-1;paint();try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const defOf=k=>k.startsWith('p:')?(k==='p:pan'?.5:k==='p:level'?.6:k==='p:echo'?.1:.2):(KORN_DEF[k]!=null?KORN_DEF[k]:.5);
+  function buildKnobs(){knobs.innerHTML=PAGES[st.page][1].map(([k,l])=>`<div class="kn-k" data-k="${k}"><svg viewBox="0 0 40 40"><circle class="tr" cx="20" cy="20" r="15"/><path class="ar"/><line class="nd" x1="20" y1="20" x2="20" y2="8"/></svg><small>${l}</small><b data-noi18n></b></div>`).join('');
+    knobs.querySelectorAll('.kn-k').forEach(el=>{const k=el.dataset.k;
+      if(typeof mlReg==='function')mlReg(el.querySelector('svg'),k.startsWith('p:')?null:{key:'e.korn.'+k,label:'korn · '+el.querySelector('small').textContent,min:0,max:1});
+      let y0=0,x0=0,v0=0,id=null;
+      el.addEventListener('pointerdown',e=>{if(e.button)return;id=e.pointerId;try{el.setPointerCapture(id)}catch(_){globalThis.__el&&globalThis.__el(_)}y0=e.clientY;x0=e.clientX;v0=val(k);el.classList.add('on');try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}e.preventDefault()});
+      el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const d=((y0-e.clientY)+(e.clientX-x0))/(e.shiftKey?600:160);setV(k,v0+d)});
+      const up=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove('on')};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+      el.addEventListener('dblclick',()=>setV(k,defOf(k)))})}
+  function paintKnobs(){knobs.querySelectorAll('.kn-k').forEach(el=>{const k=el.dataset.k,v=val(k),a0=-135,a=a0+270*v,r=15,P=d=>[20+r*Math.sin(d*Math.PI/180),20-r*Math.cos(d*Math.PI/180)];
+    const [x1,y1]=P(a0),[x2,y2]=P(a);el.querySelector('.ar').setAttribute('d',`M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${a-a0>180?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`);
+    el.querySelector('.nd').setAttribute('transform',`rotate(${a.toFixed(1)} 20 20)`);
+    let txt;if(k.startsWith('p:')){const c=k.slice(2);txt=c==='pan'?(Math.abs(v-.5)<.02?'C':(v<.5?'L':'R')+Math.round(Math.abs(v-.5)*200)):Math.round(v*100)+' %'}else txt=fmt(k);el.querySelector('b').textContent=txt})}
+  function paint(){const e=E();body.querySelectorAll('.kn-srcs button').forEach(b=>b.classList.toggle('on',b.dataset.s==='lib'?String(e.src).startsWith('smp:'):b.dataset.s===e.src));
+    body.querySelectorAll('.kn-tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.p===st.page));
+    body.querySelector('.kn-frz').classList.toggle('on',!!e.frz);body.querySelector('.kn-key').classList.toggle('on',!!e.key);
+    const sc=KORN_SCN[st.scn];body.querySelector('.kn-scn').textContent=sc?sc[0]:'own';
+    const nm=String(e.src).startsWith('smp:')?((SMP.get(String(e.src).slice(4))||{}).name||'sample'):e.src;
+    body.querySelector('.kn-mid b').textContent=sc?sc[0]:'korn';body.querySelector('.kn-mid small').textContent=sc?sc[1]:nm;paintKnobs();peaks()}
+  /* the source's outline around the ring (from the same buffer the voices play) */
+  async function peaks(){const e=E(),id=kornSrcId(e);if(st.pkId===id)return;st.pkId=id;let ch=null;try{ch=await kornBufOf(e,(ctx&&ctx.sampleRate)||48000)}catch(_){globalThis.__el&&globalThis.__el(_)}
+    if(!ch||st.pkId!==id)return;const L=ch[0],n=144,out=new Float32Array(n);let mx=0;for(let b=0;b<n;b++){let m=0;const a=Math.floor(b*L.length/n),z=Math.floor((b+1)*L.length/n);for(let i=a;i<z;i+=8){const v=Math.abs(L[i]);if(v>m)m=v}out[b]=m;mx=Math.max(mx,m)}
+    for(let b=0;b<n;b++)out[b]/=mx||1;st.peaks=out}
+  /* the picture: ring, the place (moving with motion), the grains around it; they flare up while the track sounds */
+  const COL=['#E9C54A','#E8E6DC','#6FD0C5','#F2788E','#8CCBFF'];
+  function frame(now){requestAnimationFrame(frame);if(!card.offsetParent||card.classList.contains('cl-off'))return;const dt=Math.min(.1,(now-(st.last||now))/1000);st.last=now;
+    const w=cv.clientWidth|0,h=cv.clientHeight|0,dpr=Math.min(2,devicePixelRatio||1);if(!w||!h)return;if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
+    const e=E(),c=g2,cx=w/2,cy=h/2,R=Math.min(w,h)*.42;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+    const t=trk(),i=t?TRACKS.indexOf(t):-1,lv=i>=0&&typeof mxPk!=='undefined'&&mxPk[i]?Math.min(1,mxPk[i]*2.2):0;
+    st.ph+=kornN.speed(e.motion,e.frz)*dt/3;st.ph-=Math.floor(st.ph);const place=(e.pos+st.ph)%1;
+    c.strokeStyle='#2F3034';c.lineWidth=1;c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.stroke();c.beginPath();c.arc(cx,cy,R*.62,0,Math.PI*2);c.stroke();
+    if(st.peaks){const n=st.peaks.length;c.strokeStyle='rgba(232,230,220,.38)';c.lineWidth=1.4;c.beginPath();for(let b=0;b<n;b++){const a=b/n*Math.PI*2-Math.PI/2,v=st.peaks[b],r0=R*.66,r1=r0+v*R*.3;c.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);c.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1)}c.stroke()}
+    /* new grains, as many as the density says (fewer drawn when it is very dense) */
+    const gps=Math.min(40,kornN.dens(e.dens))*(.15+lv);st.acc=(st.acc||0)+gps*dt;
+    while(st.acc>=1){st.acc-=1;const j=(Math.random()*2-1)*e.scat*.25,up=Math.random()<e.oct*.6,bk=Math.random()<e.rev;st.grains.push({a:((place+j)%1+1)%1,life:0,len:Math.max(.12,Math.min(1.4,kornN.size(e.size)*2)),r:R*(.98+Math.random()*.1+(up?.12:0)),c:COL[bk?2:up?3:Math.random()<.5?0:1],d:bk?-1:1,sp:(Math.random()*2-1)*e.spread})}
+    if(st.grains.length>160)st.grains.splice(0,st.grains.length-160);
+    st.grains=st.grains.filter(g=>{g.life+=dt;const u=g.life/g.len;if(u>=1)return false;const a=g.a*Math.PI*2-Math.PI/2+g.d*u*kornN.size(e.size)*.4,al=Math.sin(Math.PI*u)*(.35+.65*lv),r=g.r+g.sp*R*.08;
+      c.globalAlpha=al;c.strokeStyle=g.c;c.lineWidth=2;c.beginPath();c.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.lineTo(cx+Math.cos(a)*(r+6+8*lv),cy+Math.sin(a)*(r+6+8*lv));c.stroke();return true});c.globalAlpha=1;
+    const pa=place*Math.PI*2-Math.PI/2;c.strokeStyle='#F2C318';c.lineWidth=2;c.beginPath();c.moveTo(cx+Math.cos(pa)*R*.55,cy+Math.sin(pa)*R*.55);c.lineTo(cx+Math.cos(pa)*R*1.08,cy+Math.sin(pa)*R*1.08);c.stroke();
+    c.fillStyle='#F2C318';c.beginPath();c.arc(cx+Math.cos(pa)*R*1.12,cy+Math.sin(pa)*R*1.12,3.5,0,Math.PI*2);c.fill()}
+  requestAnimationFrame(frame);
+  /* scenes, dice, freeze, key, the source */
+  function load(p,i){const e=E();Object.assign(e,JSON.parse(JSON.stringify(KORN_DEF)),{src:e.src},p[2]||p[1]);st.scn=i==null?KORN_SCN.indexOf(p):i;if(ctx)kornFeed(ctx,e);paint();try{save()}catch(_){globalThis.__el&&globalThis.__el(_)}}
+  window.__korn={pre:KORN_SCN.map(s=>[s[0],s[2]]),load:p=>{const i=KORN_SCN.findIndex(s=>s[0]===p[0]);if(i>=0)load(KORN_SCN[i],i)},paint};
+  body.querySelectorAll('.kn-nav button').forEach(b=>b.onclick=()=>{const n=KORN_SCN.length,i=((st.scn<0?(+b.dataset.d>0?-1:0):st.scn)+(+b.dataset.d)+n)%n;try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}load(KORN_SCN[i],i)});
+  body.querySelector('.kn-dice').onclick=()=>{try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}const e=E(),r=(a,b)=>a+Math.random()*(b-a);
+    Object.assign(e,{pos:r(0,1),size:r(.15,.8),dens:r(.25,.8),scat:r(0,.7),spread:r(.2,1),pjit:r(0,.35),oct:Math.random()<.3?r(.1,.6):0,rev:r(0,.5),motion:r(.35,.7),tone:r(.45,.95)});st.scn=-1;paint();try{save()}catch(_){globalThis.__el&&globalThis.__el(_)}};
+  body.querySelector('.kn-frz').onclick=()=>{E().frz=E().frz?0:1;paint();try{save()}catch(_){globalThis.__el&&globalThis.__el(_)}};
+  body.querySelector('.kn-key').onclick=()=>{E().key=E().key?0:1;paint();try{save()}catch(_){globalThis.__el&&globalThis.__el(_)}};
+  const pickSrc=s=>{try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}E().src=s;list.hidden=true;if(ctx)kornFeed(ctx,E());paint();try{save()}catch(_){globalThis.__el&&globalThis.__el(_)}};
+  body.querySelector('.kn-srcs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.s!=='lib'){pickSrc(b.dataset.s);return}
+    if(!list.hidden){list.hidden=true;return}const L=[...SMP.values()].filter(x=>x&&x.id).sort((a,b)=>(a.pack===b.pack?0:a.pack?1:-1)||String(a.name).localeCompare(String(b.name)));
+    list.innerHTML=L.length?L.map(x=>`<button data-id="${x.id}" class="${E().src==='smp:'+x.id?'on':''}" data-noi18n>${String(x.name).replace(/[<>&]/g,'')}<small>${x.pack?(x.group||x.kind||''):'yours'}</small></button>`).join(''):'<small>No samples yet – add one in the sampler</small>';list.hidden=false});
+  list.addEventListener('click',ev=>{const b=ev.target.closest('button[data-id]');if(b)pickSrc('smp:'+b.dataset.id)});
+  body.querySelector('.kn-tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;st.page=+b.dataset.p;buildKnobs();paint()});
+  buildKnobs();paint();
+  /* knobs turned elsewhere (the full synth, MIDI, undo) show here too */
+  setInterval(()=>{if(card.offsetParent&&!card.classList.contains('cl-off'))paintKnobs(),peaks()},400);
+  const css=document.createElement('style');css.textContent=`
+.card.korn .kn-body{display:flex;flex-direction:column;gap:10px;font-family:var(--f-mono);color:#E8E6DC}
+.card.korn .kn-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card.korn .kn-logo{font:700 15px var(--f-mono);letter-spacing:.14em;color:#F2C318}
+.card.korn .kn-nav{display:flex;align-items:center;gap:4px;margin-left:4px}.card.korn .kn-nav b{min-width:5ch;text-align:center;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.card.korn button{height:26px;padding:0 9px;font:600 9.5px var(--f-mono);letter-spacing:.06em;color:#E8E6DC;background:#1E1F22;border:1px solid #34363A;border-radius:0;cursor:pointer}
+.card.korn button.on{background:#F2C318;color:#141517;border-color:#F2C318}
+.card.korn .kn-nav button{width:26px;padding:0}
+.card.korn .kn-acts{display:flex;gap:4px;margin-left:auto}
+.card.korn .kn-ring{position:relative;width:100%;aspect-ratio:1/1;max-height:340px;margin:0 auto}.card.korn .kn-ring canvas{width:100%;height:100%;display:block}
+.card.korn .kn-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.card.korn .kn-mid b{font:700 14px var(--f-mono);letter-spacing:.2em;text-transform:uppercase}.card.korn .kn-mid small{font-size:9px;color:#8A8A86;max-width:44%;margin-top:3px;line-height:1.3}
+.card.korn .kn-src small,.card.korn .kn-k small{font-size:8.5px;letter-spacing:.12em;color:#8A8A86;text-transform:uppercase}
+.card.korn .kn-srcs{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.card.korn .kn-srcs button{text-transform:uppercase}
+.card.korn .kn-list{display:flex;flex-direction:column;max-height:180px;overflow:auto;border:1px solid #34363A}
+.card.korn .kn-list button{display:flex;justify-content:space-between;border:0;border-bottom:1px solid #26282B;height:28px;text-align:left;font-weight:500;text-transform:none}
+.card.korn .kn-list button small{color:#8A8A86}.card.korn .kn-list>small{padding:10px;color:#8A8A86}
+.card.korn .kn-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.card.korn .kn-tabs button{text-transform:uppercase}
+.card.korn .kn-knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.card.korn .kn-k{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.card.korn .kn-k svg{width:44px;height:44px}.card.korn .kn-k .tr{fill:none;stroke:#2F3034;stroke-width:3}.card.korn .kn-k .ar{fill:none;stroke:#F2C318;stroke-width:3}
+.card.korn .kn-k .nd{stroke:#E8E6DC;stroke-width:2;stroke-linecap:round}.card.korn .kn-k.on .ar{stroke:#FFD43A}
+.card.korn .kn-k b{font:500 10px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.korn.cl-off{display:none}`;document.head.appendChild(css)})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;

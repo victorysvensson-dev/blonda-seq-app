@@ -22,6 +22,7 @@ const RS_SEC={
   chip:[['puls',['@duty','@oct','crush']],['rörelse',['@arpm','arp','vib','dec']]],
   super:[['oscillatorer',['detune','bright','air']],['form',['attack','release','width']]],
   msx:[['envelope',['att','dec','sus','rel']]],
+  korn:[['grain',['pos','size','dens','scat']],['motion',['motion','rev','pjit','spread']],['colour',['tone','oct','att','rel']]],
   grime:[['oscillator',['@wave','@oct','uni','ratio','growl','sub']],['växt',['grow','grT','fold']],['filter',['cut','res','env','dec','drive']],['wob',['@shape','wob','rate','amp']],['formant',['form','vowel','talk','trate']],['tonhöjd',['dive','dt','glide']]]};
 const RS_CLONE={mini:'mini',sh101:'sh101',bris:'bris'};
 const RS_WAVE=[['sawtooth','såg'],['square','fyrkant'],['triangle','triangel'],['sine','sine']];
