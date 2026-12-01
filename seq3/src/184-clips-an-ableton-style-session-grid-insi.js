@@ -120,7 +120,9 @@ function clGo(){const C=clp();if(!C.on){C.on=1;try{arr().on=0}catch(e){globalThi
   const cellVal=(r,c)=>{const s=clp().sc[r];return c===CL_SX?(s.stx?1:-1):c===CL_LP?(s.lp?1:-1):s.c[c]};
   function build(){if(!ARR.open||view!=='clips')return;const C=clp(),cols=COLS();let h='';
     cols.forEach(o=>{h+=`<div class="xc-h${o.sx?' sx':''}" style="--h:${o.hex}">${o.nm}</div>`});h+='<div class="xc-h mst">scener</div>';
-    for(let r=0;r<CL_N;r++){cols.forEach(o=>{const v=cellVal(r,o.c),has=v>=0,sel=CLX.sel.r===r&&CLX.sel.c===o.c;
+    /* (v355) the loops column shows a block only when there is a loop to play (a new project has four empty loop slots) */
+    const lpAny=Array.isArray(S.loops)&&S.loops.some(l=>l&&l.sid);
+    for(let r=0;r<CL_N;r++){cols.forEach(o=>{const v=cellVal(r,o.c),has=v>=0&&(o.c!==CL_LP||lpAny),sel=CLX.sel.r===r&&CLX.sel.c===o.c;
         let inner='';if(has){if(o.c===CL_SX)inner='<span class="xc-txt">ackord</span>';else if(o.c===CL_LP)inner='<span class="xc-txt">loopar</span>';else inner=`<b style="--h:${ARR_COL[v]}">${'ABCD'[v]}</b>${pic(v,o.c)}`}
         h+=`<div class="xc-c${has?' has':''}${sel?' sel':''}${o.sx?' sx':''}" data-r="${r}" data-c="${o.c}" style="--h:${o.hex}"><button class="xc-go" data-go aria-label="${has?'Starta':'Stoppa spåret'}"></button><button class="xc-bd" data-bd>${inner}</button></div>`});
       h+=`<button class="xc-sc${CLX.sel.r===r&&CLX.sel.c<0?' selr':''}" data-sc="${r}" title="Starta hela raden vid nästa takt"><span>▶</span>scen ${r+1}<i>${clIsEmptyScene(r)?(window.BLONDA_LANG==='en'?'–':'tom'):''}</i></button>`}
