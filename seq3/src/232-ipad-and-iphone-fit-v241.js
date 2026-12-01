@@ -10,7 +10,7 @@
     '.mms .m','.mms .s','.m2-ms .m','.m2-ms .s','.lp > .on','.lp > .x','.lpk .tm','.lpk .tp','.sx-ctl button','.sx-sr .sx-so',
     '.mm-tools .mm-sw button'].map(s=>'html.coarse '+s).join(',');
   /* buttons that sit close side by side: taller touch area only */
-  const HITV=['header.top .patseg .pat','#orbTrk button','#gPats button','#synSeg button','.bt .m','.bt .s','.ms .fxb','.gxs-p button'].map(s=>'html.coarse '+s).join(',');
+  const HITV=['header.top .patseg .pat','#gPats button','#synSeg button','.bt .m','.bt .s','.ms .fxb','.gxs-p button'].map(s=>'html.coarse '+s).join(',');
   css.textContent=`
 @media (max-width:359px){body.mhdr .top .brand .ver{display:none}}
 body.mob-land.kb-open #app#app{grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top top" "panes panes" "kb kb" "tabs foot"}

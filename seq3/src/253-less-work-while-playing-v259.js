@@ -14,7 +14,6 @@
   const seen=new WeakMap(),io=new IntersectionObserver(es=>es.forEach(e=>seen.set(e.target,e.isIntersecting)),{rootMargin:'40px'});
   const on=el=>{if(!el)return false;if(!seen.has(el)){seen.set(el,true);io.observe(el)}return seen.get(el)};
   const $id=id=>document.getElementById(id);
-  {const f=drawOrbit;drawOrbit=function(){if(on($id('orbC')))return f.apply(this,arguments)}}
   {const f=drawSnd;drawSnd=function(){if(on($id('sdChart')))return f.apply(this,arguments);sndTint()}}
   {const f=drawDial;drawDial=function(){if(on($id('dlRulerC')))return f.apply(this,arguments)}}
   {const f=drawSynth;drawSynth=function(){if(on($id('synCv')))return f.apply(this,arguments)}}

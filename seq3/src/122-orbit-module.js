@@ -1,41 +1,5 @@
-/* ================= Orbit module ================= */
-const orbC=$('#orbC'),orbEl=$('#orb');
+/* ================= euclid (the old Orbit card was here; removed in v350) ================= */
 function euclid(k,n,r){const a=[];for(let i=0;i<n;i++)a.push(k>0&&((i*k)%n)<k?1:0);if(!r)return a;const m=((r%n)+n)%n;return a.slice(n-m).concat(a.slice(0,n-m))}
-function orbHits(i){const L=trkLen(i);return S.pats[S.pat][i].slice(0,L).filter(c=>c.v).length}
-function orbState(i){if(!S.eu)S.eu={};const id=TRACKS[i].id;if(!S.eu[id])S.eu[id]={r:0};return S.eu[id]}
-function orbApply(i,k){const L=trkLen(i),st=orbState(i),E=euclid(k,L,st.r),row=S.pats[S.pat][i];
-  for(let s=0;s<16;s++){const c=row[s],want=s<L&&E[s];if(want&&!c.v){c.v=1;delete c.vel}else if(!want&&c.v)clrStep(c)}renderAll();save();orbRender()}
-function orbRender(){const i=S.sel,L=trkLen(i),k=orbHits(i),st=orbState(i);$('#orbK').textContent=k;$('#orbR').textContent=st.r;$('#orbL').textContent=L;
-  setDM($('#orbBig'),k+'/'+L,26);$('#orbSub').textContent=TRACKS[i].name.toLowerCase()+(S.lock[TRACKS[i].id]?' · låst':'');
-  [...$('#orbTrk').children].forEach((b,j)=>{j=b.dataset.ti!=null?+b.dataset.ti:j;b.classList.toggle('on',j===i);b.classList.toggle('mute',isMuted(j));b.style.setProperty('--c',trkCol(j))})}
-TRACKS.forEach((t,i)=>{const b=document.createElement('button');b.innerHTML='<i></i>'+t.name.toLowerCase();b.onclick=()=>{if(dblTap(b)){openEditor(i);return}select(i);audition(i);orbRender()};$('#orbTrk').appendChild(b)});
-document.querySelectorAll('.orb-ctl').forEach(el=>{const key=el.dataset.k,bv=el.querySelector('b');
-  const step=d=>{initAudio();const i=S.sel;if(S.lock[TRACKS[i].id]){toast(TRACKS[i].name+' är låst');return}pushHist();const L=trkLen(i);
-    if(key==='k')orbApply(i,clamp(orbHits(i)+d,0,L));
-    else if(key==='r'){const st=orbState(i);st.r=((st.r+d)%L+L)%L;const row=S.pats[S.pat][i],seg=row.slice(0,L).map(c=>({...c}));for(let s=0;s<L;s++)Object.assign(row[s],seg[((s-d)%L+L)%L]);for(let s=0;s<L;s++){if(!row[s].v){delete row[s].r;delete row[s].p;delete row[s].vel}}renderAll();save();orbRender()}
-    else{S.len[TRACKS[i].id]=clamp(L+d,1,16);renderLens();save();orbRender()}};
-  el.querySelectorAll('button').forEach(b=>b.onclick=()=>step(+b.dataset.d));
-  let y0=0,acc=0,on=false;bv.addEventListener('pointerdown',e=>{e.preventDefault();on=true;y0=e.clientY;acc=0;bv.setPointerCapture(e.pointerId)});
-  bv.addEventListener('pointermove',e=>{if(!on)return;const d=(y0-e.clientY)/14;while(d-acc>=1){acc++;step(1)}while(d-acc<=-1){acc--;step(-1)}});
-  bv.addEventListener('pointerup',()=>on=false)});
-function orbGeo(){const r=orbC.getBoundingClientRect(),W=r.width,c=W/2,R0=c*.34,R1=c*.95,OL=window.trkList?trkList():TRACKS.map((_,i)=>i),gap=(R1-R0)/Math.max(1,OL.length-1);return {r,W,c,R0,R1,gap,OL,ringR:i=>R1-Math.max(0,OL.indexOf(i))*gap}}
-orbEl.addEventListener('pointerdown',e=>{initAudio();const g=orbGeo(),x=e.clientX-g.r.left-g.c,y=e.clientY-g.r.top-g.c,d=Math.hypot(x,y);
-  let best=-1,bd=1e9;g.OL.forEach(i=>{const dd=Math.abs(d-g.ringR(i));if(dd<bd){bd=dd;best=i}});if(best<0||bd>g.gap*.7)return;
-  const L=trkLen(best),ang=(Math.atan2(y,x)+Math.PI/2+Math.PI*2)%(Math.PI*2),s=Math.round(ang/(Math.PI*2)*L)%L,ax=Math.cos(s/L*Math.PI*2-Math.PI/2)*g.ringR(best),ay=Math.sin(s/L*Math.PI*2-Math.PI/2)*g.ringR(best);
-  if(best!==S.sel)select(best);
-  if(Math.hypot(x-ax,y-ay)<Math.max(9,g.gap*.55)){pushHist();const c=S.pats[S.pat][best][s];if(c.v)clrStep(c);else{c.v=1;audition(best)}renderAll();save()}else audition(best);orbRender()});
-function drawOrbit(now){if(!orbC.offsetParent||orbC.closest('.card').classList.contains('min'))return;const f=fit(orbC);if(!f)return;const {c,w}=f,g=orbGeo(),cx=w/2,ct=ctx?ctx.currentTime:0;
-  c.clearRect(0,0,w,w);const pat=S.pats[S.pat];
-  if(playing&&curStep>=0){const pp=(playPos()??curStep)/16,a=pp*Math.PI*2-Math.PI/2;const gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*g.R1,cx+Math.sin(a)*g.R1);
-    gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*g.R0*.7,cx+Math.sin(a)*g.R0*.7);c.lineTo(cx+Math.cos(a)*(g.R1+6),cx+Math.sin(a)*(g.R1+6));c.stroke()}
-  g.OL.forEach(i=>{const R=g.ringR(i),L=trkLen(i),col=trkCol(i),sel=i===S.sel,pos=playing?trkPos(i,curStep,curG):-1,h=hitT.get(i),flare=h&&ctx&&ct>=h.t?Math.max(0,1-(ct-h.t)/.25):0,dot=Math.min(g.gap*.36,5.5);
-    c.beginPath();c.arc(cx,cx,R,0,Math.PI*2);c.strokeStyle=sel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1;c.stroke();
-    for(let s=0;s<L;s++){const a=s/L*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*R,y=cx+Math.sin(a)*R,on=!!pat[i][s].v,cur=s===pos;
-      c.beginPath();c.arc(x,y,on?dot*(cur?1.35:1):Math.max(1.2,dot*.4),0,Math.PI*2);
-      if(on){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=cur?14:(sel?6:3)+flare*10;c.globalAlpha=cur?1:(sel?1:.82)}else{c.fillStyle=cur?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
-      c.fill();c.shadowBlur=0;c.globalAlpha=1}});}
-const _sel0=select;select=function(i){_sel0(i);orbRender()};
-window.__orbReady=1;orbRender();
 
 /* refresh every static label when a melodic channel changes engine */
 let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.stringify(m);if(k===_lblKey)return;_lblKey=k;
@@ -46,7 +10,7 @@ let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.s
     const ob=$('#orbTrk')&&($('#orbTrk').querySelector('[data-ti="'+i+'"]')||$('#orbTrk').children[i]);if(ob)ob.innerHTML='<i></i>'+lo;
     if(MXS[i]){const e=MXS[i].el.querySelector('.nm span');if(e)e.textContent=lo}
     document.querySelectorAll(`#synSeg button[data-t="${i}"],.rtk[data-t="${i}"]`).forEach(b=>{if(b.classList.contains('rtk'))b.innerHTML='<i></i>'+lo;else b.textContent=lo})});
-  renderSel();if(typeof orbRender==='function'&&window.__orbReady)orbRender();if(typeof renderDial==='function')renderDial();if(typeof renderSnd==='function')renderSnd()}
+  renderSel();if(typeof renderDial==='function')renderDial();if(typeof renderSnd==='function')renderSnd()}
 /* mini views shown in a minimised card's header */
 const MINI={};let miniPk=0,miniBuf=null;
 function ledRow(box,onClick){const leds=TRACKS.map((t,i)=>{const l=document.createElement('i');l.className='led';l.dataset.ti=i;regTC(l,t,'--c');l.title=t.name;

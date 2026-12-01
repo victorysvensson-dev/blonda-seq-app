@@ -1,7 +1,7 @@
 /* ---- where the tracks are shown ---- */
 window._TRKROW=[...gridEl.children];_TRKROW.forEach((r,i)=>{r.dataset.ti=i;r.classList.toggle('mrow',!!TRACKS[i].mel)});
 padEls.forEach((p,i)=>{if(p)p.dataset.ti=i});tagsEl&&[...tagsEl.children].forEach((b,i)=>b.dataset.ti=i);
-{const o=document.getElementById('orbTrk');if(o)[...o.children].forEach((b,i)=>b.dataset.ti=i)}
+
 
 /* the synth module: a card of its own (in the page markup, after the drum pattern) with the synth tracks' rows */
 const smCard=document.querySelector('.card[data-card="synths"]');
@@ -40,7 +40,6 @@ function trkLayout(){const c=trkCfg(),k=c.nd+'|'+c.ns;
   TRK_D.forEach((i,k)=>{const p=padEls[i];if(!p)return;p.style.setProperty('--pr',4-(k>>2));p.style.setProperty('--pc',(k&3)+1);p.classList.toggle('empty',k>=c.nd)});
   trkMixOrder();
   /* the orbit's track chips: drums, then synths */
-  {const o=document.getElementById('orbTrk');if(o){const by={};[...o.children].forEach(b=>{if(b.dataset.ti!=null)by[b.dataset.ti]=b});TRK_D.concat(TRK_S).forEach(i=>{if(by[i])o.appendChild(by[i])})}}
   if(k!==trkKeyL){trkKeyL=k;
     trkCss.textContent=TRACKS.map((t,i)=>trkOn(i)?'':`[data-ti="${i}"]`).filter(Boolean).join(',')+'{display:none!important}'+
       /* the pads card is for drums; synths are played on the keyboard */

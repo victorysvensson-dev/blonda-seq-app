@@ -288,6 +288,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
                 for (int q = 0; q < 16; ++q) { const int v = (int)R["s"][q].numOr(0); orb.s[c][q] = (uint8_t)std::max(0, std::min(2, v)); if (v && q < orb.l[c]) orb.any = true; } }
             orb.lc = (float)std::max(20.0, std::min(2000.0, O["lc"].numOr(20))); orb.lv = (float)std::max(0.0, std::min(1.5, O["lv"].numOr(1)));
             orb.mute = S["_orbMute"].type == json::Value::Number ? S["_orbMute"].numOr(0) != 0 : O["mu"].numOr(0) != 0;
+            orb.fe = std::max(0, std::min(16, (int)O["fe"].numOr(0))); orb.fh = O["fh"].numOr(0) != 0;
         }
     }
     trkND = std::max(6, std::min(16, (int)S["trk"]["nd"].numOr(10))); trkNS = std::max(4, std::min(8, (int)S["trk"]["ns"].numOr(4)));
@@ -943,9 +944,19 @@ void Seq3::scheduleStep(long long) {
                 for (int k = 1; k * gap < sd - 1e-4; ++k) { v *= .8f; trigger(i, (long long)std::llround((tn + k * gap) * sr_), v, nn, 1, -1); } } }
         }
     }
-    if (P_.orb.any) {   // Orbit (web orbStep): each ring on the 16ths, step = global step mod its length, swing on the odd global steps
+    if (P_.orb.any || P_.orb.fe > 0 || P_.orb.fh) {   // Orbit (web orbStep / orbHits): each ring on the 16ths, step = global step mod its length, swing on the odd global steps
         const double to = std::max(nowT_, nextT_ + ((gstep_ % 2) ? P_.master.swing * sd * .66 : 0.0)); const int dl = (int)std::max(0LL, (long long)std::llround(to * sr_) - frame_);
-        for (int c = 0; c < 8; ++c) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((gstep_ % L) + L) % L)]; if (v) dunk_.trigger(c, dl, v == 2 ? 1.f : .72f, dunk::TrackMod{}, kOrbT); }
+        const long long g = gstep_, q = ((g % 16) + 16) % 16, bar = (g - q) / 16;
+        const bool fill = P_.orb.fh || (P_.orb.fe > 0 && (bar + 1) % P_.orb.fe == 0 && q >= 12);
+        if (!fill) { for (int c = 0; c < 8; ++c) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((g % L) + L) % L)]; if (v) dunk_.trigger(c, dl, v == 2 ? 1.f : .72f, dunk::TrackMod{}, kOrbT); } }
+        else {   // (v350) a fill: kick on the beat, a snare roll that grows (two hits on the last 16th), toms in the middle, clap and open hat on the last; hats, perc and rim keep their rings
+            const int p = (int)(((g % 4) + 4) % 4); const float u = p / 3.f; const int half = (int)std::llround(sd * .5 * sr_);
+            for (int c : {3, 5, 7}) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((g % L) + L) % L)]; if (v) dunk_.trigger(c, dl, v == 2 ? 1.f : .72f, dunk::TrackMod{}, kOrbT); }
+            if (p == 0) dunk_.trigger(0, dl, 1.f, dunk::TrackMod{}, kOrbT);
+            dunk_.trigger(1, dl, .45f + .5f * u, dunk::TrackMod{}, kOrbT); if (p == 3) dunk_.trigger(1, dl + half, 1.f, dunk::TrackMod{}, kOrbT);
+            if (p == 1 || p == 2) dunk_.trigger(6, dl, .7f + .2f * u, dunk::TrackMod{}, kOrbT);
+            if (p == 3) { dunk_.trigger(2, dl, 1.f, dunk::TrackMod{}, kOrbT); dunk_.trigger(4, dl, .8f, dunk::TrackMod{}, kOrbT); }
+        }
     }
     stm_.tick(nextT_, gstep_, nowT_);   // Stämmor: a new chord on every chord boundary (web beatPump → tick, the step's time before swing)
     const bool stxHere = clipActive_ ? clipStx_ : arrActive_ ? arrStx_ : true;   // web stxTick: an arrangement section or the clip grid can leave the Starter out

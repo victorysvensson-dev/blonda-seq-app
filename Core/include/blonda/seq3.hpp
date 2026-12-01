@@ -109,7 +109,8 @@ struct Project {
     dunk::Kit dunk; float dunkFillRate = 0; uint8_t dunkFill[kPatterns][8][kSteps]{};
     // Orbit (web 233b, v338): DUNK's eight channels played by their own rings, not through the pattern.
     // s: 0 off / 1 hit / 2 accent; l: the ring's length; lc: low cut Hz (<= 20.5 off); lv: level; mute: S.orb.mu or a solo elsewhere (_orbMute)
-    struct Orbit { bool any = false; uint8_t s[8][16]{}; int l[8] = {16, 16, 16, 16, 16, 16, 16, 16}; float lc = 20, lv = 1; bool mute = false; } orb;
+    struct Orbit { bool any = false; uint8_t s[8][16]{}; int l[8] = {16, 16, 16, 16, 16, 16, 16, 16}; float lc = 20, lv = 1; bool mute = false;
+                   int fe = 0; bool fh = false; } orb;   // fill (v350): fe = a fill in the last beat of every fe-th bar (0 off), fh = the fill button held
     int trkND = 10, trkNS = 4;   // web S.trk: how many drum / synth tracks are in use (the rest are silent)
     bool loadJSON(const std::string& text, std::string* err = nullptr);   // the web version's S object
     // writes the project back in the web format; fields the app does not model are kept from `base` (the loaded file)

@@ -62,7 +62,7 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
   function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);add(document.querySelector('.card[data-card="dunk"]'),MOD.orbit);
     document.querySelectorAll('.card[data-clone]').forEach(c=>add(c,engMod(c.dataset.clone)));
     /* (v334) every other module that makes sound gets its M and S too */
-    [['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['tracks','sel'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
+    [['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
   scan();setTimeout(scan,800);setTimeout(scan,2500);setInterval(paint,300);
   window.__mms={scan,paint,engCh,muted:i=>isMuted(i),anySolo:()=>anySolo()};
 })();

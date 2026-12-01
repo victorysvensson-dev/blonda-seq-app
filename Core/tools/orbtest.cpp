@@ -70,6 +70,15 @@ int main(int argc, char** argv) {
         std::printf("     level 0 %.6f · S.orb.mu %.6f · _orbMute %.6f\n", rms(lv0, 4800), rms(mu, 4800), rms(mu2, 4800));
         expect(rms(lv0, 4800) < 1e-4 && rms(mu, 4800) < 1e-4 && rms(mu2, 4800) < 1e-4, "level 0 and the mute are silent");
     }
+    {   // v350: the fill – automatic in the last beat of every 4th bar (fe), every step while held (fh); a kick ring alone
+        auto bpm120 = [&](const std::string& js) { V p; blonda::json::parse(js, p); p.at("bpm") = V::number(120); return blonda::json::dump(p); };
+        const auto a = render(bpm120(make(kick16, true)), 8.6), b = render(bpm120(make(with(kick16, "mu", "0,\"fe\":4"), true)), 8.6), h = render(bpm120(make(with(kick16, "mu", "0,\"fh\":1"), true)), 2.0);
+        auto dd = [&](double t0, double t1) { double e = 0; size_t n = 0; for (size_t i = (size_t)(t0 * 48000); i < (size_t)(t1 * 48000) && i < a.size() && i < b.size(); ++i, ++n) e += (double)(a[i] - b[i]) * (a[i] - b[i]); return std::sqrt(e / std::max<size_t>(1, n)); };
+        const double before = dd(0, 7.45), during = dd(7.5, 8.05), after = dd(8.1, 8.5);
+        double dh = 0; for (size_t i = 0; i < h.size() && i < a.size(); ++i) dh += (double)(h[i] - a[i]) * (h[i] - a[i]); dh = std::sqrt(dh / std::max<size_t>(1, h.size()));
+        std::printf("     auto fill every 4 bars: difference before %.6f · in bar 4's last beat %.4f · after %.6f · held %.4f\n", before, during, after, dh);
+        expect(before < 1e-6 && during > .01 && dh > .01, "the fill plays in the last beat of every 4th bar, and all the time while held");
+    }
     {   // v345: Orbit has its own bus (S.bus.or): the drum bus muted leaves it, its own bus mute / level / a solo on another bus act on it
         auto bus = [&](const std::string& js, const std::string& b) { V p; blonda::json::parse(js, p); V o; blonda::json::parse(b, o); p.at("bus") = o; return blonda::json::dump(p); };
         const std::string m = make(kick16, true);

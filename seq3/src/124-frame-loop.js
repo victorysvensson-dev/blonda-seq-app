@@ -5,7 +5,7 @@ function paintPlayhead(s,g=curG){for(let i=0;i<TRACKS.length;i++){const ts=trkPo
   const bs=trkPos(S.sel,s,g);bigEls.forEach((b,k)=>b.classList.toggle('ph',k===bs));[...rule.children].forEach((sp,k)=>sp.classList.toggle('ph',k===s));[...bar16.children].forEach((b,k)=>b.classList.toggle('on',s>=0&&k<=s))}
 const cv=$('#scope'),cx=cv.getContext('2d');let buf=null;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.033,(now-lastNow)/1000);lastNow=now;
-  stepSprings(dt);stepKnobs();perfFrame(dt);deckFrame(now);drawRoll(now);drawSnd(now);drawDial();updPhBand();drawSynth(now);drawEng(now);miniFrame();loopFrame();mixerFrame();m4Frame();drawOrbit(now);
+  stepSprings(dt);stepKnobs();perfFrame(dt);deckFrame(now);drawRoll(now);drawSnd(now);drawDial();updPhBand();drawSynth(now);drawEng(now);miniFrame();loopFrame();mixerFrame();m4Frame();
   if(ctx&&playing){const ct=ctx.currentTime;let ev=null;while(visQ.length&&visQ[0].t<=ct)ev=visQ.shift();
     if(ev&&(ev.step!==curStep||ev.g!==curG)){curStep=ev.step;curG=ev.g||0;curStepT=ev.t;paintPlayhead(curStep);$('#pos').textContent=String(ev.bar+1).padStart(2,'0')+'·'+(Math.floor(ev.step/4)+1);$('#barNum').textContent=ev.bar+1}
     const el=Math.max(0,ct-startT);setDM($('#clock'),String(Math.floor(el/60)).padStart(2,'0')+':'+String(Math.floor(el%60)).padStart(2,'0'))}

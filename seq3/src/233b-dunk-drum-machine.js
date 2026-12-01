@@ -196,7 +196,7 @@
   const tIdx=id=>TRACKS.findIndex(t=>t.id===id);
   /* ---------------- (v338) Orbit: the rings, the bus, the sequencer ---------------- */
   const OSOLO=51,CHN=['kick','snare','clap','hat','open hat','perc','toms','rim']   /* 'toms': the page's Swedish word list reads 'tom' as empty */;
-  const ost=()=>{let o=S.orb;if(!o||typeof o!=='object'||!Array.isArray(o.r)||o.r.length!==8)o=S.orb={r:MAP.map(()=>({s:Array(16).fill(0),l:16,rot:0})),lc:20,lv:1,mu:0,v:'c',sty:0};
+  const ost=()=>{let o=S.orb;if(!o||typeof o!=='object'||!Array.isArray(o.r)||o.r.length!==8)o=S.orb={r:MAP.map(()=>({s:Array(16).fill(0),l:16,rot:0})),lc:20,lv:1,mu:0,v:'c',sty:0,fe:0};
     for(let c=0;c<8;c++){let R=o.r[c];if(!R||typeof R!=='object')R=o.r[c]={};if(!Array.isArray(R.s))R.s=[];for(let k=0;k<16;k++)R.s[k]=Math.max(0,Math.min(2,R.s[k]|0));R.s.length=16;
       R.l=Math.max(1,Math.min(16,(R.l|0)||16));R.rot=R.rot|0}
     o.lc=Math.max(20,Math.min(2000,+o.lc||20));o.lv=Math.max(0,Math.min(1.5,o.lv==null||!isFinite(+o.lv)?1:+o.lv));o.mu=o.mu?1:0;o.v=o.v==='e'?'e':'c';o.sty=Math.max(0,o.sty|0);return o};
@@ -209,10 +209,19 @@
     if(now){OB.hp.frequency.value=f;OB.lv.gain.value=o.lv;OB.mu.gain.value=cl?0:1}
     else{OB.hp.frequency.setTargetAtTime(f,t,.02);OB.lv.gain.setTargetAtTime(o.lv,t,.02);OB.mu.gain.setTargetAtTime(cl?0:1,t,.015)}}
   /* the page's sequencer calls this on every 16th (piece 110): g = the global step, t0 = its time before swing */
-  window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
-    for(let c=0;c<8;c++){const R=o.r[c];if(!R||!Array.isArray(R.s))continue;const L=Math.max(1,Math.min(16,(R.l|0)||16)),v=R.s[g%L]|0;if(!v)continue;
-      if(nat)continue;   /* native audio: the engine plays the rings itself */
-      const b=orbBus();if(b)voice(c,Math.max(ctx.currentTime,t),v===2?1:.72,null,b.inp)}};
+  /* (v350) the hits of a global step: the rings, or a fill – in the last beat of every o.fe-th bar (fe 0 = off), or every step while
+     the fill button is held (o.fh). A fill: kick on the beat, a snare roll that grows (two hits on the last 16th), toms in the
+     middle, clap and open hat on the last; hats, perc and rim keep their rings. The C++ engine does the same (seq3.cpp). */
+  const ringV=(o,c,g)=>{const R=o.r[c];if(!R||!Array.isArray(R.s))return 0;const L=Math.max(1,Math.min(16,(R.l|0)||16));return R.s[((g%L)+L)%L]|0};
+  function orbFill(o,g){const q=((g%16)+16)%16,bar=(g-q)/16,fe=o.fe|0;return !!o.fh||(fe>0&&(bar+1)%fe===0&&q>=12)}
+  function orbHits(o,g){const out=[];if(!orbFill(o,g)){for(let c=0;c<8;c++){const v=ringV(o,c,g);if(v)out.push([c,v===2?1:.72,0])}return out}
+    const p=((g%4)+4)%4,u=p/3;[3,5,7].forEach(c=>{const v=ringV(o,c,g);if(v)out.push([c,v===2?1:.72,0])});
+    if(p===0)out.push([0,1,0]);out.push([1,.45+.5*u,0]);if(p===3)out.push([1,1,.5]);if(p===1||p===2)out.push([6,.7+.2*u,0]);if(p===3){out.push([2,1,0]);out.push([4,.8,0])}return out}
+  let FHELD=false;   /* the fill button really held (a saved o.fh from a project saved mid-press never sticks) */
+  window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;if(o.fh&&!FHELD){o.fh=0;save()}const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
+    if(nat)return;   /* native audio: the engine plays the rings (and the fills) itself */
+    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.inp));
+    if(orbFill(o,g)&&body&&!(g%4)){const fb=body.querySelector('.ob-fh');if(fb){fb.classList.add('hit');setTimeout(()=>fb.classList.remove('hit'),Math.max(60,(t-ctx.currentTime)*1000+sd*4000))}}};
   window.__orbClosed=orbClosed;
   /* (v339) the drum map, MIDI channel 10 (C3 = 60): A0 B0 C1 D1 = patterns A–D · F1–C2 = Orbit's eight sounds · C3–B3 = the selected
      Orbit sound played chromatically (C3 its own pitch) · C4 and up = the pattern's drum tracks in order (as their pads, recorded with ● ▶).
@@ -300,6 +309,7 @@
         <div class="dk-mv"><small>MOVES · press ● and ▶, then turn a knob · it plays back in the pattern</small><div class="dk-mvl"></div></div></div>
       <div class="ob-gen"><div class="ob-gl"><small>GENERATOR · style</small><div class="dk-grl ob-sty">${STYLES.map((g,i)=>`<button data-s="${i}">${g}</button>`).join('')}</div>
         <div class="ob-go"><button data-gen="p">NEW PATTERN</button><button data-gen="s">NEW SOUND</button><button data-gen="a">BOTH</button><button data-gen="x">CLEAR</button></div></div>
+        <div class="ob-fl"><small>FILL · hold for a fill now</small><div class="ob-flr"><button class="ob-fh">FILL</button><button class="ob-fe"></button></div></div>
         <div class="dk-kn ob-kn"></div></div>
       <div class="dk-msg" aria-live="polite"></div>`;
     knobs=[];EDK=[];buildEd();
@@ -311,6 +321,11 @@
       if(k==='x'){o.r.forEach(R=>{R.s.fill(0);R.l=16;R.rot=0});done();msg('Rings cleared');return}
       if(k==='p'||k==='a')genPattern(o.sty);if(k==='s'||k==='a')genSound();done();if(k!=='p')audition(0);
       msg(k==='p'?'New '+STYLES[o.sty]+' pattern':k==='s'?'New sound: '+st().kit:'New '+STYLES[o.sty]+' pattern and sound')});
+    /* (v350) fill: held = a fill on every step until you let go; the second button = an automatic fill every 2 / 4 / 8 bars or off */
+    {const fh=body.querySelector('.ob-fh'),fe=body.querySelector('.ob-fe'),FE=[0,4,8,2],lab=()=>{const n=ost().fe|0;fe.textContent=n?'EVERY '+n+' BARS':'AUTO OFF';fe.classList.toggle('on',n>0)};lab();
+      const down=ev=>{ev.preventDefault();initAudio();const o=ost();o.fh=1;FHELD=true;fh.classList.add('on');try{fh.setPointerCapture(ev.pointerId)}catch(_){}save()},up=()=>{FHELD=false;const o=ost();if(!o.fh)return;o.fh=0;fh.classList.remove('on');save()};
+      fh.addEventListener('pointerdown',down);fh.addEventListener('pointerup',up);fh.addEventListener('pointercancel',up);fh.addEventListener('lostpointercapture',up);
+      fe.onclick=()=>{const o=ost();o.fe=FE[(FE.indexOf(o.fe|0)+1)%FE.length];save();lab();msg(o.fe?'A fill in the last beat of every '+o.fe+' bars':'Automatic fill off')}}
     orbCtl();orbPtr();
     {const ok=body.querySelector('.ob-kn');
       const lc=__dknob(ok,Object.assign({label:'Low cut',min:20,max:2000,def:20,cls:'sm',get:()=>ost().lc,set:v=>{touch();ost().lc=v;orbApply()},end:()=>settle(),fmt:v=>v<=20.5?'OFF':hz(v)+'Hz'},LOG(20,2000)));
@@ -485,8 +500,7 @@
   /* undo, a loaded project: the card follows */
   setInterval(()=>{if(!body||dirty||!body.offsetParent||Object.keys(ORP).length||body.querySelector('.pad:active'))return;if(sigNow()!==sig)build()},1000);
   if(body){build();const css=document.createElement('style');css.textContent=`
-/* (v338) Orbit: DUNK + the rings. The old Orbit card (the pattern's rings) is gone */
-.card[data-card="tracks"]{display:none!important}
+/* (v338) Orbit: DUNK + the rings */
 .card.dunk{container-type:inline-size;--o-line:#2F3034;--o-ink:#E8E6DC;--o-y:#E9C54A}
 .dk-top{flex-wrap:wrap}.ob-view{display:inline-flex;box-shadow:inset 0 0 0 1px #3A3C3F}.ob-view button{box-shadow:none!important;padding:0 10px!important}
 .ob-view button.on{background:#E8E6DC!important;color:#141517!important}
@@ -495,6 +509,11 @@
 .ob-gen{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding-top:10px;border-top:1px solid #2E3032}
 .ob-gl{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}.ob-gl small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .ob-sty button.on{background:#E8E6DC;color:#141517}
+/* (v350) on a phone the colour mark is a small dot (as the Pads card does in a narrow card), so the sound's name has room */
+@media (max-width:600px){html body .card.dunk .ob-pads .pad.dk-pad::after,html body.mob .card.dunk .ob-pads .pad.dk-pad::after{width:6px!important;height:6px!important;border-radius:50%!important;right:6px!important;top:8px!important}.card.dunk .ob-pads .pad b{max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis}}
+.ob-fl{display:flex;flex-direction:column;gap:6px}.ob-fl small{font-size:8px;letter-spacing:.14em;opacity:.5}.ob-flr{display:flex;gap:4px}
+.ob-flr button{height:30px;padding:0 12px;font:600 9.5px var(--f-mono);letter-spacing:.06em;border:0;color:inherit;background:none;box-shadow:inset 0 0 0 1px #3A3C3F;touch-action:none;user-select:none;-webkit-user-select:none}
+.ob-flr .ob-fh{min-width:72px}.ob-flr .ob-fh.on,.ob-flr .ob-fh.hit{background:#F2C318;color:#141517;box-shadow:none}.ob-flr .ob-fe.on{background:#E8E6DC;color:#141517;box-shadow:none}
 .ob-go{display:flex;flex-wrap:wrap;gap:4px}.ob-go button{height:30px;padding:0 11px;font:600 9.5px var(--f-mono);letter-spacing:.06em;color:#141517;background:#F2C318;border:0}
 .ob-go button[data-gen="x"]{background:none;color:inherit;box-shadow:inset 0 0 0 1px #3A3C3F}
 .card.dunk .dkb{display:flex;flex-direction:column;gap:10px;font-family:var(--f-mono);color:#E8E6DC}

@@ -2932,7 +2932,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v349</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v350</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -2963,20 +2963,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
   <main class="panes" id="panes" data-v="seq">
     <section class="pane left" data-pane="left">
       <div class="card dunk in-seq in-pads in-live" data-card="dunk"><div class="cap"><span class="t">Orbit · <b id="dkRead" data-noi18n>kit</b></span><button class="grab" aria-label="Dra kortet"></button></div><div class="dkb"></div></div>
-      <div class="card orbit in-seq in-pads" data-card="tracks">
-        <div class="cap"><span class="t">Orbit · <b id="selName">01 Kick</b></span><button class="grab" aria-label="Dra kortet"></button></div>
-        <div class="orb-wrap">
-          <div class="orb" id="orb"><canvas id="orbC"></canvas><div class="orb-mid"><div class="orb-big" id="orbBig"></div><small id="orbSub"></small></div></div>
-          <div class="orb-side">
-            <div class="orb-ctl" data-k="k"><span>slag</span><button data-d="-1" aria-label="Färre slag">−</button><b id="orbK"></b><button data-d="1" aria-label="Fler slag">+</button></div>
-            <div class="orb-ctl" data-k="r"><span>rotera</span><button data-d="-1" aria-label="Rotera bakåt">−</button><b id="orbR"></b><button data-d="1" aria-label="Rotera framåt">+</button></div>
-            <div class="orb-ctl" data-k="l"><span>längd</span><button data-d="-1" aria-label="Kortare">−</button><b id="orbL"></b><button data-d="1" aria-label="Längre">+</button></div>
-            <p class="orb-hint">tryck på en ring för att välja spår · på en prick för att tända</p>
-          </div>
-        </div>
-        <div class="orb-trk" id="orbTrk"></div>
-        <div class="tags" id="tags" hidden></div>
-      </div>
+      <div class="tags" id="tags" hidden></div>
       <div class="card lite seqlite dotm in-seq fold-only" data-card="steps">
         <div class="cap"><span class="t">Steg · tryck på/av · håll = detaljer <b id="melHint"></b></span><button class="grab" aria-label="Dra kortet"></button></div>
         <div class="bigsteps" id="bigsteps"></div>
@@ -4253,11 +4240,11 @@ function stepDeco(el,st,ti,s){el.style.setProperty('--vel',stepVel(st,ti,s).toFi
   if(st.p!=null&&st.p<1){el.dataset.p=st.p;el.style.setProperty('--pp',(.35+st.p*.65).toFixed(2))}else delete el.dataset.p}
 function renderSel(){[...tagsEl.children].forEach((b,i)=>{b.classList.toggle('sel',i===S.sel);b.classList.toggle('mute',isMuted(i))});
   (window._TRKROW||[...gridEl.children]).forEach((r,i)=>{r.classList.toggle('sel',i===S.sel);r.querySelector('.rl').classList.toggle('mute',isMuted(i))});
-  const t=TRACKS[S.sel];$('#selName').textContent=trkNo(S.sel).padStart(2,'0')+' '+t.name;$('#knobTitle').textContent=t.name+' · '+t.sub;
+  const t=TRACKS[S.sel];$('#knobTitle').textContent=t.name+' · '+t.sub;
   $('#melHint').textContent=t.mel?'· dra = ton':'';$('#actMute').classList.toggle('on',!!S.mute[S.sel]);$('#actSolo').classList.toggle('on',soloOn(S.sel))}
 let lastPat=-1;function renderPats(){const seg=document.querySelector('.patseg');if(seg)seg.style.setProperty('--pi',S.pat);
   if(lastPat>=0&&lastPat!==S.pat&&!RM){const g=$('#grid');if(g){g.classList.remove('swap');void g.offsetWidth;g.classList.add('swap');clearTimeout(g._sw);g._sw=setTimeout(()=>g.classList.remove('swap'),800)}}lastPat=S.pat;document.querySelectorAll('.pat').forEach(b=>{const p=+b.dataset.p;b.classList.toggle('cur',p===S.pat);b.classList.toggle('queued',p===queued)});$('#patName').textContent='ABCD'[S.pat]}
-function renderAll(){if(sins&&sins.pat!==S.pat)closeInsp();renderCells();if(typeof orbRender==='function'&&window.__orbReady)orbRender();renderSel();renderPats();setDM($('#bpmNum'),String(S.bpm))}
+function renderAll(){if(sins&&sins.pat!==S.pat)closeInsp();renderCells();renderSel();renderPats();setDM($('#bpmNum'),String(S.bpm))}
 function select(i){S.sel=i;buildTrackKnobs();renderAll();save();if(TRACKS[i].mel&&synT!==i){synT=i;refreshInst()}}
 
 /* ---------------- step editing ---------------- */
@@ -4776,44 +4763,8 @@ function m4Frame(){engTint();relabel();if(!gridEl||!gridEl.offsetParent)return;c
     m4Lv[i]=Math.max(v,m4Lv[i]*.88);const n=Math.round(m4Lv[i]*4.2),row=trkRowEl(i);if(!row)return;
     if(row._m4!==n){row._m4=n;const ds=row.querySelectorAll('.m4 i');ds.forEach((d,k)=>d.classList.toggle('on',k<n))}})}
 
-/* ================= Orbit module ================= */
-const orbC=$('#orbC'),orbEl=$('#orb');
+/* ================= euclid (the old Orbit card was here; removed in v350) ================= */
 function euclid(k,n,r){const a=[];for(let i=0;i<n;i++)a.push(k>0&&((i*k)%n)<k?1:0);if(!r)return a;const m=((r%n)+n)%n;return a.slice(n-m).concat(a.slice(0,n-m))}
-function orbHits(i){const L=trkLen(i);return S.pats[S.pat][i].slice(0,L).filter(c=>c.v).length}
-function orbState(i){if(!S.eu)S.eu={};const id=TRACKS[i].id;if(!S.eu[id])S.eu[id]={r:0};return S.eu[id]}
-function orbApply(i,k){const L=trkLen(i),st=orbState(i),E=euclid(k,L,st.r),row=S.pats[S.pat][i];
-  for(let s=0;s<16;s++){const c=row[s],want=s<L&&E[s];if(want&&!c.v){c.v=1;delete c.vel}else if(!want&&c.v)clrStep(c)}renderAll();save();orbRender()}
-function orbRender(){const i=S.sel,L=trkLen(i),k=orbHits(i),st=orbState(i);$('#orbK').textContent=k;$('#orbR').textContent=st.r;$('#orbL').textContent=L;
-  setDM($('#orbBig'),k+'/'+L,26);$('#orbSub').textContent=TRACKS[i].name.toLowerCase()+(S.lock[TRACKS[i].id]?' · låst':'');
-  [...$('#orbTrk').children].forEach((b,j)=>{j=b.dataset.ti!=null?+b.dataset.ti:j;b.classList.toggle('on',j===i);b.classList.toggle('mute',isMuted(j));b.style.setProperty('--c',trkCol(j))})}
-TRACKS.forEach((t,i)=>{const b=document.createElement('button');b.innerHTML='<i></i>'+t.name.toLowerCase();b.onclick=()=>{if(dblTap(b)){openEditor(i);return}select(i);audition(i);orbRender()};$('#orbTrk').appendChild(b)});
-document.querySelectorAll('.orb-ctl').forEach(el=>{const key=el.dataset.k,bv=el.querySelector('b');
-  const step=d=>{initAudio();const i=S.sel;if(S.lock[TRACKS[i].id]){toast(TRACKS[i].name+' är låst');return}pushHist();const L=trkLen(i);
-    if(key==='k')orbApply(i,clamp(orbHits(i)+d,0,L));
-    else if(key==='r'){const st=orbState(i);st.r=((st.r+d)%L+L)%L;const row=S.pats[S.pat][i],seg=row.slice(0,L).map(c=>({...c}));for(let s=0;s<L;s++)Object.assign(row[s],seg[((s-d)%L+L)%L]);for(let s=0;s<L;s++){if(!row[s].v){delete row[s].r;delete row[s].p;delete row[s].vel}}renderAll();save();orbRender()}
-    else{S.len[TRACKS[i].id]=clamp(L+d,1,16);renderLens();save();orbRender()}};
-  el.querySelectorAll('button').forEach(b=>b.onclick=()=>step(+b.dataset.d));
-  let y0=0,acc=0,on=false;bv.addEventListener('pointerdown',e=>{e.preventDefault();on=true;y0=e.clientY;acc=0;bv.setPointerCapture(e.pointerId)});
-  bv.addEventListener('pointermove',e=>{if(!on)return;const d=(y0-e.clientY)/14;while(d-acc>=1){acc++;step(1)}while(d-acc<=-1){acc--;step(-1)}});
-  bv.addEventListener('pointerup',()=>on=false)});
-function orbGeo(){const r=orbC.getBoundingClientRect(),W=r.width,c=W/2,R0=c*.34,R1=c*.95,OL=window.trkList?trkList():TRACKS.map((_,i)=>i),gap=(R1-R0)/Math.max(1,OL.length-1);return {r,W,c,R0,R1,gap,OL,ringR:i=>R1-Math.max(0,OL.indexOf(i))*gap}}
-orbEl.addEventListener('pointerdown',e=>{initAudio();const g=orbGeo(),x=e.clientX-g.r.left-g.c,y=e.clientY-g.r.top-g.c,d=Math.hypot(x,y);
-  let best=-1,bd=1e9;g.OL.forEach(i=>{const dd=Math.abs(d-g.ringR(i));if(dd<bd){bd=dd;best=i}});if(best<0||bd>g.gap*.7)return;
-  const L=trkLen(best),ang=(Math.atan2(y,x)+Math.PI/2+Math.PI*2)%(Math.PI*2),s=Math.round(ang/(Math.PI*2)*L)%L,ax=Math.cos(s/L*Math.PI*2-Math.PI/2)*g.ringR(best),ay=Math.sin(s/L*Math.PI*2-Math.PI/2)*g.ringR(best);
-  if(best!==S.sel)select(best);
-  if(Math.hypot(x-ax,y-ay)<Math.max(9,g.gap*.55)){pushHist();const c=S.pats[S.pat][best][s];if(c.v)clrStep(c);else{c.v=1;audition(best)}renderAll();save()}else audition(best);orbRender()});
-function drawOrbit(now){if(!orbC.offsetParent||orbC.closest('.card').classList.contains('min'))return;const f=fit(orbC);if(!f)return;const {c,w}=f,g=orbGeo(),cx=w/2,ct=ctx?ctx.currentTime:0;
-  c.clearRect(0,0,w,w);const pat=S.pats[S.pat];
-  if(playing&&curStep>=0){const pp=(playPos()??curStep)/16,a=pp*Math.PI*2-Math.PI/2;const gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*g.R1,cx+Math.sin(a)*g.R1);
-    gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*g.R0*.7,cx+Math.sin(a)*g.R0*.7);c.lineTo(cx+Math.cos(a)*(g.R1+6),cx+Math.sin(a)*(g.R1+6));c.stroke()}
-  g.OL.forEach(i=>{const R=g.ringR(i),L=trkLen(i),col=trkCol(i),sel=i===S.sel,pos=playing?trkPos(i,curStep,curG):-1,h=hitT.get(i),flare=h&&ctx&&ct>=h.t?Math.max(0,1-(ct-h.t)/.25):0,dot=Math.min(g.gap*.36,5.5);
-    c.beginPath();c.arc(cx,cx,R,0,Math.PI*2);c.strokeStyle=sel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1;c.stroke();
-    for(let s=0;s<L;s++){const a=s/L*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*R,y=cx+Math.sin(a)*R,on=!!pat[i][s].v,cur=s===pos;
-      c.beginPath();c.arc(x,y,on?dot*(cur?1.35:1):Math.max(1.2,dot*.4),0,Math.PI*2);
-      if(on){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=cur?14:(sel?6:3)+flare*10;c.globalAlpha=cur?1:(sel?1:.82)}else{c.fillStyle=cur?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
-      c.fill();c.shadowBlur=0;c.globalAlpha=1}});}
-const _sel0=select;select=function(i){_sel0(i);orbRender()};
-window.__orbReady=1;orbRender();
 
 /* refresh every static label when a melodic channel changes engine */
 let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.stringify(m);if(k===_lblKey)return;_lblKey=k;
@@ -4824,7 +4775,7 @@ let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.s
     const ob=$('#orbTrk')&&($('#orbTrk').querySelector('[data-ti="'+i+'"]')||$('#orbTrk').children[i]);if(ob)ob.innerHTML='<i></i>'+lo;
     if(MXS[i]){const e=MXS[i].el.querySelector('.nm span');if(e)e.textContent=lo}
     document.querySelectorAll(`#synSeg button[data-t="${i}"],.rtk[data-t="${i}"]`).forEach(b=>{if(b.classList.contains('rtk'))b.innerHTML='<i></i>'+lo;else b.textContent=lo})});
-  renderSel();if(typeof orbRender==='function'&&window.__orbReady)orbRender();if(typeof renderDial==='function')renderDial();if(typeof renderSnd==='function')renderSnd()}
+  renderSel();if(typeof renderDial==='function')renderDial();if(typeof renderSnd==='function')renderSnd()}
 /* mini views shown in a minimised card's header */
 const MINI={};let miniPk=0,miniBuf=null;
 function ledRow(box,onClick){const leds=TRACKS.map((t,i)=>{const l=document.createElement('i');l.className='led';l.dataset.ti=i;regTC(l,t,'--c');l.title=t.name;
@@ -4932,7 +4883,7 @@ function paintPlayhead(s,g=curG){for(let i=0;i<TRACKS.length;i++){const ts=trkPo
   const bs=trkPos(S.sel,s,g);bigEls.forEach((b,k)=>b.classList.toggle('ph',k===bs));[...rule.children].forEach((sp,k)=>sp.classList.toggle('ph',k===s));[...bar16.children].forEach((b,k)=>b.classList.toggle('on',s>=0&&k<=s))}
 const cv=$('#scope'),cx=cv.getContext('2d');let buf=null;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.033,(now-lastNow)/1000);lastNow=now;
-  stepSprings(dt);stepKnobs();perfFrame(dt);deckFrame(now);drawRoll(now);drawSnd(now);drawDial();updPhBand();drawSynth(now);drawEng(now);miniFrame();loopFrame();mixerFrame();m4Frame();drawOrbit(now);
+  stepSprings(dt);stepKnobs();perfFrame(dt);deckFrame(now);drawRoll(now);drawSnd(now);drawDial();updPhBand();drawSynth(now);drawEng(now);miniFrame();loopFrame();mixerFrame();m4Frame();
   if(ctx&&playing){const ct=ctx.currentTime;let ev=null;while(visQ.length&&visQ[0].t<=ct)ev=visQ.shift();
     if(ev&&(ev.step!==curStep||ev.g!==curG)){curStep=ev.step;curG=ev.g||0;curStepT=ev.t;paintPlayhead(curStep);$('#pos').textContent=String(ev.bar+1).padStart(2,'0')+'·'+(Math.floor(ev.step/4)+1);$('#barNum').textContent=ev.bar+1}
     const el=Math.max(0,ct-startT);setDM($('#clock'),String(Math.floor(el/60)).padStart(2,'0')+':'+String(Math.floor(el%60)).padStart(2,'0'))}
@@ -7321,7 +7272,7 @@ window.trkAdd=trkAdd;window.trkDel=trkDel;
 /* ---- where the tracks are shown ---- */
 window._TRKROW=[...gridEl.children];_TRKROW.forEach((r,i)=>{r.dataset.ti=i;r.classList.toggle('mrow',!!TRACKS[i].mel)});
 padEls.forEach((p,i)=>{if(p)p.dataset.ti=i});tagsEl&&[...tagsEl.children].forEach((b,i)=>b.dataset.ti=i);
-{const o=document.getElementById('orbTrk');if(o)[...o.children].forEach((b,i)=>b.dataset.ti=i)}
+
 
 /* the synth module: a card of its own (in the page markup, after the drum pattern) with the synth tracks' rows */
 const smCard=document.querySelector('.card[data-card="synths"]');
@@ -7360,7 +7311,6 @@ function trkLayout(){const c=trkCfg(),k=c.nd+'|'+c.ns;
   TRK_D.forEach((i,k)=>{const p=padEls[i];if(!p)return;p.style.setProperty('--pr',4-(k>>2));p.style.setProperty('--pc',(k&3)+1);p.classList.toggle('empty',k>=c.nd)});
   trkMixOrder();
   /* the orbit's track chips: drums, then synths */
-  {const o=document.getElementById('orbTrk');if(o){const by={};[...o.children].forEach(b=>{if(b.dataset.ti!=null)by[b.dataset.ti]=b});TRK_D.concat(TRK_S).forEach(i=>{if(by[i])o.appendChild(by[i])})}}
   if(k!==trkKeyL){trkKeyL=k;
     trkCss.textContent=TRACKS.map((t,i)=>trkOn(i)?'':`[data-ti="${i}"]`).filter(Boolean).join(',')+'{display:none!important}'+
       /* the pads card is for drums; synths are played on the keyboard */
@@ -11312,7 +11262,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v349</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v350</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12518,7 +12468,7 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
   function scan(){add(document.querySelector('.card[data-card="starter"]'),MOD.starter);add(document.querySelector('.card[data-card="stammor"]'),MOD.stammor);add(document.querySelector('.card[data-card="loops"]'),MOD.loops);add(document.querySelector('.card[data-card="dunk"]'),MOD.orbit);
     document.querySelectorAll('.card[data-clone]').forEach(c=>add(c,engMod(c.dataset.clone)));
     /* (v334) every other module that makes sound gets its M and S too */
-    [['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['tracks','sel'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
+    [['grid','drums'],['pads','drums'],['synths','synths'],['sampler','sampler'],['sound','sel'],['knobs','sel'],['steps','sel'],['synth','syn']].forEach(([c,g])=>add(document.querySelector(`.card[data-card="${c}"]`),grpMod(GRP[g])))}
   scan();setTimeout(scan,800);setTimeout(scan,2500);setInterval(paint,300);
   window.__mms={scan,paint,engCh,muted:i=>isMuted(i),anySolo:()=>anySolo()};
 })();
@@ -14260,7 +14210,7 @@ body:not(.topbar) #deckBtn{display:none}`;
     '.mms .m','.mms .s','.m2-ms .m','.m2-ms .s','.lp > .on','.lp > .x','.lpk .tm','.lpk .tp','.sx-ctl button','.sx-sr .sx-so',
     '.mm-tools .mm-sw button'].map(s=>'html.coarse '+s).join(',');
   /* buttons that sit close side by side: taller touch area only */
-  const HITV=['header.top .patseg .pat','#orbTrk button','#gPats button','#synSeg button','.bt .m','.bt .s','.ms .fxb','.gxs-p button'].map(s=>'html.coarse '+s).join(',');
+  const HITV=['header.top .patseg .pat','#gPats button','#synSeg button','.bt .m','.bt .s','.ms .fxb','.gxs-p button'].map(s=>'html.coarse '+s).join(',');
   css.textContent=`
 @media (max-width:359px){body.mhdr .top .brand .ver{display:none}}
 body.mob-land.kb-open #app#app{grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top top" "panes panes" "kb kb" "tabs foot"}
@@ -15013,7 +14963,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   const tIdx=id=>TRACKS.findIndex(t=>t.id===id);
   /* ---------------- (v338) Orbit: the rings, the bus, the sequencer ---------------- */
   const OSOLO=51,CHN=['kick','snare','clap','hat','open hat','perc','toms','rim']   /* 'toms': the page's Swedish word list reads 'tom' as empty */;
-  const ost=()=>{let o=S.orb;if(!o||typeof o!=='object'||!Array.isArray(o.r)||o.r.length!==8)o=S.orb={r:MAP.map(()=>({s:Array(16).fill(0),l:16,rot:0})),lc:20,lv:1,mu:0,v:'c',sty:0};
+  const ost=()=>{let o=S.orb;if(!o||typeof o!=='object'||!Array.isArray(o.r)||o.r.length!==8)o=S.orb={r:MAP.map(()=>({s:Array(16).fill(0),l:16,rot:0})),lc:20,lv:1,mu:0,v:'c',sty:0,fe:0};
     for(let c=0;c<8;c++){let R=o.r[c];if(!R||typeof R!=='object')R=o.r[c]={};if(!Array.isArray(R.s))R.s=[];for(let k=0;k<16;k++)R.s[k]=Math.max(0,Math.min(2,R.s[k]|0));R.s.length=16;
       R.l=Math.max(1,Math.min(16,(R.l|0)||16));R.rot=R.rot|0}
     o.lc=Math.max(20,Math.min(2000,+o.lc||20));o.lv=Math.max(0,Math.min(1.5,o.lv==null||!isFinite(+o.lv)?1:+o.lv));o.mu=o.mu?1:0;o.v=o.v==='e'?'e':'c';o.sty=Math.max(0,o.sty|0);return o};
@@ -15026,10 +14976,19 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     if(now){OB.hp.frequency.value=f;OB.lv.gain.value=o.lv;OB.mu.gain.value=cl?0:1}
     else{OB.hp.frequency.setTargetAtTime(f,t,.02);OB.lv.gain.setTargetAtTime(o.lv,t,.02);OB.mu.gain.setTargetAtTime(cl?0:1,t,.015)}}
   /* the page's sequencer calls this on every 16th (piece 110): g = the global step, t0 = its time before swing */
-  window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
-    for(let c=0;c<8;c++){const R=o.r[c];if(!R||!Array.isArray(R.s))continue;const L=Math.max(1,Math.min(16,(R.l|0)||16)),v=R.s[g%L]|0;if(!v)continue;
-      if(nat)continue;   /* native audio: the engine plays the rings itself */
-      const b=orbBus();if(b)voice(c,Math.max(ctx.currentTime,t),v===2?1:.72,null,b.inp)}};
+  /* (v350) the hits of a global step: the rings, or a fill – in the last beat of every o.fe-th bar (fe 0 = off), or every step while
+     the fill button is held (o.fh). A fill: kick on the beat, a snare roll that grows (two hits on the last 16th), toms in the
+     middle, clap and open hat on the last; hats, perc and rim keep their rings. The C++ engine does the same (seq3.cpp). */
+  const ringV=(o,c,g)=>{const R=o.r[c];if(!R||!Array.isArray(R.s))return 0;const L=Math.max(1,Math.min(16,(R.l|0)||16));return R.s[((g%L)+L)%L]|0};
+  function orbFill(o,g){const q=((g%16)+16)%16,bar=(g-q)/16,fe=o.fe|0;return !!o.fh||(fe>0&&(bar+1)%fe===0&&q>=12)}
+  function orbHits(o,g){const out=[];if(!orbFill(o,g)){for(let c=0;c<8;c++){const v=ringV(o,c,g);if(v)out.push([c,v===2?1:.72,0])}return out}
+    const p=((g%4)+4)%4,u=p/3;[3,5,7].forEach(c=>{const v=ringV(o,c,g);if(v)out.push([c,v===2?1:.72,0])});
+    if(p===0)out.push([0,1,0]);out.push([1,.45+.5*u,0]);if(p===3)out.push([1,1,.5]);if(p===1||p===2)out.push([6,.7+.2*u,0]);if(p===3){out.push([2,1,0]);out.push([4,.8,0])}return out}
+  let FHELD=false;   /* the fill button really held (a saved o.fh from a project saved mid-press never sticks) */
+  window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;if(o.fh&&!FHELD){o.fh=0;save()}const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
+    if(nat)return;   /* native audio: the engine plays the rings (and the fills) itself */
+    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.inp));
+    if(orbFill(o,g)&&body&&!(g%4)){const fb=body.querySelector('.ob-fh');if(fb){fb.classList.add('hit');setTimeout(()=>fb.classList.remove('hit'),Math.max(60,(t-ctx.currentTime)*1000+sd*4000))}}};
   window.__orbClosed=orbClosed;
   /* (v339) the drum map, MIDI channel 10 (C3 = 60): A0 B0 C1 D1 = patterns A–D · F1–C2 = Orbit's eight sounds · C3–B3 = the selected
      Orbit sound played chromatically (C3 its own pitch) · C4 and up = the pattern's drum tracks in order (as their pads, recorded with ● ▶).
@@ -15117,6 +15076,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
         <div class="dk-mv"><small>MOVES · press ● and ▶, then turn a knob · it plays back in the pattern</small><div class="dk-mvl"></div></div></div>
       <div class="ob-gen"><div class="ob-gl"><small>GENERATOR · style</small><div class="dk-grl ob-sty">${STYLES.map((g,i)=>`<button data-s="${i}">${g}</button>`).join('')}</div>
         <div class="ob-go"><button data-gen="p">NEW PATTERN</button><button data-gen="s">NEW SOUND</button><button data-gen="a">BOTH</button><button data-gen="x">CLEAR</button></div></div>
+        <div class="ob-fl"><small>FILL · hold for a fill now</small><div class="ob-flr"><button class="ob-fh">FILL</button><button class="ob-fe"></button></div></div>
         <div class="dk-kn ob-kn"></div></div>
       <div class="dk-msg" aria-live="polite"></div>`;
     knobs=[];EDK=[];buildEd();
@@ -15128,6 +15088,11 @@ function findLoop(L,R,sr,a0,b0,root,opt){
       if(k==='x'){o.r.forEach(R=>{R.s.fill(0);R.l=16;R.rot=0});done();msg('Rings cleared');return}
       if(k==='p'||k==='a')genPattern(o.sty);if(k==='s'||k==='a')genSound();done();if(k!=='p')audition(0);
       msg(k==='p'?'New '+STYLES[o.sty]+' pattern':k==='s'?'New sound: '+st().kit:'New '+STYLES[o.sty]+' pattern and sound')});
+    /* (v350) fill: held = a fill on every step until you let go; the second button = an automatic fill every 2 / 4 / 8 bars or off */
+    {const fh=body.querySelector('.ob-fh'),fe=body.querySelector('.ob-fe'),FE=[0,4,8,2],lab=()=>{const n=ost().fe|0;fe.textContent=n?'EVERY '+n+' BARS':'AUTO OFF';fe.classList.toggle('on',n>0)};lab();
+      const down=ev=>{ev.preventDefault();initAudio();const o=ost();o.fh=1;FHELD=true;fh.classList.add('on');try{fh.setPointerCapture(ev.pointerId)}catch(_){}save()},up=()=>{FHELD=false;const o=ost();if(!o.fh)return;o.fh=0;fh.classList.remove('on');save()};
+      fh.addEventListener('pointerdown',down);fh.addEventListener('pointerup',up);fh.addEventListener('pointercancel',up);fh.addEventListener('lostpointercapture',up);
+      fe.onclick=()=>{const o=ost();o.fe=FE[(FE.indexOf(o.fe|0)+1)%FE.length];save();lab();msg(o.fe?'A fill in the last beat of every '+o.fe+' bars':'Automatic fill off')}}
     orbCtl();orbPtr();
     {const ok=body.querySelector('.ob-kn');
       const lc=__dknob(ok,Object.assign({label:'Low cut',min:20,max:2000,def:20,cls:'sm',get:()=>ost().lc,set:v=>{touch();ost().lc=v;orbApply()},end:()=>settle(),fmt:v=>v<=20.5?'OFF':hz(v)+'Hz'},LOG(20,2000)));
@@ -15302,8 +15267,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   /* undo, a loaded project: the card follows */
   setInterval(()=>{if(!body||dirty||!body.offsetParent||Object.keys(ORP).length||body.querySelector('.pad:active'))return;if(sigNow()!==sig)build()},1000);
   if(body){build();const css=document.createElement('style');css.textContent=`
-/* (v338) Orbit: DUNK + the rings. The old Orbit card (the pattern's rings) is gone */
-.card[data-card="tracks"]{display:none!important}
+/* (v338) Orbit: DUNK + the rings */
 .card.dunk{container-type:inline-size;--o-line:#2F3034;--o-ink:#E8E6DC;--o-y:#E9C54A}
 .dk-top{flex-wrap:wrap}.ob-view{display:inline-flex;box-shadow:inset 0 0 0 1px #3A3C3F}.ob-view button{box-shadow:none!important;padding:0 10px!important}
 .ob-view button.on{background:#E8E6DC!important;color:#141517!important}
@@ -15312,6 +15276,11 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 .ob-gen{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding-top:10px;border-top:1px solid #2E3032}
 .ob-gl{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}.ob-gl small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .ob-sty button.on{background:#E8E6DC;color:#141517}
+/* (v350) on a phone the colour mark is a small dot (as the Pads card does in a narrow card), so the sound's name has room */
+@media (max-width:600px){html body .card.dunk .ob-pads .pad.dk-pad::after,html body.mob .card.dunk .ob-pads .pad.dk-pad::after{width:6px!important;height:6px!important;border-radius:50%!important;right:6px!important;top:8px!important}.card.dunk .ob-pads .pad b{max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis}}
+.ob-fl{display:flex;flex-direction:column;gap:6px}.ob-fl small{font-size:8px;letter-spacing:.14em;opacity:.5}.ob-flr{display:flex;gap:4px}
+.ob-flr button{height:30px;padding:0 12px;font:600 9.5px var(--f-mono);letter-spacing:.06em;border:0;color:inherit;background:none;box-shadow:inset 0 0 0 1px #3A3C3F;touch-action:none;user-select:none;-webkit-user-select:none}
+.ob-flr .ob-fh{min-width:72px}.ob-flr .ob-fh.on,.ob-flr .ob-fh.hit{background:#F2C318;color:#141517;box-shadow:none}.ob-flr .ob-fe.on{background:#E8E6DC;color:#141517;box-shadow:none}
 .ob-go{display:flex;flex-wrap:wrap;gap:4px}.ob-go button{height:30px;padding:0 11px;font:600 9.5px var(--f-mono);letter-spacing:.06em;color:#141517;background:#F2C318;border:0}
 .ob-go button[data-gen="x"]{background:none;color:inherit;box-shadow:inset 0 0 0 1px #3A3C3F}
 .card.dunk .dkb{display:flex;flex-direction:column;gap:10px;font-family:var(--f-mono);color:#E8E6DC}
@@ -16194,7 +16163,6 @@ body.mob .card[data-card="dunk"].mhero .orb{max-width:min(420px,100%,var(--orbMa
   const seen=new WeakMap(),io=new IntersectionObserver(es=>es.forEach(e=>seen.set(e.target,e.isIntersecting)),{rootMargin:'40px'});
   const on=el=>{if(!el)return false;if(!seen.has(el)){seen.set(el,true);io.observe(el)}return seen.get(el)};
   const $id=id=>document.getElementById(id);
-  {const f=drawOrbit;drawOrbit=function(){if(on($id('orbC')))return f.apply(this,arguments)}}
   {const f=drawSnd;drawSnd=function(){if(on($id('sdChart')))return f.apply(this,arguments);sndTint()}}
   {const f=drawDial;drawDial=function(){if(on($id('dlRulerC')))return f.apply(this,arguments)}}
   {const f=drawSynth;drawSynth=function(){if(on($id('synCv')))return f.apply(this,arguments)}}
