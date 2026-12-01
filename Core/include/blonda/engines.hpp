@@ -41,7 +41,8 @@ struct ModSet {
     enum Src : uint8_t { L1, L2, ENV, STP, RND, VEL };
     enum X : int8_t { XNONE = -1, XCUT, XRES, XDRV, XPAN, XAMP };
     struct Lfo { int rate = 5, shape = 0, retrig = 0; };
-    struct Row { uint8_t src = L1; int8_t x = XNONE; bool pitch = false; float amt = 0, max = 1, step = 0; char dst[16] = {}; };
+    struct Row { uint8_t src = L1; int8_t x = XNONE; bool pitch = false; float amt = 0, max = 1, step = 0; char dst[32] = {};
+                 float lo = 0, hi = 1; bool lg = false, isInt = false; };   // lo / hi / lg / isInt: the master fx modulation's target range (v349)
     bool rowsAny = false, xOn = false;    // web: rows.length ; modXOn(M)
     Lfo l[2]{{5, 0, 0}, {2, 1, 0}};
     float ea = .1f, ed = .4f, es = .5f, er = .3f; int srate = 7; float sglide = .2f;

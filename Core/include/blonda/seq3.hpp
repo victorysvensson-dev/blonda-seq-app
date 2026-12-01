@@ -74,7 +74,7 @@ struct Project {
     MasterParams master; FxParams fx;
     std::array<std::string, kMel> inst{"analog", "analog", "pluck", "pad", "bris", "fm", "sh101", "acid"};
     EngineParams eng; BrisParams bris; std::array<AnalogP, kMel> synth;
-    std::array<ModSet, 13> mods;   // + enkel (10), msx (11), grime (12)
+    std::array<ModSet, 14> mods;   // + enkel (10), msx (11), grime (12), mfx (13: the master fx, v349)
     // the Starter's engine for Simple / Sampler tracks: S.eng.enkel, S.enkT[id] over it, S.enk[id] (sound), S.smpk[id] (slot), S.stx (+ _stxSmp from the page)
     StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<uint16_t, kMel> enkMask{}; /* which knobs the track sets itself */ std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx; StmState stm;
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
@@ -399,7 +399,12 @@ private:
     void killLoops(int slot);   // -1: every loop, -2: the preview
     void renderSamples(long long b0, int n);
     void renderLoops(long long b0, int n);
-    Smoother perf_, rpDry_, rpWet_;
+    Smoother perf_, rpDry_, rpWet_; bool perfOn_ = false;
+    // (v349) the master fx modulation (web 257d, S.mods.mfx): each row's target resolved (0..7 the classic knobs, 100 + slot the
+    // master rack's knob `key`), the rack entries it moves (copies without their id, so changing them allocates nothing)
+    struct MfxT { int kind = -1, key = -1; }; std::array<MfxT, 24> mfxT_{}; bool mfxWas_ = false; std::array<FxEntry, 8> mfxE_{};
+    float mfxDrive_ = 0; int mfxBits_ = 6;
+    void mfxResolve(); void mfxBlock(double t); void masterTargets(const MasterParams& m, const FxParams& X);
     std::vector<float> rpBuf_[2][2]; int rpPh_ = 0, rpCur_ = 0, rpCap_ = 1, rpW_ = 0, rpPos_ = 0, rpLen_ = 1, rpNew_ = 1, rpShort_ = 0; long long rpT_ = 0; bool rpLoop_ = false;
     std::vector<float> dlL_, dlR_; int dlW_ = 0; Smoother dlTime_, fb_, dRet_, rRet_, pre_, post_, tapeF_, crushWet_, crushDry_, lpF_, hpF_, out_;
     float dToneC_[5]{}, dToneZ_[2][2]{}, rHpC_[5]{}, rHpZ_[2][2]{}, tapeC_[5]{}, tapeZ_[2][2]{}, mLpC_[5]{}, mLpZ_[2][2]{}, mHpC_[5]{}, mHpZ_[2][2]{};

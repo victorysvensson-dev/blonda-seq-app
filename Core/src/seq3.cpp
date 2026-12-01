@@ -123,11 +123,11 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
 #undef NF
 #undef NI
     {   // S.mods (web piece 187): modulation per engine; _modMeta (sent by the page) has each target's range and step
-        static const char* kE[13] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime"};   // enkel, msx, grime after the Eng order
+        static const char* kE[14] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime", "mfx"};   // enkel, msx, grime after the Eng order; mfx the master fx (v349)
         static const char* kX[5] = {"x.cut", "x.res", "x.drv", "x.pan", "x.amp"};
         static const char* kS[6] = {"l1", "l2", "env", "stp", "rnd", "vel"};
         const json::Value& MS = S["mods"]; const json::Value& MM = S["_modMeta"];
-        for (int e = 0; e < 13; ++e) {
+        for (int e = 0; e < 14; ++e) {
             ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type != json::Value::Object) continue;
             for (int q = 0; q < 2; ++q) { const json::Value& L = j[q ? "l2" : "l1"]; M.l[q].rate = (int)L["rate"].numOr(M.l[q].rate); M.l[q].shape = (int)L["shape"].numOr(M.l[q].shape); M.l[q].retrig = (int)L["retrig"].numOr(0); }
             const json::Value& En = j["env"]; M.ea = (float)En["a"].numOr(M.ea); M.ed = (float)En["d"].numOr(M.ed); M.es = (float)En["s"].numOr(M.es); M.er = (float)En["r"].numOr(M.er);
@@ -143,6 +143,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
                 R.pitch = dst == "pitch"; std::snprintf(R.dst, sizeof R.dst, "%s", dst.c_str());
                 const json::Value& mm = MM[kE[e]][dst]; if (mm.type == json::Value::Array && mm.arr.size() >= 2) { R.max = (float)mm.arr[0].numOr(1); R.step = (float)mm.arr[1].numOr(0); }
                 if (R.x != ModSet::XNONE || R.pitch) R.max = 1;
+                if (e == 13) { R.x = ModSet::XNONE; R.pitch = false; R.lo = (float)r["lo"].numOr(0); R.hi = (float)r["hi"].numOr(1); R.lg = r["lg"].numOr(0) != 0 && R.lo > 0 && R.hi > R.lo; R.isInt = r["int"].numOr(0) != 0; }
                 if (R.x != ModSet::XNONE && R.amt) xRow = true;
                 ++M.nrows;
             }
@@ -516,13 +517,7 @@ void Seq3::applyParams() {
         s.mk.setTau(.03f, sr_); s.mk.target = 1 + F.comp * .55f;
     }
     const MasterParams& m = P_.master; const FxParams& X = P_.fx;
-    lpF_.setTau(.03f, sr_); lpF_.target = m.filter < 0 ? 200.f * std::pow(100.f, 1 + m.filter) : 20000.f;
-    hpF_.setTau(.03f, sr_); hpF_.target = m.filter > 0 ? 20.f * std::pow(100.f, m.filter * 1.15f) : 20.f;
-    // as the page: 6 dB less into the tape stage and the curve's headroom taken out, both given back after it
-    const float dr = X.tapeOn ? m.drive : 0.f; pre_.setTau(.03f, sr_); pre_.target = (1 + dr * .8f) * .5f / kDriveH; post_.setTau(.03f, sr_); post_.target = kDriveH / (1 + dr * .75f) / .5f;
-    tapeF_.setTau(.05f, sr_); tapeF_.target = X.tapeOn ? 3500.f * std::pow(5.5f, X.tapeColor) : 20000.f;
-    crushWet_.setTau(.03f, sr_); crushWet_.target = X.crushOn ? X.crushMix : 0.f; crushDry_.setTau(.03f, sr_); crushDry_.target = X.crushOn ? 1 - X.crushMix * .6f : 1.f;
-    fb_.setTau(.05f, sr_); fb_.target = X.echoFb; dRet_.setTau(.03f, sr_); dRet_.target = X.echoOn ? m.echo : 0.f; rRet_.setTau(.03f, sr_); rRet_.target = X.spaceOn ? m.space * .7f : 0.f;
+    masterTargets(m, X); mfxResolve();
     dlTime_.setTau(.05f, sr_); dlTime_.target = 60.f / P_.bpm * X.echoTime; out_.setTau(.03f, sr_); out_.target = m.vol;
     // buses (web applyBuses)
     for (int bb = 0; bb < kBuses + 3; ++bb) { const int b = bb < kBuses ? bb : bb - kBuses; BusRt& B = bb < kBuses ? bus_[b] : kb_[b]; const BusParams& o = P_.bus[b]; const float on = busOn(b) ? 1.f : 0.f, f = o.filter, dr = o.drive, g = o.glue;
@@ -570,7 +565,55 @@ void Seq3::applyParams() {
     stxBus_.K = P_.enkel; stxBus_.st = &stxSt_; stxBus_.apply();
 }
 
+// the master's filter, tape, crush, echo and space as the knobs say (applyParams), or as the modulation moves them (mfxBlock)
+void Seq3::masterTargets(const MasterParams& m, const FxParams& X) {
+    lpF_.setTau(.03f, sr_); lpF_.target = m.filter < 0 ? 200.f * std::pow(100.f, 1 + m.filter) : 20000.f;
+    hpF_.setTau(.03f, sr_); hpF_.target = m.filter > 0 ? 20.f * std::pow(100.f, m.filter * 1.15f) : 20.f;
+    // as the page: 6 dB less into the tape stage and the curve's headroom taken out, both given back after it
+    const float dr = X.tapeOn ? m.drive : 0.f; pre_.setTau(.03f, sr_); pre_.target = (1 + dr * .8f) * .5f / kDriveH; post_.setTau(.03f, sr_); post_.target = kDriveH / (1 + dr * .75f) / .5f;
+    mfxDrive_ = m.drive; mfxBits_ = (int)X.crushBits;
+    tapeF_.setTau(.05f, sr_); tapeF_.target = X.tapeOn ? 3500.f * std::pow(5.5f, X.tapeColor) : 20000.f;
+    crushWet_.setTau(.03f, sr_); crushWet_.target = X.crushOn ? X.crushMix : 0.f; crushDry_.setTau(.03f, sr_); crushDry_.target = X.crushOn ? 1 - X.crushMix * .6f : 1.f;
+    fb_.setTau(.05f, sr_); fb_.target = X.echoFb; dRet_.setTau(.03f, sr_); dRet_.target = X.echoOn ? m.echo : 0.f; rRet_.setTau(.03f, sr_); rRet_.target = X.spaceOn ? m.space * .7f : 0.f;
+}
+// (v349) which knob each master fx modulation row moves (web 257d targets): the classic ones, or a knob of the master rack by its id
+void Seq3::mfxResolve() {
+    static const char* kCl[8] = {"m.echo", "f.echo.fb", "m.space", "m.drive", "f.tape.color", "f.crush.mix", "f.crush.bits", "m.filter"};
+    const ModSet& M = P_.mods[13]; mfxT_.fill(MfxT{});
+    for (int i = 0; i < M.nrows && i < 24; ++i) { const char* d = M.rows[i].dst;
+        for (int c = 0; c < 8; ++c) if (!std::strcmp(d, kCl[c])) mfxT_[i].kind = c;
+        if (d[0] == 'r' && d[1] == '.') { const char* id = d + 2; const char* dot = std::strchr(id, '.'); if (!dot) continue; const size_t L = (size_t)(dot - id);
+            for (int s = 0; s < (int)P_.racks[0].size() && s < 8; ++s) { const std::string& eid = P_.racks[0][s].id;
+                if (eid.size() == L && !std::strncmp(eid.c_str(), id, L)) { const int k = fxKeyOf(dot + 1); if (k >= 0) { mfxT_[i].kind = 100 + s; mfxT_[i].key = k; } } } } }
+}
+// every block: the rows' sum per knob (normalized: the amount × the source, on top of the knob's own value), then the master's targets
+// and the rack's knobs with it; when the last row goes, everything back to the knobs
+void Seq3::mfxBlock(double t) {
+    const ModSet& M = P_.mods[13]; bool any = false; for (int i = 0; i < M.nrows; ++i) if (M.rows[i].amt != 0 && mfxT_[i].kind >= 0) any = true;
+    FxRack* rk = rack_[0]; const bool rackOk = rk && rk->n == (int)P_.racks[0].size();
+    if (!any || perfOn_) { if (mfxWas_) { mfxWas_ = false; if (!perfOn_) masterTargets(P_.master, P_.fx); if (rackOk) for (int s = 0; s < rk->n; ++s) rk->fx[s]->set(P_.racks[0][s], P_.bpm); } return; }
+    float acc[8] = {}; bool hasC[8] = {}; float racc[8][FkKeys]; bool hasR[8] = {}; for (auto& r : racc) for (auto& x : r) x = 0;
+    for (int i = 0; i < M.nrows && i < 24; ++i) { const ModSet::Row& R = M.rows[i]; const MfxT& T = mfxT_[i]; if (!R.amt || T.kind < 0) continue;
+        const float s = modSrcOf(M, R.src, t, t, 1.f, 1.f, 0.f, P_.bpm, brisModT0_) * R.amt;
+        if (T.kind < 8) { acc[T.kind] += s; hasC[T.kind] = true; } else if (T.kind >= 100 && T.kind < 108 && T.key >= 0) { racc[T.kind - 100][T.key] += s; hasR[T.kind - 100] = true; } }
+    auto mv = [](float v, float lo, float hi, bool lg, bool in, float d) { float u = lg ? std::log(std::max(1e-9f, v) / lo) / std::log(hi / lo) : (v - lo) / (hi - lo);
+        u = std::max(0.f, std::min(1.f, u + d)); float o = lg ? lo * std::pow(hi / lo, u) : lo + u * (hi - lo); return in ? std::round(o) : o; };
+    bool anyC = false; for (bool h : hasC) anyC = anyC || h;
+    if (anyC) { MasterParams m = P_.master; FxParams X = P_.fx;
+        if (hasC[0]) m.echo = mv(m.echo, 0, 1, false, false, acc[0]); if (hasC[1]) X.echoFb = mv(X.echoFb, 0, .85f, false, false, acc[1]);
+        if (hasC[2]) m.space = mv(m.space, 0, 1, false, false, acc[2]); if (hasC[3]) m.drive = mv(m.drive, 0, 1, false, false, acc[3]);
+        if (hasC[4]) X.tapeColor = mv(X.tapeColor, 0, 1, false, false, acc[4]); if (hasC[5]) X.crushMix = mv(X.crushMix, 0, 1, false, false, acc[5]);
+        if (hasC[6]) X.crushBits = mv(X.crushBits, 2, 12, false, true, acc[6]); if (hasC[7]) m.filter = mv(m.filter, -1, 1, false, false, acc[7]);
+        masterTargets(m, X); }
+    if (rackOk) for (int s = 0; s < rk->n; ++s) { if (!hasR[s]) continue; const FxEntry& B = P_.racks[0][s]; FxEntry& W = mfxE_[s]; W.type = B.type; W.on = B.on; W.p = B.p; W.has = B.has;
+        for (int i = 0; i < M.nrows && i < 24; ++i) { const MfxT& T = mfxT_[i]; if (T.kind != 100 + s || T.key < 0) continue; const ModSet::Row& R = M.rows[i];
+            const float base = B.has[T.key] ? B.p[T.key] : fxDefault(B.type, T.key); W.p[T.key] = mv(base, R.lo, R.hi, R.lg, R.isInt, racc[s][T.key]); W.has[T.key] = true; racc[s][T.key] = 0; }
+        rk->fx[s]->set(W, P_.bpm); }
+    mfxWas_ = true;
+}
+
 void Seq3::setPerform(bool on, float f, float fx) {
+    perfOn_ = on;
     const MasterParams& m = P_.master; const FxParams& X = P_.fx;
     if (!on) {   // web xyEnd: perf 0 (.12), feedback back (.4), filters and returns back to the master settings
         perf_.setTau(.12f, sr_); perf_.target = 0; applyParams(); fb_.setTau(.4f, sr_); fb_.target = X.echoFb; return;
@@ -1184,7 +1227,8 @@ void Seq3::render(float* L, float* R, int frames) {
         }
         glitch_.process(busL_.data(), busR_.data(), n, (long long)b0, gxKeep_ ? keepL_.data() : nullptr, gxKeep_ ? keepR_.data() : nullptr);   // BLONDA GLITCH (hold pads / auto)
         // master: pre -> tape drive (2x shaper, 128 latency) -> post -> tape LP -> crush -> filter -> comp -> limiter -> out
-        const float dr = P_.fx.tapeOn ? P_.master.drive : 0.f, k = 1 + dr * 6, kn = 1.f / std::tanh(k);
+        mfxBlock((double)b0 / sr_);   // (v349) the master fx modulation moves the targets below and the master rack's knobs
+        const float dr = P_.fx.tapeOn ? mfxDrive_ : 0.f, k = 1 + dr * 6, kn = 1.f / std::tanh(k);
         for (int x = 0; x < n; ++x) {
             const float pre = pre_.next(), post = post_.next(), tf = tapeF_.next(), cw = crushWet_.next(), cd = crushDry_.next(), lf = lpF_.next(), hf = hpF_.next();
             if (std::fabs(tf - lastTape_) > 1e-2f) { designBQ(0, tf, .4f, sr_, tapeC_); lastTape_ = tf; }
@@ -1196,7 +1240,7 @@ void Seq3::render(float* L, float* R, int frames) {
                 const float mid = .5f * (shUp_[c] + v); shUp_[c] = v; float y = (skipS & 1) ? v : shDec_[c].process(driveCurve(mid, k, kn), driveCurve(v, k, kn));
                 float* lb = shLat_.data() + c * 128; const float o = lb[shLi_]; lb[shLi_] = y; v = o * post;
                 if (!(skipS & 2)) v = runBQ(tapeC_, tapeZ_[c], v);
-                v = cw > 1e-6f ? v * cd + crushCurve(v, (int)P_.fx.crushBits) * cw : v * cd;
+                v = cw > 1e-6f ? v * cd + crushCurve(v, mfxBits_) * cw : v * cd;
                 v = runBQ(mLpC_, mLpZ_[c], v); v = runBQ(mHpC_, mHpZ_[c], v);
                 (c ? busR_ : busL_)[x] = v;
             }
