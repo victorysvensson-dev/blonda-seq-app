@@ -30,6 +30,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// a note played live (pads, keyboard): track 0..23, note, velocity 0..1
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)vel NS_SWIFT_NAME(noteOn(track:note:velocity:));
 - (void)noteOff:(NSInteger)track note:(NSInteger)note NS_SWIFT_NAME(noteOff(track:note:));
+- (void)knob:(NSString *)key value:(float)v NS_SWIFT_NAME(knob(_:value:));
 /// a live note at a time on the engine's clock (engineTime, seconds): note repeat and other notes played ahead
 - (void)note:(NSInteger)track note:(NSInteger)note velocity:(float)vel on:(BOOL)on atEngineTime:(double)t NS_SWIFT_NAME(note(track:note:velocity:on:atEngineTime:));
 /// the clip grid's queue as JSON (see Host::clipQueue)

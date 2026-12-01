@@ -221,6 +221,8 @@
       const t0=NOTE_T.get(key);NOTE_T.delete(key);let to=t!=null?t:now;if(t0!=null&&to<t0+.002)to=t0+.002;
       if(ok&&to-now>.002&&to-now<2.5){NA.note(i,Math.round(n),0,false,to-VC.off);return}NA.note(i,Math.round(n),0,false)},
     timed:()=>!!(K.on&&VC.off!=null),
+    /* (v352) a knob moved live (the keyboard's slide, a learned MIDI knob): the engine takes it now, the project follows at the next sync */
+    knob(key,v){if(!K.on||!NA.knob||!/^[espfmx]\./.test(key))return;NA.knob(key,v)},
     /* (v351) every note on a track off (the keyboard's all-off: nothing it started can ring on in the engine) */
     allOff(i){if(!K.on)return;for(let n=0;n<128;n++)NA.note(i,n,0,false);for(const k of [...NOTE_T.keys()])if(Math.floor(k/128)===i)NOTE_T.delete(k)},
     /* used by the app's self-test: switch on, a pad, the sequencer, read the engine's output, back as it was */

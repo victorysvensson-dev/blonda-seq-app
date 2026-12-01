@@ -1616,6 +1616,17 @@ body{font-feature-settings:"ss01","cv11";-webkit-font-smoothing:antialiased;-moz
 .kb.sc .kk.dn .dm i{opacity:.8}
 
 
+/* (v352) slide: the button shows its target and, while a finger moves on a key, how high it is */
+.kb-t.kb-y{display:inline-flex;align-items:center;gap:6px;position:relative}
+.kb-t.kb-y i{width:4px;height:14px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
+.kb-t.kb-y i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--y,0)*100%);background:#F2C318}
+.kb-t.kb-y.on{color:#F5F5F2}
+.kb-ypop{position:fixed;z-index:2147482950;background:#17181A;box-shadow:inset 0 0 0 1px #2E3032,0 10px 30px rgba(0,0,0,.5);padding:10px 12px;display:flex;flex-direction:column;gap:6px;max-width:min(360px,calc(100vw - 12px))}
+.kb-ypop small{font:500 9px var(--f-mono);letter-spacing:.06em;color:rgba(232,230,220,.45)}
+.kb-yl{display:flex;flex-wrap:wrap;gap:4px}
+.kb-yl button{height:28px;padding:0 10px;background:#1C1E20;box-shadow:inset 0 0 0 1px #2E3032;color:rgba(232,230,220,.8);font:500 10.5px var(--f-mono);border:0;border-radius:0}
+.kb-yl button.on{background:#E8E6DC;color:#141516;box-shadow:none}
+body.mlpick .mlk{outline:1.5px dashed rgba(242,195,24,.75);outline-offset:3px;cursor:copy!important}
 /* ---------- live: beat repeat ruler ---------- */
 .rpt{margin-top:12px;color:#1D1D1B}
 .rpt-h{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;color:rgba(29,29,27,.55)}
@@ -2932,7 +2943,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v351</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v352</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3118,7 +3129,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
       <button class="kb-t kb-ch" id="kbChord" title="Ackordläge · en tangent ger ett ackord (BLONDA CHORDS)">ackord</button>
       <button class="kb-t" id="kbScale" title="Bara toner i skalan">skala</button>
       <button class="kb-t" id="kbHold" title="Toner ligger kvar tills du släpper håll">håll</button>
-      <button class="kb-t" id="kbRoll" title="Piano roll (P)">roll</button><button class="kb-t" id="kbArp" title="Arpeggio · på/av">arp</button><button class="kb-t" id="kbArpR" title="Tryck för att byta fart (shift = bakåt)" hidden>1/16</button><button class="kb-t" id="kbArpDir" title="riktning" hidden>upp</button><button class="kb-t" id="kbArpOc" title="oktav" hidden>×1</button>
+      <button class="kb-t" id="kbRoll" title="Piano roll (P)">roll</button><button class="kb-t kb-y" id="kbY" title="Slide: higher up on a key moves a knob"><i></i><span>slide</span></button><button class="kb-t" id="kbArp" title="Arpeggio · på/av">arp</button><button class="kb-t" id="kbArpR" title="Tryck för att byta fart (shift = bakåt)" hidden>1/16</button><button class="kb-t" id="kbArpDir" title="riktning" hidden>upp</button><button class="kb-t" id="kbArpOc" title="oktav" hidden>×1</button>
       <button class="kb-t" id="kbMidi" title="Koppla in ett MIDI-keyboard">midi</button>
       <button class="kb-x" id="kbX" aria-label="Stäng klaviatur"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
     </div>
@@ -6012,12 +6023,41 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   /* ---------------- pointer ---------------- */
   const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y),k=el&&el.closest('.kk,.cp');return k&&keysEl.contains(k)?k:null};
   const velOf=(k,y)=>{const r=k.getBoundingClientRect();return clamp(.4+.6*(y-r.top)/r.height,.3,1)};
+  /* (v352) slide: where the finger is on the key (higher up = more) moves a knob you choose – a quick list for the keyboard's
+     track (filter, tone, decay, drive, reso, echo, space, pan), or any knob you tap (the MIDI learn targets). S.kb.y = {pre}
+     (a quick target, follows the keyboard's track) or {key, label, min, max, …}; amt = how far (±, around the knob's value).
+     The knob's own value comes back when the last finger lets go; with ● it is recorded like a knob move. */
+  const YPRE=[['filt','filter','f',-1,1],['tone','tone','p',0,1],['decay','decay','p',0,1],['drive','drive','f',0,1],['reso','reso','f',0,1],['echo','echo','p',0,1],['space','space','p',0,1],['pan','pan','p',-1,1]];
+  const YAMT=[.5,1,.25,-.5];
+  const yCfg=()=>{const y=K().y;return y&&typeof y==='object'&&(y.pre||y.key)?y:null};
+  const yTarget=()=>{const y=yCfg();if(!y)return null;if(y.pre){const P=YPRE.find(q=>q[0]===y.pre);if(!P)return null;const id=TRACKS[kTrack()].id;return {key:P[2]+'.'+id+'.'+P[0],label:P[1],min:P[3],max:P[4]}}return y};
+  let yM=null,yBase=null,yFingers=new Map();
+  function yApply(){if(!window.MLX||!MLX._write)return;const m=yTarget();if(!m)return;
+    if(!yFingers.size){if(yM&&yBase!=null){const u=(yBase-yM.min)/(yM.max-yM.min);MLX._write(yM,yM.curve==='sq'?Math.sqrt(Math.max(0,u)):u)}yM=null;yBase=null;paintY();return}
+    if(!yM||yM.key!==m.key){yM=m;const b=MLX.read(m.key);yBase=typeof b==='number'?b:(m.min+m.max)/2}
+    const y01=[...yFingers.values()].pop(),a=(yCfg().amt??.5),r=yM.max-yM.min,v=Math.max(yM.min,Math.min(yM.max,yBase+a*(y01-.5)*r)),u=(v-yM.min)/r;
+    MLX._write(yM,yM.curve==='sq'?Math.sqrt(Math.max(0,u)):u);paintY(y01)}
+  const yOf=(k,cy)=>{const r=k.getBoundingClientRect();return Math.max(0,Math.min(1,(r.bottom-cy)/Math.max(1,r.height)))};
+  function yDown(pid,k,cy){if(!yCfg())return;yFingers.delete(pid);yFingers.set(pid,yOf(k,cy));yApply()}
+  function yMove(pid,k,cy){if(!yFingers.has(pid))return;yFingers.set(pid,yOf(k,cy));yApply()}
+  function yUp(pid){if(!yFingers.delete(pid))return;yApply()}
+  function paintY(y01){const b=$('#kbY');if(!b)return;const m=yTarget();b.classList.toggle('on',!!m);b.querySelector('span').textContent=m?m.label:'slide';b.style.setProperty('--y',y01==null?0:y01);b.classList.toggle('live',y01!=null)}
+  function yMenu(){let pop=document.querySelector('.kb-ypop');if(pop){pop.remove();return}const b=$('#kbY'),y=yCfg();pop=document.createElement('div');pop.className='kb-ypop';
+    pop.innerHTML=`<small>slide · higher up on a key moves</small><div class="kb-yl">${YPRE.map(q=>`<button data-p="${q[0]}" class="${y&&y.pre===q[0]?'on':''}">${q[1]}</button>`).join('')}<button data-p="@" class="${y&&y.key?'on':''}">${y&&y.key?y.label:'tap a knob …'}</button><button data-p="-">off</button></div>
+      <small>how far</small><div class="kb-yl">${YAMT.map(a=>`<button data-a="${a}" class="${(y?y.amt??.5:.5)===a?'on':''}">${a>0?'+':''}${Math.round(a*100)}%</button>`).join('')}</div>`;
+    document.body.appendChild(pop);const r=b.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(innerWidth-pop.offsetWidth-6,r.left))+'px';pop.style.top=Math.max(6,r.top-pop.offsetHeight-6)+'px';
+    pop.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const k=K();
+      if(t.dataset.a){k.y=Object.assign({},yCfg()||{pre:'filt'},{amt:+t.dataset.a});save();pop.remove();paintY();return}
+      const p=t.dataset.p;pop.remove();if(p==='-'){k.y=null;save();paintY();toast('Slide off');return}
+      if(p==='@'){if(!window.MLX||!MLX.pick){toast('No knob to pick');return}toast('Tap the knob the slide should move');MLX.pick(m=>{k.y={key:m.key,label:String(m.label).split(' · ')[0],min:m.min,max:m.max,int:m.int,step:m.step,curve:m.curve,amt:(yCfg()||{}).amt??.5};save();paintY();toast('Slide → '+m.label)});return}
+      k.y={pre:p,amt:(yCfg()||{}).amt??.5};save();paintY();toast('Slide → '+YPRE.find(q=>q[0]===p)[1])})}
+  document.addEventListener('pointerdown',ev=>{const pop=document.querySelector('.kb-ypop');if(pop&&!pop.contains(ev.target)&&ev.target.id!=='kbY'&&!ev.target.closest('#kbY'))pop.remove()},true);
   const pEl=new Map();let lpT=0;
-  keysEl.addEventListener('pointerdown',e=>{const k=keyAt(e.clientX,e.clientY);if(!k)return;e.preventDefault();keysEl.setPointerCapture(e.pointerId);pEl.set(e.pointerId,k);press('p'+e.pointerId,k,velOf(k,e.clientY));
+  keysEl.addEventListener('pointerdown',e=>{const k=keyAt(e.clientX,e.clientY);if(!k)return;e.preventDefault();keysEl.setPointerCapture(e.pointerId);pEl.set(e.pointerId,k);press('p'+e.pointerId,k,velOf(k,e.clientY));yDown(e.pointerId,k,e.clientY);
     clearTimeout(lpT)});
-  keysEl.addEventListener('pointermove',e=>{const id='p'+e.pointerId;if(!pEl.has(e.pointerId)||learn)return;const k=keyAt(e.clientX,e.clientY);if(!k||k===pEl.get(e.pointerId))return;clearTimeout(lpT);
+  keysEl.addEventListener('pointermove',e=>{const id='p'+e.pointerId;if(!pEl.has(e.pointerId)||learn)return;const k=keyAt(e.clientX,e.clientY);if(k)yMove(e.pointerId,k,e.clientY);if(!k||k===pEl.get(e.pointerId))return;clearTimeout(lpT);
     if(latched.has(id))return;release(id);pEl.set(e.pointerId,k);press(id,k,velOf(k,e.clientY))});
-  const pUp=e=>{clearTimeout(lpT);if(!pEl.has(e.pointerId))return;pEl.delete(e.pointerId);release('p'+e.pointerId)};keysEl.addEventListener('pointerup',pUp);keysEl.addEventListener('pointercancel',pUp);keysEl.addEventListener('lostpointercapture',pUp);
+  const pUp=e=>{clearTimeout(lpT);yUp(e.pointerId);if(!pEl.has(e.pointerId))return;pEl.delete(e.pointerId);release('p'+e.pointerId)};keysEl.addEventListener('pointerup',pUp);keysEl.addEventListener('pointercancel',pUp);keysEl.addEventListener('lostpointercapture',pUp);
   keysEl.addEventListener('contextmenu',e=>e.preventDefault());
   /* ---------------- controls ---------------- */
   function setOpen(v){open=v;kb.hidden=!v;btn.classList.toggle('on',v);document.body.classList.toggle('kb-open',v);if(v){requestAnimationFrame(()=>{layout();paintCtl()})}else{allOff();learn=null;editOwn=false}}
@@ -6034,6 +6074,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   const arpRestart=()=>{const ids=[...held.keys()];if(arpT){clearInterval(arpT);arpT=0}
     ids.forEach(id=>{const h=held.get(id);if(!h)return;if(arpR()==='av'){if(h.chord&&!K().ch.on){h.chord=false;single=true;h.notes.forEach(n=>on(n,.82));single=false}}else if(!h.chord){h.notes.forEach(n=>off(n));h.chord=true}});
     if(arpR()!=='av'&&ids.length)arpKick()};
+  $('#kbY').onclick=ev=>{ev.stopPropagation();yMenu()};paintY();
   $('#kbArp').onclick=()=>{const a=AR();a.r=a.r==='av'?a.lr:'av';save();arpRestart();paintArp()};
   $('#kbArpR').onclick=e=>{const a=AR();a.lr=arpStep(ARP_RATES,a.lr,e.shiftKey?-1:1);if(a.r!=='av')a.r=a.lr;save();arpRestart();paintArp()};
   $('#kbArpDir').onclick=e=>{const a=AR();a.dir=arpStep(ARP_DIR,a.dir,e.shiftKey?-1:1);save();paintArp()};
@@ -6134,8 +6175,9 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
     else if(a==='s'){if(S.synth&&S.synth[b])S.synth[b][c]=v}
     else if(a==='p'){if(!S.params[b])return;if(c==='pan'&&Math.abs(v)<.03)v=0;S.params[b][c]=v;applyTrack(tIx(b))}
     else if(a==='f'){if(c==='filt'&&Math.abs(v)<.03)v=0;tfxOf(b)[c]=v;applyTfx(tIx(b))}
+    else if(a==='d'){const D=S.dunk;if(D&&Array.isArray(D.p)){if(b==='fat')D.fat=v;else if(D.p[+b])D.p[+b][c]=v}}   /* (v352) Orbit / DUNK's knobs (they were learnable but never moved) */
     else if(a==='x'){if(typeof motWrite==='function')motWrite(m.key,v)}else if(a==='m'){if(b==='filter'&&Math.abs(v)<.03)v=0;S.master[b]=v;applyMaster();if(b==='vol')try{masterKnobs.forEach(k=>k.refresh&&k.refresh())}catch(e){globalThis.__el&&globalThis.__el(e)}}
-    pend.add(m.key);if(window.MOT)MOT.cc(m.key,v);if(!rq)rq=requestAnimationFrame(repaint);clearTimeout(write.t);write.t=setTimeout(save,400)}
+    pend.add(m.key);if(window.MOT)MOT.cc(m.key,v);try{if(window.NATIVE&&NATIVE.knob)NATIVE.knob(m.key,v)}catch(e){globalThis.__el&&globalThis.__el(e)}if(!rq)rq=requestAnimationFrame(repaint);clearTimeout(write.t);write.t=setTimeout(save,400)}
   function repaint(){rq=0;const keys=pend;pend=new Set();const pre=new Set([...keys].map(k=>k[0]));
     document.querySelectorAll('.mlk').forEach(el=>{const s=el._mls;if(!s||!s.paint)return;const r=resolve(el);if(r&&keys.has(r.key))try{s.paint()}catch(e){globalThis.__el&&globalThis.__el(e)}});
     try{if(pre.has('p'))renderSnd();if(pre.has('f'))renderDial();if(pre.has('s'))renderSynth();if(pre.has('m')&&typeof renderPlugs==='function')renderPlugs()}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -6158,7 +6200,14 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
     if(e.type!=='pointerdown')return;if(armEl)armEl.classList.remove('mlarm');arm=resolve(el,e);armEl=el;el.classList.add('mlarm');paintBar()};
   ['pointerdown','pointerup','click','mousedown','touchstart'].forEach(t=>window.addEventListener(t,grab,{capture:true,passive:false}));
   document.addEventListener('keydown',e=>{if(on&&e.key==='Escape')toggle(false)});
-  window.MLX={cc,toggle,get on(){return on},list:()=>MAP,remove:i=>{MAP.splice(i,1);saveMap();badges()},clear:()=>{MAP=[];saveMap();badges();toast('Alla MIDI-kopplingar borttagna')},_write:write}})();
+  /* (v352) for the keyboard's slide (140): read a target's value, and catch the next learnable control tapped */
+  function read(key){const [a,b,c]=String(key).split('.');try{if(a==='e')return engE(b)[c];if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
+    if(a==='f')return tfxOf(b)[c];if(a==='m')return S.master[b];if(a==='d'){const D=S.dunk;return b==='fat'?D.fat:D.p[+b][c]}}catch(e){globalThis.__el&&globalThis.__el(e)}return null}
+  let pickCb=null;const pickGrab=e=>{if(!pickCb)return;const el=e.target.closest&&e.target.closest('.mlk');if(!el)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    if(e.type!=='pointerdown')return;const r=resolve(el,e),f=pickCb;pickCb=null;document.body.classList.remove('mlpick');if(r)f(r)};
+  ['pointerdown','pointerup','click','mousedown','touchstart'].forEach(t=>window.addEventListener(t,pickGrab,{capture:true,passive:false}));
+  const pick=cb=>{pickCb=cb;document.body.classList.toggle('mlpick',!!cb)};
+  window.MLX={cc,toggle,read,pick,get on(){return on},list:()=>MAP,remove:i=>{MAP.splice(i,1);saveMap();badges()},clear:()=>{MAP=[];saveMap();badges();toast('Alla MIDI-kopplingar borttagna')},_write:write}})();
 
 /* ---------- top dock drawer: project, save/load, switch song, song mode, tap tempo ---------- */
 (function dockMod(){const dock=$('#dock'),slot=$('#dockSlot'),h=$('#dockH'),inn=$('#dockIn');let o=0,open=false;
@@ -11263,7 +11312,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v351</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v352</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15681,6 +15730,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
       const t0=NOTE_T.get(key);NOTE_T.delete(key);let to=t!=null?t:now;if(t0!=null&&to<t0+.002)to=t0+.002;
       if(ok&&to-now>.002&&to-now<2.5){NA.note(i,Math.round(n),0,false,to-VC.off);return}NA.note(i,Math.round(n),0,false)},
     timed:()=>!!(K.on&&VC.off!=null),
+    /* (v352) a knob moved live (the keyboard's slide, a learned MIDI knob): the engine takes it now, the project follows at the next sync */
+    knob(key,v){if(!K.on||!NA.knob||!/^[espfmx]\./.test(key))return;NA.knob(key,v)},
     /* (v351) every note on a track off (the keyboard's all-off: nothing it started can ring on in the engine) */
     allOff(i){if(!K.on)return;for(let n=0;n<128;n++)NA.note(i,n,0,false);for(const k of [...NOTE_T.keys()])if(Math.floor(k/128)===i)NOTE_T.delete(k)},
     /* used by the app's self-test: switch on, a pad, the sequencer, read the engine's output, back as it was */

@@ -189,12 +189,41 @@
   /* ---------------- pointer ---------------- */
   const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y),k=el&&el.closest('.kk,.cp');return k&&keysEl.contains(k)?k:null};
   const velOf=(k,y)=>{const r=k.getBoundingClientRect();return clamp(.4+.6*(y-r.top)/r.height,.3,1)};
+  /* (v352) slide: where the finger is on the key (higher up = more) moves a knob you choose – a quick list for the keyboard's
+     track (filter, tone, decay, drive, reso, echo, space, pan), or any knob you tap (the MIDI learn targets). S.kb.y = {pre}
+     (a quick target, follows the keyboard's track) or {key, label, min, max, …}; amt = how far (±, around the knob's value).
+     The knob's own value comes back when the last finger lets go; with ● it is recorded like a knob move. */
+  const YPRE=[['filt','filter','f',-1,1],['tone','tone','p',0,1],['decay','decay','p',0,1],['drive','drive','f',0,1],['reso','reso','f',0,1],['echo','echo','p',0,1],['space','space','p',0,1],['pan','pan','p',-1,1]];
+  const YAMT=[.5,1,.25,-.5];
+  const yCfg=()=>{const y=K().y;return y&&typeof y==='object'&&(y.pre||y.key)?y:null};
+  const yTarget=()=>{const y=yCfg();if(!y)return null;if(y.pre){const P=YPRE.find(q=>q[0]===y.pre);if(!P)return null;const id=TRACKS[kTrack()].id;return {key:P[2]+'.'+id+'.'+P[0],label:P[1],min:P[3],max:P[4]}}return y};
+  let yM=null,yBase=null,yFingers=new Map();
+  function yApply(){if(!window.MLX||!MLX._write)return;const m=yTarget();if(!m)return;
+    if(!yFingers.size){if(yM&&yBase!=null){const u=(yBase-yM.min)/(yM.max-yM.min);MLX._write(yM,yM.curve==='sq'?Math.sqrt(Math.max(0,u)):u)}yM=null;yBase=null;paintY();return}
+    if(!yM||yM.key!==m.key){yM=m;const b=MLX.read(m.key);yBase=typeof b==='number'?b:(m.min+m.max)/2}
+    const y01=[...yFingers.values()].pop(),a=(yCfg().amt??.5),r=yM.max-yM.min,v=Math.max(yM.min,Math.min(yM.max,yBase+a*(y01-.5)*r)),u=(v-yM.min)/r;
+    MLX._write(yM,yM.curve==='sq'?Math.sqrt(Math.max(0,u)):u);paintY(y01)}
+  const yOf=(k,cy)=>{const r=k.getBoundingClientRect();return Math.max(0,Math.min(1,(r.bottom-cy)/Math.max(1,r.height)))};
+  function yDown(pid,k,cy){if(!yCfg())return;yFingers.delete(pid);yFingers.set(pid,yOf(k,cy));yApply()}
+  function yMove(pid,k,cy){if(!yFingers.has(pid))return;yFingers.set(pid,yOf(k,cy));yApply()}
+  function yUp(pid){if(!yFingers.delete(pid))return;yApply()}
+  function paintY(y01){const b=$('#kbY');if(!b)return;const m=yTarget();b.classList.toggle('on',!!m);b.querySelector('span').textContent=m?m.label:'slide';b.style.setProperty('--y',y01==null?0:y01);b.classList.toggle('live',y01!=null)}
+  function yMenu(){let pop=document.querySelector('.kb-ypop');if(pop){pop.remove();return}const b=$('#kbY'),y=yCfg();pop=document.createElement('div');pop.className='kb-ypop';
+    pop.innerHTML=`<small>slide · higher up on a key moves</small><div class="kb-yl">${YPRE.map(q=>`<button data-p="${q[0]}" class="${y&&y.pre===q[0]?'on':''}">${q[1]}</button>`).join('')}<button data-p="@" class="${y&&y.key?'on':''}">${y&&y.key?y.label:'tap a knob …'}</button><button data-p="-">off</button></div>
+      <small>how far</small><div class="kb-yl">${YAMT.map(a=>`<button data-a="${a}" class="${(y?y.amt??.5:.5)===a?'on':''}">${a>0?'+':''}${Math.round(a*100)}%</button>`).join('')}</div>`;
+    document.body.appendChild(pop);const r=b.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(innerWidth-pop.offsetWidth-6,r.left))+'px';pop.style.top=Math.max(6,r.top-pop.offsetHeight-6)+'px';
+    pop.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const k=K();
+      if(t.dataset.a){k.y=Object.assign({},yCfg()||{pre:'filt'},{amt:+t.dataset.a});save();pop.remove();paintY();return}
+      const p=t.dataset.p;pop.remove();if(p==='-'){k.y=null;save();paintY();toast('Slide off');return}
+      if(p==='@'){if(!window.MLX||!MLX.pick){toast('No knob to pick');return}toast('Tap the knob the slide should move');MLX.pick(m=>{k.y={key:m.key,label:String(m.label).split(' · ')[0],min:m.min,max:m.max,int:m.int,step:m.step,curve:m.curve,amt:(yCfg()||{}).amt??.5};save();paintY();toast('Slide → '+m.label)});return}
+      k.y={pre:p,amt:(yCfg()||{}).amt??.5};save();paintY();toast('Slide → '+YPRE.find(q=>q[0]===p)[1])})}
+  document.addEventListener('pointerdown',ev=>{const pop=document.querySelector('.kb-ypop');if(pop&&!pop.contains(ev.target)&&ev.target.id!=='kbY'&&!ev.target.closest('#kbY'))pop.remove()},true);
   const pEl=new Map();let lpT=0;
-  keysEl.addEventListener('pointerdown',e=>{const k=keyAt(e.clientX,e.clientY);if(!k)return;e.preventDefault();keysEl.setPointerCapture(e.pointerId);pEl.set(e.pointerId,k);press('p'+e.pointerId,k,velOf(k,e.clientY));
+  keysEl.addEventListener('pointerdown',e=>{const k=keyAt(e.clientX,e.clientY);if(!k)return;e.preventDefault();keysEl.setPointerCapture(e.pointerId);pEl.set(e.pointerId,k);press('p'+e.pointerId,k,velOf(k,e.clientY));yDown(e.pointerId,k,e.clientY);
     clearTimeout(lpT)});
-  keysEl.addEventListener('pointermove',e=>{const id='p'+e.pointerId;if(!pEl.has(e.pointerId)||learn)return;const k=keyAt(e.clientX,e.clientY);if(!k||k===pEl.get(e.pointerId))return;clearTimeout(lpT);
+  keysEl.addEventListener('pointermove',e=>{const id='p'+e.pointerId;if(!pEl.has(e.pointerId)||learn)return;const k=keyAt(e.clientX,e.clientY);if(k)yMove(e.pointerId,k,e.clientY);if(!k||k===pEl.get(e.pointerId))return;clearTimeout(lpT);
     if(latched.has(id))return;release(id);pEl.set(e.pointerId,k);press(id,k,velOf(k,e.clientY))});
-  const pUp=e=>{clearTimeout(lpT);if(!pEl.has(e.pointerId))return;pEl.delete(e.pointerId);release('p'+e.pointerId)};keysEl.addEventListener('pointerup',pUp);keysEl.addEventListener('pointercancel',pUp);keysEl.addEventListener('lostpointercapture',pUp);
+  const pUp=e=>{clearTimeout(lpT);yUp(e.pointerId);if(!pEl.has(e.pointerId))return;pEl.delete(e.pointerId);release('p'+e.pointerId)};keysEl.addEventListener('pointerup',pUp);keysEl.addEventListener('pointercancel',pUp);keysEl.addEventListener('lostpointercapture',pUp);
   keysEl.addEventListener('contextmenu',e=>e.preventDefault());
   /* ---------------- controls ---------------- */
   function setOpen(v){open=v;kb.hidden=!v;btn.classList.toggle('on',v);document.body.classList.toggle('kb-open',v);if(v){requestAnimationFrame(()=>{layout();paintCtl()})}else{allOff();learn=null;editOwn=false}}
@@ -211,6 +240,7 @@
   const arpRestart=()=>{const ids=[...held.keys()];if(arpT){clearInterval(arpT);arpT=0}
     ids.forEach(id=>{const h=held.get(id);if(!h)return;if(arpR()==='av'){if(h.chord&&!K().ch.on){h.chord=false;single=true;h.notes.forEach(n=>on(n,.82));single=false}}else if(!h.chord){h.notes.forEach(n=>off(n));h.chord=true}});
     if(arpR()!=='av'&&ids.length)arpKick()};
+  $('#kbY').onclick=ev=>{ev.stopPropagation();yMenu()};paintY();
   $('#kbArp').onclick=()=>{const a=AR();a.r=a.r==='av'?a.lr:'av';save();arpRestart();paintArp()};
   $('#kbArpR').onclick=e=>{const a=AR();a.lr=arpStep(ARP_RATES,a.lr,e.shiftKey?-1:1);if(a.r!=='av')a.r=a.lr;save();arpRestart();paintArp()};
   $('#kbArpDir').onclick=e=>{const a=AR();a.dir=arpStep(ARP_DIR,a.dir,e.shiftKey?-1:1);save();paintArp()};

@@ -72,6 +72,7 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
    on(json){post({t:'native',op:'on',json})},off(){post({t:'native',op:'off'})},
    project(json){post({t:'native',op:'project',json})},play(on,delay,pre,at){const m={t:'native',op:'play',on:!!on,delay:+delay||0,pre:pre==null?.06:+pre};if(at!=null)m.at=+at;post(m)},
    note(t,n,v,on,at){const m={t:'native',op:'note',tr:t|0,n:n|0,v:+v||0,on:!!on};if(at!=null)m.at=+at;post(m)},
+   knob(key,v){post({t:'native',op:'knob',key:String(key),v:+v||0})},
    clips(json){post({t:'native',op:'clips',json:String(json)})},
    stxLive(fx,on){post({t:'native',op:'stxlive',fx:fx|0,on:!!on})},
    dunkAud(c,i,v,tu,dl){post({t:'native',op:'dunkaud',c:c|0,i:i|0,v:v>0?+v:.9,tu:+tu||0,dl:dl>0?+dl:0})},

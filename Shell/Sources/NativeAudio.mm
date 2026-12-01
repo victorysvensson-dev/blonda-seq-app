@@ -103,6 +103,7 @@
 - (void)playAtEngineTime:(double)t { _host->setPlayingAtFrame((long long)llround(t * _host->sampleRate)); }
 - (double)engineTime { return (double)_host->blockFrame() / _host->sampleRate; }
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)vel { _host->noteOn((int)track, (int)note, vel); }
+- (void)knob:(NSString *)key value:(float)v { if (key) _host->knob(key.UTF8String, v); }
 - (void)noteOff:(NSInteger)track note:(NSInteger)note { _host->noteOff((int)track, (int)note); }
 - (void)note:(NSInteger)track note:(NSInteger)note velocity:(float)vel on:(BOOL)on atEngineTime:(double)t { _host->noteAt((int)track, (int)note, vel, on, (long long)llround(t * _host->sampleRate)); }
 - (void)clipQueue:(NSString*)json { _host->clipQueue(std::string(json.UTF8String ?: "")); }

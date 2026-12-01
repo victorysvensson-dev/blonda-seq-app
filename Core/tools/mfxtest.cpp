@@ -49,6 +49,12 @@ int main(int argc, char** argv) {
     const double dR = diff(yR0, yR); std::printf("     rack lfo: difference %.5f\n", dR);
     expect(dR > 1e-3, "an LFO on a master rack knob changes the sound");
     expect(diff(yR0, render(with(R"({"rows":[{"src":"l1","dst":"r.ph1.mix","amt":0,"lo":0,"hi":1}]})", rack), secs)) < 1e-9, "an amount of 0 changes nothing");
+    {   // (v352) Host::knob: a knob moved live reaches the engine at once (the keyboard's slide): the master filter closed half way through
+        auto h = std::make_unique<blonda::Host>(); h->sampleRate = 48000; std::string err; h->load(base, &err); h->setPlaying(true); float L[128], R[128]; std::vector<float> y;
+        for (int b = 0; b < (int)(4.0 * 48000 / 128); ++b) { if (b == (int)(2.0 * 48000 / 128)) h->knob("m.filter", -1.f); h->render(L, R, 128); for (int i = 0; i < 128; ++i) y.push_back(L[i] + R[i]); }
+        const double a0 = highs(y, 24000, 96000), a1 = highs(y, 110000, 190000); std::printf("     knob: highs before %.1f dB, after the filter knob %.1f dB\n", a0, a1);
+        expect(a1 < a0 - 10, "a knob sent live (Host::knob) moves the engine at once");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }

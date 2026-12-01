@@ -343,6 +343,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             let t = (b["tr"] as? NSNumber)?.intValue ?? -1, n = (b["n"] as? NSNumber)?.intValue ?? 60
             if let at = (b["at"] as? NSNumber)?.doubleValue { na.note(track: t, note: n, velocity: (b["v"] as? NSNumber)?.floatValue ?? 0, on: (b["on"] as? Bool) ?? false, atEngineTime: at) }   // ahead of time: on the engine's clock
             else if (b["on"] as? Bool) ?? false { na.noteOn(track: t, note: n, velocity: (b["v"] as? NSNumber)?.floatValue ?? 0.8) } else { na.noteOff(track: t, note: n) }
+        case "knob":   // (v352) a knob moved live: straight to the engine
+            if let k = b["key"] as? String { na.knob(k, value: (b["v"] as? NSNumber)?.floatValue ?? 0) }
         case "clips":
             // the clip grid's queue (applied by the engine on its next bar)
             if let j = b["json"] as? String { na.clipQueue(j) }

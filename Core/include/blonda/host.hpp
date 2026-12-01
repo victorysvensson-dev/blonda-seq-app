@@ -24,8 +24,8 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud };
-    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kTracks + 1>* racks = nullptr; Seq3::ClipQ* clip = nullptr; };
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud, Knob };
+    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kTracks + 1>* racks = nullptr; Seq3::ClipQ* clip = nullptr; char key[48] = {}; };   // key: Knob (a knob's MIDI-learn key)
 
     ~Host() { shutdown(); }
 
@@ -115,6 +115,8 @@ public:
     }
     void noteOn(int track, int note, float vel) { Cmd c; c.type = NoteOn; c.a = track; c.b = note; c.f = vel; send(c); }
     void noteOff(int track, int note) { Cmd c; c.type = NoteOff; c.a = track; c.b = note; send(c); }
+    // (v352) a knob moved live (the keyboard's slide, a MIDI controller): the engine takes it at once, without waiting for the next project
+    void knob(const char* key, float v) { if (!key) return; Cmd c; c.type = Knob; std::snprintf(c.key, sizeof c.key, "%s", key); c.f = v; send(c); }
     /// a live note on an engine frame (see blockFrame()): played on that frame, at once if it has passed
     void noteAt(int track, int note, float vel, bool on, long long frame) { Cmd c; c.type = NoteAt; c.a = track; c.b = note; c.c = on ? 1 : 0; c.f = vel; c.d = (double)frame; send(c); }
     // from the MIDI thread (a second producer, so it gets its own queue; notes never allocate)
@@ -586,6 +588,7 @@ public:
                 case Mute: if (e) e->setMute(c.a, c.b != 0); break;
                 case NoteOn: if (e) e->liveNote(c.a, c.b, c.f, true); break;
                 case NoteOff: if (e) e->liveNote(c.a, c.b, 0, false); break;
+                case Knob: if (e && e->motSet(c.key, c.f)) e->applyParams(); break;
                 case NoteAt: if (e) e->liveNoteAt(c.a, c.b, c.c ? c.f : 0, c.c != 0, (long long)c.d); break;
                 case Param: if (e) e->setParam(c.a, c.b, c.c, c.f); break;
                 case Solo: if (e) e->setSoloOn(c.a, c.b != 0); break;
