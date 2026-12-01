@@ -231,7 +231,7 @@
   function presetList(e){const L=[];if(e==='grime')GR_PRE.forEach((p,i)=>L.push({l:p[0],g:'grime',f:()=>{grimeLoadPre(i);try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}}}));
     if(e==='mini'&&window.__mini)__mini.pre.forEach(p=>L.push({l:p[0],g:'moog',f:()=>__mini.load(p)}));if(e==='sh101'&&window.__sh101&&__sh101.pre)__sh101.pre.forEach(p=>L.push({l:p[0],g:'sh-101',f:()=>__sh101.load(p)}));
     if(e==='bris'&&typeof BR_PRE!=='undefined')BR_PRE.forEach(p=>L.push({l:p[1],g:'bris · '+p[0].toLowerCase(),f:()=>{if(window.__bris&&__bris.load)__bris.load(p);else{Object.assign(engE('bris'),BR_DEF,p[2]);try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}}));
-    if(e==='korn'&&window.__korn&&__korn.pre)__korn.pre.forEach(p=>L.push({l:p[0],g:'korn · scenes',f:()=>__korn.load(p)}));
+    if(e==='halo'&&window.__halo&&__halo.pre)__halo.pre.forEach(p=>L.push({l:p[0],g:'halo · scenes',f:()=>__halo.load(p)}));
     if(e==='acid')ACID_PRE.forEach(p=>L.push({l:p[0],g:'acid · '+p[1],f:()=>{Object.assign(engE('acid'),JSON.parse(JSON.stringify(DEFS.eng.acid)),p[2])}}));
     if(e==='analog')ANA_PRE.forEach(p=>L.push({l:p[0],g:'analog · '+p[1],f:()=>{const o=S.synth[RS.id];if(o)Object.assign(o,JSON.parse(JSON.stringify(DEFS.synth[RS.id]||DEFS.synth.bass)),p[2])}}));
     if(e==='enkel'&&window.ENK_PRE){ENK_PRE.forEach(p=>L.push({l:p[0],g:'simple · '+p[1],f:()=>SIMPLE.quiet(()=>{const o=rsObj('enkel'),D=DEFS.eng.enkel;ENK_PT.forEach(k=>o[k]=D[k]);Object.assign(o,p[3]);if(!S.mods)S.mods={};S.mods.enkel=p[4]?JSON.parse(JSON.stringify(p[4])):null;modOf('enkel');try{SIMPLE.pick(RS.id,p[2]);refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}})}));

@@ -11,7 +11,7 @@
 #include "glitch.hpp"
 #include "bfx.hpp"
 #include "json.hpp"
-#include "korn.hpp"
+#include "halo.hpp"
 #include <unordered_map>
 #include "sampler.hpp"
 #include "stx.hpp"
@@ -80,7 +80,7 @@ struct Project {
     StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<uint16_t, kMel> enkMask{}; /* which knobs the track sets itself */ std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx; StmState stm;
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
     struct MsxMeta { bool valid = false, loop = false, stereo = false; float att = .03f, dec = .5f, sus = 1, rel = .25f, ka = .03f, kd = .5f, ks = 1, kr = .25f; struct Rg { int lo, hi, root; double loopS, loopE, sr; std::string buf; }; std::vector<Rg> rg; };
-    KornParams korn; std::string kornSrc = "korn:vox";   // (v356) KORN: S.eng.korn and the id of its source sample
+    HaloParams halo; std::string haloSrc = "halo:vox";   // (v356) HALO: S.eng.halo and the id of its source sample
     std::array<MsxMeta, kMel> msx;          // Sample+: each synth track's instrument as the page has it (regions by sample id, bound by the Host)
     // recorded knob moves (web S.mot, piece 169): per pattern 64 values (4 per step), the Starter's lanes 256 (its 4 bars); NaN = none
     struct MotLane { char key[48] = {}; float v[256]; int n = 64; };
@@ -362,7 +362,7 @@ private:
     std::vector<Ev> evq_; std::vector<Glide> glides_; int glideN_ = 0;
     // instruments
     std::array<DrumTrack, kTracks> drums_; std::array<MelodicTrack, kMel> mel_; std::array<Bris, kMel> bris_;
-    std::array<StxTrack, kMel> stx_; std::array<MsxTrack, kMel> msx_; std::array<bool, kMel> msxOn_{}; std::array<KornTrack, kMel> korn_; std::array<bool, kMel> kornOn_{}; StxBus stxBus_; StxBusFx stxFx_; Stm stm_; bool stxWasOn_ = false; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
+    std::array<StxTrack, kMel> stx_; std::array<MsxTrack, kMel> msx_; std::array<bool, kMel> msxOn_{}; std::array<HaloTrack, kMel> halo_; std::array<bool, kMel> haloOn_{}; StxBus stxBus_; StxBusFx stxFx_; Stm stm_; bool stxWasOn_ = false; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
     std::array<float, 128> stxPL_{}, stxPR_{}, stxDL_{}, stxDR_{};
   public:
     // the Host binds the sample slots' buffers (UI thread builds the state, the audio thread swaps it in)

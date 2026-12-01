@@ -29,7 +29,7 @@ const TRACKS=[
  {id:'syn8', name:'Acid', sub:'303',    hex:'#C6E85A', mel:true, x:1},
 ];
 /* melodic channels are named after what is actually loaded on them */
-const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+',korn:'Korn'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
+const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+',halo:'Halo'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
 let _mnKey='',_mn={};
 function melNames(){let inst;try{inst=S.inst}catch(e){return null}if(!inst)return null;const k=JSON.stringify(inst);if(k===_mnKey)return _mn;_mnKey=k;_mn={};const used={};
   TRACKS.forEach(t=>{if(!t.mel)used[t.base.toLowerCase()]=1});

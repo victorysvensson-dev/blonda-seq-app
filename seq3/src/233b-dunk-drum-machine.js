@@ -38,7 +38,7 @@
     rim:{name:'Rim',wave:1,freq:1700,dcy:20,mod:0,rate:4,amt:7,nf:1,nfreq:4800,q:3,ne:0,ndcy:16,mix:60,dist:22,eqf:3000,eqg:2,lvl:1}};
   const kit=(name,fat,o)=>({name,fat,p:MAP.map(k=>fix(Object.assign({},B[k],o[k]||{})))});
   const KITS=[
-    kit('Dunk',.35,{kick:{sub:.2}}),
+    kit('Orbit',.35,{kick:{sub:.2}}),   /* (v359) the start kit is called Orbit, like the module (it was Dunk, read as the module's name) */
     kit('Tonal',.1,{kick:{freq:56,dcy:300,amt:22,rate:30,dist:8},snare:{freq:220,mix:60,nfreq:1800,ndcy:120,dist:6},clap:{nfreq:1600,ndcy:180},
       hat:{wave:0,freq:4200,mod:1,rate:1310,amt:48,mix:60,nfreq:9000,ndcy:26,lvl:-8},ohat:{wave:0,freq:4200,mod:1,rate:1310,amt:48,mix:60,nfreq:9000,dcy:160,ndcy:220,lvl:-9},
       perc:{name:'Pluck',wave:0,freq:820,mod:0,rate:12,amt:24,dcy:70,mix:95,dist:2},tom:{name:'Tone',wave:1,freq:160,dcy:260,amt:7},rim:{wave:0,freq:2400,dcy:30,mod:2,rate:900,amt:4,mix:80}}),
@@ -76,7 +76,7 @@
     ['Tom roll',{kick:'X...x...X...x...',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.',tom:'x..x..x.xx.x.xxx'}]];
 
   /* ---------------- state ---------------- */
-  const st=()=>{if(!S.dunk||typeof S.dunk!=='object'||!Array.isArray(S.dunk.p)||S.dunk.p.length!==8){const k=KITS[0];S.dunk={kit:k.name,fat:k.fat,p:k.p.map(fix),on:false,prev:{},sel:0}}
+  const st=()=>{if(!S.dunk||typeof S.dunk!=='object'||!Array.isArray(S.dunk.p)||S.dunk.p.length!==8){const k=KITS[0];S.dunk={kit:k.name,fat:k.fat,p:k.p.map(fix),on:false,prev:{},sel:0}}if(S.dunk.kit==='Dunk')S.dunk.kit='Orbit';
     const d=S.dunk;if(!d.p.every(x=>x&&typeof x==='object'))d.p=d.p.map(fix);if(!(d.sel>=0&&d.sel<8))d.sel=0;if(!d.prev||typeof d.prev!=='object')d.prev={};if(!isFinite(+d.fat))d.fat=.3;return d};
 
   /* ---------------- the voice ---------------- */
@@ -290,7 +290,7 @@
         if(k==='rate'){const dec=st().p[st().sel].mod===0;o=Object.assign(o,dec?{label:'Time',min:1,max:2000,fmt:ms}:{min:.1,max:8000},LOG(dec?1:.1,dec?2000:8000));if(!dec)o.fmt=v=>hz(v)+'Hz'}
         else if(map)Object.assign(o,map);
         if(k==='amt'||k==='eqg'||k==='pan')o.bi=true;
-        const el=__dknob(kn,o);EDK.push(el);try{mlReg(el,{key:()=>'d.'+st().sel+'.'+k,label:()=>'dunk '+(st().sel+1)+' '+String(o.label).toLowerCase(),min:o.min,max:o.max,paint:()=>el.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}}
+        const el=__dknob(kn,o);EDK.push(el);try{mlReg(el,{key:()=>'d.'+st().sel+'.'+k,label:()=>'orbit '+(st().sel+1)+' '+String(o.label).toLowerCase(),min:o.min,max:o.max,paint:()=>el.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}}
     {const s=document.createElement('div');s.className='dk-sec dk-fat';s.innerHTML='<div class="dk-h">KIT</div><div class="dk-kn"></div>';secs.appendChild(s);
       EDK.push(__dknob(s.querySelector('.dk-kn'),{label:'Fat',min:0,max:1,def:.3,cls:'sm',get:()=>+st().fat||0,set:v=>{touch();st().fat=v},end:()=>{settle();audition(0)},fmt:v=>pc(v*100)}));const fk=EDK[EDK.length-1];try{mlReg(fk,{key:'d.fat',label:'dunk fat',min:0,max:1,paint:()=>fk.refresh()})}catch(e){globalThis.__el&&globalThis.__el(e)}}
     knobs.push(...EDK)}
@@ -471,7 +471,7 @@
     const n=Math.min(r.pats.length,S.pats.length),bpm=r.tempo>0?Math.round(r.tempo/r.k16):0;
     try{if(window.__dock&&__dock.isOpen())__dock.toggle(false)}catch(e){globalThis.__el&&globalThis.__el(e)}/* the menu must not lie over the window */
     const scrim=document.createElement('div');scrim.className='ex-scrim';const el=document.createElement('div');el.className='dk-dlg';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-    el.innerHTML=`<div class="dkd-top"><small>BLONDA / DUNK / IMPORT</small><button class="dkd-x" aria-label="Close">CLOSE ×</button></div>
+    el.innerHTML=`<div class="dkd-top"><small>BLONDA / ORBIT / IMPORT</small><button class="dkd-x" aria-label="Close">CLOSE ×</button></div>
       <h2 class="dkd-t">${esc(kitName)}</h2>
       <div class="dkd-info"><span><b>8</b>sounds</span><span><b>${r.pats.length}</b>patterns</span>${bpm?`<span><b>${bpm}</b>bpm</span>`:''}${r.swing?`<span><b>${Math.round(r.swing)}%</b>swing</span>`:''}</div>
       <p class="dkd-note">Kit + pattern puts Microtonic's first pattern into Orbit's rings and sets the tempo and swing. Undo takes it back.</p>
