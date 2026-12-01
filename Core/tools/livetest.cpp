@@ -47,6 +47,19 @@ int main(int argc, char** argv) {
         std::printf("enkel %-7s short: held %6.1f after %6.1f · long: at 6.6 s %6.1f after %6.1f dB  %s\n", snd, held, after, late, tail, good ? "ok" : "FAIL");
         ok &= good;
     }
+    // (v350) a chord played live (three notes on, three off, as the keyboard's chord modes send them): silent after release on every engine
+    for (int tr : {6, 7}) for (const char* e : {"analog", "acid", "sub", "fm", "pluck", "super", "chip", "sh101", "mini", "bris", "enkel"}) {
+        blonda::Project q = p; q.inst[tr == 6 ? 0 : 1] = e; q.enk[tr == 6 ? 0 : 1] = "orgel"; auto sp = std::make_unique<blonda::Seq3>(); blonda::Seq3& s = *sp; s.prepare(48000); s.load(q);
+        std::vector<float> L(48000 * 6), R(48000 * 6);
+        for (int i = 0; i < (int)L.size(); i += 128) {
+            if (i == 128 * 40) { s.liveNote(tr, 36, .8f, true); s.liveNote(tr, 39, .8f, true); s.liveNote(tr, 43, .8f, true); }
+            if (i == 128 * 120) { s.liveNote(tr, 36, 0, false); s.liveNote(tr, 39, 0, false); s.liveNote(tr, 43, 0, false); }
+            s.render(&L[i], &R[i], 128);
+        }
+        auto rms = [&](double a, double b) { double z = 0; int n = 0; for (int i = (int)(a * 48000); i < (int)(b * 48000); ++i, ++n) z += (double)L[i] * L[i] + (double)R[i] * R[i]; return 10 * std::log10(z / std::max(1, n) + 1e-20); };
+        const bool br = std::string(e) == "bris"; const double held = rms(.15, .3), tail = rms(5.4, 5.9); const bool good = held > -50 && tail < held - (br ? 25 : 45);   // bris: its own release up to 3 s
+        std::printf("chord %d %-7s held %6.1f  after release %6.1f dB  %s\n", tr, e, held, tail, good ? "ok" : "FAIL"); ok &= good;
+    }
     std::puts(ok ? "LIVETEST OK" : "LIVETEST FAIL");
     return ok ? 0 : 1;
 }

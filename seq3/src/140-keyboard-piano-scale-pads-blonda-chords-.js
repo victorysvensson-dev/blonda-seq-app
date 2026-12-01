@@ -100,7 +100,8 @@
   const pressedEl=new Map();
   function dropHeld(id){const h=held.get(id);if(!h)return;held.delete(id);if(!(arpR()!=='av'&&h.chord))h.notes.forEach(n=>off(n));const el=pressedEl.get(id);if(el)el.classList.remove('dn');pressedEl.delete(id)}
   function release(id){if(!held.has(id))return;if(latched.has(id))return;dropHeld(id)}
-  function allOff(){[...held.keys()].forEach(dropHeld);latched.clear();[...vc.keys()].forEach(n=>off(n,true));if(arpT){clearInterval(arpT);arpT=0}}
+  function allOff(){[...held.keys()].forEach(dropHeld);latched.clear();[...vc.keys()].forEach(n=>off(n,true));if(arpT){clearInterval(arpT);arpT=0}
+    try{if(window.NATIVE&&NATIVE.on()&&NATIVE.allOff)NATIVE.allOff(kTrack())}catch(e){globalThis.__el&&globalThis.__el(e)}}   /* (v351) and in the engine, everything on the track */
   /* ---------------- learn (egen) ---------------- */
   let learn=null,editOwn=false;
   function startLearn(slot){allOff();learn={slot,notes:new Set(K().own[slot]||[])};layout();paintCtl()}

@@ -83,7 +83,7 @@
      small differences are taken in slowly). Everything that asks ctx for the time, its state or a time stamp gets this
      clock; resume() does nothing. Back to web audio: the page starts again (saved first), because sounds the page
      timed on this clock would otherwise wait until its real audio clock caught up. */
-  const VC={on:false,base:0,p0:0,corr:0,off:null};
+  const VC={on:false,base:0,p0:0,corr:0,off:null},NOTE_T=new Map();   /* NOTE_T: a timed note-on's page time, per track·note */
   const vnow=()=>VC.base+(performance.now()-VC.p0)/1000+VC.corr;
   function clockOn(){if(VC.on||!ctx)return;VC.base=ctx.currentTime;VC.p0=performance.now();VC.corr=0;VC.off=null;VC.on=true;
     const P=Object.getPrototypeOf(ctx);
@@ -214,8 +214,15 @@
     on:()=>K.on,
     /* the keyboard holds notes: on at key down, off at key up */
     /* (v345) t: the page time the note is for. A note more than 20 ms ahead (the keyboard's arp) is sent with its time on the engine's clock, so it lands exactly */
-    note(i,n,v,on,t){if(!K.on)return;const vv=on?(v==null?.8:v):0;if(t!=null&&VC.off!=null&&ctx&&t-ctx.currentTime>.02){NA.note(i,Math.round(n),vv,!!on,t-VC.off);return}NA.note(i,Math.round(n),vv,!!on)},
+    /* (v350) a note-off never overtakes its note-on: a note started ahead of time (an arp, a strummed chord) gets its off at
+       its start or later, on the same clock; anything more than 2 s ahead plays now (a stale clock never delays a note) */
+    note(i,n,v,on,t){if(!K.on)return;const vv=on?(v==null?.8:v):0,key=i*128+Math.round(n),now=ctx?ctx.currentTime:0,ok=VC.off!=null&&ctx;
+      if(on){const d=t!=null?t-now:0;if(ok&&d>.02&&d<2){NOTE_T.set(key,t);NA.note(i,Math.round(n),vv,true,t-VC.off);return}NOTE_T.delete(key);NA.note(i,Math.round(n),vv,true);return}
+      const t0=NOTE_T.get(key);NOTE_T.delete(key);let to=t!=null?t:now;if(t0!=null&&to<t0+.002)to=t0+.002;
+      if(ok&&to-now>.002&&to-now<2.5){NA.note(i,Math.round(n),0,false,to-VC.off);return}NA.note(i,Math.round(n),0,false)},
     timed:()=>!!(K.on&&VC.off!=null),
+    /* (v351) every note on a track off (the keyboard's all-off: nothing it started can ring on in the engine) */
+    allOff(i){if(!K.on)return;for(let n=0;n<128;n++)NA.note(i,n,0,false);for(const k of [...NOTE_T.keys()])if(Math.floor(k/128)===i)NOTE_T.delete(k)},
     /* used by the app's self-test: switch on, a pad, the sequencer, read the engine's output, back as it was */
     async test(){const was=K.on,pl=playing,w=ms=>new Promise(r=>setTimeout(r,ms)),r={};try{setOn(true);for(let k=0;k<25&&K.st.on!==true;k++)await w(200);await w(400);r.st=Object.assign({},K.st);
       const pk0=K.st.peak||0;live(0,60,.9,.2,0);await w(700);r.pad=K.st.peak||0;r.padRose=r.pad>pk0+.005||r.pad>.01;
