@@ -213,7 +213,9 @@
     bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!K.on)}},
     on:()=>K.on,
     /* the keyboard holds notes: on at key down, off at key up */
-    note(i,n,v,on){if(K.on)NA.note(i,Math.round(n),on?(v==null?.8:v):0,!!on)},
+    /* (v345) t: the page time the note is for. A note more than 20 ms ahead (the keyboard's arp) is sent with its time on the engine's clock, so it lands exactly */
+    note(i,n,v,on,t){if(!K.on)return;const vv=on?(v==null?.8:v):0;if(t!=null&&VC.off!=null&&ctx&&t-ctx.currentTime>.02){NA.note(i,Math.round(n),vv,!!on,t-VC.off);return}NA.note(i,Math.round(n),vv,!!on)},
+    timed:()=>!!(K.on&&VC.off!=null),
     /* used by the app's self-test: switch on, a pad, the sequencer, read the engine's output, back as it was */
     async test(){const was=K.on,pl=playing,w=ms=>new Promise(r=>setTimeout(r,ms)),r={};try{setOn(true);for(let k=0;k<25&&K.st.on!==true;k++)await w(200);await w(400);r.st=Object.assign({},K.st);
       const pk0=K.st.peak||0;live(0,60,.9,.2,0);await w(700);r.pad=K.st.peak||0;r.padRose=r.pad>pk0+.005||r.pad>.01;

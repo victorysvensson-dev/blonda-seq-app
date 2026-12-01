@@ -202,9 +202,9 @@
     o.lc=Math.max(20,Math.min(2000,+o.lc||20));o.lv=Math.max(0,Math.min(1.5,o.lv==null||!isFinite(+o.lv)?1:+o.lv));o.mu=o.mu?1:0;o.v=o.v==='e'?'e':'c';o.sty=Math.max(0,o.sty|0);return o};
   const orbClosed=()=>{const o=S.orb;return !!(o&&o.mu)||(typeof anySolo==='function'&&anySolo()&&!soloOn(OSOLO))};
   let OB=null;
-  function orbBus(){if(!ctx||!A||!A.buses||!A.buses.dr)return null;if(OB&&OB.ctx===ctx)return OB;
+  function orbBus(){if(!ctx||!A||!A.buses||!A.buses.or)return null;if(OB&&OB.ctx===ctx)return OB;
     const inp=ctx.createGain(),hp=ctx.createBiquadFilter(),lv=ctx.createGain(),mu=ctx.createGain();hp.type='highpass';hp.Q.value=-3.0103;   /* Q in dB: Butterworth */
-    inp.connect(hp);hp.connect(lv);lv.connect(mu);mu.connect(A.buses.dr.in);OB={ctx,inp,hp,lv,mu,closed:null,key:''};orbApply(true);return OB}
+    inp.connect(hp);hp.connect(lv);lv.connect(mu);mu.connect(A.buses.or.in);OB={ctx,inp,hp,lv,mu,closed:null,key:''};orbApply(true);return OB}
   function orbApply(now){if(!OB||OB.ctx!==ctx)return;const o=ost(),t=ctx.currentTime,f=o.lc<=20.5?1:o.lc,cl=orbClosed();OB.closed=cl;OB.key=o.lc+'/'+o.lv;
     if(now){OB.hp.frequency.value=f;OB.lv.gain.value=o.lv;OB.mu.gain.value=cl?0:1}
     else{OB.hp.frequency.setTargetAtTime(f,t,.02);OB.lv.gain.setTargetAtTime(o.lv,t,.02);OB.mu.gain.setTargetAtTime(cl?0:1,t,.015)}}

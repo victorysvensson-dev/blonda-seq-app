@@ -16,9 +16,9 @@
   const lanes=root.querySelector('.m2-lanes'),chain=root.querySelector('.m2-chain');const dbf=v=>v<.001?'−∞':((v>=1?'+':'')+(20*Math.log10(v)).toFixed(1));
   const sk=(parent,o)=>{const k=knob(parent,o);masterKnobs.push(k);return k};
   BUSES.forEach(({k,name,hex})=>{const el=document.createElement('div');el.className='m2-lane';el.style.setProperty('--bc',hex);const b=()=>busOf(k);
-    el.innerHTML=`<div class="m2-lh"><i></i><b>${name}</b><small>${k==='dr'?'trumspår 1–'+(window.trkDrums?trkDrums().length:6):k==='sy'?'syntspår 1–'+(window.trkSyns?trkSyns().length:4)+' · starter':'loopar'}</small><span class="m2-ms"><button class="m" title="Tysta bussen">m</button><button class="s" title="Solo (flera bussar går)">s</button></span></div>
+    el.innerHTML=`<div class="m2-lh"><i></i><b>${name}</b><small>${k==='dr'?'trumspår 1–'+(window.trkDrums?trkDrums().length:6):k==='sy'?'syntspår 1–'+(window.trkSyns?trkSyns().length:4)+' · starter':k==='or'?'orbit · kit':'loopar'}</small><span class="m2-ms"><button class="m" title="Tysta bussen">m</button><button class="s" title="Solo (flera bussar går)">s</button></span></div>
       <div class="m2-lb"><div class="m2-fd" title="Nivå · dra upp/ner · dubbelklick = 0 dB"><div class="m2-tr"><span class="m2-dots"></span><i class="m2-th"></i></div><b class="m2-db"></b></div><div class="knobs m2-lk"></div></div>
-      ${k==='dr'?'<div class="m2-hits"><canvas class="m2-hc"></canvas><div class="m2-note">kicken styr pumpen när synth eller loopar står på <b>följ kick</b></div></div>':`<div class="m2-pump"><div class="m2-ph"><span>pump</span><div class="m2-seg"><button data-s="kick">följ kick</button><button data-s="beat">takt</button></div></div>
+      ${k==='or'?'<div class="m2-hits"><div class="m2-note">orbits åtta ljud · low cut och nivå i orbit-kortet</div></div>':k==='dr'?'<div class="m2-hits"><canvas class="m2-hc"></canvas><div class="m2-note">kicken styr pumpen när synth eller loopar står på <b>följ kick</b></div></div>':`<div class="m2-pump"><div class="m2-ph"><span>pump</span><div class="m2-seg"><button data-s="kick">följ kick</button><button data-s="beat">takt</button></div></div>
         <canvas class="m2-pc"></canvas><div class="m2-rate">${[[8,'1/2'],[4,'1/4'],[2,'1/8'],[1,'1/16']].map(([r,l])=>`<button data-r="${r}">${l}</button>`).join('')}</div><div class="knobs m2-pk3"></div></div>`}`;
     lanes.appendChild(el);
     const lk=el.querySelector('.m2-lk');
@@ -33,7 +33,7 @@
     let drag=false,lt=0;tr.addEventListener('pointerdown',e=>{e.preventDefault();const n=performance.now();if(n-lt<300){b().lv=1;applyBuses();save();paintF();lt=0;return}lt=n;drag=true;tr.setPointerCapture(e.pointerId);b().lv=lvTo(e.clientY);applyBuses();paintF()});
     tr.addEventListener('pointermove',e=>{if(drag){b().lv=lvTo(e.clientY);applyBuses();paintF()}});const up=()=>{if(drag){drag=false;save()}};tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);
     el._paintF=paintF;el._dl=dl;paintF();
-    if(k!=='dr'){const pk=el.querySelector('.m2-pk3'),cv=el.querySelector('.m2-pc');
+    if(k!=='dr'&&k!=='or'){const pk=el.querySelector('.m2-pk3'),cv=el.querySelector('.m2-pc');
       sk(pk,{label:'mängd',min:0,max:1,def:k==='sy'?.4:0,color:hex,fmt:pct,ml:'b.'+k+'.pump',mll:'pump · '+name,get:()=>pumpAmt(k),set:v=>{if(k==='sy'){S.master.pump=v;applyMaster()}else pumpOf(k).amt=v;save();drawPump()}});
       sk(pk,{label:'kurva',min:0,max:1,def:.5,color:hex,fmt:v=>pumpOf(k).shape==null?'klass':v<.4?'snabb':v>.6?'sug':'rak',get:()=>pumpOf(k).shape==null?.5:pumpOf(k).shape,set:v=>{pumpOf(k).shape=v;save();drawPump()}});
       sk(pk,{label:'release',min:.03,max:.8,def:.2,color:hex,fmt:v=>pumpOf(k).rel==null?'auto':Math.round(v*1000)+'',get:()=>pumpOf(k).rel==null?pumpRel(k,pumpAmt(k)):pumpOf(k).rel,set:v=>{pumpOf(k).rel=v;save();drawPump()}});

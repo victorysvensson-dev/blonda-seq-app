@@ -99,7 +99,7 @@ std::vector<uint8_t> exportRun(ExportJob& job, Host& hh, float sr, std::string* 
         Rec R; R.it = &it;
         if (it.k == "mix") { R.l = from(mixL); R.r = from(mixR); }
         else if (it.k == "fx") { R.l = from(taps.fx[0]); R.r = from(taps.fx[1]); }
-        else if (it.k.rfind("bus-", 0) == 0) { const std::string b = it.k.substr(4); const int bi = b == "dr" ? 0 : b == "sy" ? 1 : b == "lp" ? 2 : -1; if (bi < 0) continue; R.l = from(taps.bus[bi][0]); R.r = from(taps.bus[bi][1]); }
+        else if (it.k.rfind("bus-", 0) == 0) { const std::string b = it.k.substr(4); const int bi = b == "dr" ? 0 : b == "sy" ? 1 : b == "lp" ? 2 : b == "or" ? 3 : -1; if (bi < 0) continue; R.l = from(taps.bus[bi][0]); R.r = from(taps.bus[bi][1]); }
         else if (it.k.rfind("trk-", 0) == 0) { const std::string id = it.k.substr(4); for (int i = 0; i < kTracks; ++i) if (id == trackIdOf(i)) R.ti = i; if (R.ti < 0) continue; R.l = from(taps.trk[R.ti][0]); R.r = from(taps.trk[R.ti][1]); }
         else continue;
         recs.push_back(std::move(R));

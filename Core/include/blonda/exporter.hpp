@@ -14,7 +14,7 @@
 namespace blonda {
 
 struct ExportItem {        // one entry of the page's plan (152 expPlan)
-    std::string k;         // "mix", "bus-dr" / "bus-sy" / "bus-lp", "trk-<track id>", "fx"
+    std::string k;         // "mix", "bus-dr" / "bus-sy" / "bus-lp" / "bus-or", "trk-<track id>", "fx"
     std::string file;      // the file's path in the zip (folder + name + ".wav"), as the page names it
     bool hide = false;     // a track taken only to line the mix and buses up
 };

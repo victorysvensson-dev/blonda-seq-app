@@ -14,11 +14,13 @@ Senast kontrollerad: v305 (2026-11-28).
 |---|---|---|
 | Trummor (alla 16 trumspår, kit, choke) | 102, 104, 156, 220 | per spår inom 0,5 dB |
 | Synthmotorer analog, acid, fm, sub, pluck, super, sh101, mini, chip, bris | 105–109 | inom 1 dB (chip: nivå inom 0,03 dB med nya envelopen, v321) |
-| Kanalremsor, bussar (trummor, synth, loopar), master (filter, eko, space, tape, pump, swing, volym) | 104, 148 | hela mixen: alla oktavband inom 1 dB (31 Hz 1,7 dB), samma stereobredd |
+| Kanalremsor, bussar (trummor, synth, loopar, orbit från v345), master (filter, eko, space, tape, pump, swing, volym) | 104, 148 | hela mixen: alla oktavband inom 1 dB (31 Hz 1,7 dB), samma stereobredd |
 | Mastring: 3-bands-EQ, glue, width, loud | 148 | ingår i mixmätningen |
 | Glitch (mängd, mask, värde per effekt), skrivna glitchar (glitch-sekvensen), padsen live och ljud som hålls utanför (`gxEx`) | 146, 176, 186 | skrivna glitchar: kurvan följer webben (korrelation 0,97); utanför-glitch: effekten följer webben (0,8–0,87), allt utanför = helt orört (webben 0,3 dB kvar) |
 | DUNK | 233b | median 0,12 dB per slag |
 | **Orbit** (v338: DUNK + ringarna, en egen trummaskin bredvid mönstret): åtta ringar (slag, rotera, längd 1–16) på DUNK:s åtta ljud, på sextondelarna med mönstrets swing; low cut (highpass, Butterworth), nivå, mute och solo (id 51, sidan skickar `_orbMute`); padsen och ringarna förlyssnas genom Orbits kedja | 233b, 110 | hela mixen inom 0,14 dB, varje band inom 0,7 dB (low cut av, 300 Hz med nivå 0,6, 1200 Hz); mute tyst; `orbtest` |
+| **Orbits egen buss** (v345): Orbit går till bussen `or` (nivå, filter, drive, glue, mute, solo; ingen pump) i stället för trumbussen; mätare (`bp[3]`) och exportens `bus-or` | 104, 148, 233b, 257, 150, 152 | `orbtest`: trumbussen mutad rör inte Orbit, orbit-bussens mute/nivå/en annan buss solo verkar, sparas; `exptest`: orbit-bussen är en egen stem, trumbussens stem tom |
+| **Keyboardets arp utanför ackordläget** (v345): fart, riktning, 1–3 oktaver | 140 | tonerna går till motorn med sin tid (`at`, mer än 20 ms framåt), så de landar på takten; ackordarpen likaså |
 | **Trumkartan på MIDI-kanal 10** (v339): F1–C2 Orbits ljud, C3–B3 det valda Orbit-ljudet kromatiskt, C4 och uppåt mönstrets trumspår, A0 B0 C1 D1 mönster A–D | 233b, 141 | Orbit-ljuden spelas av motorn med anslag och tonhöjd (`dunkaud` med v, tu); +12 = en oktav upp, `orbtest` |
 | **Orbits note repeat** (v340): håll en pad, takten med greppet; slagen schemaläggs upp till 0,1 s framåt | 233b | `dunkaud` med fördröjning (`dl`); `orbtest`: 0,1 s fördröjning = exakt 100 ms senare |
 | **Sample-editorn: spela från en punkt** (tryck i vågformen, högst 2 s) | 147 | `preview` med `off`/`dur`; `samptest`: rätt punkt (nivån följer ljudets avklingning) och stopp efter längden |

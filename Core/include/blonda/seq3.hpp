@@ -45,15 +45,16 @@ struct MasterParams { float filter = 0, echo = .38f, space = .4f, drive = .12f, 
                                         p4 = 0, p4F = 3500, p4Q = 1, hF = 8000, lpF = 18000, lpS = 24, lpQ = .71f; } eq;
                       // the multiband compressor (web 212): crossovers, attack / release, per band threshold dB, ratio, make-up dB, on
                       struct Mb { bool on = false; float f1 = 200, f2 = 2500, a = .01f, rl = .15f, t[3]{-18, -18, -18}, r[3]{2.5f, 2.5f, 2.5f}, g[3]{0, 0, 0}; bool o[3]{true, true, true}; } mb; };   // mastering (web v104): EQ dB, glue 0..1 (.5 = the old fixed comp), width 0..2, loud 0..1 = +0..9 dB into the limiter
-// buses (web S.bus, OP-XY style): 0 trummor (tracks 1–6), 1 synth (7–10), 2 loopar
+// buses (web S.bus, OP-XY style): 0 trummor (tracks 1–6), 1 synth (7–10), 2 loopar, 3 orbit (v345: Orbit's own bus)
 struct PumpParams { int src = 0; int rate = 4; float shape = -1, rel = -1, amt = 0; };   // src 0 = follow kick, 1 = beat (every `rate` 16ths); shape/rel -1 = classic (web null); amt: loopar (synth uses master.pump)
 struct BusParams { float lv = 1, filter = 0, drive = 0, glue = 0; int mute = 0, solo = 0; PumpParams pump; };
-static const char* const kBusIds[3] = {"dr", "sy", "lp"};
+constexpr int kBuses = 4;
+static const char* const kBusIds[kBuses] = {"dr", "sy", "lp", "or"};
 struct FxParams { bool echoOn = true; float echoFb = .38f, echoTime = .75f; bool spaceOn = true; float spaceSize = 2.6f; bool tapeOn = true; float tapeColor = .75f;
                   bool crushOn = false; float crushBits = 6, crushMix = .4f; };
 
 // parameter addressing for the UI / MIDI learn: group 0 = track sound, 1 = track FX, 2 = master
-enum ParamGroup { PG_TRACK, PG_TFX, PG_MASTER, PG_BUS };   // PG_BUS: track = bus 0..2, field = lv filter drive glue
+enum ParamGroup { PG_TRACK, PG_TFX, PG_MASTER, PG_BUS };   // PG_BUS: track = bus 0..3, field = lv filter drive glue
 
 // BLONDA motor state per melodic track: chosen factory sound + every parameter (in the motor's own units)
 struct MotorState { int preset = 1; std::array<double, bris::kNumParams> vals{}; bool set = false; };
@@ -67,7 +68,7 @@ struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0
 struct Project {
     float bpm = 118; int pat = 0; int solo = -1; std::array<int, kTracks> mute{}; std::array<int, kTracks> solos{};   // solos: several channels at once (web S.solos)
     std::vector<int> soloX;   // the page's solos past the tracks (Starter 40–44, Stämmor 50, Orbit 51): a solo there mutes the tracks too (web anySolo)
-    std::array<BusParams, 3> bus;
+    std::array<BusParams, kBuses> bus;
     std::array<TrackParams, kTracks> params; std::array<TrackFX, kTracks> tfx; std::array<int, kTracks> len{};
     MasterParams master; FxParams fx;
     std::array<std::string, kMel> inst{"analog", "analog", "pluck", "pad", "bris", "fm", "sh101", "acid"};
@@ -118,7 +119,7 @@ struct Project {
 // master: filter echo space drive pump swing vol
 inline float* paramPtr(Project& p, int group, int track, int field) {
     if (group == PG_MASTER) { MasterParams& m = p.master; float* f[] = {&m.filter, &m.echo, &m.space, &m.drive, &m.pump, &m.swing, &m.vol, &m.eqL, &m.eqM, &m.eqH, &m.glue, &m.width, &m.loud}; return field >= 0 && field < 13 ? f[field] : nullptr; }
-    if (group == PG_BUS) { if (track < 0 || track > 2) return nullptr; BusParams& b = p.bus[track]; float* f[] = {&b.lv, &b.filter, &b.drive, &b.glue}; return field >= 0 && field < 4 ? f[field] : nullptr; }
+    if (group == PG_BUS) { if (track < 0 || track >= kBuses) return nullptr; BusParams& b = p.bus[track]; float* f[] = {&b.lv, &b.filter, &b.drive, &b.glue}; return field >= 0 && field < 4 ? f[field] : nullptr; }
     if (track < 0 || track >= kTracks) return nullptr;
     if (group == PG_TRACK) { TrackParams& t = p.params[track]; float* f[] = {&t.level, &t.tune, &t.decay, &t.tone, &t.pan, &t.echo, &t.space}; return field >= 0 && field < 7 ? f[field] : nullptr; }
     if (group == PG_TFX) { TrackFX& t = p.tfx[track]; float* f[] = {&t.drive, &t.filt, &t.reso, &t.crush, &t.comp, &t.pump}; return field >= 0 && field < 6 ? f[field] : nullptr; }
@@ -211,7 +212,7 @@ struct MidiOutEv { long long f = 0; int kind = 0, track = 0, note = 0; float vel
 // Export (offline): the stems as the web export taps them (piece 152) – each track after its fader and pan, each bus after its
 // pump (the synth bus before the kick duck), echo + space as their returns. The exporter appends every block; never set live.
 const char* trackIdOf(int i);   // the web track id ("kick" …) of track i
-struct TapSink { std::vector<float> trk[kTracks][2], bus[3][2], fx[2]; };
+struct TapSink { std::vector<float> trk[kTracks][2], bus[kBuses][2], fx[2]; };
 class Seq3 {
 public:
     void prepare(float sampleRate);
@@ -285,9 +286,9 @@ public:
     int chainIndex() const { return P_.song && playing_ ? chainIdx_ : -1; }
     void setSoloOn(int t, bool on) { if (P_.solo >= 0) { P_.solos[P_.solo] = 1; P_.solo = -1; } if (t >= 0 && t < kTracks) P_.solos[t] = on; else { P_.solos.fill(0); P_.soloX.clear(); } applyParams(); }   // several channels can be soloed; t < 0 clears
     void setBusPump(int b, int src, int rate, float shape, float rel, float amt) { if (b < 1 || b > 2) return; PumpParams& P = P_.bus[b].pump; P.src = src; P.rate = std::max(1, rate); P.shape = shape; P.rel = rel; P.amt = amt; }
-    void setBusMute(int b, bool m) { if (b >= 0 && b < 3) { P_.bus[b].mute = m; applyParams(); } }
-    void setBusSolo(int b, bool m) { if (b >= 0 && b < 3) { P_.bus[b].solo = m; applyParams(); } }
-    bool busOn(int b) const { const bool any = P_.bus[0].solo || P_.bus[1].solo || P_.bus[2].solo; return any ? P_.bus[b].solo != 0 : !P_.bus[b].mute; }
+    void setBusMute(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].mute = m; applyParams(); } }
+    void setBusSolo(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].solo = m; applyParams(); } }
+    bool busOn(int b) const { bool any = false; for (const auto& o : P_.bus) any = any || o.solo; return any ? P_.bus[b].solo != 0 : !P_.bus[b].mute; }
     float masterGR() const { return grDb_; }   // dB of gain reduction in the glue + limiter (for the meter)
     void setLen(int t, int L) { if (t >= 0 && t < kTracks) P_.len[t] = std::max(1, std::min(16, L)); }
     void setParam(int group, int track, int field, float v) {
@@ -408,10 +409,10 @@ private:
     // buses (web mkBus): in -> drive (2x shaper) -> LP -> HP -> glue comp -> makeup -> level·on -> dry; sends gated by on
     struct BusRt { std::vector<float> L, R; Smoother lv, gate, dpre, dpost, lpf, hpf, mk; float lastLp = -1, lastHp = -1, lpc[5]{}, hpc[5]{}, z[2][4]{};
                    float up[2]{}; HalfbandDecimator dec[2]; std::array<float, 2 * 128> lat{}; int li = 0; bool driveOn = false; float driveK = 1; WebCompressor comp; };
-    std::array<BusRt, 3> bus_; std::array<std::vector<float>, 3> gate_; bool dynBypass_ = false;
+    std::array<BusRt, kBuses> bus_; std::array<std::vector<float>, kBuses> gate_; bool dynBypass_ = false;
     void processBus(int b, int n);
     void runBus(BusRt& B, int n);   // a bus's filters, drive, compressor and level
-    // what is kept out of the glitch (web 186): copies of the three buses (same settings and pump) that only the kept sounds go
+    // what is kept out of the glitch (web 186): copies of the first three buses (Orbit is never kept out) (same settings and pump) that only the kept sounds go
     // through; the glitch works on the mix minus the copy and adds the copy back clean
     std::array<BusRt, 3> kb_; std::vector<float> keepL_, keepR_; bool gxKeep_ = false;
     double brisModT0_ = 0; Noise brisRng_;   // bris modulation (web piece 187): song start for free LFOs / steps, the per-note random value
@@ -431,11 +432,11 @@ private:
     PumpEnv penv_[3]; WebParam lpDuck_{1.f};
     void pumpHit(int b, double t);
     double pumpLast_[3] = {-9, -9, -9};
-    public: float busPeak(int b) const { return busPk_[b]; } private: float busPk_[3] = {};
+    public: float busPeak(int b) const { return busPk_[b]; } private: float busPk_[kBuses] = {};
     // meters for the page in the app (its analysers hear nothing there): each track after fader + pan, each bus after its pump
     // (as the web's analysers tap them): this block's peak and a mean square smoothed over ~50 ms
     public: float trackPeak(int i) const { return trkPk_[i]; } float trackMs(int i) const { return trkMs_[i]; } float busPeakOut(int b) const { return busPo_[b]; } float busMsOut(int b) const { return busMo_[b]; }
-    private: float trkPk_[kTracks] = {}, trkMs_[kTracks] = {}, trkAcc_[kTracks] = {}, busPo_[3] = {}, busMo_[3] = {};
+    private: float trkPk_[kTracks] = {}, trkMs_[kTracks] = {}, trkAcc_[kTracks] = {}, busPo_[kBuses] = {}, busMo_[kBuses] = {};
     // the Starter's shared chain and Stämmor's bus (their output, as the web's E.an / E.bus.an hear it), and the compressors'
     // gain reduction in dB (web DynamicsCompressorNode.reduction, ≤ 0): glue, limiter, the multiband's three bands
     public: void extraMeters(float* x) const { x[0] = stxPo_; x[1] = std::sqrt(std::max(0.f, stxMo_)); x[2] = stmPo_; x[3] = std::sqrt(std::max(0.f, stmMo_));

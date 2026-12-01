@@ -1,7 +1,7 @@
 /* ================= buses (OP-XY style) + mastering =================
-   drums 1–6 → TRUMMOR, synths 7–10 → SYNTH, loops → LOOPAR. Each bus: level, mute, solo, filter, drive, glue (bus compressor).
+   drums 1–6 → TRUMMOR, synths 7–10 → SYNTH, loops → LOOPAR, Orbit → ORBIT (v345: its own bus). Each bus: level, mute, solo, filter, drive, glue (bus compressor).
    The sends (echo, space) of a muted bus go quiet too. Master: EQ low/mid/high, glue, width, loudness into the limiter. */
-const BUSES=[{k:'dr',name:'trummor',hex:'#F2F2EE'},{k:'sy',name:'synth',hex:'#F07AB0'},{k:'lp',name:'loopar',hex:'#6BE28C'}];
+const BUSES=[{k:'dr',name:'trummor',hex:'#F2F2EE'},{k:'sy',name:'synth',hex:'#F07AB0'},{k:'lp',name:'loopar',hex:'#6BE28C'},{k:'or',name:'orbit',hex:'#E9C54A'}];
 const BUS_DEF={lv:1,mute:0,solo:0,filter:0,drive:0,glue:0};
 function busOf(k){if(!S.bus)S.bus={};if(!S.bus[k])S.bus[k]={...BUS_DEF};return S.bus[k]}
 function mkBus(dest,dIn,rIn){const c=ctx,inp=c.createGain(),dpre=c.createGain(),dsh=c.createWaveShaper(),dpost=c.createGain(),flp=c.createBiquadFilter(),fhp=c.createBiquadFilter(),

@@ -6,7 +6,7 @@
     el.innerHTML=`<div class="nm"><i>${name[0].toUpperCase()}</i><span>${name}</span></div><div class="pn bp" title="Pump"><b></b></div><div class="fd"><div class="tr"><div class="fl"></div><div class="cap0"></div></div><div class="mt"><i></i></div></div><div class="db"></div><div class="bt"><button class="m" aria-label="Mute ${name}">M</button><button class="s" aria-label="Solo ${name}">S</button></div>`;
     /* desk view (mixer full screen): filter, drive, glue and pump as knobs, the name under the strip */
     const ks=document.createElement('div');ks.className='mks';const KN=[['filter','filter',-1,1],['drive','drive',0,1],['glue','glue',0,1],['pump','pump',0,1]];
-    KN.forEach(([key,lab,lo,hi])=>{if(key==='pump'&&k==='dr'){const sp=document.createElement('div');sp.className='mk';sp.style.visibility='hidden';sp.innerHTML='<span class="mk-k"><i></i></span><em>-</em><b>-</b>';ks.appendChild(sp);return}
+    KN.forEach(([key,lab,lo,hi])=>{if(key==='pump'&&(k==='dr'||k==='or')){const sp=document.createElement('div');sp.className='mk';sp.style.visibility='hidden';sp.innerHTML='<span class="mk-k"><i></i></span><em>-</em><b>-</b>';ks.appendChild(sp);return}
       const w=document.createElement('div');w.className='mk'+(key==='filter'?' pan':'');w.innerHTML=`<span class="mk-k"><i></i></span><em>${lab}</em><b></b>`;
       const get=()=>key==='pump'?pumpAmt(k):busOf(k)[key],set=v=>{if(key==='pump'){if(k==='sy'){S.master.pump=v;applyMaster()}else pumpOf(k).amt=v}else{busOf(k)[key]=key==='filter'&&Math.abs(v)<.04?0:v;applyBuses()}};
       const paint=()=>{const v=get();w.style.setProperty('--v',((v-lo)/(hi-lo)).toFixed(3));w.querySelector('b').textContent=key==='filter'?(Math.abs(v)<.03?'av':(v<0?'lp':'hp')+Math.round(Math.abs(v)*100)):Math.round(v*100)};
@@ -19,13 +19,13 @@
     el.querySelector('.nm').onclick=()=>{const c=document.querySelector('.card[data-card="master"]');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})};
     mxEl.insertBefore(el,master)})};
   {const _b=buildMixer;buildMixer=function(){_b.apply(this,arguments);mk()}}mk();
-  const pk={dr:0,sy:0,lp:0};
+  const pk={dr:0,sy:0,lp:0,or:0};
   (function loop(){requestAnimationFrame(loop);const card=mxEl&&mxEl.closest('.card');if(!card||!card.offsetParent)return;
     mxEl.querySelectorAll('.ms.bus').forEach(el=>{const k=el.dataset.b,b=busOf(k),on=busOn(k);el.querySelector('.tr').style.setProperty('--fv',Math.sqrt(b.lv/1.5).toFixed(4));
       el.querySelector('.db').textContent=b.lv<.001?'-∞':(20*Math.log10(b.lv)).toFixed(1);el.querySelector('.m').classList.toggle('on',!!b.mute);el.querySelector('.s').classList.toggle('on',!!b.solo);el.classList.toggle('muted',!on);
       let q=0;if(ctx&&A.buses){const B=A.buses[k];if(!B._mb)B._mb=new Float32Array(B.an.fftSize);B.an.getFloatTimeDomainData(B._mb);for(let i=0;i<B._mb.length;i+=2)q=Math.max(q,Math.abs(B._mb[i]))}
       pk[k]=Math.max(q,pk[k]*.9);const mt=el.querySelector('.mt i');mt.style.setProperty('--lv',lvOf(pk[k]).toFixed(3));mt.classList.toggle('hot',pk[k]>.89);
-      const amt=k==='dr'?0:pumpAmt(k),g=k==='sy'?(A.duck?A.duck.gain.value:1):(A.buses?A.buses.lp.pg.gain.value:1);const bp=el.querySelector('.bp');bp.classList.toggle('on',amt>0);bp.style.setProperty('--pg',(1-g).toFixed(3));if(el._ks&&card.closest('#fullHost'))el._ks.querySelectorAll('.mk').forEach(w=>w._paint&&w._paint())})})()})();
+      const amt=k==='dr'||k==='or'?0:pumpAmt(k),g=k==='sy'?(A.duck?A.duck.gain.value:1):k==='lp'&&A.buses?A.buses.lp.pg.gain.value:1;const bp=el.querySelector('.bp');bp.classList.toggle('on',amt>0);bp.style.setProperty('--pg',(1-g).toFixed(3));if(el._ks&&card.closest('#fullHost'))el._ks.querySelectorAll('.mk').forEach(w=>w._paint&&w._paint())})})()})();
 
 window.__seq={S,play,stop,applyAll,GX,nudgeStep,setLook,SMP,SE,Aref:()=>A,openExport,EXP,imp:f=>importFiles(f),aLoop:(sm,k)=>assignLoop(sm,k),ded:i=>openEditor(i),hit:(sm,i)=>assignHit(sm,i),smpVoice:(...a)=>smpVoice(...a),dice:n=>applyDice(n),roll:{open:openRoll,RN,rX,rY,rGeom,rh:()=>rRowH,scrollTo:n=>{rSY=Math.max(0,(HI-n)*rRowH-200);rClamp()}}};
 })();

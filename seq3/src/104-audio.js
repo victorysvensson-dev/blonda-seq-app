@@ -53,7 +53,7 @@ function initAudio(){
   const dry=ctx.createGain();dry.connect(bus);const duck=ctx.createGain();duck.connect(dry);
   const perf=ctx.createGain();perf.gain.value=0;dry.connect(perf);perf.connect(dIn);perf.connect(rIn);
   A={rv:[{i:cvI,cv,o:cvO},{i:cvI2,cv:cv2,o:cvO2}],dry,perf,fb,bus,pre,shaper,post,lp,hp,comp,out,an,dIn,dl,dRet,rIn,rRet,duck,ch:[],anL,anR,cv,tapeLp,crush,crushDry,crushWet};A.mst=MST;A.rp={dry:rpDry,inp:rpIn,dl:rpDl,fb:rpFb,wet:rpWet};
-  const BUSN={dr:mkBus(dry,dIn,rIn),sy:mkBus(duck,dIn,rIn),lp:mkBus(dry,dIn,rIn)};A.buses=BUSN;A.dry=dry;A.dIn=dIn;A.rIn=rIn;
+  const BUSN={dr:mkBus(dry,dIn,rIn),sy:mkBus(duck,dIn,rIn),lp:mkBus(dry,dIn,rIn),or:mkBus(dry,dIn,rIn)};A.buses=BUSN;A.dry=dry;A.dIn=dIn;A.rIn=rIn;
   TRACKS.forEach((t,i)=>{const g=ctx.createGain(),pan=ctx.createStereoPanner?ctx.createStereoPanner():null,se=ctx.createGain(),ss=ctx.createGain();
     const BB=BUSN[t.mel?'sy':'dr'];if(pan){g.connect(pan);pan.connect(BB.in)}else g.connect(BB.in);
     g.connect(se);se.connect(BB.gd);g.connect(ss);ss.connect(BB.gr);

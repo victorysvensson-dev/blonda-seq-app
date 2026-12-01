@@ -15,7 +15,7 @@ function gxMirror(src,dst){if(!src||!dst||src.__mir)return;src.__mir=dst;dst.val
   let last=null;setInterval(()=>{try{const v=vd.get.call(src);if(last!==null&&Math.abs(v-last)<1e-6){const w=vd.get.call(dst);if(Math.abs(v-w)>1e-4*Math.max(Math.abs(v),1e-3))dst.setTargetAtTime(v,dst.context.currentTime,.02)}last=v}catch(e){globalThis.__el&&globalThis.__el(e)}},500)}
 function gxrEnsure(){if(GXR.k)return GXR.k;if(!ctx||!A||!A.ch||!A.ch.length||!A.buses||!A.duck)return null;
   const G=v=>{const n=ctx.createGain();n.gain.value=v;return n},nul=G(0),sum=G(1),duck=G(1),bus={};
-  bus.dr=mkBus(sum,nul,nul);bus.lp=mkBus(sum,nul,nul);bus.sy=mkBus(duck,nul,nul);duck.connect(sum);
+  bus.dr=mkBus(sum,nul,nul);bus.lp=mkBus(sum,nul,nul);bus.or=mkBus(sum,nul,nul);bus.sy=mkBus(duck,nul,nul);duck.connect(sum);
   /* v207: the glitch's second input must be the kept sound exactly as it is in the mix at that point. The mix reaches the glitch
      through the beat repeat's dry path and the master's input trim (about 0.14 since v195), so the copy goes through the same two
      gains, following them change for change. Before, the copy skipped them and came in about seven times too loud: with no glitch

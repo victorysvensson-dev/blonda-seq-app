@@ -79,7 +79,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
       q.hOn = B("eqHon", 1); q.hF = F("eqHf", 8000); q.lpOn = B("eqLPon", 0); q.lpF = F("eqLPf", 18000); q.lpS = F("eqLPs", 24); q.lpQ = F("eqLPq", .71f); }
     { MasterParams::Mb& b = master.mb; b.on = m["mbOn"].numOr(0) != 0; b.f1 = (float)m["mbF1"].numOr(200); b.f2 = (float)m["mbF2"].numOr(2500); b.a = (float)m["mbA"].numOr(.01); b.rl = (float)m["mbRl"].numOr(.15);
       for (int i = 0; i < 3; ++i) { const std::string k = std::to_string(i); b.t[i] = (float)m["mbT" + k].numOr(-18); b.r[i] = (float)m["mbR" + k].numOr(2.5); b.g[i] = (float)m["mbG" + k].numOr(0); b.o[i] = m["mbO" + k].numOr(1) != 0; } }
-    for (int b = 0; b < 3; ++b) { const json::Value& B = S["bus"][kBusIds[b]]; BusParams& o = bus[b];
+    for (int b = 0; b < kBuses; ++b) { const json::Value& B = S["bus"][kBusIds[b]]; BusParams& o = bus[b];
         o.lv = (float)B["lv"].numOr(1); o.filter = (float)B["filter"].numOr(0); o.drive = (float)B["drive"].numOr(0); o.glue = (float)B["glue"].numOr(0); o.mute = (int)B["mute"].numOr(0); o.solo = (int)B["solo"].numOr(0);
         const json::Value& Pm = B["pump"]; o.pump.src = Pm["src"].strOr("") == "beat" ? 1 : 0; o.pump.rate = std::max(1, (int)Pm["rate"].numOr(4));
         o.pump.shape = Pm["shape"].type == json::Value::Number ? (float)Pm["shape"].numOr(.5) : -1.f; o.pump.rel = Pm["rel"].type == json::Value::Number ? (float)Pm["rel"].numOr(.2) : -1.f; o.pump.amt = (float)Pm["amt"].numOr(0); }
@@ -352,9 +352,9 @@ std::string Project::toJSON(const std::string& base) const {
     m.at("pump") = V::number(master.pump); m.at("swing") = V::number(master.swing); m.at("vol") = V::number(master.vol);
     m.at("eqL") = V::number(master.eqL); m.at("eqM") = V::number(master.eqM); m.at("eqH") = V::number(master.eqH);
     m.at("glue") = V::number(master.glue); m.at("width") = V::number(master.width); m.at("loud") = V::number(master.loud);
-    for (int b = 0; b < 3; ++b) { V& B = S.at("bus").at(kBusIds[b]); const BusParams& o = bus[b]; B = V::object();
+    for (int b = 0; b < kBuses; ++b) { V& B = S.at("bus").at(kBusIds[b]); const BusParams& o = bus[b]; B = V::object();
         B.at("lv") = V::number(o.lv); B.at("filter") = V::number(o.filter); B.at("drive") = V::number(o.drive); B.at("glue") = V::number(o.glue); B.at("mute") = V::number(o.mute); B.at("solo") = V::number(o.solo);
-        if (b > 0) { V& Pm = B.at("pump"); Pm = V::object(); Pm.at("src") = V::string_(o.pump.src ? "beat" : "kick"); Pm.at("rate") = V::number(o.pump.rate);
+        if (b == 1 || b == 2) { V& Pm = B.at("pump"); Pm = V::object(); Pm.at("src") = V::string_(o.pump.src ? "beat" : "kick"); Pm.at("rate") = V::number(o.pump.rate);
             Pm.at("shape") = o.pump.shape < 0 ? V() : V::number(o.pump.shape); Pm.at("rel") = o.pump.rel < 0 ? V() : V::number(o.pump.rel); if (b == 2) Pm.at("amt") = V::number(o.pump.amt); } }
     { V a = V::array(); for (int i = 0; i < kTracks; ++i) a.arr.push_back(V::number(solos[i]));
       for (int i : soloX) { while ((int)a.arr.size() <= i) a.arr.push_back(V::number(0)); a.arr[i] = V::number(1); } S.at("solos") = a; }
@@ -525,7 +525,7 @@ void Seq3::applyParams() {
     fb_.setTau(.05f, sr_); fb_.target = X.echoFb; dRet_.setTau(.03f, sr_); dRet_.target = X.echoOn ? m.echo : 0.f; rRet_.setTau(.03f, sr_); rRet_.target = X.spaceOn ? m.space * .7f : 0.f;
     dlTime_.setTau(.05f, sr_); dlTime_.target = 60.f / P_.bpm * X.echoTime; out_.setTau(.03f, sr_); out_.target = m.vol;
     // buses (web applyBuses)
-    for (int bb = 0; bb < 6; ++bb) { const int b = bb % 3; BusRt& B = bb < 3 ? bus_[b] : kb_[b]; const BusParams& o = P_.bus[b]; const float on = busOn(b) ? 1.f : 0.f, f = o.filter, dr = o.drive, g = o.glue;
+    for (int bb = 0; bb < kBuses + 3; ++bb) { const int b = bb < kBuses ? bb : bb - kBuses; BusRt& B = bb < kBuses ? bus_[b] : kb_[b]; const BusParams& o = P_.bus[b]; const float on = busOn(b) ? 1.f : 0.f, f = o.filter, dr = o.drive, g = o.glue;
         B.lv.setTau(.012f, sr_); B.lv.target = on * o.lv; B.gate.setTau(.012f, sr_); B.gate.target = on;
         B.lpf.setTau(.03f, sr_); B.lpf.target = f < 0 ? 200.f * std::pow(100.f, 1 + f) : 20000.f; B.hpf.setTau(.03f, sr_); B.hpf.target = f > 0 ? 20.f * std::pow(100.f, f * 1.15f) : 10.f;
         B.driveOn = dr > .005f; B.driveK = 1 + dr * 6; { const float h = B.driveOn ? kDriveH : 1.f;   // as the page: the curve's headroom taken out before, given back after
@@ -1058,7 +1058,7 @@ void Seq3::render(float* L, float* R, int frames) {
         std::memset(dInL_.data(), 0, sizeof(float) * n); std::memset(dInR_.data(), 0, sizeof(float) * n);
         std::memset(rInL_.data(), 0, sizeof(float) * n); std::memset(rInR_.data(), 0, sizeof(float) * n);
         std::memset(tmpL_.data(), 0, sizeof(float) * n); std::memset(tmpR_.data(), 0, sizeof(float) * n);
-        for (int b = 0; b < 3; ++b) { BusRt& B = bus_[b]; std::memset(B.L.data(), 0, sizeof(float) * n); std::memset(B.R.data(), 0, sizeof(float) * n);
+        for (int b = 0; b < kBuses; ++b) { BusRt& B = bus_[b]; std::memset(B.L.data(), 0, sizeof(float) * n); std::memset(B.R.data(), 0, sizeof(float) * n);
             float* g = gate_[b].data(); for (int x = 0; x < n; ++x) g[x] = B.gate.next(); }   // a muted bus mutes its sends too
         if (gxKeep_) for (auto& B : kb_) { std::memset(B.L.data(), 0, sizeof(float) * n); std::memset(B.R.data(), 0, sizeof(float) * n); B.gate.next(); }
         // channel strips
@@ -1114,28 +1114,29 @@ void Seq3::render(float* L, float* R, int frames) {
                 float p = 0, q = 0; for (int x = 0; x < n; ++x) { p = std::max(p, std::max(std::fabs(tmpL_[x]), std::fabs(tmpR_[x]))); q += .5f * (tmpL_[x] * tmpL_[x] + tmpR_[x] * tmpR_[x]); }
                 stxPo_ = p; stxMo_ += (q / n - stxMo_) * (1.f - std::exp(-(float)n / (.05f * sr_))); } }
         else { stxPo_ = 0; stxMo_ *= .9f; }
-        for (int x = 0; x < n; ++x) { bus_[0].L[x] += orbL_[x]; bus_[0].R[x] += orbR_[x]; }   // Orbit → the drum bus (web A.buses.dr.in)
+        for (int x = 0; x < n; ++x) { bus_[3].L[x] += orbL_[x]; bus_[3].R[x] += orbR_[x]; }   // Orbit → its own bus (web v345 A.buses.or.in)
         renderLoops(b0, n);   // web: loopBus -> loopar bus -> dry
         if (stxWasOn_ && !P_.stx.on) { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)b0 / sr_); } stxWasOn_ = P_.stx.on;   // web: turning the Starter off kills its fx
         if (P_.stx.eng) stxFx_.process(bus_[1].L.data(), bus_[1].R.data(), n, (long long)b0);   // web 181 busFx: filter → dip → the Starter's fx, at the synth bus input
-        for (int b = 0; b < 3; ++b) processBus(b, n);
+        for (int b = 0; b < kBuses; ++b) processBus(b, n);
         if (gxKeep_) for (auto& B : kb_) runBus(B, n);
         // trummor + loopar -> dry; synth -> duck (pump) -> dry
         for (int b = 1; b < 3; ++b) penv_[b].prune((double)b0 / sr_);
         {   // meters: the tracks' mean square (~50 ms), the buses after their pump (as the web's B.an on pg)
             const float a = 1.f - std::exp(-(float)n / (.05f * sr_));
             for (int i = 0; i < kTracks; ++i) trkMs_[i] += (trkAcc_[i] / n - trkMs_[i]) * a;
-            float pk[3] = {0, 0, 0}, ms[3] = {0, 0, 0};
-            for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float g[3] = {1.f, penv_[1].at(t), lpDuck_.valueAt(t) * penv_[2].at(t)};
-                for (int b = 0; b < 3; ++b) { const float l = bus_[b].L[x] * g[b], r = bus_[b].R[x] * g[b]; pk[b] = std::max(pk[b], std::max(std::fabs(l), std::fabs(r))); ms[b] += .5f * (l * l + r * r); } }
-            for (int b = 0; b < 3; ++b) { busPo_[b] = pk[b]; busMo_[b] += (ms[b] / n - busMo_[b]) * a; }
+            float pk[kBuses] = {}, ms[kBuses] = {};
+            for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float g[kBuses] = {1.f, penv_[1].at(t), lpDuck_.valueAt(t) * penv_[2].at(t), 1.f};
+                for (int b = 0; b < kBuses; ++b) { const float l = bus_[b].L[x] * g[b], r = bus_[b].R[x] * g[b]; pk[b] = std::max(pk[b], std::max(std::fabs(l), std::fabs(r))); ms[b] += .5f * (l * l + r * r); } }
+            for (int b = 0; b < kBuses; ++b) { busPo_[b] = pk[b]; busMo_[b] += (ms[b] / n - busMo_[b]) * a; }
         }
         if (taps_) for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float p1 = penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);   // export: the buses after their pump (web pg)
             taps_->bus[0][0][tapAt_ + x] = bus_[0].L[x]; taps_->bus[0][1][tapAt_ + x] = bus_[0].R[x];
             taps_->bus[1][0][tapAt_ + x] = bus_[1].L[x] * p1; taps_->bus[1][1][tapAt_ + x] = bus_[1].R[x] * p1;
-            taps_->bus[2][0][tapAt_ + x] = bus_[2].L[x] * dl; taps_->bus[2][1][tapAt_ + x] = bus_[2].R[x] * dl; }
+            taps_->bus[2][0][tapAt_ + x] = bus_[2].L[x] * dl; taps_->bus[2][1][tapAt_ + x] = bus_[2].R[x] * dl;
+            taps_->bus[3][0][tapAt_ + x] = bus_[3].L[x]; taps_->bus[3][1][tapAt_ + x] = bus_[3].R[x]; }
         for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float d = duck_.valueAt(t) * penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t);
-            busL_[x] = bus_[0].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d;
+            busL_[x] = bus_[0].L[x] + bus_[3].L[x] + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[3].R[x] + bus_[2].R[x] * dl + bus_[1].R[x] * d;
             if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
         for (int x = 0; x < n; ++x) { busL_[x] += audL_[x]; busR_[x] += audR_[x]; }   // the library preview (web A.dry) and DUNK auditions past the tracks
         std::memcpy(tmpL_.data(), busL_.data(), sizeof(float) * n); std::memcpy(tmpR_.data(), busR_.data(), sizeof(float) * n);

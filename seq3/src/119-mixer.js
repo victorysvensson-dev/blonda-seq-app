@@ -32,7 +32,7 @@ function mixerFrame(){const card=mxEl.closest('.card');if(!card||!card.offsetPar
     const h=hitT.get(i);X.dot.classList.toggle('hit',!!(h&&ct>=h.t&&ct-h.t<.1))});
   const M=MXS.master,k=String(S.master.vol);if(k!==M.k){M.k=k;M.fl.style.setProperty('--fv',S.master.vol);M.db.textContent=toDb(S.master.vol)}
   if(ctx&&A.anL&&A.anR){[A.anL,A.anR].forEach((an,j)=>{const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let p=0;for(let q=0;q<b.length;q+=2)p=Math.max(p,Math.abs(b[q]));
-    mxPk[10+j]=Math.max(p,mxPk[10+j]*.9);M.mts[j].style.setProperty('--lv',lvOf(mxPk[10+j]).toFixed(3));M.mts[j].classList.toggle('hot',mxPk[10+j]>.89)})}
+    /* v345: the master's peaks sit after the tracks (they were at 10 and 11, which are drum tracks 7 and 8: those showed the master) */const q=TRACKS.length+j;mxPk[q]=Math.max(p,(mxPk[q]||0)*.9);M.mts[j].style.setProperty('--lv',lvOf(mxPk[q]).toFixed(3));M.mts[j].classList.toggle('hot',mxPk[q]>.89)})}
   const act=TRACKS.filter((_,i)=>!isMuted(i)&&(!window.trkOn||trkOn(i))).length;$('#mixRead').textContent=(window.trkN?act+' / '+trkN():act+' av 10')+' kanaler'+(anySolo()?' · solo '+TRACKS.filter((_,i)=>soloOn(i)).map(t=>t.name.toLowerCase()).join(', '):'')}
 buildMixer();
 

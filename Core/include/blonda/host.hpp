@@ -281,17 +281,17 @@ public:
         Cmd c; c.type = Solo; c.a = t; c.b = t >= 0 ? ui.solos[t] : 0; send(c); }
     bool isSolo(int t) const { return t >= 0 && t < kTracks && (ui.solos[t] || ui.solo == t); }
     int solo() const { for (int t = 0; t < kTracks; ++t) if (isSolo(t)) return t; return -1; }   // the first soloed channel (-1 none)
-    // buses: 0 trummor, 1 synth, 2 loopar — mute / solo (flag 0 / 1), pump source / rate / shape / release / amount
-    void setBusFlag(int b, int flag, bool on) { if (b < 0 || b > 2) return; (flag ? ui.bus[b].solo : ui.bus[b].mute) = on; Cmd c; c.type = BusFlag; c.a = b; c.b = flag; c.c = on; send(c); }
-    const BusParams& bus(int b) const { return ui.bus[std::max(0, std::min(2, b))]; }
+    // buses: 0 trummor, 1 synth, 2 loopar, 3 orbit — mute / solo (flag 0 / 1), pump source / rate / shape / release / amount
+    void setBusFlag(int b, int flag, bool on) { if (b < 0 || b >= kBuses) return; (flag ? ui.bus[b].solo : ui.bus[b].mute) = on; Cmd c; c.type = BusFlag; c.a = b; c.b = flag; c.c = on; send(c); }
+    const BusParams& bus(int b) const { return ui.bus[std::max(0, std::min(kBuses - 1, b))]; }
     float pumpCurveUI(int b, float u) const { return pumpCurve(ui, b, u); }
     float pumpReleaseUI(int b) const { return pumpRelease(ui, b); }
     float masterGR() const { return gr_.load(std::memory_order_relaxed); }
-    float busPeak(int b) const { return b >= 0 && b < 3 ? busPk_[b].load(std::memory_order_relaxed) : 0.f; }
+    float busPeak(int b) const { return b >= 0 && b < kBuses ? busPk_[b].load(std::memory_order_relaxed) : 0.f; }
     // the page's meters in the app (UI thread): track / bus peaks since the last call (then reset) and rms now
     void meters(float* tPk, float* tRms, float* bPk, float* bRms) {
         for (int i = 0; i < kTracks; ++i) { tPk[i] = mTp_[i].exchange(0.f, std::memory_order_relaxed); tRms[i] = std::sqrt(std::max(0.f, mTm_[i].load(std::memory_order_relaxed))); }
-        for (int b = 0; b < 3; ++b) { bPk[b] = mBp_[b].exchange(0.f, std::memory_order_relaxed); bRms[b] = std::sqrt(std::max(0.f, mBm_[b].load(std::memory_order_relaxed))); }
+        for (int b = 0; b < kBuses; ++b) { bPk[b] = mBp_[b].exchange(0.f, std::memory_order_relaxed); bRms[b] = std::sqrt(std::max(0.f, mBm_[b].load(std::memory_order_relaxed))); }
     }
     // [Starter chain peak, rms, Stämmor bus peak, rms, glue GR dB, limiter GR dB, multiband GR dB × 3, synth duck gain, loops pump gain] (peaks since the last call)
     void extraMeters(float* x) { x[0] = mX_[0].exchange(0.f, std::memory_order_relaxed); x[2] = mX_[2].exchange(0.f, std::memory_order_relaxed);
@@ -633,11 +633,11 @@ public:
             if (startIn_ >= 0) startIn_ -= frames;
             engine_->render(L, R, frames);
         }
-        gr_.store(engine_->masterGR(), std::memory_order_relaxed); for (int b = 0; b < 3; ++b) busPk_[b].store(engine_->busPeak(b), std::memory_order_relaxed);
+        gr_.store(engine_->masterGR(), std::memory_order_relaxed); for (int b = 0; b < kBuses; ++b) busPk_[b].store(engine_->busPeak(b), std::memory_order_relaxed);
         {   // meters for the page: peaks held until the page reads them, mean squares as they are
             auto hold = [](std::atomic<float>& a, float v) { float o = a.load(std::memory_order_relaxed); while (v > o && !a.compare_exchange_weak(o, v, std::memory_order_relaxed)) {} };
             for (int i = 0; i < kTracks; ++i) { hold(mTp_[i], engine_->trackPeak(i)); mTm_[i].store(engine_->trackMs(i), std::memory_order_relaxed); }
-            for (int b = 0; b < 3; ++b) { hold(mBp_[b], engine_->busPeakOut(b)); mBm_[b].store(engine_->busMsOut(b), std::memory_order_relaxed); }
+            for (int b = 0; b < kBuses; ++b) { hold(mBp_[b], engine_->busPeakOut(b)); mBm_[b].store(engine_->busMsOut(b), std::memory_order_relaxed); }
             float x[11]; engine_->extraMeters(x); hold(mX_[0], x[0]); mX_[1].store(x[1], std::memory_order_relaxed); hold(mX_[2], x[2]); mX_[3].store(x[3], std::memory_order_relaxed);
             for (int k = 4; k < 11; ++k) mX_[k].store(x[k], std::memory_order_relaxed);
         }
@@ -747,7 +747,7 @@ private:
     std::unordered_map<std::string, SampleData*> bank_;
     std::string bindSig_;
     void dropPtr(SampleData* d) { Cmd c; c.type = Drop; c.smp = d; send(c); }
-    SPSC<Cmd, 4096> toAudio_, retire_; SPSC<Cmd, 256> midi_; SPSC<MidiOutEv, 2048> midiOut_; std::atomic<long long> blockFrame_{0}; std::atomic<float> gr_{0}, busPk_[3]{}, mTp_[kTracks]{}, mTm_[kTracks]{}, mBp_[3]{}, mBm_[3]{}, mX_[11]{};
+    SPSC<Cmd, 4096> toAudio_, retire_; SPSC<Cmd, 256> midi_; SPSC<MidiOutEv, 2048> midiOut_; std::atomic<long long> blockFrame_{0}; std::atomic<float> gr_{0}, busPk_[kBuses]{}, mTp_[kTracks]{}, mTm_[kTracks]{}, mBp_[kBuses]{}, mBm_[kBuses]{}, mX_[11]{};
     int64_t startIn_ = -1; float preroll_ = .06f;   // audio thread: frames until a delayed start
     std::atomic<int> step_{-1}; std::atomic<bool> playing_{false}; std::atomic<int> audioPat_{0}, chainIdx_{-1}; std::atomic<float> motMeter_[4] = {}; std::atomic<int> glitchShown_{0}, glitchMask_{0};
 };

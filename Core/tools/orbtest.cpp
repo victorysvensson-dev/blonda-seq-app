@@ -70,6 +70,19 @@ int main(int argc, char** argv) {
         std::printf("     level 0 %.6f · S.orb.mu %.6f · _orbMute %.6f\n", rms(lv0, 4800), rms(mu, 4800), rms(mu2, 4800));
         expect(rms(lv0, 4800) < 1e-4 && rms(mu, 4800) < 1e-4 && rms(mu2, 4800) < 1e-4, "level 0 and the mute are silent");
     }
+    {   // v345: Orbit has its own bus (S.bus.or): the drum bus muted leaves it, its own bus mute / level / a solo on another bus act on it
+        auto bus = [&](const std::string& js, const std::string& b) { V p; blonda::json::parse(js, p); V o; blonda::json::parse(b, o); p.at("bus") = o; return blonda::json::dump(p); };
+        const std::string m = make(kick16, true);
+        const auto dr0 = render(bus(m, R"({"dr":{"mute":1}})"), 2.0), or0 = render(bus(m, R"({"or":{"mute":1}})"), 2.0), orH = render(bus(m, R"({"or":{"lv":0.5}})"), 2.0),
+                   soDr = render(bus(m, R"({"dr":{"solo":1}})"), 2.0), soOr = render(bus(m, R"({"or":{"solo":1}})"), 2.0);
+        // level 0.5 is −6 dB into the master; its glue and limiter (on by default) bring that to about −4.5 dB at the output
+        const double g = 20 * std::log10(rms(orH, 4800) / std::max(1e-9, rms(play, 4800)));
+        std::printf("     drum bus muted %.4f · orbit bus muted %.6f · orbit bus 0.5: %.2f dB · drum bus soloed %.6f · orbit bus soloed %.4f\n", rms(dr0), rms(or0, 4800), g, rms(soDr, 4800), rms(soOr));
+        expect(std::fabs(rms(dr0) - rms(play)) < 1e-6 && rms(soOr) > .01, "the drum bus does not touch Orbit (its own bus)");
+        expect(rms(or0, 4800) < 1e-4 && rms(soDr, 4800) < 1e-4 && g < -3.5 && g > -7, "the orbit bus: mute, level and another bus's solo act on Orbit");
+        blonda::Project q; std::string err; expect(q.loadJSON(bus(m, R"({"or":{"lv":0.7,"glue":0.3}})"), &err) && std::fabs(q.bus[3].lv - .7f) < 1e-5f
+            && q.loadJSON(q.toJSON(bus(m, "{}")), &err) && std::fabs(q.bus[3].glue - .3f) < 1e-5f, "the orbit bus is read and saved");
+    }
     {   // the pattern playing; Orbit soloed (S.solos[51]) silences it, Orbit with nothing in it adds nothing
         std::string s52 = "["; for (int i = 0; i < 52; ++i) s52 += (i ? "," : "") + std::string(i == 51 ? "1" : "0"); s52 += "]";
         const std::string empty = R"({"r":[{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16},{"s":[],"l":16}],"lc":20,"lv":1,"mu":0})";

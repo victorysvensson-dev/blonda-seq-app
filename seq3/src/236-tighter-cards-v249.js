@@ -22,7 +22,7 @@
 .card.sndcard #sdPanC{height:30px!important}
 .card.sndcard .pan-row{grid-template-columns:52px 1fr!important}
 .card.master.mx2 .m2-lanes{container-type:inline-size}
-@container (min-width:390px) and (max-width:589.98px){.card.master.mx2 .m2-lanes>.m2-lane:first-child{grid-column:span 2}.card.master.mx2 .m2-lanes>.m2-lane:first-child .m2-hc{flex:none;height:110px}}
+@container (min-width:390px) and (max-width:589.98px){.card.master.mx2 .m2-lanes>.m2-lane:first-child{grid-column:span 2}.card.master.mx2 .m2-lanes>.m2-lane:first-child .m2-hc{flex:none;height:110px}.card.master.mx2 .m2-lanes>.m2-lane:nth-child(4){grid-column:span 2}}
 .start button{gap:0!important}
 .start .go{margin:30px 0!important}
 .start p{margin:0!important}`;

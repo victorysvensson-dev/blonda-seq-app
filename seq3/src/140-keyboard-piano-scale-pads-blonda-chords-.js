@@ -2,6 +2,11 @@
 (function keyboard(){const kb=$('#kb'),keysEl=$('#kbKeys'),kc=$('#kc'),btn=$('#kbBtn'),DEF_OCT={bass:2,keys:3,lead:4,pad:3};
   const CHD={on:0,mode:'noter',bank:0,strum:0,inv:0,oct:0,sev:0,dir:'upp',arp:'av',fol:'av'};
   const K=()=>{if(!S.kb||typeof S.kb!=='object')S.kb={};const k=S.kb;if(!k.oct)k.oct={};if(k.scale==null)k.scale=0;k.ch=Object.assign({},CHD,k.ch||{});if(!Array.isArray(k.own)||k.own.length!==24)k.own=Array(24).fill(null);return k};
+  /* (v345) the arp for single notes, outside chord mode: S.kb.arp = {r: rate ('av' = off), dir, oc: octaves 1–3}. In chord mode the
+     chord panel's own arp and direction decide, as before. */
+  const ARP_R=['av','1/8','1/16','1/32','1/16T'],ARP_DIR=['upp','ner','upp-ner','slump'];
+  const AR=()=>{const k=K();const a=k.arp&&typeof k.arp==='object'?k.arp:{};k.arp={r:ARP_R.includes(a.r)?a.r:'av',dir:ARP_DIR.includes(a.dir)?a.dir:'upp',oc:Math.max(1,Math.min(3,a.oc|0||1))};return k.arp};
+  const arpR=()=>K().ch.on?K().ch.arp:AR().r,arpDir=()=>K().ch.on?K().ch.dir:AR().dir,arpOc=()=>K().ch.on?1:AR().oc;
   let kt=MEL[0],hold=false,open=false;
   const kTrack=()=>{if(TRACKS[S.sel].mel)kt=S.sel;else if(!TRACKS[kt]||!TRACKS[kt].mel)kt=typeof synT==='number'&&TRACKS[synT].mel?synT:MEL[0];return kt};
   const oct=()=>{const id=TRACKS[kTrack()].id,o=K().oct[id];return o==null?DEF_OCT[id]??3:o};
@@ -40,7 +45,7 @@
   /* ---------------- sound ---------------- */
   const vc=new Map();/* note -> {ng,t,i,c} with ref count c */
   function voiceStart(n,v,t,len){const i=kTrack(),tr=TRACKS[i],ng=ctx.createGain();
-    if(window.NATIVE&&NATIVE.on()){NATIVE.note(i,n,v,true);if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i,nat:n}}   /* the app's C++ engine plays it */
+    if(window.NATIVE&&NATIVE.on()){NATIVE.note(i,n,v,true,t);if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i,nat:n}}   /* the app's C++ engine plays it */
     ng.connect(A.ch[i].inp||A.ch[i].g);VOIC1=K().ch.on||single;
     try{VOICE[tr.id](t,v,S.params[tr.id],ng,null,n,len)}catch(e){console.warn(e)}finally{VOIC1=false}if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i}}
   let single=false;
@@ -49,7 +54,7 @@
   function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const e=S.inst[TRACKS[i].id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
   function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);
     o.ng.gain.cancelAndHoldAtTime(at);o.ng.gain.setValueAtTime(o.ng.gain.value||1,at);o.ng.gain.setTargetAtTime(0,at,rel/3);setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(rel*4+.4+(at-now))*1000);recOff(n)}
-  function blip(n,v,t,lenS){const o=voiceStart(n,v,t,lenS);if(o&&o.nat!=null)setTimeout(()=>NATIVE.note(o.i,o.nat,0,false),Math.max(30,(t+lenS-ctx.currentTime)*1000));const end=t+lenS,rel=relTime(o.i);o.ng.gain.setValueAtTime(1,end);o.ng.gain.setTargetAtTime(0,end,rel/3);
+  function blip(n,v,t,lenS){const o=voiceStart(n,v,t,lenS);if(o&&o.nat!=null){if(NATIVE.timed&&NATIVE.timed())NATIVE.note(o.i,o.nat,0,false,t+lenS);else setTimeout(()=>NATIVE.note(o.i,o.nat,0,false),Math.max(30,(t+lenS-ctx.currentTime)*1000))}const end=t+lenS,rel=relTime(o.i);o.ng.gain.setValueAtTime(1,end);o.ng.gain.setTargetAtTime(0,end,rel/3);
     setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(end-ctx.currentTime+rel*4+.4)*1000);if(recording&&playing)recNote(o.i,n,v,t,1);
     const d=keyEls.get(n);if(d){setTimeout(()=>d.classList.add('dn'),Math.max(0,(t-ctx.currentTime)*1000));setTimeout(()=>d.classList.remove('dn'),Math.max(0,(end-ctx.currentTime)*1000))}}
   /* ---------------- recording ---------------- */
@@ -62,15 +67,16 @@
   /* ---------------- chord state, strum, arp ---------------- */
   let cur=null;const held=new Map();/* id -> {notes:[...], chord:bool} */const latched=new Set();
   function nowShow(notes,name,scale){try{window.dispatchEvent(new CustomEvent('blonda-kbchord',{detail:{notes:notes.slice(),name:name||nameOf(notes)}}))}catch(e){globalThis.__el&&globalThis.__el(e)}cur={notes,name:name||nameOf(notes),pcs:new Set(notes.map(n=>((n%12)+12)%12)),scale:scale||null};paintNow();if(K().ch.mode==='split'&&scale)keyEls.forEach((d,n)=>d.classList.toggle('isc',scale.has(((n%12)+12)%12)))}
-  function order(ns){const d=K().ch.dir;ns=[...ns].sort((a,b)=>a-b);if(d==='ner')return ns.reverse();if(d==='slump')return ns.sort(()=>Math.random()-.5);return ns}
-  function playChord(id,ch,v){let ns=voice(ch);if(isMono()&&K().ch.arp==='av')ns=[ns[0]];nowShow(ns,ch.name,ch.scale);
-    if(K().ch.arp!=='av'){held.set(id,{notes:ns,chord:true});arpKick();return}
+  function order(ns){const d=arpDir();ns=[...ns].sort((a,b)=>a-b);if(d==='ner')return ns.reverse();if(d==='slump')return ns.sort(()=>Math.random()-.5);return ns}
+  function playChord(id,ch,v){let ns=voice(ch);if(isMono()&&arpR()==='av')ns=[ns[0]];nowShow(ns,ch.name,ch.scale);
+    if(arpR()!=='av'){held.set(id,{notes:ns,chord:true});arpKick();return}
     const st=K().ch.strum/1000,ord=order(ns);held.set(id,{notes:ord,chord:true});ord.forEach((n,k)=>on(n,v*(k?.92:1),k*st))}
   const ARPD={'1/8':2,'1/16':1,'1/32':.5,'1/16T':2/3};let arpT=0,arpNext=0,arpIx=0,arpUp=true;
-  function arpNotes(){const all=[];held.forEach(h=>{if(h.chord)all.push(...h.notes)});latched.forEach(id=>{});const u=[...new Set(all)].sort((a,b)=>a-b);return u}
-  function arpKick(){if(arpT)return;initAudio();const sd=stepDur()*(ARPD[K().ch.arp]||1),now=ctx.currentTime+.01;
+  function arpNotes(){const all=[];held.forEach(h=>{if(h.chord)all.push(...h.notes)});const u=[...new Set(all)].sort((a,b)=>a-b),oc=arpOc();if(oc<2)return u;
+    const w=[];for(let o=0;o<oc;o++)u.forEach(n=>{const m=n+12*o;if(m<=96)w.push(m)});return [...new Set(w)]}
+  function arpKick(){if(arpT)return;initAudio();const sd=stepDur()*(ARPD[arpR()]||1),now=ctx.currentTime+.01;
     arpNext=playing?startT+Math.ceil((now-startT)/sd)*sd:now;arpIx=0;arpUp=true;arpT=setInterval(arpTick,20);arpTick()}
-  function arpTick(){const ns=arpNotes();if(!ns.length||K().ch.arp==='av'){clearInterval(arpT);arpT=0;return}const sd=stepDur()*(ARPD[K().ch.arp]||1),d=K().ch.dir;
+  function arpTick(){const ns=arpNotes();if(!ns.length||arpR()==='av'){clearInterval(arpT);arpT=0;return}const sd=stepDur()*(ARPD[arpR()]||1),d=arpDir();
     while(arpNext<ctx.currentTime+.1){let n;if(d==='ner')n=ns[ns.length-1-(arpIx%ns.length)];else if(d==='slump')n=ns[Math.floor(Math.random()*ns.length)];
       else if(d==='upp-ner'){const L=ns.length,per=Math.max(1,2*L-2),k=arpIx%per;n=ns[k<L?k:per-k]}else n=ns[arpIx%ns.length];
       blip(n,.82,arpNext,sd*.82);arpIx++;arpNext+=sd}}
@@ -83,12 +89,14 @@
     if(kind==='p'){const C=K().ch,slot=+el.dataset.s;if(C.mode==='egen'){const o=K().own[slot];return o&&o.length?{notes:o.slice(),name:nameOf(o)}:null}return fromSym(BANKS[C.bank][1][slot],48)}return null}
   function press(id,el,v){if(!el)return;if(learn){learnTap(el);return}const kind=el.dataset.k;if(editOwn&&kind==='p'&&K().ch.mode==='egen'){editOwn=false;startLearn(+el.dataset.s);return}
     if(hold&&![...held.keys()].some(k=>k!==id&&!latched.has(k))){latched.forEach(k=>dropHeld(k));latched.clear()}
-    if(kind==='n'){let n=+el.dataset.n;if(K().ch.on&&K().ch.mode==='split')n=snap(n);single=true;on(n,v);single=false;held.set(id,{notes:[n],chord:false});if(!K().ch.on)nowShowQuiet(n);}
+    if(kind==='n'){let n=+el.dataset.n;if(K().ch.on&&K().ch.mode==='split')n=snap(n);
+      if(!K().ch.on&&arpR()!=='av'){held.set(id,{notes:[n],chord:true});arpKick()}   /* (v345) the arp plays the held notes */
+      else{single=true;on(n,v);single=false;held.set(id,{notes:[n],chord:false})}if(!K().ch.on)nowShowQuiet(n);}
     else{const ch=chordFor(el);if(!ch){if(K().ch.mode==='egen'&&kind==='p')startLearn(+el.dataset.s);return}playChord(id,ch,v)}
     el.classList.add('dn');pressedEl.set(id,el);if(hold)latched.add(id)}
   function nowShowQuiet(n){if(K().ch.on)return}
   const pressedEl=new Map();
-  function dropHeld(id){const h=held.get(id);if(!h)return;held.delete(id);if(!(K().ch.arp!=='av'&&h.chord))h.notes.forEach(n=>off(n));const el=pressedEl.get(id);if(el)el.classList.remove('dn');pressedEl.delete(id)}
+  function dropHeld(id){const h=held.get(id);if(!h)return;held.delete(id);if(!(arpR()!=='av'&&h.chord))h.notes.forEach(n=>off(n));const el=pressedEl.get(id);if(el)el.classList.remove('dn');pressedEl.delete(id)}
   function release(id){if(!held.has(id))return;if(latched.has(id))return;dropHeld(id)}
   function allOff(){[...held.keys()].forEach(dropHeld);latched.clear();[...vc.keys()].forEach(n=>off(n,true));if(arpT){clearInterval(arpT);arpT=0}}
   /* ---------------- learn (egen) ---------------- */
@@ -134,7 +142,7 @@
     return finish();
     function finish(){document.documentElement.style.setProperty('--kbb',Math.max(0,innerHeight-kb.getBoundingClientRect().top)+'px');vc.forEach((_,n)=>mark(n,true));if(learn)paintLearn();$('#kbOct').textContent='C'+oct();
       [...$('#kbTrk').children].forEach(b=>{const j=+b.dataset.i;b.classList.toggle('on',j===i);b.style.setProperty('--c',trkCol(j));b.lastChild.textContent=TRACKS[j].name.toLowerCase()});
-      $('#kbScale').classList.toggle('on',sc);$('#kbHold').classList.toggle('on',hold);$('#kbChord').classList.toggle('on',!!C.on);kc.hidden=!C.on}}
+      $('#kbScale').classList.toggle('on',sc);$('#kbHold').classList.toggle('on',hold);$('#kbChord').classList.toggle('on',!!C.on);kc.hidden=!C.on;paintArp()}}
   function mark(n,v){const d=keyEls.get(n);if(!d)return;if(K().ch.on){if(d.dataset.k!=='p')d.classList.toggle('ct',v)}else if(d.dataset.k==='n')d.classList.toggle('dn',v)}
   /* ---------------- chord panel ---------------- */
   const DIAL_ORDER=[0,7,2,9,4,11,6,1,8,3,10,5];
@@ -179,6 +187,16 @@
   $('#kbScale').onclick=()=>{K().scale=K().scale?0:1;allOff();layout();save()};
   $('#kbChord').onclick=()=>{const C=K().ch;C.on=C.on?0:1;S.kb.ch=C;allOff();learn=null;save();layout();paintCtl();if(C.on)toast('Ackordläge · '+C.mode+' · en tangent ger ett ackord')};
   $('#kbHold').onclick=()=>{hold=!hold;if(!hold){latched.forEach(k=>{if(![...pEl.values()].length||true)dropHeld(k)});latched.clear()}layout()};
+  /* (v345) arp buttons: rate (off → 1/8 → 1/16 → 1/32 → 1/16T; shift = back), direction and octaves show while it plays */
+  const paintArp=()=>{const a=AR(),C=K().ch,b=$('#kbArp'),d=$('#kbArpDir'),o=$('#kbArpOc');if(!b)return;const show=!C.on,act=show&&a.r!=='av';
+    b.hidden=!show;b.classList.toggle('on',act);b.textContent=act?'arp '+a.r:'arp';d.hidden=o.hidden=!act;d.textContent=a.dir;o.textContent='×'+a.oc};
+  const arpStep=(list,v,dir)=>list[(list.indexOf(v)+dir+list.length)%list.length];
+  const arpRestart=()=>{const ids=[...held.keys()];if(arpT){clearInterval(arpT);arpT=0}
+    ids.forEach(id=>{const h=held.get(id);if(!h)return;if(arpR()==='av'){if(h.chord&&!K().ch.on){h.chord=false;single=true;h.notes.forEach(n=>on(n,.82));single=false}}else if(!h.chord){h.notes.forEach(n=>off(n));h.chord=true}});
+    if(arpR()!=='av'&&ids.length)arpKick()};
+  $('#kbArp').onclick=e=>{const a=AR();a.r=arpStep(ARP_R,a.r,e.shiftKey?-1:1);save();arpRestart();paintArp()};
+  $('#kbArpDir').onclick=e=>{const a=AR();a.dir=arpStep(ARP_DIR,a.dir,e.shiftKey?-1:1);save();paintArp()};
+  $('#kbArpOc').onclick=e=>{const a=AR();a.oc=a.oc%3+1;save();paintArp()};
   new ResizeObserver(()=>layout()).observe(keysEl);
   let lastSig='';setInterval(()=>{if(!open)return;const sig=kTrack()+'|'+trkCol(kt)+'|'+TRACKS[kt].name;if(sig!==lastSig){lastSig=sig;layout()}},250);
   /* ---------------- computer keyboard ---------------- */
@@ -196,6 +214,6 @@
     if(C.on&&C.mode==='split'&&n<60){const el=document.createElement('div');el.dataset.k=n<48?'m':'M';el.dataset.n=n<48?n:n-12;press(id,el,v);return}
     const el=document.createElement('div');el.dataset.k='n';el.dataset.n=n;press(id,el,v)}
   function sustain(onv){if(onv!==hold)$('#kbHold').click()}
-  window.__kb={touching:()=>pEl.size>0,open:()=>setOpen(true),close:()=>setOpen(false),press,release,voices:vc,layout,isOpen:()=>open,midiNote,sustain,BANKS,nameOf,diatonic,fromSym,voice,cur:()=>cur,allOff};
+  window.__kb={arp:AR,arpNotes,touching:()=>pEl.size>0,open:()=>setOpen(true),close:()=>setOpen(false),press,release,voices:vc,layout,isOpen:()=>open,midiNote,sustain,BANKS,nameOf,diatonic,fromSym,voice,cur:()=>cur,allOff};
   $('#kbMidi').onclick=()=>window.MIDIX&&MIDIX.panel();
 })();
