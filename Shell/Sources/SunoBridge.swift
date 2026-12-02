@@ -16,6 +16,8 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     static let mcpURL = URL(string: "https://api.suno.com/mcp")!
     static let scheme = "se.blonda.seq3"
     static let redirect = "se.blonda.seq3:/oauth/suno"
+    /// BLONDA's client metadata document (blonda-studio repo, public/seq3/suno-client.json)
+    static let cimdURL = "https://blonda.studio/seq3/suno-client.json"
 
     private let reply: (Int, Bool, Any) -> Void
     private let anchor: () -> UIWindow?
@@ -52,7 +54,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                 case "status":
                     self.reply(id, true, ["suno": Store.token != nil, "claude": Store.claudeKey != nil])
                 case "login":
-                    try await self.login()
+                    do { try await self.login() } catch { Store.client = nil; throw error }   // (v368) a failed sign-in registers anew next time
                     self.reply(id, true, ["suno": true])
                 case "logout":
                     Store.token = nil; Store.client = nil; self.sessionId = nil
@@ -203,6 +205,8 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     /// The app's client id: registered once with Suno (dynamic client registration) and kept; or, where Suno takes
     /// client metadata documents and has no registration, BLONDA's published document.
     private func client(_ asv: AuthServer) async throws -> String {
+        /* (v368) where Suno reads client metadata documents, BLONDA's published one is the app's id (no registration) */
+        if asv.cimd { return Self.cimdURL }
         if let c = Store.client, c.endpoint == asv.token.absoluteString { return c.id }
         if let reg = asv.register {
             await MainActor.run { self.step("registering SEQ.3 with Suno (\(reg.host ?? "?"))…") }
@@ -237,10 +241,8 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                 }
                 await MainActor.run { self.step("registering again, the simple way…") }
             }
-            if asv.cimd { return "https://blonda.studio/seq3/suno-client.json" }
             throw Fail("Suno did not accept the app at \(reg.absoluteString): \(last)")
         }
-        if asv.cimd { return "https://blonda.studio/seq3/suno-client.json" }
         throw Fail("Suno has no way for the app to register")
     }
 
