@@ -3,6 +3,7 @@ import AuthenticationServices
 import CryptoKit
 import Security
 import UIKit
+import SafariServices
 
 /// Suno (and, if the user wants, Claude) for the Suno module, on the user's OWN accounts.
 /// - Suno: the app signs in to the user's suno.com account through Suno's own sign-in page (Suno's MCP server,
@@ -75,6 +76,18 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                 case "stream":
                     guard let cid = b["clip"] as? String, cid.range(of: "^[0-9a-fA-F-]{36}$", options: .regularExpression) != nil else { throw Fail("bad clip id") }
                     self.reply(id, true, try await self.stream(cid))
+                case "open":
+                    /* (v375) listening before get: Suno answered 403 to the app's stream, so the sound's own page on
+                       suno.com opens in a sheet inside the app (as listening on suno.com) */
+                    guard let cid = b["clip"] as? String, cid.range(of: "^[0-9a-fA-F-]{36}$", options: .regularExpression) != nil,
+                          let u = URL(string: "https://suno.com/song/\(cid)") else { throw Fail("bad clip id") }
+                    guard let root = self.anchor()?.rootViewController else { throw Fail("no window") }
+                    var top = root
+                    while let p = top.presentedViewController { top = p }
+                    let sf = SFSafariViewController(url: u)
+                    sf.modalPresentationStyle = .pageSheet
+                    top.present(sf, animated: true)
+                    self.reply(id, true, ["open": true])
                 case "fetch":
                     guard let s = b["url"] as? String, let u = URL(string: s), u.scheme == "https" else { throw Fail("bad url") }
                     self.reply(id, true, try await self.fetch(u, name: b["name"] as? String ?? "suno"))

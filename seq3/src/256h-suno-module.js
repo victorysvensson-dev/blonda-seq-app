@@ -78,7 +78,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       it.querySelector('.pl').onclick=()=>preview(r);
       const to=it.querySelector('.to');
       if(r.todo){const g=document.createElement('button');g.className='sn-bt sm go';g.textContent=r.busy?'…':'get';g.title='Bring it into SEQ.3 (uses 1 Suno download credit)';g.onclick=()=>getOne(r);to.appendChild(g);
-        const pl=it.querySelector('.pl');pl.title='listen (free, as on suno.com)';if(LIS.r===r)pl.innerHTML='<svg viewBox="0 0 16 16"><path d="M4 4h8v8H4z"/></svg>';pl.onclick=()=>listen(r);box.appendChild(it);return}
+        const pl=it.querySelector('.pl');pl.title='listen on suno.com (free)';pl.onclick=()=>listen(r);box.appendChild(it);return}
       if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'){[0,1,2,3].forEach(k=>{const b=document.createElement('button');b.className='sn-bt sm'+(S.loops[k]&&S.loops[k].sid===r.sid?' on':'');b.textContent='L'+(k+1);b.title='Put it in loop slot '+(k+1);
         b.onclick=()=>{const sm=SMP.get(r.sid);if(sm){assignLoop(sm,k);render()}};to.appendChild(b)})}
       const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on a free drum track';c.onclick=()=>chopIt(r);to.appendChild(c);
@@ -132,9 +132,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   /* (v374) listen before get: Suno's stream of the clip (as suno.com plays it, no credit), played here and never saved */
   const LIS={a:null,r:null};
   function listenStop(){if(LIS.a){try{LIS.a.pause()}catch(e){}LIS.a=null}LIS.r=null}
-  async function listen(r){if(LIS.r===r){listenStop();render();return}listenStop();LIS.r=r;render();
-    try{const f=await N.suno.stream(r.id);if(LIS.r!==r)return;const a=new Audio(f.u);LIS.a=a;a.onended=()=>{if(LIS.a===a){listenStop();render()}};await a.play()}
-    catch(e){if(LIS.r===r){listenStop();say('could not play it: '+(e.message||e),1)}}}
+  /* (v375) Suno answered 403 to the app playing its stream: listening opens the sound's own page on suno.com in a sheet */
+  async function listen(r){listenStop();try{if(N.suno.open)await N.suno.open(r.id);else throw new Error('update the app')}catch(e){say('could not open it on suno.com: '+(e.message||e),1)}}
   /* get: download one made sound (1 Suno download credit), cut it and put it in the library / an empty loop slot */
   async function getOne(r){if(r.busy)return;r.busy=1;r.info='downloading…';render();
     try{let d=null,url=null;
