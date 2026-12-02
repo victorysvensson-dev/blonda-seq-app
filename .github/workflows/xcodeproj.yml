@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: XcodeGen from source
         run: |
-          git clone --depth 1 --branch 2.42.0 https://github.com/yonaskolb/XcodeGen /tmp/xg
+          git clone --depth 1 https://github.com/yonaskolb/XcodeGen /tmp/xg
           cd /tmp/xg && swift build -c release --product xcodegen
       - name: Project
         run: cd Shell && /tmp/xg/.build/release/xcodegen --spec project.yml && ls -la SEQ3.xcodeproj
