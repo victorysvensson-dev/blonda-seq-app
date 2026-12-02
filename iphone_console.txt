@@ -1,0 +1,1 @@
+/Users/runner/work/_temp/d1c491ba-2c78-4853-a125-f149696c2816.sh: line 2: 42083 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
