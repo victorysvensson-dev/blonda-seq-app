@@ -7,16 +7,47 @@ let LIB=[],CUR=null;
 try{LIB=JSON.parse(localStorage.getItem(LIBK)||'[]');CUR=localStorage.getItem(CURK)}catch(e){globalThis.__el&&globalThis.__el(e)}
 if(!Array.isArray(LIB))LIB=[];
 if(!LIB.length||!LIB.some(p=>p.id===CUR)){CUR=pjId();LIB.push({id:CUR,name:'Project '+(LIB.length+1),t:Date.now(),c:Date.now(),data:pjData()})}
+/* (v362) autosave is a choice, off unless turned on: the working state still survives a restart (it is kept on its own),
+   but the project in the library changes only on save. pjBase is what the open project looked like when last saved or
+   opened; anything else is an unsaved change (which pattern or track is selected does not count) */
+const AUTOK=KEY+'-autosave';let AUTO=false;try{AUTO=localStorage.getItem(AUTOK)==='1'}catch(e){globalThis.__el&&globalThis.__el(e)}
+/* one string per part; a part that is still empty (null) in the starting point counts as unchanged when it fills in,
+   because some cards set theirs up a moment after a project opens (Orbit, the studio's clips) */
+const pjCmp=d=>{const o={};for(const k in d)if(k!=='sel'&&k!=='pat')o[k]=JSON.stringify(d[k]);return o};
+let pjBase=null,pjForce=false;const UNK=KEY+'-unsaved';
+function pjDirty(){if(pjBase==null)return false;if(pjForce)return true;const c=pjCmp(pjData());
+  for(const k in c){const b=pjBase[k];if(b===undefined||b==='null'){pjBase[k]=c[k];continue}if(b!==c[k])return true}
+  for(const k in pjBase)if(!(k in c)&&pjBase[k]!=='null')return true;return false}
+function pjPaint(){const d=!AUTO&&pjDirty();try{if(pjBase!=null){if(d)localStorage.setItem(UNK,CUR);else localStorage.removeItem(UNK)}}catch(e){globalThis.__el&&globalThis.__el(e)}document.body.classList.toggle('pj-unsaved',d);const m=$('#dkMeta'),p=curP();if(m&&p)m.textContent=d?'unsaved changes':(AUTO?'autosave · ':'')+'sparat '+fmtD(p.t);
+  const pv=document.getElementById('proj');if(pv&&!pv.hidden&&typeof pjSheet==='function')pjSheet()}
+window.__pjDiff=()=>{if(pjBase==null)return null;pjDirty();const c=pjCmp(pjData());return Object.keys(Object.assign({},pjBase,c)).filter(k=>pjBase[k]!==c[k])};
+function libAuto(){if(AUTO)libSync();else pjPaint()}
+function setAuto(v){AUTO=!!v;try{localStorage.setItem(AUTOK,AUTO?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}if(AUTO)libSync();else pjPaint()}
+/* ask before leaving a project with unsaved changes: save, don't save, or stay */
+function pjAsk(name){return new Promise(res=>{const w=document.createElement('div');w.className='pj-ask';
+  w.innerHTML='<div class="pa-box" role="dialog" aria-modal="true"><div class="pa-t">unsaved changes</div><div class="pa-m"></div><div class="pa-r"><button class="go" data-r="save">save</button><button data-r="discard">don\'t save</button><button data-r="">cancel</button></div></div>';
+  w.querySelector('.pa-m').textContent='Save the changes in "'+name+'" first?';
+  const done=r=>{w.remove();removeEventListener('keydown',kd,true);res(r||null)};
+  const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(null)}};addEventListener('keydown',kd,true);
+  w.addEventListener('click',e=>{const b=e.target.closest('button');if(b)done(b.dataset.r);else if(e.target===w)done(null)});
+  document.body.appendChild(w);setTimeout(()=>{const g=w.querySelector('.go');if(g)g.focus({preventScroll:true})},30)})}
+async function pjLeave(){if(AUTO){libSync();return true}if(!pjDirty())return true;const p=curP(),a=await pjAsk(p?p.name:'project');
+  if(!a)return false;if(a==='save')libSync();return true}
 function libWrite(){try{localStorage.setItem(LIBK,JSON.stringify(LIB));localStorage.setItem(CURK,CUR)}catch(e){toast('Lagringen är full – radera något projekt')}}
 function curP(){return LIB.find(p=>p.id===CUR)}
-function libSync(){const p=curP();if(!p)return;p.data=pjData();p.t=Date.now();libWrite();$('#projName').textContent=p.name.toLowerCase()}
+function libSync(){const p=curP();if(!p)return;p.data=pjData();p.t=Date.now();libWrite();$('#projName').textContent=p.name.toLowerCase();pjBase=pjCmp(p.data);pjForce=false;pjPaint()}
 libWrite();$('#projName').textContent=curP().name.toLowerCase();
-function loadProject(p){if(playing)stop();const d=JSON.parse(JSON.stringify(p.data));
+/* (v362) the starting point is the state once the whole page has set itself up (the saved copy can lack fields that newer
+   code adds when it loads); changes left unsaved when the app was closed are remembered by a flag */
+addEventListener('load',()=>setTimeout(()=>{if(pjBase!=null)return;pjBase=pjCmp(pjData());try{pjForce=localStorage.getItem(UNK)===CUR}catch(e){globalThis.__el&&globalThis.__el(e)}pjPaint()},0));
+function loadProject(p,data){if(playing)stop();const d=JSON.parse(JSON.stringify(data||p.data));
   PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
-  refreshSound();renderAll();renderChain();applyMaster();save();libWrite();$('#projName').textContent=p.name.toLowerCase()}
+  refreshSound();renderAll();renderChain();applyMaster();save();libWrite();$('#projName').textContent=p.name.toLowerCase();
+  /* (v362) a project opens clean; a version opens as an unsaved change to its project (save to keep it) */
+  pjForce=!!data;pjBase=pjCmp(pjData());pjPaint()}
 function freshData(){const d=pjData();d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(c=>({v:0,n:c.n}))));
   d.roll=d.pats.map(()=>{const o={};TRACKS.forEach(t=>{if(t.mel)o[t.id]=[]});return o});d.chain=[0,0,0,0,0,0,0,0];d.song=0;d.pat=0;
   d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */d.orb=null;/* (v348) and an empty Orbit */
@@ -48,15 +79,15 @@ function dupName(n){const b=n.replace(/ kopia( \d+)?$/,'');let k=1,nm=b+' kopia'
 function pjSel(){return pjOrder[Math.round(pjFocus)]}
 function pjSheet(){const p=pjSel();if(!p)return;const inp=$('#pjNameIn');if(document.activeElement!==inp)inp.value=p.name;
   const nPat=p.data.pats?p.data.pats.filter(pt=>pt.some(r=>r.some(c=>c.v))).length:0;
-  $('#pjMeta').textContent=(p.id===CUR?'öppet nu · ':'')+'sparat '+fmtD(p.t)+' · '+(p.data.bpm||'?')+' bpm · '+nPat+'/4 mönster';
+  const un=p.id===CUR&&!AUTO&&pjDirty();$('#pjMeta').textContent=(p.id===CUR?'öppet nu · ':'')+(un?'unsaved changes · ':'')+'sparat '+fmtD(p.t)+' · '+(p.data.bpm||'?')+' bpm · '+nPat+'/4 mönster';$('#pjMeta').classList.toggle('un',un);pjVers();
   $('#pjOpen').firstChild.textContent=p.id===CUR?'tillbaka ':'öppna ';pjTl()}
 function pjTl(){const cv=$('#pjTl'),r=cv.getBoundingClientRect();if(!r.width)return;const dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
   const W=r.width,H=r.height,y=H-14,n=pjOrder.length,X=i=>n<2?W/2:14+(W-28)*i/(n-1);
   for(let x=4;x<W-4;x+=6){const big=Math.round((x-4)/6)%8===0;c.fillStyle=big?'rgba(255,255,255,.4)':'rgba(255,255,255,.16)';c.fillRect(x,y-(big?9:5),1,big?9:5)}
   const cols=['#F2C318','#6BE28C','#F255A8','#B9A6FF','#F27A2E','#A8C2A0'];
-  pjOrder.forEach((p,i)=>{const sel=i===Math.round(pjFocus);c.beginPath();c.arc(X(i),y-18,sel?5:3.2,0,6.2832);c.fillStyle=p.id===CUR?'#6BE28C':cols[i%cols.length];c.globalAlpha=sel?1:.75;c.fill();c.globalAlpha=1});
+  pjOrder.forEach((p,i)=>{const sel=i===Math.round(pjFocus);c.beginPath();c.arc(X(i),y-18,sel?5:3.2,0,6.2832);c.fillStyle=p.id===CUR?'#F2C418':'rgba(245,245,242,.6)';/* (v362) one colour: yellow is the open project */c.globalAlpha=sel?1:.75;c.fill();c.globalAlpha=1});
   const ci=pjOrder.findIndex(p=>p.id===CUR),h=$('#pjHere');h.style.left=clamp(X(ci<0?0:ci),40,W-40)+'px';h.style.top=(y-48)+'px'}
-function openProj(){libSync();pj.hidden=false;requestAnimationFrame(()=>pj.classList.add('show'));pjBuild();const ci=pjOrder.findIndex(p=>p.id===CUR);pjF=pjFocus=Math.max(0,ci);pjPose();pjSheet()}
+function openProj(){if(AUTO)libSync();pj.hidden=false;requestAnimationFrame(()=>pj.classList.add('show'));pjBuild();const ci=pjOrder.findIndex(p=>p.id===CUR);pjF=pjFocus=Math.max(0,ci);pjPose();pjSheet()}
 function closeProj(){pj.classList.remove('show');setTimeout(()=>{pj.hidden=true},300)}
 $('#projBtn').onclick=openProj;$('#pjBtn2').onclick=openProj;$('#pjX').onclick=closeProj;
 document.addEventListener('keydown',e=>{if(pj.hidden||document.activeElement===$('#pjNameIn'))return;
@@ -72,14 +103,15 @@ document.addEventListener('keydown',e=>{if(pj.hidden||document.activeElement===$
   stage.addEventListener('wheel',e=>{e.preventDefault();pjGo(pjFocus+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)/120,false);clearTimeout(stage._w);stage._w=setTimeout(()=>pjGo(pjFocus),120)},{passive:false})})();
 $('#pjNameIn').addEventListener('input',e=>{const p=pjSel();if(!p)return;p.name=e.target.value.trim()||'Utan namn';libWrite();const el=pjEls[Math.round(pjFocus)];if(el)el.querySelector('.pc-n').textContent=p.name;if(p.id===CUR)$('#projName').textContent=p.name.toLowerCase()});
 $('#pjNameIn').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
-$('#pjOpen').onclick=()=>{const p=pjSel();if(!p)return;if(p.id!==CUR){libSync();loadProject(p);toast('Öppnade '+p.name)}closeProj()};
-$('#pjNew').onclick=()=>{libSync();const p={id:pjId(),name:'Project '+(LIB.length+1),t:Date.now(),c:Date.now(),data:freshData()};LIB.push(p);loadProject(p);pjBuild();pjF=pjFocus=pjOrder.indexOf(p);pjPose();pjSheet();toast('Nytt tomt projekt')};
-$('#pjDup').onclick=()=>{const src=pjSel();if(!src)return;if(src.id===CUR)libSync();const p={id:pjId(),name:dupName(src.name),t:Date.now(),c:Date.now(),data:JSON.parse(JSON.stringify(src.data))};LIB.push(p);libWrite();pjBuild();pjGo(pjOrder.indexOf(p));toast('Duplicerat')};
+$('#pjOpen').onclick=async()=>{const p=pjSel();if(!p)return;if(p.id!==CUR){if(!await pjLeave())return;loadProject(p);toast('Öppnade '+p.name)}closeProj()};
+$('#pjNew').onclick=async()=>{if(!await pjLeave())return;const p={id:pjId(),name:'Project '+(LIB.length+1),t:Date.now(),c:Date.now(),data:freshData()};LIB.push(p);loadProject(p);pjBuild();pjF=pjFocus=pjOrder.indexOf(p);pjPose();pjSheet();toast('Nytt tomt projekt')};
+/* (v362) a copy of the open project is what you see now, saved or not (the original keeps what was last saved) */
+$('#pjDup').onclick=()=>{const src=pjSel();if(!src)return;const p={id:pjId(),name:dupName(src.name),t:Date.now(),c:Date.now(),data:src.id===CUR?pjData():JSON.parse(JSON.stringify(src.data))};LIB.push(p);libWrite();pjBuild();pjGo(pjOrder.indexOf(p));toast('Duplicerat')};
 $('#pjDel').onclick=()=>{const p=pjSel();if(!p)return;if(LIB.length<2){toast('Det sista projektet kan inte raderas');return}
   if(!delArm){delArm=1;$('#pjDel').classList.add('warn');$('#pjDel').lastChild.textContent='säker?';setTimeout(()=>{delArm=0;$('#pjDel').classList.remove('warn');$('#pjDel').lastChild.textContent='radera'},2500);return}
   delArm=0;$('#pjDel').classList.remove('warn');$('#pjDel').lastChild.textContent='radera';const i=Math.round(pjFocus);LIB=LIB.filter(q=>q!==p);
   if(p.id===CUR){const next=LIB.slice().sort((a,b)=>a.c-b.c)[Math.min(i,LIB.length-1)];loadProject(next)}libWrite();pjBuild();pjF=pjFocus=clamp(i,0,pjEls.length-1);pjPose();pjSheet();toast('Raderat '+p.name)};
-$('#pjExp').onclick=async()=>{const p=pjSel();if(!p)return;if(p.id===CUR)libSync();const txt=JSON.stringify({blonda:'seq3',v:1,name:p.name,data:p.data}),fn=(p.name.replace(/[^\wåäöÅÄÖ -]/g,'')||'project')+'.blonda.json';
+$('#pjExp').onclick=async()=>{const p=pjSel();if(!p)return;const txt=JSON.stringify({blonda:'seq3',v:1,name:p.name,data:p.id===CUR?pjData():p.data,vers:p.vers||undefined}),fn=(p.name.replace(/[^\wåäöÅÄÖ -]/g,'')||'project')+'.blonda.json';
   const dl=window.claude&&window.claude.use?await window.claude.use('downloads').catch(()=>null):null;
   if(dl){try{await dl.save({filename:fn,data:txt});toast('Sparade '+fn)}catch(e){toast(e&&e.code==='declined'?'Export avbruten':'Export stöds inte här')}return}
   try{const f=new File([txt],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:p.name}).catch(()=>{});return}}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -89,7 +121,23 @@ $('#pjImp').onclick=()=>$('#pjFile').click();
 $('#pjFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),d=o.data||o;if(!d.pats||d.pats.length!==4)throw 0;
   /* (v361) the imported project takes the file's name (a project called "Project 1" sent as "iOS test" is "iOS test"); the name inside only when the file has none */
   const fnm=f.name.replace(/\.blonda\.json$/i,'').replace(/\.json$/i,'').trim();
-  const p={id:pjId(),name:fnm||o.name||'project',t:Date.now(),c:Date.now(),data:d};LIB.push(p);libWrite();pjBuild();pjGo(pjOrder.indexOf(p));toast('Importerade '+p.name)}catch(err){toast('Kunde inte läsa filen – det är inget SEQ.3-projekt')}};
+  const p={id:pjId(),name:fnm||o.name||'project',t:Date.now(),c:Date.now(),data:d};if(Array.isArray(o.vers))p.vers=o.vers.filter(v=>v&&v.data&&v.data.pats);LIB.push(p);libWrite();pjBuild();pjGo(pjOrder.indexOf(p));toast('Importerade '+p.name)}catch(err){toast('Kunde inte läsa filen – det är inget SEQ.3-projekt')}};
+/* (v362) versions: snapshots kept inside a project. + version keeps what you see now; a version opens as an unsaved
+   change to its project; × (twice) deletes one */
+const VMAX=30;
+function pjVerAdd(){const p=curP();if(!p)return null;p.vers=p.vers||[];const n=p.vers.reduce((m,v)=>Math.max(m,v.n||0),0)+1;
+  const v={id:pjId(),n,t:Date.now(),data:pjData()};p.vers.push(v);if(p.vers.length>VMAX)p.vers.splice(0,p.vers.length-VMAX);libWrite();return v}
+let verArm=null;
+function pjVers(){const box=$('#pjVers');if(!box)return;const p=pjSel();box.innerHTML='';if(!p)return;const vs=(p.vers||[]).slice().reverse();
+  if(p.id===CUR){const a=document.createElement('button');a.className='pj-v add';a.innerHTML='<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><b>version</b>';
+    a.onclick=()=>{const v=pjVerAdd();if(!v)return;pjVers();const n=box.querySelector('.pj-v:not(.add)');if(n){n.classList.add('new');setTimeout(()=>n.classList.remove('new'),900)}toast('Version v'+v.n+' saved')};box.appendChild(a)}
+  if(!vs.length){const e=document.createElement('span');e.className='pj-v0';e.textContent=p.id===CUR?'no versions yet':'no versions';box.appendChild(e);return}
+  vs.forEach(v=>{const b=document.createElement('button');b.className='pj-v';b.innerHTML='<b></b><small></small><i class="x" aria-label="Delete version">×</i>';
+    b.querySelector('b').textContent='v'+v.n;b.querySelector('small').textContent=fmtD(v.t);b.title='Open v'+v.n;
+    const x=b.querySelector('.x');
+    x.onclick=e=>{e.stopPropagation();if(verArm!==v.id){verArm=v.id;x.textContent='delete?';b.classList.add('warn');setTimeout(()=>{if(verArm===v.id){verArm=null;pjVers()}},2500);return}
+      verArm=null;p.vers=p.vers.filter(q=>q!==v);libWrite();pjVers();toast('Deleted v'+v.n)};
+    b.onclick=async()=>{if(!await pjLeave())return;loadProject(p,v.data);closeProj();toast(AUTO?'Opened v'+v.n:'Opened v'+v.n+' · save to keep it')};box.appendChild(b)})}
 addEventListener('resize',()=>{if(!pj.hidden){pjPose();pjTl()}});
 /* smooth playhead band over the step grid */
 const phb=document.createElement('div');phb.className='phband';const gridCard=document.querySelector('.card[data-card="grid"]');gridCard.appendChild(phb);
