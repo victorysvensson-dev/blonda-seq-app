@@ -1,0 +1,438 @@
+import Foundation
+import AuthenticationServices
+import CryptoKit
+import Security
+import UIKit
+
+/// Suno (and, if the user wants, Claude) for the Suno module, on the user's OWN accounts.
+/// - Suno: the app signs in to the user's suno.com account through Suno's own sign-in page (Suno's MCP server,
+///   https://api.suno.com/mcp, with OAuth 2.1 + PKCE; the app registers itself as a client the first time). The sounds use
+///   the user's own Suno credits and land in their own Suno library. No key of BLONDA's is involved.
+/// - Claude (optional): the user's own API key from the Claude Console, kept in the Keychain; it only turns what the user
+///   typed into a better description for Suno.
+/// Tokens and the key stay in the Keychain on the device; nothing goes through a BLONDA server.
+/// The page talks to it with {t:'suno', op, id, …}; every answer comes back as __blonda.sunoDone(id, ok, payload).
+final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProviding {
+    static let mcpURL = URL(string: "https://api.suno.com/mcp")!
+    static let scheme = "se.blonda.seq3"
+    static let redirect = "se.blonda.seq3:/oauth/suno"
+
+    private let reply: (Int, Bool, Any) -> Void
+    private let anchor: () -> UIWindow?
+    private var authSession: ASWebAuthenticationSession?
+    private var sessionId: String?
+    private var protocolVersion = "2025-06-18"
+    private var rpcId = 1
+    private let http: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 90
+        c.timeoutIntervalForResource = 300
+        return URLSession(configuration: c)
+    }()
+
+    init(reply: @escaping (Int, Bool, Any) -> Void, anchor: @escaping () -> UIWindow?) {
+        self.reply = reply
+        self.anchor = anchor
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        anchor() ?? ASPresentationAnchor()
+    }
+
+    // MARK: - page → app
+
+    func handle(_ b: [String: Any]) {
+        let id = (b["id"] as? NSNumber)?.intValue ?? 0
+        let op = b["op"] as? String ?? ""
+        Task { @MainActor in
+            do {
+                switch op {
+                case "status":
+                    self.reply(id, true, ["suno": Store.token != nil, "claude": Store.claudeKey != nil])
+                case "login":
+                    try await self.login()
+                    self.reply(id, true, ["suno": true])
+                case "logout":
+                    Store.token = nil; Store.client = nil; self.sessionId = nil
+                    self.reply(id, true, ["suno": false])
+                case "call":
+                    let tool = b["tool"] as? String ?? ""
+                    let args = b["args"] as? [String: Any] ?? [:]
+                    let r = try await self.callTool(tool, args)
+                    self.reply(id, true, r)
+                case "fetch":
+                    guard let s = b["url"] as? String, let u = URL(string: s), u.scheme == "https" else { throw Fail("bad url") }
+                    self.reply(id, true, try await self.fetch(u, name: b["name"] as? String ?? "suno"))
+                case "claude-key":
+                    let k = (b["key"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    Store.claudeKey = k.isEmpty ? nil : k
+                    self.reply(id, true, ["claude": Store.claudeKey != nil])
+                case "claude":
+                    self.reply(id, true, try await self.claude(system: b["system"] as? String ?? "", prompt: b["prompt"] as? String ?? ""))
+                default:
+                    throw Fail("unknown op \(op)")
+                }
+            } catch {
+                let msg = (error as? Fail)?.msg ?? error.localizedDescription
+                NSLog("SEQ3 suno: %@ failed: %@", op, msg)
+                self.reply(id, false, msg)
+            }
+        }
+    }
+
+    struct Fail: Error { let msg: String; init(_ m: String) { msg = m } }
+
+    // MARK: - sign in (OAuth 2.1, PKCE, the resource is Suno's MCP server)
+
+    private struct AuthServer { let authorize: URL; let token: URL; let register: URL?; let cimd: Bool; let scopes: [String] }
+
+    @MainActor
+    private func login() async throws {
+        let (resourceMeta, wwwScope) = try await discoverResource()
+        guard let asList = resourceMeta["authorization_servers"] as? [String], let asStr = asList.first, let asURL = URL(string: asStr) else {
+            throw Fail("Suno did not say where to sign in")
+        }
+        let asv = try await discoverAuthServer(asURL)
+        var scopes = (resourceMeta["scopes_supported"] as? [String]) ?? asv.scopes
+        if let w = wwwScope, !w.isEmpty { scopes = w.split(separator: " ").map(String.init) }
+        let clientId = try await client(asv)
+
+        // PKCE
+        var raw = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, raw.count, &raw)
+        let verifier = Data(raw).b64url
+        let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).b64url
+        let state = UUID().uuidString
+
+        var q = URLComponents(url: asv.authorize, resolvingAgainstBaseURL: false)!
+        var items = q.queryItems ?? []
+        items += [
+            URLQueryItem(name: "response_type", value: "code"),
+            URLQueryItem(name: "client_id", value: clientId),
+            URLQueryItem(name: "redirect_uri", value: Self.redirect),
+            URLQueryItem(name: "code_challenge", value: challenge),
+            URLQueryItem(name: "code_challenge_method", value: "S256"),
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "resource", value: Self.mcpURL.absoluteString),
+        ]
+        if !scopes.isEmpty { items.append(URLQueryItem(name: "scope", value: scopes.joined(separator: " "))) }
+        q.queryItems = items
+        guard let authURL = q.url else { throw Fail("bad sign-in address") }
+
+        let cb: URL = try await withCheckedThrowingContinuation { cont in
+            let s = ASWebAuthenticationSession(url: authURL, callbackURLScheme: Self.scheme) { url, err in
+                if let url = url { cont.resume(returning: url) }
+                else if let e = err as? ASWebAuthenticationSessionError, e.code == .canceledLogin { cont.resume(throwing: Fail("cancelled")) }
+                else { cont.resume(throwing: Fail(err?.localizedDescription ?? "sign-in failed")) }
+            }
+            s.presentationContextProvider = self
+            s.prefersEphemeralWebBrowserSession = false
+            self.authSession = s
+            if !s.start() { cont.resume(throwing: Fail("could not open the sign-in page")) }
+        }
+        authSession = nil
+        let cq = URLComponents(url: cb, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        if let e = cq.first(where: { $0.name == "error" })?.value {
+            throw Fail("Suno said: " + (cq.first(where: { $0.name == "error_description" })?.value ?? e))
+        }
+        guard cq.first(where: { $0.name == "state" })?.value == state, let code = cq.first(where: { $0.name == "code" })?.value else {
+            throw Fail("the sign-in answer did not match")
+        }
+        let tok = try await tokenRequest(asv.token, [
+            "grant_type": "authorization_code", "code": code, "redirect_uri": Self.redirect,
+            "client_id": clientId, "code_verifier": verifier, "resource": Self.mcpURL.absoluteString,
+        ])
+        Store.token = Token(json: tok, endpoint: asv.token, clientId: clientId, old: nil)
+        sessionId = nil
+    }
+
+    /// Where Suno's MCP server says to sign in: its 401 names the metadata (RFC 9728), or the well-known addresses.
+    private func discoverResource() async throws -> ([String: Any], String?) {
+        var candidates: [URL] = []
+        var scope: String?
+        var req = URLRequest(url: Self.mcpURL)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
+        let probe: [String: Any] = ["jsonrpc": "2.0", "id": 0, "method": "initialize", "params": initParams]
+        req.httpBody = try JSONSerialization.data(withJSONObject: probe)
+        if let res = try? await http.data(for: req), let h = (res.1 as? HTTPURLResponse)?.value(forHTTPHeaderField: "WWW-Authenticate") {
+            if let m = Self.param(h, "resource_metadata"), let u = URL(string: m) { candidates.append(u) }
+            scope = Self.param(h, "scope")
+        }
+        candidates.append(URL(string: "https://api.suno.com/.well-known/oauth-protected-resource/mcp")!)
+        candidates.append(URL(string: "https://api.suno.com/.well-known/oauth-protected-resource")!)
+        for u in candidates {
+            if let j = try? await getJSON(u), j["authorization_servers"] != nil { return (j, scope) }
+        }
+        throw Fail("could not find Suno's sign-in details")
+    }
+
+    private func discoverAuthServer(_ issuer: URL) async throws -> AuthServer {
+        let host = "\(issuer.scheme ?? "https")://\(issuer.host ?? "")\(issuer.port.map { ":\($0)" } ?? "")"
+        let path = issuer.path == "/" ? "" : issuer.path
+        let urls = [
+            "\(host)/.well-known/oauth-authorization-server\(path)",
+            "\(host)/.well-known/openid-configuration\(path)",
+            "\(host)\(path)/.well-known/openid-configuration",
+        ].compactMap(URL.init(string:))
+        for u in urls {
+            guard let j = try? await getJSON(u), let a = (j["authorization_endpoint"] as? String).flatMap(URL.init(string:)),
+                  let t = (j["token_endpoint"] as? String).flatMap(URL.init(string:)) else { continue }
+            return AuthServer(authorize: a, token: t, register: (j["registration_endpoint"] as? String).flatMap(URL.init(string:)),
+                              cimd: (j["client_id_metadata_document_supported"] as? Bool) ?? false,
+                              scopes: (j["scopes_supported"] as? [String]) ?? [])
+        }
+        throw Fail("could not read Suno's sign-in server")
+    }
+
+    /// The app's client id: registered once with Suno (dynamic client registration) and kept; or, where Suno takes
+    /// client metadata documents and has no registration, BLONDA's published document.
+    private func client(_ asv: AuthServer) async throws -> String {
+        if let c = Store.client, c.endpoint == asv.token.absoluteString { return c.id }
+        if let reg = asv.register {
+            var req = URLRequest(url: reg)
+            req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            let meta: [String: Any] = [
+                "client_name": "BLONDA SEQ.3", "redirect_uris": [Self.redirect],
+                "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
+                "token_endpoint_auth_method": "none", "application_type": "native",
+                "client_uri": "https://blonda.studio",
+            ]
+            req.httpBody = try JSONSerialization.data(withJSONObject: meta)
+            let (d, r) = try await http.data(for: req)
+            let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let id = j["client_id"] as? String else {
+                throw Fail("Suno did not accept the app (\(code)): " + String(decoding: d.prefix(300), as: UTF8.self))
+            }
+            Store.client = ClientReg(id: id, endpoint: asv.token.absoluteString)
+            return id
+        }
+        if asv.cimd { return "https://blonda.studio/seq3/suno-client.json" }
+        throw Fail("Suno has no way for the app to register")
+    }
+
+    private func tokenRequest(_ url: URL, _ form: [String: String]) async throws -> [String: Any] {
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.httpBody = form.map { "\($0.key)=\($0.value.formEscaped)" }.joined(separator: "&").data(using: .utf8)
+        let (d, r) = try await http.data(for: req)
+        let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], j["access_token"] is String else {
+            throw Fail("sign-in token refused (\(code)): " + String(decoding: d.prefix(300), as: UTF8.self))
+        }
+        return j
+    }
+
+    private func accessToken(force: Bool = false) async throws -> String {
+        guard let t = Store.token else { throw Fail("not signed in to Suno") }
+        if !force, t.expires > Date().addingTimeInterval(60) { return t.access }
+        guard let rt = t.refresh, let ep = URL(string: t.endpoint) else { Store.token = nil; throw Fail("not signed in to Suno") }
+        do {
+            let j = try await tokenRequest(ep, ["grant_type": "refresh_token", "refresh_token": rt, "client_id": t.clientId, "resource": Self.mcpURL.absoluteString])
+            let n = Token(json: j, endpoint: t.endpoint, clientId: t.clientId, old: t)
+            Store.token = n
+            return n.access
+        } catch {
+            Store.token = nil
+            throw Fail("the Suno sign-in has run out – sign in again")
+        }
+    }
+
+    // MARK: - MCP (streamable HTTP, JSON-RPC)
+
+    private var initParams: [String: Any] {
+        ["protocolVersion": protocolVersion, "capabilities": [String: Any](),
+         "clientInfo": ["name": "BLONDA SEQ.3", "version": Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"]]
+    }
+
+    private func rpc(_ method: String, _ params: [String: Any]?, notify: Bool = false, retried: Bool = false) async throws -> [String: Any] {
+        let token = try await accessToken()
+        var req = URLRequest(url: Self.mcpURL)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let s = sessionId { req.setValue(s, forHTTPHeaderField: "Mcp-Session-Id") }
+        if method != "initialize" { req.setValue(protocolVersion, forHTTPHeaderField: "MCP-Protocol-Version") }
+        var body: [String: Any] = ["jsonrpc": "2.0", "method": method]
+        let myId = rpcId; rpcId += 1
+        if !notify { body["id"] = myId }
+        if let p = params { body["params"] = p }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (d, r) = try await http.data(for: req)
+        let h = r as? HTTPURLResponse
+        let code = h?.statusCode ?? 0
+        if code == 401 && !retried {
+            _ = try await accessToken(force: true)
+            return try await rpc(method, params, notify: notify, retried: true)
+        }
+        if code == 404 && sessionId != nil && method != "initialize" && !retried {   // the session ended: start a new one
+            sessionId = nil
+            try await initialize()
+            return try await rpc(method, params, notify: notify, retried: true)
+        }
+        if let s = h?.value(forHTTPHeaderField: "Mcp-Session-Id") { sessionId = s }
+        if notify { return [:] }
+        guard (200..<300).contains(code) else { throw Fail("Suno answered \(code): " + String(decoding: d.prefix(300), as: UTF8.self)) }
+        let ct = h?.value(forHTTPHeaderField: "Content-Type") ?? ""
+        var msg: [String: Any]?
+        if ct.contains("text/event-stream") {
+            for line in String(decoding: d, as: UTF8.self).components(separatedBy: "\n") where line.hasPrefix("data:") {
+                let js = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                if let o = try? JSONSerialization.jsonObject(with: Data(js.utf8)) as? [String: Any], (o["id"] as? NSNumber)?.intValue == myId { msg = o }
+            }
+        } else {
+            msg = try? JSONSerialization.jsonObject(with: d) as? [String: Any]
+        }
+        guard let m = msg else { throw Fail("Suno's answer could not be read") }
+        if let e = m["error"] as? [String: Any] { throw Fail(e["message"] as? String ?? "Suno error") }
+        return m["result"] as? [String: Any] ?? [:]
+    }
+
+    private func initialize() async throws {
+        let r = try await rpc("initialize", initParams)
+        if let v = r["protocolVersion"] as? String { protocolVersion = v }
+        _ = try await rpc("notifications/initialized", nil, notify: true)
+    }
+
+    /// Calls one of Suno's tools; gives back its structured result (or the text, read as JSON where it is JSON).
+    private func callTool(_ name: String, _ args: [String: Any]) async throws -> Any {
+        if sessionId == nil { try await initialize() }
+        let r = try await rpc("tools/call", ["name": name, "arguments": args])
+        let text = (r["content"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined(separator: "\n") ?? ""
+        if (r["isError"] as? Bool) == true { throw Fail(text.isEmpty ? "Suno could not do it" : String(text.prefix(400))) }
+        if let s = r["structuredContent"] { return s }
+        if let o = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed), JSONSerialization.isValidJSONObject(["v": o]) { return o }
+        return text
+    }
+
+    /// Downloads a finished sound into the import folder; the page reads it as blonda://seq3/__import/suno/…
+    private func fetch(_ url: URL, name: String) async throws -> [String: Any] {
+        var req = URLRequest(url: url)
+        if url.host == Self.mcpURL.host, let t = try? await accessToken() { req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization") }
+        let (tmp, r) = try await http.download(for: req)
+        let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw Fail("the sound could not be downloaded (\(code))") }
+        let mime = (r as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? ""
+        var ext = url.pathExtension.lowercased()
+        if !["wav", "mp3", "m4a", "aif", "aiff", "flac", "ogg"].contains(ext) { ext = mime.contains("wav") ? "wav" : "mp3" }
+        let dir = BundleScheme.importRoot.appendingPathComponent("suno", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = "\(UUID().uuidString.prefix(8)).\(ext)"
+        let dst = dir.appendingPathComponent(file)
+        try? FileManager.default.removeItem(at: dst)
+        try FileManager.default.moveItem(at: tmp, to: dst)
+        return ["u": "__import/suno/\(file)", "name": name, "type": BundleScheme.mime(ext)]
+    }
+
+    // MARK: - Claude (optional, the user's own key)
+
+    private func claude(system: String, prompt: String) async throws -> String {
+        guard let key = Store.claudeKey else { throw Fail("no Claude key") }
+        var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "x-api-key")
+        req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+        let body: [String: Any] = [
+            "model": "claude-haiku-5-5", "max_tokens": 400, "system": system,
+            "messages": [["role": "user", "content": prompt]],
+        ]
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (d, r) = try await http.data(for: req)
+        let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+        let j = (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
+        guard (200..<300).contains(code) else {
+            let m = ((j["error"] as? [String: Any])?["message"] as? String) ?? "status \(code)"
+            throw Fail(code == 401 ? "the Claude key was not accepted" : "Claude: " + m)
+        }
+        return (j["content"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
+    }
+
+    // MARK: - helpers
+
+    private func getJSON(_ u: URL) async throws -> [String: Any] {
+        var req = URLRequest(url: u)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (d, r) = try await http.data(for: req)
+        guard (r as? HTTPURLResponse)?.statusCode == 200, let j = try JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw Fail("no json") }
+        return j
+    }
+
+    /// A parameter from a WWW-Authenticate header: key="value" or key=value.
+    static func param(_ h: String, _ key: String) -> String? {
+        guard let r = h.range(of: key + "=") else { return nil }
+        var rest = h[r.upperBound...]
+        if rest.hasPrefix("\"") {
+            rest = rest.dropFirst()
+            return rest.firstIndex(of: "\"").map { String(rest[..<$0]) }
+        }
+        return String(rest.prefix { $0 != "," && $0 != " " })
+    }
+
+    // MARK: - Keychain
+
+    struct Token: Codable {
+        var access: String; var refresh: String?; var expires: Date; var endpoint: String; var clientId: String
+        init(json j: [String: Any], endpoint: URL, clientId: String, old: Token?) {
+            self.init(json: j, endpoint: endpoint.absoluteString, clientId: clientId, old: old)
+        }
+        init(json j: [String: Any], endpoint: String, clientId: String, old: Token?) {
+            access = j["access_token"] as? String ?? ""
+            refresh = (j["refresh_token"] as? String) ?? old?.refresh
+            expires = Date().addingTimeInterval((j["expires_in"] as? NSNumber)?.doubleValue ?? 3600)
+            self.endpoint = endpoint
+            self.clientId = clientId
+        }
+    }
+    struct ClientReg: Codable { var id: String; var endpoint: String }
+
+    enum Store {
+        static var token: Token? {
+            get { read("suno-token").flatMap { try? JSONDecoder().decode(Token.self, from: $0) } }
+            set { write("suno-token", newValue.flatMap { try? JSONEncoder().encode($0) }) }
+        }
+        static var client: ClientReg? {
+            get { read("suno-client").flatMap { try? JSONDecoder().decode(ClientReg.self, from: $0) } }
+            set { write("suno-client", newValue.flatMap { try? JSONEncoder().encode($0) }) }
+        }
+        static var claudeKey: String? {
+            get { read("claude-key").map { String(decoding: $0, as: UTF8.self) } }
+            set { write("claude-key", newValue.map { Data($0.utf8) }) }
+        }
+        private static let service = "se.blonda.seq3.cloud"
+        private static func read(_ account: String) -> Data? {
+            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                    kSecAttrAccount as String: account, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+            var out: CFTypeRef?
+            return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+        }
+        private static func write(_ account: String, _ data: Data?) {
+            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
+            SecItemDelete(q as CFDictionary)
+            guard let d = data else { return }
+            var a = q
+            a[kSecValueData as String] = d
+            a[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(a as CFDictionary, nil)
+        }
+    }
+}
+
+private extension Data {
+    var b64url: String {
+        base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+}
+
+private extension String {
+    var formEscaped: String {
+        var cs = CharacterSet.alphanumerics
+        cs.insert(charactersIn: "-._~")
+        return addingPercentEncoding(withAllowedCharacters: cs) ?? self
+    }
+}

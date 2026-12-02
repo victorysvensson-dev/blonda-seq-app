@@ -18,6 +18,10 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private var testSaveBytes = -1
     private var testExportBytes = -1
     private var meterTimer: Timer?
+    /// (v365) the Suno module: the user's own Suno account (and, if they want, their own Claude key)
+    private lazy var suno = SunoBridge(reply: { [weak self] id, ok, payload in
+        self?.call("__blonda.sunoDone", [id, ok, payload])
+    }, anchor: { [weak self] in self?.view.window })
 
     static let platform: String = {
         #if targetEnvironment(macCatalyst)
@@ -246,6 +250,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             link.handle(b) { [weak self] vc in self?.presentLinkSettings(vc) }
         case "native":
             native(b)
+        case "suno":
+            suno.handle(b)
         case "playing":
             UIApplication.shared.isIdleTimerDisabled = (b["on"] as? Bool) ?? false
         case "log":

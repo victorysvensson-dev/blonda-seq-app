@@ -103,6 +103,12 @@ const DL={save({filename,data}={}){return new Promise((res,rej)=>{try{
   fr.readAsDataURL(blob)}catch(e){rej({code:'failed',message:String(e)})}})}};
 if(!window.claude)Object.defineProperty(window,'claude',{configurable:true,value:Object.freeze({use:n=>Promise.resolve(n==='downloads'?DL:null)})});
 
+/* ---- (v365) Suno, on the user's own Suno account (and their own Claude key if they add one): SunoBridge.swift ---- */
+{const W={};let sid=0;N.sunoDone=(id,ok,p)=>{const w=W[id];if(!w)return;delete W[id];if(ok)w.res(p);else w.rej(new Error(String(p)))};
+ const q=(op,o)=>new Promise((res,rej)=>{const id=++sid;W[id]={res,rej};post(Object.assign({t:'suno',op,id},o||{}))});
+ N.suno={status:()=>q('status'),login:()=>q('login'),logout:()=>q('logout'),call:(tool,args)=>q('call',{tool,args:args||{}}),
+   fetch:(url,name)=>q('fetch',{url,name}),claudeKey:k=>q('claude-key',{key:k||''}),claude:(system,prompt)=>q('claude',{system,prompt})}}
+
 /* ---- importing sounds: the app's own picker (several files at once, whole folders too) ---- */
 N.picks={};let pid=0;
 const audioInput=el=>el&&el.type==='file'&&/audio|\.wav|\.aif|\.mp3|json/i.test(el.accept||'');
