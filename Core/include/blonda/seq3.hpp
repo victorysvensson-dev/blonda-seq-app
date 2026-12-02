@@ -11,6 +11,7 @@
 #include "glitch.hpp"
 #include "bfx.hpp"
 #include "json.hpp"
+#include <algorithm>
 #include <unordered_map>
 #include "sampler.hpp"
 #include "stx.hpp"
@@ -68,7 +69,7 @@ struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0
 
 struct Project {
     float bpm = 118; int pat = 0; int solo = -1; std::array<int, kTracks> mute{}; std::array<int, kTracks> solos{};   // solos: several channels at once (web S.solos)
-    std::vector<int> soloX;   // the page's solos past the tracks (Starter 40–44, Stämmor 50, Orbit 51): a solo there mutes the tracks too (web anySolo)
+    std::vector<int> soloX;   // the page's solos past the tracks (Starter 40–44, Stämmor 50, Orbit 51, loops 52): a solo there mutes the tracks too (web anySolo)
     std::array<BusParams, kBuses> bus;
     std::array<TrackParams, kTracks> params; std::array<TrackFX, kTracks> tfx; std::array<int, kTracks> len{};
     MasterParams master; FxParams fx;
@@ -290,7 +291,9 @@ public:
     void setBusPump(int b, int src, int rate, float shape, float rel, float amt) { if (b < 1 || b > 3) return; PumpParams& P = P_.bus[b].pump; P.src = src; P.rate = std::max(1, rate); P.shape = shape; P.rel = rel; P.amt = amt; }
     void setBusMute(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].mute = m; applyParams(); } }
     void setBusSolo(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].solo = m; applyParams(); } }
-    bool busOn(int b) const { bool any = false; for (const auto& o : P_.bus) any = any || o.solo; return any ? P_.bus[b].solo != 0 : !P_.bus[b].mute; }
+    // (v361) the loops bus (2) closes while any channel or module is solo and the loops are not (web busOn)
+    bool busOn(int b) const { if (b == 2 && !P_.bus[2].solo && anySolo() && std::find(P_.soloX.begin(), P_.soloX.end(), 52) == P_.soloX.end()) return false;   // 52 = the loops card's S
+        bool any = false; for (const auto& o : P_.bus) any = any || o.solo; return any ? P_.bus[b].solo != 0 : !P_.bus[b].mute; }
     float masterGR() const { return grDb_; }   // dB of gain reduction in the glue + limiter (for the meter)
     void setLen(int t, int L) { if (t >= 0 && t < kTracks) P_.len[t] = std::max(1, std::min(16, L)); }
     void setParam(int group, int track, int field, float v) {

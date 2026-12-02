@@ -11,7 +11,10 @@ function mkBus(dest,dIn,rIn){const c=ctx,inp=c.createGain(),dpre=c.createGain(),
   inp.connect(dpre);dpre.connect(dsh);dsh.connect(dpost);dpost.connect(flp);flp.connect(fhp);fhp.connect(cp);cp.connect(mk);mk.connect(lv);lv.connect(pg);pg.connect(dest);pg.connect(an);gd.connect(dIn);gr.connect(rIn);
   return {in:inp,dpre,dsh,dpost,flp,fhp,cp,mk,lv,pg,gd,gr,an}}
 function busSolo(){return BUSES.some(b=>busOf(b.k).solo)}
-function busOn(k){const b=busOf(k);return busSolo()?!!b.solo:!b.mute}
+/* (v361) the loops bus closes while anything else is solo (a channel, a module, the Starter, Stämmor, Orbit) and the loops are not (their card's S = solo id 52) –
+   as the Starter, Stämmor and Orbit already do; before, the loops played on when synths were solo. The C++ engine: Seq3::busOn. */
+function busOn(k){const b=busOf(k);if(k==='lp'&&anySolo()&&!soloOn(52)&&!b.solo)return false;return busSolo()?!!b.solo:!b.mute}
+{const _st=soloTog;soloTog=function(i){_st(i);setTimeout(()=>{try{applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}},0)}}
 function applyBuses(){if(!ctx||!A.buses)return;const t=ctx.currentTime;
   BUSES.forEach(({k})=>{const B=A.buses[k],b=busOf(k),on=busOn(k)?1:0,f=b.filter,dr=b.drive,g=b.glue;
     B.lv.gain.setTargetAtTime(on*b.lv,t,.012);B.gd.gain.setTargetAtTime(on,t,.012);B.gr.gain.setTargetAtTime(on,t,.012);

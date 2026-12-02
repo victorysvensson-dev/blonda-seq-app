@@ -27,7 +27,8 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
     stammor:{m:()=>!!(window.__stm&&__stm.isMuted()),s:()=>!!(window.__stm&&__stm.isSolo()),tm:()=>window.__stm&&__stm.togMute(),ts:()=>window.__stm&&__stm.togSolo()},
     /* (v338) Orbit (DUNK + the rings) plays on its own: S.orb.mu, solo id 51 (piece 233b) */
     orbit:{m:()=>!!(S.orb&&S.orb.mu),s:()=>soloOn(51),tm:()=>{if(!S.orb||typeof S.orb!=='object')return;S.orb.mu=S.orb.mu?0:1;after()},ts:()=>{soloTog(51);after()}},
-    loops:{m:()=>!!busOf('lp').mute,s:()=>!!busOf('lp').solo,tm:()=>{const b=busOf('lp');b.mute=b.mute?0:1;after()},ts:()=>{const b=busOf('lp');b.solo=b.solo?0:1;after()}}};
+    /* (v361) the loops card's S is a module solo (id 52, as Orbit's 51) – with synths solo too both play; the mixer's bus S stays a bus solo */
+    loops:{m:()=>!!busOf('lp').mute,s:()=>soloOn(52),tm:()=>{const b=busOf('lp');b.mute=b.mute?0:1;after()},ts:()=>{soloTog(52);after()}}};
   function engMod(e){return {
     none:()=>{const c=engCh(e);return !c.tr.length&&!c.ly.length},
     m:()=>{const c=engCh(e),p=P();const all=[...c.tr.map(i=>!!S.mute[i]),...c.ly.map(l=>!!(p&&p.mx&&p.mx[l]))];return all.length>0&&all.every(Boolean)},
