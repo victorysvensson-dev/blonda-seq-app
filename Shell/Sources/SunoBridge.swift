@@ -224,8 +224,16 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     /// The app's client id: registered once with Suno (dynamic client registration) and kept; or, where Suno takes
     /// client metadata documents and has no registration, BLONDA's published document.
     private func client(_ asv: AuthServer) async throws -> String {
-        /* (v368) where Suno reads client metadata documents, BLONDA's published one is the app's id (no registration) */
-        if asv.cimd { note("client: id document \(Self.cimdURL)"); return Self.cimdURL }
+        /* (v371) registration first: Suno said "Invalid client ID" to BLONDA's id document. The document stays the
+           fallback; the log says whether this device can read it. */
+        if asv.cimd, let u = URL(string: Self.cimdURL) {
+            var r = URLRequest(url: u, timeoutInterval: 10)
+            r.setValue("application/json", forHTTPHeaderField: "Accept")
+            if let res = try? await send(r, 10) {
+                let d = res.0, h = res.1 as? HTTPURLResponse
+                note("id document → \(h?.statusCode ?? 0) \(h?.value(forHTTPHeaderField: "Content-Type") ?? "") \(h?.url?.absoluteString ?? "") \(String(decoding: d.prefix(160), as: UTF8.self))")
+            } else { note("id document → no answer") }
+        }
         if let c = Store.client, c.endpoint == asv.token.absoluteString { note("client: kept \(c.id.prefix(10))…"); return c.id }
         if let reg = asv.register {
             await MainActor.run { self.step("registering SEQ.3 with Suno (\(reg.host ?? "?"))…") }
@@ -262,8 +270,10 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                 }
                 await MainActor.run { self.step("registering again, the simple way…") }
             }
+            if asv.cimd { note("client: id document \(Self.cimdURL)"); return Self.cimdURL }
             throw Fail("Suno did not accept the app at \(reg.absoluteString): \(last)")
         }
+        if asv.cimd { note("client: id document \(Self.cimdURL)"); return Self.cimdURL }
         throw Fail("Suno has no way for the app to register")
     }
 
