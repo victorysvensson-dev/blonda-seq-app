@@ -1,0 +1,18 @@
+name: SEQ.3 Xcode project (Linux)
+# Makes Shell/SEQ3.xcodeproj with XcodeGen on Linux, for building the app in Xcode on your own Mac
+# (when GitHub's Mac runners are busy). Download the artifact "SEQ3-xcodeproj" and put it in Shell/.
+on: { workflow_dispatch: {} }
+jobs:
+  project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: XcodeGen from source
+        run: |
+          git clone --depth 1 --branch 2.42.0 https://github.com/yonaskolb/XcodeGen /tmp/xg
+          cd /tmp/xg && swift build -c release --product xcodegen
+      - name: Project
+        run: cd Shell && /tmp/xg/.build/release/xcodegen --spec project.yml && ls -la SEQ3.xcodeproj
+      - uses: actions/upload-artifact@v4
+        with: { name: SEQ3-xcodeproj, path: Shell/SEQ3.xcodeproj }
