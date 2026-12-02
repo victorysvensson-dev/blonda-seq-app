@@ -14,7 +14,7 @@ body.look-studio :is(.sed-b.big,.sed-b.ok,.lib-act>button:not(.sec)){background:
 
 /* ---- sample editor + chop ---- */
 body.look-studio .sed{background:rgba(8,8,10,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-body.look-studio .sed-in{border-radius:0;background:var(--fp-bg);box-shadow:inset 0 0 0 1px var(--fp-l),0 30px 80px -20px rgba(0,0,0,.7);color:var(--fp-f);font-family:var(--f-mono)}
+body.look-studio .sed-in{border-radius:0;background:var(--fp-bg);box-shadow:none;color:var(--fp-f);font-family:var(--f-mono)}
 body.look-studio .sed-h .dot{border-radius:0;width:24px;height:24px}
 body.look-studio .sed-t h3{font:500 15px var(--f-mono);letter-spacing:.02em}
 body.look-studio .sed-t small{font-size:9.5px;letter-spacing:.06em;color:var(--fp-m);opacity:1}
@@ -37,8 +37,7 @@ body.look-studio .sed-sl label{font-size:10px;letter-spacing:.06em;color:var(--f
 body.look-studio .sed-sl input{accent-color:var(--fp-y)}
 body.look-studio .sed-sl em{color:var(--fp-f)}
 body.look-studio .sed-hint{font-size:9.5px;letter-spacing:.04em}
-/* with chop's pads open the wave is lower, so the pads fit on the screen */
-.sed-in:has(#sedPads:not([hidden])) .sed-wave{height:clamp(170px,30vh,340px)}
+
 
 /* ---- sound editor (double-tap a track) ---- */
 body.look-studio .dedScrim{background:rgba(8,8,10,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
