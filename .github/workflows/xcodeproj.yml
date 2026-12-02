@@ -18,3 +18,5 @@ jobs:
         run: sh tools/get_linkkit.sh && cd Shell && /tmp/xg/.build/release/xcodegen --spec project.yml && ls -la SEQ3.xcodeproj
       - uses: actions/upload-artifact@v4
         with: { name: SEQ3-xcodeproj, path: Shell/SEQ3.xcodeproj }
+      - name: Project in the log (artifact downloads can be blocked)
+        run: cd Shell && tar czf /tmp/xp.tgz SEQ3.xcodeproj && echo "XPSIZE $(wc -c </tmp/xp.tgz)" && base64 -w 1000 /tmp/xp.tgz | sed 's/^/XPB64 /'
