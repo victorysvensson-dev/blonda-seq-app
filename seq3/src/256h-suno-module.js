@@ -43,6 +43,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const B=card.querySelector('.sn-b');
   const PK='blonda.suno';let P={q:'',loop:1,key:1};try{Object.assign(P,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){globalThis.__el&&globalThis.__el(e)}
   const keepP=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  let logging=false;/* (v366) the app tells each step of the sign-in */N._snStep=m=>{if(logging)say(m)};
   let ST={suno:false,claude:false},busy=false,RES=[],settings=false,msg='',err=false;
 
   /* the song's key: the Starter's key (root 0–11 from C, its mode) */
@@ -54,7 +55,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   function render(){
     if(!ST.suno){B.innerHTML=`<div class="sn-hint">Make loops and sounds with Suno, in the song's tempo and key, straight into the loop slots.
       It uses your own Suno account (Pro plan): each sound costs 1 Suno credit and is saved in your Suno library too.</div>
-      <div class="sn-row"><button class="sn-bt go" data-a="login">connect suno</button></div><div class="sn-st${err?' err':''}">${esc(msg)}</div>`;$('#snRead').textContent='not connected';bind();return}
+      <div class="sn-row"><button class="sn-bt go" data-a="login" ${logging?'disabled':''}>connect suno</button></div><div class="sn-st${err?' err':''}${logging?' busy':''}">${esc(msg)}</div>`;$('#snRead').textContent='not connected';bind();return}
     const k=songKey();
     B.innerHTML=`<textarea class="sn-in" id="snQ" maxlength="400" placeholder="what are you looking for? e.g. dusty boom bap drums, warm rhodes chords, airy vocal chops"></textarea>
       <div class="sn-row"><button class="sn-bt${P.loop?' on':''}" data-a="loop">${P.loop?'loop':'one-shot'}</button>
@@ -83,7 +84,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const say=(m,e)=>{msg=m||'';err=!!e;render()};
 
   async function act(a){
-    if(a==='login'){say('opening the Suno sign-in…');try{await N.suno.login();ST.suno=true;say('connected · write what you look for')}catch(e){say(e.message==='cancelled'?'':'could not connect: '+e.message,e.message!=='cancelled')}}
+    if(a==='login'){logging=true;say('connecting…');try{await N.suno.login();ST.suno=true;logging=false;say('connected · write what you look for')}catch(e){logging=false;say(e.message==='cancelled'?'':'could not connect: '+e.message,e.message!=='cancelled')}}
     else if(a==='logout'){await N.suno.logout().catch(()=>{});ST.suno=false;settings=false;say('')}
     else if(a==='loop'){P.loop=P.loop?0:1;keepP();render()}
     else if(a==='key'){P.key=P.key?0:1;keepP();render()}

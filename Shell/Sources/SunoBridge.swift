@@ -19,6 +19,8 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
 
     private let reply: (Int, Bool, Any) -> Void
     private let anchor: () -> UIWindow?
+    /// (v366) each step of the sign-in shows in the card, so a wait is never silent
+    var step: (String) -> Void = { _ in }
     private var authSession: ASWebAuthenticationSession?
     private var sessionId: String?
     private var protocolVersion = "2025-06-18"
@@ -92,10 +94,13 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         guard let asList = resourceMeta["authorization_servers"] as? [String], let asStr = asList.first, let asURL = URL(string: asStr) else {
             throw Fail("Suno did not say where to sign in")
         }
+        step("reading Suno's sign-in server…")
         let asv = try await discoverAuthServer(asURL)
         var scopes = (resourceMeta["scopes_supported"] as? [String]) ?? asv.scopes
         if let w = wwwScope, !w.isEmpty { scopes = w.split(separator: " ").map(String.init) }
+        step(Store.client == nil ? "registering SEQ.3 with Suno…" : "opening the Suno sign-in…")
         let clientId = try await client(asv)
+        step("opening the Suno sign-in page…")
 
         // PKCE
         var raw = [UInt8](repeating: 0, count: 32)
@@ -138,6 +143,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         guard cq.first(where: { $0.name == "state" })?.value == state, let code = cq.first(where: { $0.name == "code" })?.value else {
             throw Fail("the sign-in answer did not match")
         }
+        step("finishing the sign-in…")
         let tok = try await tokenRequest(asv.token, [
             "grant_type": "authorization_code", "code": code, "redirect_uri": Self.redirect,
             "client_id": clientId, "code_verifier": verifier, "resource": Self.mcpURL.absoluteString,
@@ -148,9 +154,14 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
 
     /// Where Suno's MCP server says to sign in: its 401 names the metadata (RFC 9728), or the well-known addresses.
     private func discoverResource() async throws -> ([String: Any], String?) {
+        await MainActor.run { self.step("finding Suno's sign-in…") }
+        for s in ["https://api.suno.com/.well-known/oauth-protected-resource/mcp", "https://api.suno.com/.well-known/oauth-protected-resource"] {
+            if let u = URL(string: s), let j = try? await getJSON(u), j["authorization_servers"] != nil { return (j, nil) }
+        }
+        await MainActor.run { self.step("asking Suno's server where to sign in…") }
         var candidates: [URL] = []
         var scope: String?
-        var req = URLRequest(url: Self.mcpURL)
+        var req = URLRequest(url: Self.mcpURL, timeoutInterval: 15)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
@@ -160,12 +171,12 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
             if let m = Self.param(h, "resource_metadata"), let u = URL(string: m) { candidates.append(u) }
             scope = Self.param(h, "scope")
         }
-        candidates.append(URL(string: "https://api.suno.com/.well-known/oauth-protected-resource/mcp")!)
-        candidates.append(URL(string: "https://api.suno.com/.well-known/oauth-protected-resource")!)
         for u in candidates {
             if let j = try? await getJSON(u), j["authorization_servers"] != nil { return (j, scope) }
         }
-        throw Fail("could not find Suno's sign-in details")
+        // no metadata: the MCP server itself is the sign-in server (older MCP servers work this way)
+        if scope != nil || !candidates.isEmpty { return (["authorization_servers": ["https://api.suno.com"]], scope) }
+        throw Fail("Suno's server did not answer (\(Self.mcpURL.host ?? "")) – check the internet connection")
     }
 
     private func discoverAuthServer(_ issuer: URL) async throws -> AuthServer {
@@ -183,6 +194,10 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                               cimd: (j["client_id_metadata_document_supported"] as? Bool) ?? false,
                               scopes: (j["scopes_supported"] as? [String]) ?? [])
         }
+        // no metadata at all: the default addresses on the sign-in host (MCP's fallback)
+        if let a = URL(string: host + "/authorize"), let t = URL(string: host + "/token") {
+            return AuthServer(authorize: a, token: t, register: URL(string: host + "/register"), cimd: false, scopes: [])
+        }
         throw Fail("could not read Suno's sign-in server")
     }
 
@@ -191,7 +206,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     private func client(_ asv: AuthServer) async throws -> String {
         if let c = Store.client, c.endpoint == asv.token.absoluteString { return c.id }
         if let reg = asv.register {
-            var req = URLRequest(url: reg)
+            var req = URLRequest(url: reg, timeoutInterval: 20)
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             let meta: [String: Any] = [
@@ -214,7 +229,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     }
 
     private func tokenRequest(_ url: URL, _ form: [String: String]) async throws -> [String: Any] {
-        var req = URLRequest(url: url)
+        var req = URLRequest(url: url, timeoutInterval: 20)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -356,7 +371,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     // MARK: - helpers
 
     private func getJSON(_ u: URL) async throws -> [String: Any] {
-        var req = URLRequest(url: u)
+        var req = URLRequest(url: u, timeoutInterval: 15)
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         let (d, r) = try await http.data(for: req)
         guard (r as? HTTPURLResponse)?.statusCode == 200, let j = try JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw Fail("no json") }

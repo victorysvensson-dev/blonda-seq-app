@@ -19,9 +19,13 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private var testExportBytes = -1
     private var meterTimer: Timer?
     /// (v365) the Suno module: the user's own Suno account (and, if they want, their own Claude key)
-    private lazy var suno = SunoBridge(reply: { [weak self] id, ok, payload in
-        self?.call("__blonda.sunoDone", [id, ok, payload])
-    }, anchor: { [weak self] in self?.view.window })
+    private lazy var suno: SunoBridge = {
+        let b = SunoBridge(reply: { [weak self] id, ok, payload in
+            self?.call("__blonda.sunoDone", [id, ok, payload])
+        }, anchor: { [weak self] in self?.view.window })
+        b.step = { [weak self] m in self?.call("__blonda.sunoStep", m) }
+        return b
+    }()
 
     static let platform: String = {
         #if targetEnvironment(macCatalyst)
