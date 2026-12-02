@@ -83,7 +83,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                        short preview.) */
                     guard let cid = b["clip"] as? String, cid.range(of: "^[0-9a-fA-F-]{36}$", options: .regularExpression) != nil,
                           let u = URL(string: "https://suno.com/song/\(cid)") else { throw Fail("bad clip id") }
-                    UIApplication.shared.open(u)
+                    await MainActor.run { UIApplication.shared.open(u) }
                     self.reply(id, true, ["open": true])
                 case "fetch":
                     guard let s = b["url"] as? String, let u = URL(string: s), u.scheme == "https" else { throw Fail("bad url") }
