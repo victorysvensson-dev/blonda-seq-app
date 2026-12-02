@@ -15,6 +15,6 @@ jobs:
           git clone --depth 1 https://github.com/yonaskolb/XcodeGen /tmp/xg
           cd /tmp/xg && swift build -c release --product xcodegen
       - name: Project
-        run: cd Shell && /tmp/xg/.build/release/xcodegen --spec project.yml && ls -la SEQ3.xcodeproj
+        run: sh tools/get_linkkit.sh && cd Shell && /tmp/xg/.build/release/xcodegen --spec project.yml && ls -la SEQ3.xcodeproj
       - uses: actions/upload-artifact@v4
         with: { name: SEQ3-xcodeproj, path: Shell/SEQ3.xcodeproj }
