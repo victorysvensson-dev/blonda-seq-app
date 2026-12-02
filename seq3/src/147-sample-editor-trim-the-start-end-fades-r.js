@@ -31,9 +31,12 @@ function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);
   row.forEach(c=>{c.v=0;delete c.c;delete c.r;delete c.p;delete c.vel;delete c.o});
   C.cuts.forEach((f,k)=>{const s=bars?Math.round(f*bars*16):Math.round(k*16/n);if(s>=0&&s<16){row[s].v=1;row[s].c=k}});
   if(S.len)delete S.len[t.id];renderCells();if(typeof renderLens==='function')renderLens();save();toast(n+' delar utlagda i mönstret')}
+/* (v374) chop never replaces a sound: it takes the first drum channel not in use (made in the pattern by assignHit);
+   with all 16 in use nothing changes and the user is told to free one */
+function chopFreeDrum(){if(typeof TRK_D==='undefined'||typeof trkOn!=='function')return -1;for(const i of TRK_D)if(!trkOn(i))return i;return -1}
 function chopBtn(sm,ch){const b=document.createElement('button');b.className='chopb';b.textContent='✂ chop';b.title='Hacka upp ljudet i delar och spela dem på pads';
   b.onclick=async e=>{e.stopPropagation();let i=-1;const L=$('#lib');if(typeof libTarget!=='undefined'&&libTarget&&libTarget.type==='drum')i=libTarget.i;
-    if(i<0)i=TRACKS.findIndex(t=>t.id==='perc');if(i<0)i=5;initAudio();await ensureBuf(sm);if(!sm.buf){toast('Kunde inte läsa ljudet');return}
+    if(i<0)i=chopFreeDrum();if(i<0){toast('All 16 drum tracks are in use · remove one first');return}initAudio();await ensureBuf(sm);if(!sm.buf){toast('Kunde inte läsa ljudet');return}
     const x=$('#libX');if(x)x.click();assignHit(sm,i);const id=TRACKS[i].id;S.chop[id]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};
     Object.assign(S.params[id],{decay:1,tone:.5,tune:0});save();toast(sm.name+' hackad på '+TRACKS[i].name.toLowerCase());openSampleEditor(i)};ch.appendChild(b)}
 

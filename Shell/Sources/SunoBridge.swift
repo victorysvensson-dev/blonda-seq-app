@@ -72,6 +72,9 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                     let args = b["args"] as? [String: Any] ?? [:]
                     let r = try await self.callTool(tool, args)
                     self.reply(id, true, r)
+                case "stream":
+                    guard let cid = b["clip"] as? String, cid.range(of: "^[0-9a-fA-F-]{36}$", options: .regularExpression) != nil else { throw Fail("bad clip id") }
+                    self.reply(id, true, try await self.stream(cid))
                 case "fetch":
                     guard let s = b["url"] as? String, let u = URL(string: s), u.scheme == "https" else { throw Fail("bad url") }
                     self.reply(id, true, try await self.fetch(u, name: b["name"] as? String ?? "suno"))
@@ -398,6 +401,26 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         try? FileManager.default.removeItem(at: dst)
         try FileManager.default.moveItem(at: tmp, to: dst)
         return ["u": "__import/suno/\(file)", "name": name, "type": BundleScheme.mime(ext)]
+    }
+
+    /// (v374) listening before get: the clip's stream, as suno.com plays it (no download credit). It goes to a preview file
+    /// that is replaced by the next one; it is never put in the library.
+    private func stream(_ clip: String) async throws -> [String: Any] {
+        guard let u = URL(string: "https://api.suno.com/v0/audio/\(clip)/stream") else { throw Fail("bad clip id") }
+        var req = URLRequest(url: u, timeoutInterval: 30)
+        req.setValue("Bearer \(try await accessToken())", forHTTPHeaderField: "Authorization")
+        let (tmp, r) = try await http.download(for: req)
+        let h = r as? HTTPURLResponse, code = h?.statusCode ?? 0
+        note("stream \(clip.prefix(8)) → \(code) \(h?.value(forHTTPHeaderField: "Content-Type") ?? "")")
+        guard (200..<300).contains(code) else { throw Fail("Suno did not let the app play it (\(code))") }
+        let mime = h?.value(forHTTPHeaderField: "Content-Type") ?? ""
+        let ext = mime.contains("wav") ? "wav" : mime.contains("mp4") || mime.contains("m4a") ? "m4a" : "mp3"
+        let dir = BundleScheme.importRoot.appendingPathComponent("suno-listen", isDirectory: true)
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dst = dir.appendingPathComponent("\(clip.prefix(8)).\(ext)")
+        try FileManager.default.moveItem(at: tmp, to: dst)
+        return ["u": "__import/suno-listen/\(dst.lastPathComponent)", "type": BundleScheme.mime(ext)]
     }
 
     // MARK: - Claude (optional, the user's own key)

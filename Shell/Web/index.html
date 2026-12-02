@@ -2953,7 +2953,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v373</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v374</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6654,9 +6654,12 @@ function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);
   row.forEach(c=>{c.v=0;delete c.c;delete c.r;delete c.p;delete c.vel;delete c.o});
   C.cuts.forEach((f,k)=>{const s=bars?Math.round(f*bars*16):Math.round(k*16/n);if(s>=0&&s<16){row[s].v=1;row[s].c=k}});
   if(S.len)delete S.len[t.id];renderCells();if(typeof renderLens==='function')renderLens();save();toast(n+' delar utlagda i mönstret')}
+/* (v374) chop never replaces a sound: it takes the first drum channel not in use (made in the pattern by assignHit);
+   with all 16 in use nothing changes and the user is told to free one */
+function chopFreeDrum(){if(typeof TRK_D==='undefined'||typeof trkOn!=='function')return -1;for(const i of TRK_D)if(!trkOn(i))return i;return -1}
 function chopBtn(sm,ch){const b=document.createElement('button');b.className='chopb';b.textContent='✂ chop';b.title='Hacka upp ljudet i delar och spela dem på pads';
   b.onclick=async e=>{e.stopPropagation();let i=-1;const L=$('#lib');if(typeof libTarget!=='undefined'&&libTarget&&libTarget.type==='drum')i=libTarget.i;
-    if(i<0)i=TRACKS.findIndex(t=>t.id==='perc');if(i<0)i=5;initAudio();await ensureBuf(sm);if(!sm.buf){toast('Kunde inte läsa ljudet');return}
+    if(i<0)i=chopFreeDrum();if(i<0){toast('All 16 drum tracks are in use · remove one first');return}initAudio();await ensureBuf(sm);if(!sm.buf){toast('Kunde inte läsa ljudet');return}
     const x=$('#libX');if(x)x.click();assignHit(sm,i);const id=TRACKS[i].id;S.chop[id]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};
     Object.assign(S.params[id],{decay:1,tone:.5,tune:0});save();toast(sm.name+' hackad på '+TRACKS[i].name.toLowerCase());openSampleEditor(i)};ch.appendChild(b)}
 
@@ -11389,7 +11392,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v373</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v374</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16831,10 +16834,11 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       it.querySelector('b').textContent=r.name;it.querySelector('small').textContent=r.info;
       it.querySelector('.pl').onclick=()=>preview(r);
       const to=it.querySelector('.to');
-      if(r.todo){const g=document.createElement('button');g.className='sn-bt sm go';g.textContent=r.busy?'…':'get';g.title='Bring it into SEQ.3 (uses 1 Suno download credit)';g.onclick=()=>getOne(r);to.appendChild(g);it.querySelector('.pl').disabled=true;box.appendChild(it);return}
+      if(r.todo){const g=document.createElement('button');g.className='sn-bt sm go';g.textContent=r.busy?'…':'get';g.title='Bring it into SEQ.3 (uses 1 Suno download credit)';g.onclick=()=>getOne(r);to.appendChild(g);
+        const pl=it.querySelector('.pl');pl.title='listen (free, as on suno.com)';if(LIS.r===r)pl.innerHTML='<svg viewBox="0 0 16 16"><path d="M4 4h8v8H4z"/></svg>';pl.onclick=()=>listen(r);box.appendChild(it);return}
       if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'){[0,1,2,3].forEach(k=>{const b=document.createElement('button');b.className='sn-bt sm'+(S.loops[k]&&S.loops[k].sid===r.sid?' on':'');b.textContent='L'+(k+1);b.title='Put it in loop slot '+(k+1);
         b.onclick=()=>{const sm=SMP.get(r.sid);if(sm){assignLoop(sm,k);render()}};to.appendChild(b)})}
-      const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on the perc track';c.onclick=()=>chopIt(r);to.appendChild(c);
+      const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on a free drum track';c.onclick=()=>chopIt(r);to.appendChild(c);
       box.appendChild(it)});
     bind()}
   function bind(){B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a))}
@@ -16882,6 +16886,12 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       busy=false;say(`${ok.length} sound${ok.length>1?'s':''} made · press get to bring one into SEQ.3`)}
     catch(e){busy=false;say(e.message||String(e),1)}}
 
+  /* (v374) listen before get: Suno's stream of the clip (as suno.com plays it, no credit), played here and never saved */
+  const LIS={a:null,r:null};
+  function listenStop(){if(LIS.a){try{LIS.a.pause()}catch(e){}LIS.a=null}LIS.r=null}
+  async function listen(r){if(LIS.r===r){listenStop();render();return}listenStop();LIS.r=r;render();
+    try{const f=await N.suno.stream(r.id);if(LIS.r!==r)return;const a=new Audio(f.u);LIS.a=a;a.onended=()=>{if(LIS.a===a){listenStop();render()}};await a.play()}
+    catch(e){if(LIS.r===r){listenStop();say('could not play it: '+(e.message||e),1)}}}
   /* get: download one made sound (1 Suno download credit), cut it and put it in the library / an empty loop slot */
   async function getOne(r){if(r.busy)return;r.busy=1;r.info='downloading…';render();
     try{let d=null,url=null;
@@ -16916,13 +16926,77 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     const NP=globalThis.__natPrev;if(NP&&NP.on()){NP.play(sm,b,1,(sm.norm||1)*.8,0,Math.min(8,b.duration));return}
     const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;g.gain.value=(sm.norm||1)*.8;s.connect(g);g.connect(A.dry);s.start()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* chop: the sound on the perc track, cut into parts, the sample editor open */
-  async function chopIt(r){const sm=SMP.get(r.sid);if(!sm)return;let i=TRACKS.findIndex(t=>t.id==='perc');if(i<0)i=5;initAudio();await ensureBuf(sm);if(!sm.buf)return;
+  async function chopIt(r){const sm=SMP.get(r.sid);if(!sm)return;const i=chopFreeDrum();if(i<0){say('all 16 drum tracks are in use · remove one first',1);return}initAudio();await ensureBuf(sm);if(!sm.buf)return;
     assignHit(sm,i);const id=TRACKS[i].id;S.chop[id]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};Object.assign(S.params[id],{decay:1,tone:.5,tune:0});save();openSampleEditor(i)}
 
   render();N.suno.status().then(s=>{ST.suno=!!(s&&s.suno);ST.claude=!!(s&&s.claude);render()}).catch(e=>{globalThis.__el&&globalThis.__el(e)});
   /* the tempo and key on the buttons follow the song */
   let lastK='';setInterval(()=>{if(busy||!ST.suno||document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.card.suno'))return;const k=bpmNow()+(songKey()||'');if(k!==lastK){lastK=k;render()}},1500);
   window.__suno={render,gen,state:()=>({ST,P,RES,busy,msg})};
+})();
+/* ================= (v374) PADS in the keyboard: the same keyboard button, a "pads" switch in its bar. Instead of the piano
+   it shows pads for the pattern: one per drum track in use (as the pattern's pads: tap plays, while recording it is written
+   into the pattern), or, for a chopped track, one per part (tap plays the part; while recording the part is written into the
+   step). Choose the source at the top left: drums, or "chop · <track>" for each chopped track. Rec and play sit in the bar too,
+   so you can play and record without leaving the pads. Saved per project (S.kb.pads, S.kb.padsrc). ================= */
+(()=>{const kb=$('#kb'),bar=kb&&kb.querySelector('.kb-bar'),keys=$('#kbKeys');if(!kb||!bar||!keys)return;
+  const st=document.createElement('style');st.textContent=`
+#kb .kb-t.kbp-sw.on{background:#E8E6DC;color:#141516}
+#kb.kbpads #kbKeys,#kb.kbpads #kc,#kb.kbpads .kx{display:none!important}
+#kb.kbpads .kb-trk,#kb.kbpads .kb-oct,#kb.kbpads #kbChord,#kb.kbpads #kbScale,#kb.kbpads #kbHold,#kb.kbpads #kbY,#kb.kbpads #kbArp,#kb.kbpads #kbArpR{display:none!important}
+.kbp{display:none;padding:8px 10px 12px;box-sizing:border-box}
+#kb.kbpads .kbp{display:block}
+.kbp-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-family:var(--f-mono)}
+.kbp-src{display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+.kbp-b{height:30px;padding:0 10px;border:0;border-radius:0;background:transparent;color:#F5F5F2;box-shadow:inset 0 0 0 1px #373738;font:500 10.5px var(--f-mono);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.kbp-b.on{background:#E8E6DC;color:#141516;box-shadow:none}
+.kbp-b.kbp-rec{display:inline-flex;align-items:center;gap:6px}.kbp-b.kbp-rec i{width:8px;height:8px;border-radius:50%;background:#E5484D}
+.kbp-b.kbp-rec.on{background:#E5484D;color:#fff}.kbp-b.kbp-rec.on i{background:#fff}
+.kbp-b.ply svg{width:10px;height:10px;fill:currentColor;vertical-align:-1px}
+.kbp-g{display:grid;grid-template-columns:repeat(var(--c,8),minmax(0,1fr));gap:6px}
+.kbp-p{position:relative;height:var(--h,64px);border:0;border-radius:0;background:#17181A;box-shadow:inset 0 0 0 1px #373738;color:#F5F5F2;font:500 11px var(--f-mono);text-align:left;padding:8px 9px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;transition:background .08s}
+.kbp-p b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbp-p i{position:absolute;right:8px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--tc,#888)}
+.kbp-p small{position:absolute;left:9px;bottom:7px;font-size:9px;color:rgba(245,245,242,.4)}
+.kbp-p.hit{background:#F2C418;color:#111211;box-shadow:none}.kbp-p.hit small{color:rgba(17,18,17,.6)}
+.kbp-p.lit{box-shadow:inset 0 0 0 1px #F2C418}
+.kbp-none{font:500 10px var(--f-mono);color:rgba(245,245,242,.5);padding:14px 2px}`;document.head.appendChild(st);
+
+  /* the switch in the bar, before midi */
+  const sw=document.createElement('button');sw.className='kb-t kbp-sw';sw.id='kbPads';sw.textContent='pads';sw.title='Pads for the pattern instead of the piano';
+  const midi=$('#kbMidi');bar.insertBefore(sw,midi||bar.querySelector('.kb-x'));
+  const box=document.createElement('div');box.className='kbp';box.id='kbPadsBox';keys.after(box);
+
+  const K=()=>{if(!S.kb||typeof S.kb!=='object')S.kb={};return S.kb};
+  const chopped=()=>(typeof trkDrums==='function'?trkDrums():[]).filter(i=>{const C=typeof chopOf==='function'&&chopOf(TRACKS[i].id);return C&&C.cuts&&C.cuts.length});
+  function src(){const s=K().padsrc;if(s&&s!=='drums'){const i=TRACKS.findIndex(t=>t.id===s);if(i>=0&&chopped().includes(i))return i}return -1}
+  const PLAY='<svg viewBox="0 0 10 10"><path d="M2 1v8l7-4z"/></svg>',STOP='<svg viewBox="0 0 10 10"><path d="M2 2h6v6H2z"/></svg>';
+
+  function paint(){const on=!!K().pads;kb.classList.toggle('kbpads',on);sw.classList.toggle('on',on);if(!on){box.innerHTML='';return}
+    const ci=src(),ch=chopped(),w=box.clientWidth||kb.clientWidth||800;
+    let h=`<div class="kbp-top"><div class="kbp-src"><button class="kbp-b${ci<0?' on':''}" data-src="drums">drums</button>`;
+    ch.forEach(i=>{h+=`<button class="kbp-b${ci===i?' on':''}" data-src="${TRACKS[i].id}">chop · ${esc(TRACKS[i].name.toLowerCase())}</button>`});
+    h+=`</div><button class="kbp-b kbp-rec${recording?' on':''}" data-a="rec"><i></i>rec</button><button class="kbp-b ply${playing?' on':''}" data-a="play">${playing?STOP:PLAY} ${playing?'stop':'play'}</button></div>`;
+    let pads=[];
+    if(ci<0)pads=(typeof trkDrums==='function'?trkDrums():[]).map(i=>({i,name:TRACKS[i].name.toLowerCase(),col:trkCol?trkCol(i):'',sub:''}));
+    else{const C=chopOf(TRACKS[ci].id);pads=C.cuts.map((_,k)=>({i:ci,k,name:String(k+1),col:trkCol?trkCol(ci):'',sub:TRACKS[ci].name.toLowerCase()}))}
+    const cols=w>=760?8:4,rows=Math.ceil(pads.length/cols)||1,ph=Math.max(48,Math.min(78,Math.floor((Math.min(innerHeight*.34,300)-(rows-1)*6)/rows)));
+    h+=pads.length?`<div class="kbp-g" style="--c:${cols};--h:${ph}px">`+pads.map((p,n)=>`<button class="kbp-p" data-n="${n}" style="--tc:${p.col}"><b>${esc(p.name)}</b>${p.k==null?'<i></i>':''}<small>${esc(p.sub)}</small></button>`).join('')+'</div>'
+      :'<div class="kbp-none">no drum tracks</div>';
+    box.innerHTML=h;
+    box.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{K().padsrc=b.dataset.src;save();paint()});
+    box.querySelector('[data-a="rec"]').onclick=()=>{$('#recBtn').click();paint()};
+    box.querySelector('[data-a="play"]').onclick=()=>{try{playing?stop():play()}catch(e){globalThis.__el&&globalThis.__el(e)}setTimeout(paint,60)};
+    box.querySelectorAll('.kbp-p').forEach(el=>{const p=pads[+el.dataset.n];
+      el.addEventListener('pointerdown',e=>{e.preventDefault();try{if(p.k!=null)chopHit(p.i,p.k);else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
+        el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)})})}
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  sw.onclick=()=>{K().pads=K().pads?0:1;save();paint();toast(K().pads?'Pads · tap to play, rec writes into the pattern':'Piano')};
+  /* follow: a new chop, a track added, rec/play pressed elsewhere, the keyboard opened, the window resized */
+  let sig='';setInterval(()=>{if(kb.hidden||!K().pads)return;const s=[recording,playing,chopped().join(','),(typeof trkDrums==='function'?trkDrums().length:0),src()].join('|');if(s!==sig){sig=s;paint()}},400);
+  new MutationObserver(()=>{if(!kb.hidden)paint()}).observe(kb,{attributes:true,attributeFilter:['hidden']});
+  addEventListener('resize',()=>{if(!kb.hidden&&K().pads)paint()});
+  window.__kbPads={paint};
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
