@@ -2,6 +2,8 @@
 .sed{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(8,8,10,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .sed[hidden]{display:none}
 .sed-in{width:min(1200px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:28px;background:rgba(24,24,27,.92);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 40px 80px -30px rgba(0,0,0,.8);color:#F2F1EC}
+/* (v363) nothing in the editor may shrink: with chop's pads open the box scrolls, and the wave and overview had shrunk to nothing */
+.sed-in>*{flex-shrink:0}
 .sed.pop .sed-in{animation:fullin .4s cubic-bezier(.2,1.1,.4,1) both}
 .sed-h{display:flex;align-items:center;gap:12px}
 .sed-h .dot{width:26px;height:26px;border-radius:50%;background:var(--tc);color:#111;display:grid;place-items:center;font:600 11px var(--f-mono);flex:none}

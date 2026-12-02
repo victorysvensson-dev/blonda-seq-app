@@ -263,6 +263,7 @@
 256d-master-fx-modulation.js
 256e-one-grab-handle.js
 256f-project-view-studio.js
+256g-flat-panels.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257b-error-log-view.js
 258-html.html
