@@ -370,10 +370,14 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     private func callTool(_ name: String, _ args: [String: Any]) async throws -> Any {
         if sessionId == nil { try await initialize() }
         let r = try await rpc("tools/call", ["name": name, "arguments": args])
-        let text = (r["content"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined(separator: "\n") ?? ""
+        let texts = (r["content"] as? [[String: Any]])?.compactMap { $0["text"] as? String } ?? []
+        let text = texts.joined(separator: "\n")
         if (r["isError"] as? Bool) == true { throw Fail(text.isEmpty ? "Suno could not do it" : String(text.prefix(400))) }
         if let s = r["structuredContent"] { return s }
-        if let o = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed), JSONSerialization.isValidJSONObject(["v": o]) { return o }
+        /* (v373) each text part on its own: Suno's answer can be JSON plus a line of text, which as one string is not JSON */
+        for t in texts {
+            if let o = try? JSONSerialization.jsonObject(with: Data(t.utf8)), o is [String: Any] || o is [Any] { return o }
+        }
         return text
     }
 

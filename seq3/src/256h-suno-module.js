@@ -65,7 +65,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
         <button class="sn-bt${P.key&&k?' on':''}" data-a="key" title="Suno makes it in the song's key">${k?(P.key?'key '+k:'any key'):'any key'}</button>
         <button class="sn-bt go" data-a="gen" ${busy?'disabled':''} style="margin-left:auto">generate</button></div>
       <div class="sn-st${err?' err':''}${busy?' busy':''}">${esc(msg)}</div>
-      ${RES.length?'<div class="sn-lab">made</div><div class="sn-res" id="snRes"></div>':''}
+      ${RES.length?'<div class="sn-lab">made</div>'+(RES.some(r=>r.todo)?'<div class="sn-hint">get brings a sound into SEQ.3 · each uses 1 Suno download credit</div>':'')+'<div class="sn-res" id="snRes"></div>':''}
       <div class="sn-row"><button class="sn-bt sm" data-a="set">${settings?'close':'settings'}</button><span class="sn-hint">claude ${ST.claude?'on · sharper descriptions':'off'}</span></div>
       ${settings?`<div class="sn-lab">claude (optional)</div><div class="sn-hint">With your own Claude API key (from console.anthropic.com) Claude turns your words into a sharper description for Suno. The key stays on this device.</div>
         <div class="sn-key"><input id="snK" type="password" autocomplete="off" placeholder="${ST.claude?'key saved · paste a new one to replace':'sk-ant-…'}"><button class="sn-bt" data-a="ksave">save</button>${ST.claude?'<button class="sn-bt" data-a="kdel">remove</button>':''}</div>
@@ -77,6 +77,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       it.querySelector('b').textContent=r.name;it.querySelector('small').textContent=r.info;
       it.querySelector('.pl').onclick=()=>preview(r);
       const to=it.querySelector('.to');
+      if(r.todo){const g=document.createElement('button');g.className='sn-bt sm go';g.textContent=r.busy?'…':'get';g.title='Bring it into SEQ.3 (uses 1 Suno download credit)';g.onclick=()=>getOne(r);to.appendChild(g);it.querySelector('.pl').disabled=true;box.appendChild(it);return}
       if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'){[0,1,2,3].forEach(k=>{const b=document.createElement('button');b.className='sn-bt sm'+(S.loops[k]&&S.loops[k].sid===r.sid?' on':'');b.textContent='L'+(k+1);b.title='Put it in loop slot '+(k+1);
         b.onclick=()=>{const sm=SMP.get(r.sid);if(sm){assignLoop(sm,k);render()}};to.appendChild(b)})}
       const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on the perc track';c.onclick=()=>chopIt(r);to.appendChild(c);
@@ -114,24 +115,31 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       const args={description:desc.slice(0,500),loop:!!P.loop,tempo,title:q.slice(0,60)};if(key)args.key=key;
       const r=await N.suno.call('sounds-create',args);
       let ids=dig(r,'clip_ids');if(!Array.isArray(ids)){const one=dig(r,'id');ids=one?[one]:[]}
-      if(!ids.length)throw new Error('Suno gave no sounds back');
+      /* (v373) whatever shape the answer has: the clips' ids are the uuids in it */
+      if(!ids.length)ids=[...new Set((JSON.stringify(r)||'').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi)||[])].slice(0,4);
+      if(!ids.length)throw new Error('Suno gave no sounds back: '+String(typeof r==='string'?r:JSON.stringify(r)).slice(0,160));
       let clips=null;
       for(let tries=0;tries<8;tries++){const w=await N.suno.call('audio-wait',{ids:ids.slice(0,12),until:'complete'});
-        clips=Array.isArray(w&&w.clips)?w.clips:[w];if(clips.every(c=>c&&(c.status==='complete'||c.status==='error'||c.error)))break;say('Suno is still making them…')}
+        clips=Array.isArray(w&&w.clips)?w.clips:(w&&typeof w==='object'?[w]:ids.map(id=>({id})));if(clips.every(c=>c&&(c.status==='complete'||c.status==='error'||c.error)))break;say('Suno is still making them…')}
       const ok=(clips||[]).filter(c=>c&&c.status!=='error'&&!c.error);if(!ok.length)throw new Error('Suno could not make the sounds');
-      let n=0,firstLoop=true;
-      for(const c of ok){n++;say(`downloading ${n} of ${ok.length}…`);
-        let url=audioUrl(c);
-        if(!url){let d=null;for(let t=0;t<4;t++){d=await N.suno.call('audio-download',{id:c.id,format:'wav'});const s=String(dig(d,'status')||'');if(s==='requires_credit'){d=null;break}if(s!=='processing')break}
-          url=d&&(typeof d.url==='string'?d.url:dig(d,'url'))}
-        if(!url){say('Suno wants a download credit for this sound · it is in your Suno library',1);continue}
-        const title=String(c.title||q).slice(0,48);
-        const f=await N.suno.fetch(url,title);const blob=await (await fetch(f.u)).blob();
-        const res=await addSound(blob,title,tempo,key);if(!res)continue;RES.push(res);
-        if(res.kind==='loop'&&firstLoop){firstLoop=false;const k=(S.loops||[]).findIndex(L=>!L.sid);const sm=SMP.get(res.sid);if(k>=0&&sm){assignLoop(sm,k);res.info+=' · in loop '+(k+1)}}
-        render()}
-      busy=false;say(RES.length?`${RES.length} sound${RES.length>1?'s':''} in the library`+(RES.some(r=>r.info.includes('in loop'))?'':' · put one in a loop slot below'):'nothing came back',!RES.length)}
+      /* (v373) bringing a sound into SEQ.3 is a download on Suno's side, and it uses one of the user's Suno download credits:
+         each sound waits under "made" with a get button that says so; nothing is spent without the user pressing it */
+      for(const c of ok)RES.push({id:c.id,name:String(c.title||q).slice(0,48),info:'made · in your Suno library',tempo,key,todo:1});
+      busy=false;say(`${ok.length} sound${ok.length>1?'s':''} made · press get to bring one into SEQ.3`)}
     catch(e){busy=false;say(e.message||String(e),1)}}
+
+  /* get: download one made sound (1 Suno download credit), cut it and put it in the library / an empty loop slot */
+  async function getOne(r){if(r.busy)return;r.busy=1;r.info='downloading…';render();
+    try{let d=null,url=null;
+      for(let t=0;t<6;t++){d=await N.suno.call('audio-download',{id:r.id,format:'wav',confirm:true});const st=String(dig(d,'status')||'');url=typeof d==='object'?(d.url||dig(d,'url')):null;if(url||st!=='processing')break;await new Promise(z=>setTimeout(z,1500))}
+      if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
+      const f=await N.suno.fetch(url,r.name);const blob=await (await fetch(f.u)).blob();
+      const res=await addSound(blob,r.name,r.tempo,r.key);if(!res)throw new Error('the sound could not be read');
+      Object.assign(r,res,{todo:0});
+      if(res.kind==='loop'){const k=(S.loops||[]).findIndex(L=>!L.sid);const sm=SMP.get(res.sid);if(k>=0&&sm){assignLoop(sm,k);r.info+=' · in loop '+(k+1)}}
+      say('in the library'+(r.info.includes('in loop')?'':' · put it in a loop slot'))}
+    catch(e){r.info='could not get it: '+(e.message||e);say(r.info,1)}
+    r.busy=0;render()}
 
   /* cut to whole bars at the song's tempo (a loop), save as wav and add to the library like a dropped file */
   async function addSound(blob,title,tempo,key){
