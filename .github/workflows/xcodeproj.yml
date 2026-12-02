@@ -19,4 +19,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: SEQ3-xcodeproj, path: Shell/SEQ3.xcodeproj }
       - name: Project in the log (artifact downloads can be blocked)
-        run: cd Shell && tar czf /tmp/xp.tgz SEQ3.xcodeproj && echo "XPSIZE $(wc -c </tmp/xp.tgz)" && base64 -w 1000 /tmp/xp.tgz | sed 's/^/XPB64 /'
+        run: cd Shell && git status --porcelain --untracked-files=all . | grep -v "Vendor/" ; tar czf /tmp/xp.tgz SEQ3.xcodeproj $(git ls-files --others --exclude-standard . | grep -v "^SEQ3.xcodeproj|^Vendor/") && echo "XPSIZE $(wc -c </tmp/xp.tgz)" && base64 -w 1000 /tmp/xp.tgz | sed 's/^/XPB64 /'
