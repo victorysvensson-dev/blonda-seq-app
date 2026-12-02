@@ -106,7 +106,7 @@ if(!window.claude)Object.defineProperty(window,'claude',{configurable:true,value
 /* ---- (v365) Suno, on the user's own Suno account (and their own Claude key if they add one): SunoBridge.swift ---- */
 {const W={};let sid=0;N.sunoStep=m=>{try{N._snStep&&N._snStep(String(m))}catch(e){}};N.sunoDone=(id,ok,p)=>{const w=W[id];if(!w)return;delete W[id];if(ok)w.res(p);else w.rej(new Error(String(p)))};
  const q=(op,o)=>new Promise((res,rej)=>{const id=++sid;W[id]={res,rej};post(Object.assign({t:'suno',op,id},o||{}))});
- N.suno={status:()=>q('status'),login:()=>q('login'),logout:()=>q('logout'),call:(tool,args)=>q('call',{tool,args:args||{}}),
+ N.suno={status:()=>q('status'),login:()=>q('login'),trace:()=>q('trace'),logout:()=>q('logout'),call:(tool,args)=>q('call',{tool,args:args||{}}),
    fetch:(url,name)=>q('fetch',{url,name}),claudeKey:k=>q('claude-key',{key:k||''}),claude:(system,prompt)=>q('claude',{system,prompt})}}
 
 /* ---- importing sounds: the app's own picker (several files at once, whole folders too) ---- */

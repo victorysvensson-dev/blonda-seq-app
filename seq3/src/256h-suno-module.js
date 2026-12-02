@@ -33,6 +33,7 @@
 .sn-it b{display:block;font:500 11.5px var(--f-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sn-it small{display:block;font-size:9.5px;color:rgba(245,245,242,.5);margin-top:2px}
 .sn-it .to{display:flex;gap:4px}
+.sn-tr{margin:0;padding:8px 10px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:500 9.5px/1.5 var(--f-mono);color:rgba(245,245,242,.75);background:#141517;box-shadow:inset 0 0 0 1px #373738;-webkit-user-select:text;user-select:text}
 .sn-hint{font-size:9.5px;line-height:1.55;color:rgba(245,245,242,.45)}
 .sn-key{display:flex;gap:6px}.sn-key input{flex:1;min-width:0;height:34px;box-sizing:border-box;padding:0 10px;border:0;border-radius:0;background:#141517;color:#F5F5F2;box-shadow:inset 0 0 0 1px #373738;font:500 11px var(--f-mono);outline:none}
 body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.head.appendChild(st);
@@ -43,7 +44,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const B=card.querySelector('.sn-b');
   const PK='blonda.suno';let P={q:'',loop:1,key:1};try{Object.assign(P,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){globalThis.__el&&globalThis.__el(e)}
   const keepP=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){globalThis.__el&&globalThis.__el(e)}};
-  let logging=false;/* (v366) the app tells each step of the sign-in */N._snStep=m=>{if(logging)say(m)};
+  let logging=false,TR=[];/* (v366) the app tells each step of the sign-in */N._snStep=m=>{if(logging)say(m)};
   let ST={suno:false,claude:false},busy=false,RES=[],settings=false,msg='',err=false;
 
   /* the song's key: the Starter's key (root 0–11 from C, its mode) */
@@ -55,7 +56,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   function render(){
     if(!ST.suno){B.innerHTML=`<div class="sn-hint">Make loops and sounds with Suno, in the song's tempo and key, straight into the loop slots.
       It uses your own Suno account (Pro plan): each sound costs 1 Suno credit and is saved in your Suno library too.</div>
-      <div class="sn-row"><button class="sn-bt go" data-a="login" ${logging?'disabled':''}>connect suno</button></div><div class="sn-st${err?' err':''}${logging?' busy':''}">${esc(msg)}</div>`;$('#snRead').textContent='not connected';bind();return}
+      <div class="sn-row"><button class="sn-bt go" data-a="login" ${logging?'disabled':''}>connect suno</button></div><div class="sn-st${err?' err':''}${logging?' busy':''}">${esc(msg)}</div>
+      ${TR.length?`<div class="sn-lab">what suno answered</div><pre class="sn-tr">${esc(TR.join('\n'))}</pre><div class="sn-row"><button class="sn-bt sm" data-a="copytr">copy</button></div>`:''}`;$('#snRead').textContent='not connected';bind();return}
     const k=songKey();
     B.innerHTML=`<textarea class="sn-in" id="snQ" maxlength="400" placeholder="what are you looking for? e.g. dusty boom bap drums, warm rhodes chords, airy vocal chops"></textarea>
       <div class="sn-row"><button class="sn-bt${P.loop?' on':''}" data-a="loop">${P.loop?'loop':'one-shot'}</button>
@@ -84,7 +86,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const say=(m,e)=>{msg=m||'';err=!!e;render()};
 
   async function act(a){
-    if(a==='login'){logging=true;say('connecting…');try{await N.suno.login();ST.suno=true;logging=false;say('connected · write what you look for')}catch(e){logging=false;say(e.message==='cancelled'?'':'could not connect: '+e.message,e.message!=='cancelled')}}
+    if(a==='login'){logging=true;TR=[];say('connecting…');try{await N.suno.login();ST.suno=true;logging=false;say('connected · write what you look for')}catch(e){logging=false;try{TR=N.suno.trace?await N.suno.trace():[]}catch(_){TR=[]}say(e.message==='cancelled'?'sign-in closed · what Suno answered is below':'could not connect: '+e.message,1)}}
+    else if(a==='copytr'){try{await navigator.clipboard.writeText(TR.join('\n'));say('copied')}catch(e){say('could not copy',1)}}
     else if(a==='logout'){await N.suno.logout().catch(()=>{});ST.suno=false;settings=false;say('')}
     else if(a==='loop'){P.loop=P.loop?0:1;keepP();render()}
     else if(a==='key'){P.key=P.key?0:1;keepP();render()}

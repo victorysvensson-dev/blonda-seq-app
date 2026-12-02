@@ -23,6 +23,9 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     private let anchor: () -> UIWindow?
     /// (v366) each step of the sign-in shows in the card, so a wait is never silent
     var step: (String) -> Void = { _ in }
+    /// (v369) what Suno answered at each step of the last sign-in, shown in the card after it (nothing secret in it)
+    private var trace: [String] = []
+    private func note(_ t: String) { trace.append(t); NSLog("SEQ3 suno: %@", t) }
     private var authSession: ASWebAuthenticationSession?
     private var sessionId: String?
     private var protocolVersion = "2025-06-18"
@@ -56,6 +59,8 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                 case "login":
                     do { try await self.login() } catch { Store.client = nil; throw error }   // (v368) a failed sign-in registers anew next time
                     self.reply(id, true, ["suno": true])
+                case "trace":
+                    self.reply(id, true, self.trace)
                 case "logout":
                     Store.token = nil; Store.client = nil; self.sessionId = nil
                     self.reply(id, true, ["suno": false])
@@ -92,6 +97,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
 
     @MainActor
     private func login() async throws {
+        trace = []
         let (resourceMeta, wwwScope) = try await discoverResource()
         guard let asList = resourceMeta["authorization_servers"] as? [String], let asStr = asList.first, let asURL = URL(string: asStr) else {
             throw Fail("Suno did not say where to sign in")
@@ -124,6 +130,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         if !scopes.isEmpty { items.append(URLQueryItem(name: "scope", value: scopes.joined(separator: " "))) }
         q.queryItems = items
         guard let authURL = q.url else { throw Fail("bad sign-in address") }
+        note("sign-in page \(asv.authorize.absoluteString) · client \(clientId.prefix(48)) · scope \(scopes.joined(separator: " "))")
 
         let cb: URL = try await withCheckedThrowingContinuation { cont in
             let s = ASWebAuthenticationSession(url: authURL, callbackURLScheme: Self.scheme) { url, err in
@@ -157,7 +164,12 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     private func discoverResource() async throws -> ([String: Any], String?) {
         await MainActor.run { self.step("finding Suno's sign-in…") }
         for s in ["https://api.suno.com/.well-known/oauth-protected-resource/mcp", "https://api.suno.com/.well-known/oauth-protected-resource"] {
-            if let u = URL(string: s), let j = try? await getJSON(u), j["authorization_servers"] != nil { return (j, nil) }
+            guard let u = URL(string: s) else { continue }
+            do {
+                let j = try await getJSON(u)
+                note("resource \(u.path) → ok · servers \((j["authorization_servers"] as? [String])?.joined(separator: ",") ?? "none") · scopes \((j["scopes_supported"] as? [String])?.joined(separator: " ") ?? "-")")
+                if j["authorization_servers"] != nil { return (j, nil) }
+            } catch { note("resource \(u.path) → \((error as? Fail)?.msg ?? error.localizedDescription)") }
         }
         await MainActor.run { self.step("asking Suno's server where to sign in…") }
         var candidates: [URL] = []
@@ -168,7 +180,9 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         req.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
         let probe: [String: Any] = ["jsonrpc": "2.0", "id": 0, "method": "initialize", "params": initParams]
         req.httpBody = try JSONSerialization.data(withJSONObject: probe)
-        if let res = try? await send(req, 15), let h = (res.1 as? HTTPURLResponse)?.value(forHTTPHeaderField: "WWW-Authenticate") {
+        if let res = try? await send(req, 15) {
+            let h = (res.1 as? HTTPURLResponse)?.value(forHTTPHeaderField: "WWW-Authenticate") ?? ""
+            note("mcp probe → \((res.1 as? HTTPURLResponse)?.statusCode ?? 0) \(h)")
             if let m = Self.param(h, "resource_metadata"), let u = URL(string: m) { candidates.append(u) }
             scope = Self.param(h, "scope")
         }
@@ -189,13 +203,18 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
             "\(host)\(path)/.well-known/openid-configuration",
         ].compactMap(URL.init(string:))
         for u in urls {
-            guard let j = try? await getJSON(u), let a = (j["authorization_endpoint"] as? String).flatMap(URL.init(string:)),
+            let jj: [String: Any]
+            do { jj = try await getJSON(u) } catch { note("auth \(u.absoluteString) → \((error as? Fail)?.msg ?? error.localizedDescription)"); continue }
+            note("auth \(u.absoluteString) → authorize \(jj["authorization_endpoint"] as? String ?? "-") · token \(jj["token_endpoint"] as? String ?? "-") · register \(jj["registration_endpoint"] as? String ?? "-") · cimd \(jj["client_id_metadata_document_supported"].map { "\($0)" } ?? "-") · auth methods \((jj["token_endpoint_auth_methods_supported"] as? [String])?.joined(separator: ",") ?? "-")")
+            let j = jj
+            guard let a = (j["authorization_endpoint"] as? String).flatMap(URL.init(string:)),
                   let t = (j["token_endpoint"] as? String).flatMap(URL.init(string:)) else { continue }
             return AuthServer(authorize: a, token: t, register: (j["registration_endpoint"] as? String).flatMap(URL.init(string:)),
                               cimd: (j["client_id_metadata_document_supported"] as? Bool) ?? false,
                               scopes: (j["scopes_supported"] as? [String]) ?? [])
         }
         // no metadata at all: the default addresses on the sign-in host (MCP's fallback)
+        note("auth: no metadata, using \(host)/authorize")
         if let a = URL(string: host + "/authorize"), let t = URL(string: host + "/token") {
             return AuthServer(authorize: a, token: t, register: URL(string: host + "/register"), cimd: false, scopes: [])
         }
@@ -206,8 +225,8 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     /// client metadata documents and has no registration, BLONDA's published document.
     private func client(_ asv: AuthServer) async throws -> String {
         /* (v368) where Suno reads client metadata documents, BLONDA's published one is the app's id (no registration) */
-        if asv.cimd { return Self.cimdURL }
-        if let c = Store.client, c.endpoint == asv.token.absoluteString { return c.id }
+        if asv.cimd { note("client: id document \(Self.cimdURL)"); return Self.cimdURL }
+        if let c = Store.client, c.endpoint == asv.token.absoluteString { note("client: kept \(c.id.prefix(10))…"); return c.id }
         if let reg = asv.register {
             await MainActor.run { self.step("registering SEQ.3 with Suno (\(reg.host ?? "?"))…") }
             let full: [String: Any] = [
@@ -231,6 +250,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                 do {
                     let (d, r) = try await send(req, 20)
                     let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+                    note("register \(reg.absoluteString) → \(code) \(String(decoding: d.prefix(400), as: UTF8.self))")
                     if (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let id = j["client_id"] as? String {
                         Store.client = ClientReg(id: id, endpoint: asv.token.absoluteString)
                         return id
@@ -238,6 +258,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                     last = "\(code) " + String(decoding: d.prefix(300), as: UTF8.self)
                 } catch {
                     last = (error as? Fail)?.msg ?? error.localizedDescription
+                    note("register → \(last)")
                 }
                 await MainActor.run { self.step("registering again, the simple way…") }
             }
