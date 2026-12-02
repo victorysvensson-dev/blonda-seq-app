@@ -15,7 +15,10 @@ import UIKit
 final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProviding {
     static let mcpURL = URL(string: "https://api.suno.com/mcp")!
     static let scheme = "se.blonda.seq3"
-    static let redirect = "se.blonda.seq3:/oauth/suno"
+    /// (v372) Suno only takes https return addresses ("invalid_redirect_uri" for se.blonda.seq3:). Suno sends the answer to
+    /// this page on blonda.studio (blonda-studio repo, public/seq3/suno-callback.html), which hands it straight to the app
+    /// as se.blonda.seq3:/oauth/suno?code=… – the sign-in sheet catches that address. The page keeps nothing.
+    static let redirect = "https://blonda.studio/seq3/suno-callback.html"
     /// BLONDA's client metadata document (blonda-studio repo, public/seq3/suno-client.json)
     static let cimdURL = "https://blonda.studio/seq3/suno-client.json"
 
@@ -240,7 +243,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
             let full: [String: Any] = [
                 "client_name": "BLONDA SEQ.3", "redirect_uris": [Self.redirect],
                 "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
-                "token_endpoint_auth_method": "none", "application_type": "native",
+                "token_endpoint_auth_method": "none", "application_type": "web",
                 "client_uri": "https://blonda.studio",
             ]
             let plain: [String: Any] = [
