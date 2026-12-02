@@ -61,7 +61,6 @@ struct StxState {
     int8_t lx[4] = {-1, -1, -1, -1};   // the last hit of each bar's rhythm (web stxRh(P)[b].lastIndexOf('x')), for the echo throw
     float atm = 0; int atmK = 0;   // the atmosphere bed: its level knob (web S.stx.k.atm) and kind (0 vinyl, 1 regn, 2 rum; web P.atmK)
     const SampleData* atmBuf = nullptr;
-    const SampleData* haloBuf = nullptr;   // (v356) HALO's source (bound by the Host from Project::haloSrc)
     struct Sw { uint8_t nn = 0; float l = 0; uint8_t ns[8]{}; };
     std::array<Sw, 64> sw{};   // the swell ("sug", fx 9) written into the loop: per step its notes and length in steps (web plan.sw)
     Sw sw0{};                  // the first chord of the loop, for the swell held live

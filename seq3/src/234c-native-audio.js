@@ -48,8 +48,7 @@
      float32 at the engine's rate (resampled here by the browser if the page runs at another rate). The app puts them in
      the engine's bank and the engine binds them where the project uses them. */
   function needIds(){const s=new Set();try{Object.values(S.dk||{}).forEach(k=>{if(typeof k==='string'&&k.startsWith('smp:'))s.add(k.slice(4))});
-    (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)});
-    /* (v356) HALO playing a library sample */const kE=S.eng&&S.eng.halo;if(kE&&String(kE.src||'').startsWith('smp:')&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='halo'))s.add(String(kE.src).slice(4))}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
+    (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)})}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
   const SQ={have:new Set(),busy:false,want:new Set()};
   /* Simple's rendered instruments (rhodes, flygel …): the notes the C++ engine plays are rendered here at its rate and sent like
      samples ("ins:<name>:<note>", ":m" when mono). A coarse set goes first so the engine always has a note within a few
@@ -67,9 +66,6 @@
     try{const list=needIds().map(id=>({id,get:async()=>{const sm=SMP.get(id);return sm?await ensureBuf(sm):null}}));
       stxSlots().forEach(s=>{if(s)s.bufs.forEach(b=>list.push({id:b.id,get:async()=>b.buf}))});
       msxBufs().forEach(b=>list.push({id:b.id,get:async()=>b.buf}));
-      /* (v356) HALO's built-in source: made here (seeded, the same every time) at the engine's rate, sent as "halo:<name>" */
-      try{const kE=S.eng&&S.eng.halo,src=kE?String(kE.src||'vox'):'vox';if(window.HALO_API&&!src.startsWith('smp:')&&TRACKS.some(t=>t.mel&&S.inst[t.id]==='halo')){const id=HALO_API.srcId(kE);
-        list.push({id,get:async()=>{const sr=K.st.sr,[L,R]=HALO_API.src(id.slice(5),sr),b=new AudioBuffer({length:L.length,numberOfChannels:2,sampleRate:sr});b.copyToChannel(L,0);b.copyToChannel(R,1);return b}})}}catch(e){globalThis.__el&&globalThis.__el(e)}
       /* the Starter's atmosphere bed: the page makes it (seeded, the same every time) at the engine's rate */
       try{const P=S.stx;if(P&&+(P.k&&P.k.atm||0)>0&&typeof insAtmos==='function'){const kind=INS_ATM.includes(P.atmK)?P.atmK:'vinyl';list.push({id:'atm:'+kind,get:async()=>insAtmos(new OfflineAudioContext(2,1,K.st.sr),kind)})}}catch(e){globalThis.__el&&globalThis.__el(e)}
       for(const it of insItems()){if(!K.on)break;if(SQ.have.has(it.base)||SQ.have.has(it.base+':m'))continue;let ch=null;try{ch=it.get()}catch(e){globalThis.__el&&globalThis.__el(e)}

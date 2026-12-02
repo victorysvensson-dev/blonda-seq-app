@@ -20,7 +20,7 @@
   [panes,pl,pr].forEach(el=>el&&el.addEventListener('scroll',onScroll,{passive:true}));setTimeout(()=>{const x=document.querySelector('.pane.extra');x&&x.addEventListener('scroll',onScroll,{passive:true})},400);fh&&fh.addEventListener('scroll',onScroll,{passive:true,capture:true});
   addEventListener('resize',all);setInterval(()=>{if(CO.matches)all()},300);all();
   /* intent gate: on touch, a swipe that starts on a control scrolls the page; a short hold (or a sideways drag on sideways controls) grabs the control */
-  const GV='.knob,.ha-k,.ha-ring canvas,.bkn,.cl-k,.cl-st,.edial,.snd-tile:not(.wide),.dl-disc,.dl-it,.syn-big,.syn-sm,.pnum,.ms .fd,.orb-ctl b,.xy,.syn-cv',GH='.cells,.bigsteps,.snd-hero,.snd-tile.wide,.dl-ruler,.sins-vel,.lp .vol,.ms .pn,.orb',GA=GV+','+GH,HOLD=160,SLOP=7;
+  const GV='.knob,.bkn,.cl-k,.cl-st,.edial,.snd-tile:not(.wide),.dl-disc,.dl-it,.syn-big,.syn-sm,.pnum,.ms .fd,.orb-ctl b,.xy,.syn-cv',GH='.cells,.bigsteps,.snd-hero,.snd-tile.wide,.dl-ruler,.sins-vel,.lp .vol,.ms .pn,.orb',GA=GV+','+GH,HOLD=160,SLOP=7;
   /* one gate per finger, so two hands can work at once (keyboard + knob, two knobs …) */
   const GS=new Map();
   const performing=()=>{if(window.__kb&&__kb.touching&&__kb.touching())return true;for(const g of GS.values())if(g.st===1)return true;return false};

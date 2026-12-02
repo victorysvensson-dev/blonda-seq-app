@@ -85,8 +85,9 @@ $('#pjExp').onclick=async()=>{const p=pjSel();if(!p)return;if(p.id===CUR)libSync
   try{const f=new File([txt],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:p.name}).catch(()=>{});return}}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Exporterar '+fn)}catch(e){toast('Export stöds inte här')}};
 $('#pjImp').onclick=()=>$('#pjFile').click();
+/* (v360) no accept list on the file input: iPadOS greys out a file it does not see as JSON (a project sent from the iPhone could not be picked on the iPad); the content decides */
 $('#pjFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),d=o.data||o;if(!d.pats||d.pats.length!==4)throw 0;
-  const p={id:pjId(),name:o.name||f.name.replace(/\..*$/,''),t:Date.now(),c:Date.now(),data:d};LIB.push(p);libWrite();pjBuild();pjGo(pjOrder.indexOf(p));toast('Importerade '+p.name)}catch(err){toast('Kunde inte läsa filen')}};
+  const p={id:pjId(),name:o.name||f.name.replace(/\..*$/,''),t:Date.now(),c:Date.now(),data:d};LIB.push(p);libWrite();pjBuild();pjGo(pjOrder.indexOf(p));toast('Importerade '+p.name)}catch(err){toast('Kunde inte läsa filen – det är inget SEQ.3-projekt')}};
 addEventListener('resize',()=>{if(!pj.hidden){pjPose();pjTl()}});
 /* smooth playhead band over the step grid */
 const phb=document.createElement('div');phb.className='phband';const gridCard=document.querySelector('.card[data-card="grid"]');gridCard.appendChild(phb);

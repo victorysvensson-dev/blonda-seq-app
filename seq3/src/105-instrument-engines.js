@@ -5,11 +5,6 @@ function scaleChord(n){let i=SCALE.indexOf(n);if(i<0)i=SCALE.findIndex(x=>x>=n);
 const pc=v=>[String(Math.round(v*100)),'%'],msF=x=>x<1?[String(Math.round(x*1000)),'ms']:[x.toFixed(2),'s'];
 const FM_R=[.5,1,1.5,2,3,3.5,7];
 const ENG={
- /* (v356) HALO: granular (piece 256e) */
- halo:{name:'Halo',tag:'granular · play a sound live',dot:'#E9C54A',ps:[{k:'pos',l:'position',f:pc},{k:'size',l:'size',f:v=>msF(.01*Math.pow(100,v))},{k:'dens',l:'density',f:v=>[(2*Math.pow(50,v)).toFixed(v<.6?1:0),'/s']},{k:'scat',l:'scatter',f:pc},
-   {k:'motion',l:'motion',f:v=>{const s=(v-.5)*2,x=s<0?-s*s:s*s;return [(x>=0?'+':'')+x.toFixed(2),'×']}},{k:'sway',l:'sway',f:pc},{k:'swr',l:'sway rate',f:v=>{const h=.03*Math.pow(100,v);return [h<1?h.toFixed(2):h.toFixed(1),'hz']}},{k:'rev',l:'reverse',f:pc},{k:'pjit',l:'pitch drift',f:v=>['±'+(v*v*7).toFixed(1),'st']},{k:'spread',l:'spread',f:pc},
-   {k:'tone',l:'tone',f:v=>{const h=150*Math.pow(120,v);return h>=1000?[(h/1000).toFixed(1),'khz']:[String(Math.round(h)),'hz']}},{k:'oct',l:'octave up',f:pc},{k:'att',l:'attack',f:v=>msF(.002+v*v*4)},{k:'rel',l:'release',f:v=>msF(.02+v*v*8)}],
-   opts:[{k:'src',ch:[['vox','vox'],['glass','glass'],['string','string'],['air','air']]},{k:'key',ch:[[1,'follows the key'],[0,'fixed pitch']]},{k:'frz',ch:[[0,'moving'],[1,'frozen']]},{k:'fol',ch:[[0,'its own key'],[1,'follows the chords']]}]},
  msx:{name:'Sample+',tag:'your sampled instruments · multisample',dot:'#EDEBE3',ps:[{k:'att',l:'attack',f:v=>msF(.001+v*v*2)},{k:'dec',l:'decay',f:v=>msF(.02+v*v*4)},{k:'sus',l:'sustain',f:pc},{k:'rel',l:'release',f:v=>msF(.02+v*v*4)}],opts:[]},
  analog:{name:'Analog',tag:'subtractive · envelope',dot:'#F2788E'},
  enkel:{name:'Enkel',tag:'starterns ljud · enkel synt',ps:[],opts:[]},
@@ -53,7 +48,7 @@ const ENG={
 function engOvf(){const e=document.getElementById('engs');if(e)e.classList.toggle('ovf',e.scrollWidth>e.clientWidth+2)}
 addEventListener('resize',()=>{engOvf();requestAnimationFrame(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}})});
 try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();
-const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx','halo'];
+const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx'];
 let GL=null;
 /* (v272) VGL: the glide from the track's last note (voice mode), on top of any glide drawn in the notes */
 let VGL=null,VMONO=false;const VMS={};
@@ -73,7 +68,7 @@ function melVoice(id,t,v,p,out,note,len){const M=(S.vm||{})[id],m=M?M.m|0:0,gl=M
   try{melVoice0(id,t,v,p,o,note,len)}finally{VGL=null;VMONO=false}}
 function melVoice0(id,t,v,p,out,note,len){const e=S.inst[id]||'analog',vc=(VOIC1||VMONO||(S.chord&&S.chord[id]===0))?[0]:id==='pad'?scaleChord(note):VOIC[id];
   switch(e){case 'acid':acidVoice(id,t,v,p,out,note,len);break;case 'sub':subVoice(id,t,v,p,out,note,len);break;case 'fm':fmVoice(t,v,p,out,note,len,vc);break;
-    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'halo':if(window.haloVoice)haloVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
+    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
     default:synthVoice(t,v,p,out,note,len,S.synth[id],vc,id==='bass')}}
 function acidVoice(id,t,v,p,out,note,len){const E=S.eng.acid,fr=hz(note+p.tune),acc=v>=.95,last=acidLast[id],o=ctx.createOscillator();o.type=E.wave;
   if(E.slide&&last&&t>last.t&&t-last.t<len*1.6){o.frequency.setValueAtTime(last.f,t);o.frequency.exponentialRampToValueAtTime(fr,t+.02+E.st*.28)}else o.frequency.setValueAtTime(fr,t);acidLast[id]={t,f:fr};glideOsc(o.frequency,fr,t);
