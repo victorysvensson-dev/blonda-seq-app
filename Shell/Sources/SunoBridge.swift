@@ -98,7 +98,6 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         let asv = try await discoverAuthServer(asURL)
         var scopes = (resourceMeta["scopes_supported"] as? [String]) ?? asv.scopes
         if let w = wwwScope, !w.isEmpty { scopes = w.split(separator: " ").map(String.init) }
-        step(Store.client == nil ? "registering SEQ.3 with Suno…" : "opening the Suno sign-in…")
         let clientId = try await client(asv)
         step("opening the Suno sign-in page…")
 
@@ -167,7 +166,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         req.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
         let probe: [String: Any] = ["jsonrpc": "2.0", "id": 0, "method": "initialize", "params": initParams]
         req.httpBody = try JSONSerialization.data(withJSONObject: probe)
-        if let res = try? await http.data(for: req), let h = (res.1 as? HTTPURLResponse)?.value(forHTTPHeaderField: "WWW-Authenticate") {
+        if let res = try? await send(req, 15), let h = (res.1 as? HTTPURLResponse)?.value(forHTTPHeaderField: "WWW-Authenticate") {
             if let m = Self.param(h, "resource_metadata"), let u = URL(string: m) { candidates.append(u) }
             scope = Self.param(h, "scope")
         }
@@ -206,23 +205,40 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
     private func client(_ asv: AuthServer) async throws -> String {
         if let c = Store.client, c.endpoint == asv.token.absoluteString { return c.id }
         if let reg = asv.register {
-            var req = URLRequest(url: reg, timeoutInterval: 20)
-            req.httpMethod = "POST"
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            let meta: [String: Any] = [
+            await MainActor.run { self.step("registering SEQ.3 with Suno (\(reg.host ?? "?"))…") }
+            let full: [String: Any] = [
                 "client_name": "BLONDA SEQ.3", "redirect_uris": [Self.redirect],
                 "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
                 "token_endpoint_auth_method": "none", "application_type": "native",
                 "client_uri": "https://blonda.studio",
             ]
-            req.httpBody = try JSONSerialization.data(withJSONObject: meta)
-            let (d, r) = try await http.data(for: req)
-            let code = (r as? HTTPURLResponse)?.statusCode ?? 0
-            guard (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let id = j["client_id"] as? String else {
-                throw Fail("Suno did not accept the app (\(code)): " + String(decoding: d.prefix(300), as: UTF8.self))
+            let plain: [String: Any] = [
+                "client_name": "BLONDA SEQ.3", "redirect_uris": [Self.redirect],
+                "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
+                "token_endpoint_auth_method": "none",
+            ]
+            var last = "no answer"
+            for meta in [full, plain] {
+                var req = URLRequest(url: reg, timeoutInterval: 20)
+                req.httpMethod = "POST"
+                req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                req.setValue("application/json", forHTTPHeaderField: "Accept")
+                req.httpBody = try JSONSerialization.data(withJSONObject: meta)
+                do {
+                    let (d, r) = try await send(req, 20)
+                    let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+                    if (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let id = j["client_id"] as? String {
+                        Store.client = ClientReg(id: id, endpoint: asv.token.absoluteString)
+                        return id
+                    }
+                    last = "\(code) " + String(decoding: d.prefix(300), as: UTF8.self)
+                } catch {
+                    last = (error as? Fail)?.msg ?? error.localizedDescription
+                }
+                await MainActor.run { self.step("registering again, the simple way…") }
             }
-            Store.client = ClientReg(id: id, endpoint: asv.token.absoluteString)
-            return id
+            if asv.cimd { return "https://blonda.studio/seq3/suno-client.json" }
+            throw Fail("Suno did not accept the app at \(reg.absoluteString): \(last)")
         }
         if asv.cimd { return "https://blonda.studio/seq3/suno-client.json" }
         throw Fail("Suno has no way for the app to register")
@@ -234,7 +250,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.httpBody = form.map { "\($0.key)=\($0.value.formEscaped)" }.joined(separator: "&").data(using: .utf8)
-        let (d, r) = try await http.data(for: req)
+        let (d, r) = try await send(req, 25)
         let code = (r as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], j["access_token"] is String else {
             throw Fail("sign-in token refused (\(code)): " + String(decoding: d.prefix(300), as: UTF8.self))
@@ -278,7 +294,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         if !notify { body["id"] = myId }
         if let p = params { body["params"] = p }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (d, r) = try await http.data(for: req)
+        let (d, r) = try await send(req, 120)
         let h = r as? HTTPURLResponse
         let code = h?.statusCode ?? 0
         if code == 401 && !retried {
@@ -358,7 +374,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
             "messages": [["role": "user", "content": prompt]],
         ]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (d, r) = try await http.data(for: req)
+        let (d, r) = try await send(req, 60)
         let code = (r as? HTTPURLResponse)?.statusCode ?? 0
         let j = (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
         guard (200..<300).contains(code) else {
@@ -370,10 +386,26 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
 
     // MARK: - helpers
 
+    /// (v367) a hard limit on every request: URLSession's own timeout only counts silence, and a sign-in step stood
+    /// still for minutes. The request is cancelled and the error names the address that did not answer.
+    private func send(_ req: URLRequest, _ seconds: Double = 25) async throws -> (Data, URLResponse) {
+        let host = req.url?.host ?? "?"
+        return try await withThrowingTaskGroup(of: (Data, URLResponse).self) { g in
+            g.addTask { try await self.http.data(for: req) }
+            g.addTask {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                throw Fail("\(host) did not answer in \(Int(seconds)) s")
+            }
+            defer { g.cancelAll() }
+            guard let r = try await g.next() else { throw Fail("\(host) did not answer") }
+            return r
+        }
+    }
+
     private func getJSON(_ u: URL) async throws -> [String: Any] {
         var req = URLRequest(url: u, timeoutInterval: 15)
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (d, r) = try await http.data(for: req)
+        let (d, r) = try await send(req, 15)
         guard (r as? HTTPURLResponse)?.statusCode == 200, let j = try JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw Fail("no json") }
         return j
     }
