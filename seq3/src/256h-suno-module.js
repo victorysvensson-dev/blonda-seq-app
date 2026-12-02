@@ -78,10 +78,13 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       it.querySelector('.pl').onclick=()=>preview(r);
       const to=it.querySelector('.to');
       if(r.todo){const g=document.createElement('button');g.className='sn-bt sm go';g.textContent=r.busy?'…':'get';g.title='Bring it into SEQ.3 (uses 1 Suno download credit)';g.onclick=()=>getOne(r);to.appendChild(g);
-        const pl=it.querySelector('.pl');pl.title='listen on suno.com (free)';pl.onclick=()=>listen(r);box.appendChild(it);return}
+        const pl=it.querySelector('.pl');pl.title='listen in the Suno app or Safari (free)';pl.onclick=()=>listen(r);box.appendChild(it);return}
       if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'){[0,1,2,3].forEach(k=>{const b=document.createElement('button');b.className='sn-bt sm'+(S.loops[k]&&S.loops[k].sid===r.sid?' on':'');b.textContent='L'+(k+1);b.title='Put it in loop slot '+(k+1);
         b.onclick=()=>{const sm=SMP.get(r.sid);if(sm){assignLoop(sm,k);render()}};to.appendChild(b)})}
       const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on a free drum track';c.onclick=()=>chopIt(r);to.appendChild(c);
+      /* (v376) key: the Starter (and the synths that follow it) take key and chords from this sound */
+      const kb=document.createElement('button');kb.className='sn-bt sm';kb.textContent='key';kb.title='Key and chords from this sound to the Starter, so the synths play in the same key';
+      kb.onclick=async()=>{const sm=SMP.get(r.sid);if(!sm)return;initAudio();await ensureBuf(sm);if(!sm.buf)return;const A=window.__keyFromLoop&&window.__keyFromLoop.apply(sm,(S.loops||[]).find(l=>l&&l.sid===sm.id));if(A)say(`${STX_NN[A.root]} ${A.mode==='moll'?'minor':'major'} · ${A.names.join(' ')} → Starter`)};to.appendChild(kb);
       box.appendChild(it)});
     bind()}
   function bind(){B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a))}

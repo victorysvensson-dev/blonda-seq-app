@@ -25,6 +25,7 @@
   const cv=box.querySelector('canvas'),orb=box.querySelector('.sx-orb'),big=box.querySelector('.sx-big'),sub=box.querySelector('.sx-sub'),adv=box.querySelector('.sx-adv');
   let advOpen=(()=>{try{return localStorage.getItem('blonda.stx.adv')==='1'}catch(e){return false}})(),selSlot=0;
   const commit=(re)=>{save();if(STX.E)STX.E.apply(stx());paint(re)};
+  window.__stxCommit=commit;   /* (v376) the key-and-chords-from-a-loop button (256j) sets the Starter and repaints the card */
   const cyc=(L,v,d)=>{const i=L.indexOf(v);return L[((i<0?0:i)+d+L.length)%L.length]};
   const LISTS={root:()=>STX_NN,mode:()=>['moll','dur'],prog:P=>STX_BANK[P.mode].map(p=>p[0]),rn:()=>Object.keys(STX_RH),snd:()=>SNDS('ack'),arp:()=>STX_ARP,vc:()=>['tät','vid'],form:()=>STX_FORMN};
   const sndShow=(lay,s)=>s&&s.startsWith('e:')?stxSndName('e:'+(S.inst[stxTrkOf(lay,s)]||s.slice(2))):stxSndName(s);
