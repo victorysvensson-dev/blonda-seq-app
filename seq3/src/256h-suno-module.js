@@ -11,6 +11,11 @@
   const st=document.createElement('style');st.textContent=`
 .card.suno .sn-b{display:flex;flex-direction:column;gap:10px;font-family:var(--f-mono)}
 .sn-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+/* (v378) type, bpm and key as in Suno: a label and a choice of three; follow = the song (the Starter and synths) */
+.sn-opt{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center}.sn-opt>span{font:500 9.5px var(--f-mono);letter-spacing:.12em;color:rgba(245,245,242,.5)}
+.sn-seg{display:flex;gap:4px;flex-wrap:wrap}.sn-seg .sn-bt{height:32px;padding:0 10px}.sn-num{display:inline-flex;align-items:center;gap:2px}.sn-num b{min-width:34px;text-align:center;font:500 11px var(--f-mono)}
+.sn-keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-left:52px}.sn-keys .sn-bt{height:30px;padding:0}
+.sn-fol{font:10px var(--f-mono);color:rgba(245,245,242,.6);line-height:1.5}.sn-fol b{color:#E9C54A;font-weight:500}
 .sn-in{width:100%;box-sizing:border-box;min-height:64px;resize:vertical;padding:10px 12px;border:0;border-radius:0;background:#141517;color:#F5F5F2;
   box-shadow:inset 0 0 0 1px #373738;font:500 13px/1.4 var(--f-mono);outline:none;-webkit-user-select:text;user-select:text}
 .sn-in:focus{box-shadow:inset 0 0 0 1px #4E4F52}
@@ -43,6 +48,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   if(lpCard&&S.layout&&!Object.values(S.layout).flat().includes('suno'))lpCard.after(card);
   const B=card.querySelector('.sn-b');
   const PK='blonda.suno';let P={q:'',loop:1,key:1};try{Object.assign(P,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){globalThis.__el&&globalThis.__el(e)}
+  /* (v378) tm = tempo: follow the song / auto (Suno picks) / own; km = key: follow the Starter / any / own (ok) */
+  if(!P.tm)P.tm='song';if(!P.km)P.km=P.key?'song':'any';if(!P.bpm)P.bpm=120;if(!P.ok)P.ok='Am';let keyPick=false;
   const keepP=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){globalThis.__el&&globalThis.__el(e)}};
   let logging=false,TR=[];/* (v366) the app tells each step of the sign-in */N._snStep=m=>{if(logging)say(m)};
   let ST={suno:false,claude:false},busy=false,RES=[],settings=false,msg='',err=false;
@@ -50,6 +57,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   /* the song's key: the Starter's key (root 0–11 from C, its mode) */
   const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   function songKey(){try{const p=stx(),r=((Math.round(p.root||0)%12)+12)%12,minor=!/^(dur|lyd|mix|maj)/i.test(String(p.mode||'moll'));return NOTES[r]+(minor?'m':'')}catch(e){return null}}
+  const keyName=k=>k?String(k).replace(/m$/,'')+(/m$/.test(k)?' minor':' major'):'';
   const bpmNow=()=>Math.max(1,Math.min(300,Math.round(S.bpm||120)));
 
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -60,10 +68,13 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       ${TR.length?`<div class="sn-lab">what suno answered</div><pre class="sn-tr">${esc(TR.join('\n'))}</pre><div class="sn-row"><button class="sn-bt sm" data-a="copytr">copy</button></div>`:''}`;$('#snRead').textContent='not connected';bind();return}
     const k=songKey();
     B.innerHTML=`<textarea class="sn-in" id="snQ" maxlength="400" placeholder="what are you looking for? e.g. dusty boom bap drums, warm rhodes chords, airy vocal chops"></textarea>
-      <div class="sn-row"><button class="sn-bt${P.loop?' on':''}" data-a="loop">${P.loop?'loop':'one-shot'}</button>
-        <button class="sn-bt on" data-a="noop" title="Suno makes it in the song's tempo">${bpmNow()} bpm</button>
-        <button class="sn-bt${P.key&&k?' on':''}" data-a="key" title="Suno makes it in the song's key">${k?(P.key?'key '+k:'any key'):'any key'}</button>
-        <button class="sn-bt go" data-a="gen" ${busy?'disabled':''} style="margin-left:auto">generate</button></div>
+      <div class="sn-opt"><span>type</span><div class="sn-seg"><button class="sn-bt${!P.loop?' on':''}" data-a="type" data-v="0">one-shot</button><button class="sn-bt${P.loop?' on':''}" data-a="type" data-v="1">loop</button></div></div>
+      <div class="sn-opt"><span>bpm</span><div class="sn-seg"><button class="sn-bt${P.tm==='song'?' on':''}" data-a="tm" data-v="song" title="The song's tempo">follow ${bpmNow()}</button><button class="sn-bt${P.tm==='auto'?' on':''}" data-a="tm" data-v="auto" title="Suno picks the tempo">auto</button>
+        <span class="sn-num"><button class="sn-bt${P.tm==='own'?' on':''}" data-a="bpm" data-v="-1" aria-label="Slower">−</button><button class="sn-bt${P.tm==='own'?' on':''}" data-a="tm" data-v="own" title="Your own tempo"><b>${P.bpm}</b></button><button class="sn-bt${P.tm==='own'?' on':''}" data-a="bpm" data-v="1" aria-label="Faster">+</button></span></div></div>
+      <div class="sn-opt"><span>key</span><div class="sn-seg"><button class="sn-bt${P.km==='song'&&k?' on':''}" data-a="km" data-v="song" title="The key the Starter and the synths play in">follow ${k?keyName(k):'starter'}</button><button class="sn-bt${P.km==='any'?' on':''}" data-a="km" data-v="any" title="Suno picks the key">any</button><button class="sn-bt${P.km==='own'?' on':''}" data-a="kpick" title="Pick a key">${P.km==='own'?keyName(P.ok):'pick'} ▾</button></div></div>
+      ${keyPick?`<div class="sn-keys">${NOTES.map(n=>`<button class="sn-bt${P.km==='own'&&P.ok.replace(/m$/,'')===n?' on':''}" data-a="okn" data-v="${n}">${n}</button>`).join('')}<button class="sn-bt${/m$/.test(P.ok)?'':' on'}" data-a="okm" data-v="" style="grid-column:span 3">major</button><button class="sn-bt${/m$/.test(P.ok)?' on':''}" data-a="okm" data-v="m" style="grid-column:span 3">minor</button></div>`:''}
+      ${P.tm==='song'||P.km==='song'?`<div class="sn-fol">follows your idea: <b>${[P.km==='song'&&k?keyName(k):'',P.tm==='song'?bpmNow()+' bpm':''].filter(Boolean).join(' · ')}</b> · so it fits what the Starter and the synths play</div>`:''}
+      <div class="sn-row"><button class="sn-bt go" data-a="gen" ${busy?'disabled':''} style="margin-left:auto">generate</button></div>
       <div class="sn-st${err?' err':''}${busy?' busy':''}">${esc(msg)}</div>
       ${RES.length?'<div class="sn-lab">made</div>'+(RES.some(r=>r.todo)?'<div class="sn-hint">get brings a sound into SEQ.3 · each uses 1 Suno download credit</div>':'')+'<div class="sn-res" id="snRes"></div>':''}
       <div class="sn-row"><button class="sn-bt sm" data-a="set">${settings?'close':'settings'}</button><span class="sn-hint">claude ${ST.claude?'on · sharper descriptions':'off'}</span></div>
@@ -87,15 +98,20 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       kb.onclick=async()=>{const sm=SMP.get(r.sid);if(!sm)return;initAudio();await ensureBuf(sm);if(!sm.buf)return;const A=window.__keyFromLoop&&window.__keyFromLoop.apply(sm,(S.loops||[]).find(l=>l&&l.sid===sm.id));if(A)say(`${STX_NN[A.root]} ${A.mode==='moll'?'minor':'major'} · ${A.names.join(' ')} → Starter`)};to.appendChild(kb);
       box.appendChild(it)});
     bind()}
-  function bind(){B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a))}
+  function bind(){B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.v))}
   const say=(m,e)=>{msg=m||'';err=!!e;render()};
 
-  async function act(a){
+  async function act(a,v){
     if(a==='login'){logging=true;TR=[];say('connecting…');try{await N.suno.login();ST.suno=true;logging=false;say('connected · write what you look for')}catch(e){logging=false;try{TR=N.suno.trace?await N.suno.trace():[]}catch(_){TR=[]}say(e.message==='cancelled'?'sign-in closed · what Suno answered is below':'could not connect: '+e.message,1)}}
     else if(a==='copytr'){try{await navigator.clipboard.writeText(TR.join('\n'));say('copied')}catch(e){say('could not copy',1)}}
     else if(a==='logout'){await N.suno.logout().catch(()=>{});ST.suno=false;settings=false;say('')}
-    else if(a==='loop'){P.loop=P.loop?0:1;keepP();render()}
-    else if(a==='key'){P.key=P.key?0:1;keepP();render()}
+    else if(a==='type'){P.loop=+v;keepP();render()}
+    else if(a==='tm'){if(v==='own'&&P.tm!=='own'&&P.tm==='song')P.bpm=bpmNow();P.tm=v;keepP();render()}
+    else if(a==='bpm'){P.bpm=Math.max(40,Math.min(240,(P.tm==='own'?P.bpm:bpmNow())+(+v)));P.tm='own';keepP();render()}
+    else if(a==='km'){P.km=v;keyPick=false;keepP();render()}
+    else if(a==='kpick'){keyPick=!keyPick;if(keyPick&&P.km!=='own'){const k=songKey();if(k)P.ok=k}render()}
+    else if(a==='okn'){P.ok=v+(/m$/.test(P.ok)?'m':'');P.km='own';keepP();render()}
+    else if(a==='okm'){P.ok=P.ok.replace(/m$/,'')+v;P.km='own';keepP();render()}
     else if(a==='set'){settings=!settings;render()}
     else if(a==='ksave'){const v=($('#snK')||{}).value||'';if(!v.trim())return;try{const r=await N.suno.claudeKey(v.trim());ST.claude=!!r.claude;say('Claude key saved')}catch(e){say(e.message,1)}}
     else if(a==='kdel'){const r=await N.suno.claudeKey('').catch(()=>({claude:false}));ST.claude=!!r.claude;say('Claude key removed')}
@@ -108,15 +124,16 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
 
   async function describe(q,k){if(!ST.claude)return null;
     const sys='You write descriptions for Suno\'s Sounds generator, which makes short loops and one-shots (not songs). Answer with JSON only: {"description": string under 200 characters, concrete about instruments, sound, feel and genre, no artist names, no tempo or key in it}, "key": one of C C# D D# E F F# G G# A A# B with an optional m for minor, or null to keep the song\'s key}.';
-    const pr=`The producer wants: ${q}\nThe song: ${bpmNow()} bpm${k?', key '+k:''}. It should be ${P.loop?'a seamless loop':'a one-shot'}.`;
+    const pr=`The producer wants: ${q}\nThe song: ${P.tm==='auto'?'any tempo':(P.tm==='own'?P.bpm:bpmNow())+' bpm'}${k?', key '+k:''}. It should be ${P.loop?'a seamless loop':'a one-shot'}.`;
     try{const t=await N.suno.claude(sys,pr),m=t.match(/\{[\s\S]*\}/);if(!m)return null;const o=JSON.parse(m[0]);return o&&typeof o.description==='string'?o:null}catch(e){say('Claude did not answer ('+e.message+') · sending your words as they are');return null}}
 
   async function gen(){if(busy)return;const q=(P.q||'').trim();if(!q){say('write what you look for first',1);return}
-    busy=true;RES=[];const k0=P.key?songKey():null;const tempo=bpmNow();
+    /* (v378) tempo and key: follow the song (the Starter and synths), let Suno pick (not sent), or your own */
+    busy=true;RES=[];const k0=P.km==='song'?songKey():P.km==='own'?P.ok:null;const tempo=P.tm==='song'?bpmNow():P.tm==='own'?P.bpm:null,loop=!!P.loop;
     try{say(ST.claude?'Claude is writing the description…':'asking Suno…');
       let desc=q,key=k0;const c=await describe(q,k0);if(c){desc=c.description;/* the song's key wins; Claude's key only when the key is free */if(!k0&&c.key&&/^[A-G]#?m?$/.test(c.key))key=c.key}
       say('Suno is making two sounds…');
-      const args={description:desc.slice(0,500),loop:!!P.loop,tempo,title:q.slice(0,60)};if(key)args.key=key;
+      const args={description:desc.slice(0,500),loop,title:q.slice(0,60)};if(tempo)args.tempo=tempo;if(key)args.key=key;
       const r=await N.suno.call('sounds-create',args);
       let ids=dig(r,'clip_ids');if(!Array.isArray(ids)){const one=dig(r,'id');ids=one?[one]:[]}
       /* (v373) whatever shape the answer has: the clips' ids are the uuids in it */
@@ -128,7 +145,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       const ok=(clips||[]).filter(c=>c&&c.status!=='error'&&!c.error);if(!ok.length)throw new Error('Suno could not make the sounds');
       /* (v373) bringing a sound into SEQ.3 is a download on Suno's side, and it uses one of the user's Suno download credits:
          each sound waits under "made" with a get button that says so; nothing is spent without the user pressing it */
-      for(const c of ok)RES.push({id:c.id,name:String(c.title||q).slice(0,48),info:'made · in your Suno library',tempo,key,todo:1});
+      for(const c of ok){const ct=+(dig(c,'tempo')||dig(c,'bpm')||0),ck=dig(c,'key');RES.push({id:c.id,name:String(c.title||q).slice(0,48),info:'made · in your Suno library',tempo:tempo||(ct>30&&ct<300?Math.round(ct):null),key:key||(typeof ck==='string'&&/^[A-G]#?m?$/.test(ck)?ck:null),loop,todo:1})}
       busy=false;say(`${ok.length} sound${ok.length>1?'s':''} made · press get to bring one into SEQ.3`)}
     catch(e){busy=false;say(e.message||String(e),1)}}
 
@@ -143,7 +160,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       for(let t=0;t<6;t++){d=await N.suno.call('audio-download',{id:r.id,format:'wav',confirm:true});const st=String(dig(d,'status')||'');url=typeof d==='object'?(d.url||dig(d,'url')):null;if(url||st!=='processing')break;await new Promise(z=>setTimeout(z,1500))}
       if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
       const f=await N.suno.fetch(url,r.name);const blob=await (await fetch(f.u)).blob();
-      const res=await addSound(blob,r.name,r.tempo,r.key);if(!res)throw new Error('the sound could not be read');
+      const res=await addSound(blob,r.name,r.tempo,r.key,r.loop!=null?r.loop:!!P.loop);if(!res)throw new Error('the sound could not be read');
       Object.assign(r,res,{todo:0});
       if(res.kind==='loop'){const k=(S.loops||[]).findIndex(L=>!L.sid);const sm=SMP.get(res.sid);if(k>=0&&sm){assignLoop(sm,k);r.info+=' · in loop '+(k+1)}}
       say('in the library'+(r.info.includes('in loop')?'':' · put it in a loop slot'))}
@@ -151,9 +168,11 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     r.busy=0;render()}
 
   /* cut to whole bars at the song's tempo (a loop), save as wav and add to the library like a dropped file */
-  async function addSound(blob,title,tempo,key){
+  async function addSound(blob,title,tempo,key,isLoop){
     let buf;try{buf=await decode(await blob.arrayBuffer())}catch(e){say('the sound could not be read',1);return null}
-    const loop=!!P.loop&&buf.duration>1;let out=buf,bars=0;
+    const loop=!!isLoop&&buf.duration>1;let out=buf,bars=0;
+    /* (v378) auto tempo and Suno said none: the loop is taken as whole bars, at the tempo nearest the song's that gives 1, 2, 4, 8 or 16 bars */
+    if(loop&&!tempo){const d=buf.duration,s0=bpmNow();let best=null;for(const b of [1,2,4,8,16]){const t=b*240/d;if(t<60||t>200)continue;if(!best||Math.abs(t-s0)<Math.abs(best-s0))best=t}tempo=best?Math.round(best*10)/10:s0}
     if(loop){const fb=buf.duration*tempo/240;bars=[16,8,4,2,1].find(b=>b<=fb+.06)||1;const n=Math.min(buf.length,Math.round(bars*240/tempo*buf.sampleRate));out=cut(buf,n)}
     const name=('suno '+title).replace(/[\/\\:*?"<>|]+/g,' ').trim()+(loop?` ${tempo}bpm`:'')+(key?' '+key:'');
     const file=new File([wav(out)],name+'.wav',{type:'audio/wav'});
