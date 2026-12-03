@@ -10,7 +10,9 @@
 /* (v383) retro grey, not white: the light page is toned down and a little warm (like grey hardware) */
 html.light{filter:invert(1) hue-rotate(180deg) brightness(.86) sepia(.12) contrast(.96);background:#0d0d0d}
 html.light :is(img,video,picture){filter:contrast(1.04) brightness(1.16) invert(1) hue-rotate(180deg)}
-.dock-set #lmBtn{width:auto;min-width:96px}
+.lm-seg{display:inline-flex;gap:4px}.lm-seg button{width:auto;min-width:64px}
+/* (v385) a chosen button in the yellow menu is dark with yellow text (it was yellow on yellow, so the chosen look could not be seen) */
+body.look-studio .mmenu .dock-set button[aria-pressed="true"]{background:#111211!important;color:#F2C318!important;box-shadow:none!important}
 #palBtn{display:none!important}`;document.head.appendChild(st);
   /* (v384) the accent in light mode is turquoise, as in BLONDA's other light apps. The page is drawn through the light filter, so
      every BLONDA yellow is swapped for the colour that comes out of the filter as turquoise (#0091AA in → about #278F9D out):
@@ -22,16 +24,17 @@ html.light :is(img,video,picture){filter:contrast(1.04) brightness(1.16) invert(
     .replace(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*([\d.]+%?))?\s*\)/gi,(m,r,g,b,a)=>isY(+r,+g,+b)?(a!=null?`rgba(${ACCR.join(',')},${a})`:ACC):m)
     .replace(/(^|[^\d])(2(?:3[0-9]|4[0-9]|5[0-5])\s*,\s*1(?:[5-9][0-9])\s*,\s*(?:[0-9]|[1-9][0-9]|1[0-3][0-9]))(?=\s*(?:[),;]|$))/g,(m,p0,t)=>{const [r,g,b]=t.split(',').map(x=>+x.trim());return isY(r,g,b)?p0+ACCR.join(','):m});   /* bare "233,197,74" (a variable used in rgba(var(--x),a)) */
   const SWC=new Map(),swapC=v=>{let r=SWC.get(v);if(r===undefined){r=swapCol(v);if(SWC.size>4000)SWC.clear();SWC.set(v,r)}return r};   /* canvas sets colours thousands of times a second: remembered */
-  let lmSheet=null,lmN=-1;
-  function lightRules(){const out=[];const sel=x=>x.split(',').map(q=>{q=q.trim();if(/^(html|:root)\b/.test(q))return q.replace(/^(html|:root)/,'html.light');return 'html.light '+q}).join(',');
-    const walk=rules=>{for(const r of rules){if(r.cssRules&&!r.selectorText){if(r.media)out.push(`@media ${r.media.mediaText}{`);walk(r.cssRules);if(r.media)out.push('}');continue}
-      if(!r.style||!r.selectorText||r.parentStyleSheet===lmSheet)continue;let decl='';
-      for(let i=0;i<r.style.length;i++){const k=r.style[i],v=r.style.getPropertyValue(k);if(!v)continue;const w=swapCol(v);if(w!==v)decl+=`${k}:${w}${k.startsWith('--')?'':' !important'};`}
-      if(decl)out.push(`${sel(r.selectorText)}{${decl}}`)}};
-    for(const sh of document.styleSheets){if(sh.ownerNode===lmSheet)continue;try{walk(sh.cssRules)}catch(e){}}
-    return out.join('\n')}
-  function paintRules(){if(!on)return;const n=document.styleSheets.length;if(n===lmN&&lmSheet)return;if(!lmSheet){lmSheet=document.createElement('style');lmSheet.id='lmAcc';document.head.appendChild(lmSheet)}
-    lmSheet.textContent='';lmN=document.styleSheets.length;lmSheet.textContent=lightRules()}
+  /* (v385) each rule with a yellow gets its light-mode copy right after it, in the same sheet, with no extra weight
+     (:where(html.light)): so the cascade stays exactly as in dark mode, a later rule that covers the yellow still covers it
+     (v384 put all copies at the end with !important, which brought back yellow surfaces that dark mode had replaced) */
+  const DONE=new WeakSet();
+  function pre(sel){return sel.split(',').map(q=>{q=q.trim();if(!q)return q;if(/^html\b/.test(q))return q.replace(/^html/,'html:where(.light)');if(/^:root\b/.test(q))return q.replace(/^:root/,':root:where(.light)');return ':where(html.light) '+q}).join(',')}
+  function doRules(list){for(let i=0;i<list.cssRules.length;i++){const r=list.cssRules[i];if(DONE.has(r))continue;DONE.add(r);
+      if(r.cssRules&&!r.selectorText){doRules(r);continue}
+      if(!r.style||!r.selectorText)continue;let decl='';
+      for(let k=0;k<r.style.length;k++){const n=r.style[k],v=r.style.getPropertyValue(n);if(!v)continue;const w=swapCol(v);if(w!==v)decl+=`${n}:${w}${r.style.getPropertyPriority(n)?' !important':''};`}
+      if(!decl)continue;try{list.insertRule(`${pre(r.selectorText)}{${decl}}`,i+1);DONE.add(list.cssRules[i+1]);i++}catch(e){}}}
+  function paintRules(){for(const sh of document.styleSheets){try{doRules(sh)}catch(e){}}}
   /* canvas: a yellow fill or stroke is drawn turquoise in light mode */
   {const P=CanvasRenderingContext2D.prototype;for(const k of ['fillStyle','strokeStyle','shadowColor']){const d=Object.getOwnPropertyDescriptor(P,k);if(!d||!d.set)continue;
     Object.defineProperty(P,k,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,on&&typeof v==='string'?swapC(v):v)}})}
@@ -39,11 +42,13 @@ html.light :is(img,video,picture){filter:contrast(1.04) brightness(1.16) invert(
     P.createLinearGradient=function(){return wrapG(cg.apply(this,arguments))};P.createRadialGradient=function(){return wrapG(cr.apply(this,arguments))}}
   setInterval(()=>{if(on)paintRules()},2000);   /* a piece that adds a style sheet later gets its yellow swapped too */
   let btn=null;
-  function set(v){on=!!v;document.documentElement.classList.toggle('light',on);if(on){lmN=-1;paintRules()}else if(lmSheet)lmSheet.textContent='';try{localStorage.setItem(KEY,on?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}
-    if(btn){btn.textContent=on?'light':'dark';btn.setAttribute('aria-pressed',on?'true':'false')}}
+  function set(v){on=!!v;document.documentElement.classList.toggle('light',on);if(on)paintRules();try{localStorage.setItem(KEY,on?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}
+    if(btn)btn.querySelectorAll('button').forEach(b=>{const me=(b.dataset.lm==='1')===on;b.classList.toggle('on',me);b.setAttribute('aria-pressed',me?'true':'false')})}
   /* the button, where the colour worlds were (palBtn stays hidden: other pieces still write the world's name into it) */
   const pal=document.getElementById('palBtn');
-  if(pal){btn=document.createElement('button');btn.className=pal.className;btn.id='lmBtn';btn.title='Light or dark';pal.after(btn);
-    btn.onclick=()=>{set(!on);toast(on?'light mode':'dark mode')}}
+  /* (v385) two buttons, dark and light, the chosen one marked: both always in view (before, one button that said what was on) */
+  if(pal){btn=document.createElement('span');btn.id='lmBtn';btn.className='lm-seg';btn.setAttribute('role','group');btn.setAttribute('aria-label','Look');
+    btn.innerHTML=`<button class="${pal.className}" data-lm="0">dark</button><button class="${pal.className}" data-lm="1">light</button>`;pal.after(btn);
+    btn.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.lm==='1';if(v!==on){set(v);toast(on?'light mode':'dark mode')}})}
   set(on);window.__lightMode=set;
 })();
