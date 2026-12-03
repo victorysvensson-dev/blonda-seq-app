@@ -4,7 +4,10 @@
    50 % = straight, up to 75 %. Everything follows it: the steps, the synth tracks, the Starter's notes and note repeat. ================= */
 (()=>{
   const bpm=document.querySelector('header .bpm');if(!bpm)return;
-  const pctOf=v=>Math.round(50+(v||0)*41.6),vOf=p=>Math.max(0,Math.min(.6,(p-50)/41.6));
+  /* (v381) the % is the real one: where the off 16th lands between two 8ths (50 = straight, 66 = a triplet feel, 75 = the most).
+     The sound is the same as before (the off 16th is late by swing × .66 of a 16th); before, the number said 41.6 where it is 33,
+     so 75 % really was 70 %. Now 75 % can be reached. */
+  const pctOf=v=>Math.round(50+(v||0)*33),vOf=p=>Math.max(0,Math.min(25/33,(p-50)/33));
   const w=document.createElement('div');w.className='bpm swp';w.setAttribute('role','group');w.setAttribute('aria-label','Swing');
   w.innerHTML='<button class="sw-dn" aria-label="Mindre swing"><svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg></button>'+
     '<div class="bpmv swv" title="Swing för hela projektet · dra upp/ner · dubbeltryck = rak"><div class="num" id="swNum" data-dh="20"></div><span>swing</span></div>'+

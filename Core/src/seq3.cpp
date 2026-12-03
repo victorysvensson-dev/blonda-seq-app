@@ -898,7 +898,10 @@ void Seq3::scheduleStep(long long) {
     const int ps = step_; const double sd = stepDur();
     outPush({(long long)std::llround(nextT_ * sr_), 1, -1, ps, 0, (float)sd});   // MIDI clock: 6 ticks per step
     for (int b = 1; b < kBuses; ++b) { const PumpParams& c = P_.bus[b].pump; if (c.src == 1 && step_ % std::max(1, c.rate) == 0) pumpHit(b, nextT_); }   // web beatPump
-    const double t = nextT_ + ((ps % 2) ? P_.master.swing * sd * .66 : 0.0);
+    // (v381) web 110 swOff: classic swing, only the 16ths between the 8ths move; a note between them moves in proportion
+    const double swD = P_.master.swing * .66;
+    auto swOff = [swD](double x) { if (swD <= 0) return 0.0; double ph = std::fmod(x, 2.0); if (ph < 0) ph += 2; return ph <= 1 ? ph * swD : (2 - ph) * swD; };
+    const double t = nextT_ + swOff(ps) * sd;
     // BLONDA GLITCH written fills (web gxFill, S.gfx[pattern]): a block starting on this step, unless pads are held
     if (!heldPads_ && P_.pat >= 0 && P_.pat < kPatterns) for (const auto& g : P_.gfx[P_.pat]) if (g.s == ps) {
         const int vi = g.v >= 0 ? g.v : P_.glitchPar[g.fx]; float sl, p; glitchArgs(g.fx, vi, g.sl > 0 ? g.sl : .5f, sl, p);
@@ -927,7 +930,7 @@ void Seq3::scheduleStep(long long) {
             for (size_t ni = 0; ni < RR.size(); ++ni) {
                 const RollNote& nt = RR[ni];
                 if (!pass || (int)std::floor(nt.s + 1e-6) != q || (ni < 256 && tg[ni])) continue;
-                const double tt = std::max(nowT_, t + (nt.s - q) * sd + cl.o * sd);   // nudge moves the whole step
+                const double fq = nt.s - q, tt = std::max(nowT_, nextT_ + (fq + swOff(ps + fq)) * sd + cl.o * sd);   // nudge moves the whole step; (v381) an offset note swings in proportion
                 Glide G; G.n = 0; float end = nt.s + nt.l; const RollNote* cur = &nt; int guard = 0;
                 while (cur->g >= 0 && guard++ < 16) { const RollNote& nx = RR[cur->g]; if (nx.s <= cur->s) break; if (G.n < 16) { G.at[G.n] = nx.s - nt.s; G.note[G.n] = nx.n; ++G.n; } end = nx.s + nx.l; cur = &nx; }
                 if (rr > 1 && G.n == 0) {
@@ -935,7 +938,8 @@ void Seq3::scheduleStep(long long) {
                 } else {
                     int gi = -1;
                     if (G.n) { G.sd = (float)sd; G.n0 = nt.n; G.gt = (P_.inst[k] == "acid") ? .02f + P_.eng.acid.st * .28f : P_.glideT; gi = glideN_ % (int)glides_.size(); glides_[gi] = G; ++glideN_; }
-                    trigger(i, (long long)std::llround(tt * sr_), nt.v, nt.n, end - nt.s, gi);
+                    const double a = ps + fq, b = a + (end - nt.s);   // (v381) the note ends where the swing puts its end
+                    trigger(i, (long long)std::llround(tt * sr_), nt.v, nt.n, (float)std::max(.01, b + swOff(b) - a - swOff(a)), gi);
                 }
             }
             continue;

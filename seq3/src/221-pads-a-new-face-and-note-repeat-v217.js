@@ -33,17 +33,18 @@
   const REP={},HELD=new Set();
   /* the pads held right now (the fader for the rate in full screen works on them), and starting a repeat on a held pad when its rate is turned on */
   window.padRepHeld=()=>[...HELD];window.padRepRefresh=()=>HELD.forEach(i=>{const st=steps(TRACKS[i].id);if(st&&!REP[i])startRep(i,st)});
-  /* the hits sit on a grid of the rate; every second hit is pushed late by the project's swing (as on an MPC: the swing works on
-     the rate you repeat at, so 1/16 swings exactly like the steps). Triplet rates are left straight. */
+  /* the hits sit on a grid of the rate. (v381) The swing is the project's classic swing on the 16ths (piece 110 swOff): at 1/16 every
+     off 16th comes late exactly like the steps, 1/8 and 1/4 sit on the 8ths and stay straight, 1/32 and 1/64 follow the 16ths in
+     proportion. (Before, every second hit was late at any rate, so 1/8 and 1/4 limped.) Triplet rates are left straight. */
   const isTri=st=>Math.abs(st*3-Math.round(st*3))<1e-6&&Math.abs(st*2-Math.round(st*2))>1e-6;
   function startRep(i,st){stopRep(i);if(!ctx)return;const sd=stepDur(),iv=st*sd,t0=ctx.currentTime;let tri=isTri(st),g,k;
     if(playing){k=Math.floor((t0-startT)/iv)+1;g=startT+k*iv}else{k=1;g=t0+iv}
-    const R={g,k,timer:0};REP[i]=R;
+    const R={g,k,timer:0,t0};REP[i]=R;
     const run=()=>{if(REP[i]!==R)return;
       /* the rate can change while the pad is held (the grip, or the fader in full screen): the next hits follow, on the new grid */
       const cur=steps(TRACKS[i].id);if(!cur){stopRep(i);return}if(cur!==st){st=cur;tri=isTri(st);if(playing){const iv3=st*stepDur(),k=Math.ceil((R.g-startT)/iv3-1e-6);R.g=startT+k*iv3;R.k=k}}
-      const now=ctx.currentTime,sd2=stepDur(),iv2=st*sd2,sw=tri?0:(S.master.swing||0)*iv2*.66;
-      while(true){const tg=R.g+((R.k%2)?sw:0);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);trigger(i,t,.88,firstNote(i));window.__nrN=(window.__nrN||0)+1;
+      const now=ctx.currentTime,sd2=stepDur(),iv2=st*sd2;
+      while(true){const x=(R.g-(playing?startT:R.t0))/sd2,tg=R.g+(tri?0:swOff(Math.round(x*64)/64)*sd2);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);trigger(i,t,.88,firstNote(i));window.__nrN=(window.__nrN||0)+1;
         (window.__nrT||(window.__nrT=[])).push(t);if(window.__nrT.length>64)window.__nrT.shift();
         if(recording&&playing){const s=((Math.round((R.g-startT)/sd2)%16)+16)%16,cell=S.pats[S.pat][i][s];if(!cell.v){cell.v=1;if(st<1)cell.r=Math.max(cell.r||1,Math.round(1/st))}}
         const pd=padEls[i];if(pd){const d=Math.max(0,(t-now)*1000);setTimeout(()=>{pd.classList.add('hit');setTimeout(()=>pd.classList.remove('hit'),60)},d)}

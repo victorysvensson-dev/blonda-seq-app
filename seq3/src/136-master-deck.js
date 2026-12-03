@@ -36,7 +36,7 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
     setDM($('#dkPk'),db(pk));setDM($('#dkRms'),db(ms));setDM($('#dkBpm'),String(S.bpm));setDM($('#dkPat'),'ABCD'[S.pat]);
     $('#dkWorld').textContent=WORLDS[S.world||0].name.toLowerCase();
     $('#dkPos').textContent=playing?'takt '+String(bar+1).padStart(2,'0')+(S.song&&chainIdx>=0?' · del '+(chainIdx+1):''):'stopp';
-    setDM($('#dkBar'),playing&&curStep>=0?String(bar+1)+'.'+(Math.floor(curStep/4)+1):'--');setDM($('#dkSw'),Math.round(50+S.master.swing*41.6)+'%');setDM($('#dkPu'),Math.round(S.master.pump*100)+'%');
+    setDM($('#dkBar'),playing&&curStep>=0?String(bar+1)+'.'+(Math.floor(curStep/4)+1):'--');setDM($('#dkSw'),Math.round(50+S.master.swing*33)+'%');setDM($('#dkPu'),Math.round(S.master.pump*100)+'%');
     setDM($('#dkFx'),Math.round(S.master.echo*100)+'/'+Math.round(S.master.space*100));
     const q=$('#dkQ');if(q){if(!q.children.length)for(let k=0;k<8;k++){const sp=document.createElement('span');q.appendChild(sp)}
       [...q.children].forEach((sp,k)=>{const v=S.chain?S.chain[k]:-1,on=S.song&&chainIdx===k&&playing;setDM(sp,v>=0?'ABCD'[v]:'-',16);sp.classList.toggle('on',on);sp.classList.toggle('off',v<0)});

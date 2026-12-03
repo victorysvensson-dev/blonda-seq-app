@@ -2989,7 +2989,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v380</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v381</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4084,19 +4084,23 @@ let gstep=0,curG=0;let playing=false,recording=false,step=0,nextT=0,timer=0,star
 const actT=TRACKS.map(()=>Array(16).fill(null));
 let rep=0,repStart=0,fill=false,tapeStop=false,tapeRate=1,gTune=0,chainIdx=-1,songStart=true;
 const stepDur=()=>60/S.bpm/4;
+/* (v381) classic swing (as on an MPC): only the 16ths between the 8ths move. x = a time in 16ths from the bar; the 8ths (and so the
+   4ths) stay where they are, the off 16th comes late by d (the swing), and a note between them (a 32nd, an offset note) moves in
+   proportion – so the order of notes never changes. Returns the delay in 16ths. */
+function swOff(x){const d=(S.master.swing||0)*.66;if(!d)return 0;const ph=((x%2)+2)%2;return ph<=1?ph*d:(2-ph)*d}
 let SCHED=0;
 function schedule(){SCHED=1;try{while(nextT<ctx.currentTime+(window.__LA||.12)){
     if(step===0){const _ar=!!(window.arrBar&&arrBar(nextT));if(!_ar||!ARR||ARR.lp)loopsBar(nextT,bar);
       if(_ar){}else if(S.song&&S.chain.some(v=>v>=0)){chainIdx=songStart?firstSlot():nextSlot(chainIdx);songStart=false;S.pat=S.chain[chainIdx];queued=-1;window.patAtHeard?patAtHeard(nextT,1):(renderAll(),renderChain())}
       else if(queued>=0){S.pat=queued;queued=-1;window.patAtHeard?patAtHeard(nextT):renderAll()}}
     const ps=rep?(repStart+((step-repStart+16)%16)%rep)%16:step;
-    const sd=stepDur()/tapeRate,t=nextT+((ps%2)?S.master.swing*sd*.66:0),pat=S.pats[S.pat];if(typeof gxAuto==='function')gxAuto(ps,sd);
+    const sd=stepDur()/tapeRate,t=nextT+swOff(step)*sd,pat=S.pats[S.pat];   /* (v381) the swing follows the time (step), also inside a beat repeat */if(typeof gxAuto==='function')gxAuto(ps,sd);
     for(let i=0;i<TRACKS.length;i++){const _cp=window.CLIPP?CLIPP[i]:S.pat;if(_cp<0||(window.trkOn&&!trkOn(i))||(window.stxFormMute&&stxFormMute(i,gstep)))continue;const pat=S.pats[_cp],tr=TRACKS[i],L=trkLen(i),q=(L<16&&!rep)?gstep%L:ps;
       if(tr.mel){const RR=S.roll[_cp][tr.id],byId=new Map(),tg=new Set();RR.forEach(m=>{if(m.id)byId.set(m.id,m)});RR.forEach(m=>{const b=m.g&&byId.get(m.g);if(b&&b.s>m.s)tg.add(b)});
         const cl=pat[i][q],pass=Math.random()<(cl.p??1),rr=cl.r||1;
-        for(const nt of RR){if(!pass||Math.floor(nt.s+1e-6)!==q||tg.has(nt))continue;const tt=Math.max(ctx.currentTime,t+(nt.s-q+(cl.o||0))*sd),chain=[];let cur=nt,end=nt.s+nt.l,guard=0;
+        for(const nt of RR){if(!pass||Math.floor(nt.s+1e-6)!==q||tg.has(nt))continue;const f=nt.s-q,tt=Math.max(ctx.currentTime,nextT+(f+swOff(step+f)+(cl.o||0))*sd),chain=[];let cur=nt,end=nt.s+nt.l,guard=0;
           while(cur.g&&guard++<16){const nx=byId.get(cur.g);if(!nx||nx.s<=cur.s)break;chain.push({at:nx.s-nt.s,n:nx.n});end=nx.s+nx.l;cur=nx}
-          if(rr>1&&!chain.length){for(let k=0;k<rr;k++)trigger(i,tt+k*sd/rr,nt.v*(k?.82:1),nt.n,nt.l/rr)}else{GL=chain.length?{list:chain,sd:sd,n0:nt.n,gt:glideTime(tr.id)}:null;trigger(i,tt,nt.v,nt.n,end-nt.s);GL=null}actT[i][q]={t:tt,v:nt.v>=.95?2:1}}continue}
+          if(rr>1&&!chain.length){for(let k=0;k<rr;k++)trigger(i,tt+k*sd/rr,nt.v*(k?.82:1),nt.n,nt.l/rr)}else{GL=chain.length?{list:chain,sd:sd,n0:nt.n,gt:glideTime(tr.id)}:null;{const a=step+f,b=a+(end-nt.s);trigger(i,tt,nt.v,nt.n,Math.max(.01,b+swOff(b)-a-swOff(a)))}GL=null}   /* (v381) the note ends where the swing puts its end */actT[i][q]={t:tt,v:nt.v>=.95?2:1}}continue}
       const st=pat[i][q];if(st.v&&Math.random()<(st.p??1)){const vel=st.vel??(st.v===2?1:.72),rr=st.r||1;const tn=Math.max(ctx.currentTime,t+(st.o||0)*sd);for(let k=0;k<rr;k++){CHOPK=st.c!=null?st.c:q;SFX=st;trigger(i,tn+k*sd/rr,vel*(k?.8:1),st.n);SFX=null;CHOPK=null}actT[i][q]={t:tn,v:st.v}}}
     if(fill){trigger(1,t,.28+.67*(step/15),0);if(step%2)trigger(5,t,.5,0);if(step%4===2)trigger(2,t,.6,0)}
     if(window.orbStep)orbStep(gstep,nextT,sd);   /* (v338) Orbit plays its own rings (piece 233b) */
@@ -4292,7 +4296,7 @@ function drawSnd(now){sndTint();const ch=$('#sdChart');if(!ch||!ch.clientWidth)r
 const mBox=$('#masterKnobs');
 const masterKnobs=[['Filter',-1,1,0,'var(--yellow)','filter',v=>Math.abs(v)<.03?'Av':(v<0?'LP ':'HP ')+Math.round(Math.abs(v)*100),1],
  ['Echo',0,1,.38,'var(--green)','echo',pct,1],['Space',0,1,.4,'var(--pink)','space',pct,1],['Tape',0,1,.12,'var(--orange)','drive',pct,1],
- ['Swing',0,.6,.12,'var(--lilac)','swing',v=>Math.round(50+v*41.6)+'%',0],['Pump',0,1.5,.4,'var(--sage)','pump',pct,0],['Volym',0,1,.75,'var(--red)','vol',pct,1]]
+ ['Swing',0,.7576,.12,'var(--lilac)','swing',v=>Math.round(50+v*33)+'%',0],['Pump',0,1.5,.4,'var(--sage)','pump',pct,0],['Volym',0,1,.75,'var(--red)','vol',pct,1]]
  .map(([label,min,max,def,color,key,fmt,ap])=>knob(mBox,{label,min,max,def,color,fmt,ml:'m.'+key,mll:label.toLowerCase()+' · master',get:()=>S.master[key],set:v=>{S.master[key]=key==='filter'&&Math.abs(v)<.03?0:v;if(ap)applyMaster();save();renderPlugs()}}));
 
 /* ---------------- render ---------------- */
@@ -5485,7 +5489,7 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
     setDM($('#dkPk'),db(pk));setDM($('#dkRms'),db(ms));setDM($('#dkBpm'),String(S.bpm));setDM($('#dkPat'),'ABCD'[S.pat]);
     $('#dkWorld').textContent=WORLDS[S.world||0].name.toLowerCase();
     $('#dkPos').textContent=playing?'takt '+String(bar+1).padStart(2,'0')+(S.song&&chainIdx>=0?' · del '+(chainIdx+1):''):'stopp';
-    setDM($('#dkBar'),playing&&curStep>=0?String(bar+1)+'.'+(Math.floor(curStep/4)+1):'--');setDM($('#dkSw'),Math.round(50+S.master.swing*41.6)+'%');setDM($('#dkPu'),Math.round(S.master.pump*100)+'%');
+    setDM($('#dkBar'),playing&&curStep>=0?String(bar+1)+'.'+(Math.floor(curStep/4)+1):'--');setDM($('#dkSw'),Math.round(50+S.master.swing*33)+'%');setDM($('#dkPu'),Math.round(S.master.pump*100)+'%');
     setDM($('#dkFx'),Math.round(S.master.echo*100)+'/'+Math.round(S.master.space*100));
     const q=$('#dkQ');if(q){if(!q.children.length)for(let k=0;k<8;k++){const sp=document.createElement('span');q.appendChild(sp)}
       [...q.children].forEach((sp,k)=>{const v=S.chain?S.chain[k]:-1,on=S.song&&chainIdx===k&&playing;setDM(sp,v>=0?'ABCD'[v]:'-',16);sp.classList.toggle('on',on);sp.classList.toggle('off',v<0)});
@@ -11447,7 +11451,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v380</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v381</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13647,17 +13651,18 @@ function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const
   const REP={},HELD=new Set();
   /* the pads held right now (the fader for the rate in full screen works on them), and starting a repeat on a held pad when its rate is turned on */
   window.padRepHeld=()=>[...HELD];window.padRepRefresh=()=>HELD.forEach(i=>{const st=steps(TRACKS[i].id);if(st&&!REP[i])startRep(i,st)});
-  /* the hits sit on a grid of the rate; every second hit is pushed late by the project's swing (as on an MPC: the swing works on
-     the rate you repeat at, so 1/16 swings exactly like the steps). Triplet rates are left straight. */
+  /* the hits sit on a grid of the rate. (v381) The swing is the project's classic swing on the 16ths (piece 110 swOff): at 1/16 every
+     off 16th comes late exactly like the steps, 1/8 and 1/4 sit on the 8ths and stay straight, 1/32 and 1/64 follow the 16ths in
+     proportion. (Before, every second hit was late at any rate, so 1/8 and 1/4 limped.) Triplet rates are left straight. */
   const isTri=st=>Math.abs(st*3-Math.round(st*3))<1e-6&&Math.abs(st*2-Math.round(st*2))>1e-6;
   function startRep(i,st){stopRep(i);if(!ctx)return;const sd=stepDur(),iv=st*sd,t0=ctx.currentTime;let tri=isTri(st),g,k;
     if(playing){k=Math.floor((t0-startT)/iv)+1;g=startT+k*iv}else{k=1;g=t0+iv}
-    const R={g,k,timer:0};REP[i]=R;
+    const R={g,k,timer:0,t0};REP[i]=R;
     const run=()=>{if(REP[i]!==R)return;
       /* the rate can change while the pad is held (the grip, or the fader in full screen): the next hits follow, on the new grid */
       const cur=steps(TRACKS[i].id);if(!cur){stopRep(i);return}if(cur!==st){st=cur;tri=isTri(st);if(playing){const iv3=st*stepDur(),k=Math.ceil((R.g-startT)/iv3-1e-6);R.g=startT+k*iv3;R.k=k}}
-      const now=ctx.currentTime,sd2=stepDur(),iv2=st*sd2,sw=tri?0:(S.master.swing||0)*iv2*.66;
-      while(true){const tg=R.g+((R.k%2)?sw:0);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);trigger(i,t,.88,firstNote(i));window.__nrN=(window.__nrN||0)+1;
+      const now=ctx.currentTime,sd2=stepDur(),iv2=st*sd2;
+      while(true){const x=(R.g-(playing?startT:R.t0))/sd2,tg=R.g+(tri?0:swOff(Math.round(x*64)/64)*sd2);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);trigger(i,t,.88,firstNote(i));window.__nrN=(window.__nrN||0)+1;
         (window.__nrT||(window.__nrT=[])).push(t);if(window.__nrT.length>64)window.__nrT.shift();
         if(recording&&playing){const s=((Math.round((R.g-startT)/sd2)%16)+16)%16,cell=S.pats[S.pat][i][s];if(!cell.v){cell.v=1;if(st<1)cell.r=Math.max(cell.r||1,Math.round(1/st))}}
         const pd=padEls[i];if(pd){const d=Math.max(0,(t-now)*1000);setTimeout(()=>{pd.classList.add('hit');setTimeout(()=>pd.classList.remove('hit'),60)},d)}
@@ -13803,7 +13808,10 @@ body .fullhost .card[data-card="pads"].pf-on .pads{max-width:min(calc(100% - var
    50 % = straight, up to 75 %. Everything follows it: the steps, the synth tracks, the Starter's notes and note repeat. ================= */
 (()=>{
   const bpm=document.querySelector('header .bpm');if(!bpm)return;
-  const pctOf=v=>Math.round(50+(v||0)*41.6),vOf=p=>Math.max(0,Math.min(.6,(p-50)/41.6));
+  /* (v381) the % is the real one: where the off 16th lands between two 8ths (50 = straight, 66 = a triplet feel, 75 = the most).
+     The sound is the same as before (the off 16th is late by swing × .66 of a 16th); before, the number said 41.6 where it is 33,
+     so 75 % really was 70 %. Now 75 % can be reached. */
+  const pctOf=v=>Math.round(50+(v||0)*33),vOf=p=>Math.max(0,Math.min(25/33,(p-50)/33));
   const w=document.createElement('div');w.className='bpm swp';w.setAttribute('role','group');w.setAttribute('aria-label','Swing');
   w.innerHTML='<button class="sw-dn" aria-label="Mindre swing"><svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg></button>'+
     '<div class="bpmv swv" title="Swing för hela projektet · dra upp/ner · dubbeltryck = rak"><div class="num" id="swNum" data-dh="20"></div><span>swing</span></div>'+

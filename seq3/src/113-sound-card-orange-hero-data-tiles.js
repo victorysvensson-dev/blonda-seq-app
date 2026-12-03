@@ -118,6 +118,6 @@ function drawSnd(now){sndTint();const ch=$('#sdChart');if(!ch||!ch.clientWidth)r
 const mBox=$('#masterKnobs');
 const masterKnobs=[['Filter',-1,1,0,'var(--yellow)','filter',v=>Math.abs(v)<.03?'Av':(v<0?'LP ':'HP ')+Math.round(Math.abs(v)*100),1],
  ['Echo',0,1,.38,'var(--green)','echo',pct,1],['Space',0,1,.4,'var(--pink)','space',pct,1],['Tape',0,1,.12,'var(--orange)','drive',pct,1],
- ['Swing',0,.6,.12,'var(--lilac)','swing',v=>Math.round(50+v*41.6)+'%',0],['Pump',0,1.5,.4,'var(--sage)','pump',pct,0],['Volym',0,1,.75,'var(--red)','vol',pct,1]]
+ ['Swing',0,.7576,.12,'var(--lilac)','swing',v=>Math.round(50+v*33)+'%',0],['Pump',0,1.5,.4,'var(--sage)','pump',pct,0],['Volym',0,1,.75,'var(--red)','vol',pct,1]]
  .map(([label,min,max,def,color,key,fmt,ap])=>knob(mBox,{label,min,max,def,color,fmt,ml:'m.'+key,mll:label.toLowerCase()+' · master',get:()=>S.master[key],set:v=>{S.master[key]=key==='filter'&&Math.abs(v)<.03?0:v;if(ap)applyMaster();save();renderPlugs()}}));
 

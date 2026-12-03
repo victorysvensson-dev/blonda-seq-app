@@ -14,6 +14,7 @@ Senast kontrollerad: v305 (2026-11-28).
 |---|---|---|
 | Trummor (alla 16 trumspår, kit, choke) | 102, 104, 156, 220 | per spår inom 0,5 dB |
 | **Choke på alla trumspår** (v377): spåren med choke på stryper varandra, också sampel och ett choppat spårs delar (förut stryptes bara öppen hihat av stängd i C++) | 220 | `songrender` med choke på kick, perc, clap: utgången ändras som väntat; alla tester gröna |
+| **Klassisk swing** (v381): bara sextondelarna mellan åttondelarna flyttas; en ton mellan dem (32-del, förskjuten ton) flyttas i proportion och tonens slut följer med. Samma som webben (110 `swOff`) | 110 | alla tester gröna; steg på jämna/udda sextondelar oförändrade |
 | **Loopars tonhöjd** (v380): transponering (− / +) och låst ton. Sidan räknar ut hur loopen ska spelas (153 `loopBuf`): takten, och för en låst loop en tidssträckt kopia som skickas som sampel `lpst:<plats>`. Förut spelade C++ alltid loopen uppsnabbad till tempot och struntade i transponeringen | 153 | `lptest`: utan takt 440 Hz, fri +2 st 494 Hz, låst utan kopia 440 Hz, låst med kopia 494 Hz |
 | **Solo på Startern** (v377): solo på Startern eller ett av dess lager håller synthspåren som bär lagrets toner öppna (förut tystnade Startern helt vid sin egen solo) | 104, 205 | `songrender`: −240 dB före, −9,7 dB efter (trummorna tysta, synthspåren spelar) |
 | Synthmotorer analog, acid, fm, sub, pluck, super, sh101, mini, chip, bris | 105–109 | inom 1 dB (chip: nivå inom 0,03 dB med nya envelopen, v321) |
