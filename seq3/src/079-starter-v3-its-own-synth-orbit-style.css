@@ -9,6 +9,8 @@
 .sx-orb canvas{position:absolute;inset:0;width:100%;height:100%}
 .sx-mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:34%}
 .sx-big{display:block;font:400 clamp(18px,6.5cqi,34px)/1 var(--f-linje);letter-spacing:-.01em;color:var(--o-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* (v384) the chord in the dot type, as the idea screen's chord and Orbit's count (BLONDA Dot keeps m and M apart: Am9, Dmaj9) */
+.sx-big{font-family:var(--f-dot);font-weight:400;letter-spacing:.02em}
 .sx-sub{display:block;font:9px var(--f-mono);letter-spacing:.06em;color:rgba(232,230,220,.45);margin-top:8px;white-space:nowrap}
 .sx-side{display:flex;flex-direction:column;gap:7px}
 .sx-ctl{display:grid;grid-template-columns:1fr 26px 86px 26px;align-items:center;gap:3px;font:10px var(--f-mono)}

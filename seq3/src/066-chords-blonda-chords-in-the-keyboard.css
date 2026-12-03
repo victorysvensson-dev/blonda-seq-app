@@ -51,3 +51,5 @@
 .kk.isc::after{content:"";position:absolute;left:50%;bottom:24px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--kc);box-shadow:0 0 6px var(--kc)}.kk.bk.isc::after{bottom:10px}
 .kz-cap{position:absolute;z-index:3;margin:0 0 0 2px;font-family:var(--f-mono);font-size:9px;line-height:12px;letter-spacing:.08em;color:rgba(232,230,220,.55);pointer-events:none}
 .kk.cz.dn,.kk.bk.cz.dn{background:var(--kc);color:rgba(17,18,17,.75)}.kk.cz.dn .cl{color:rgba(17,18,17,.75)}
+/* (v384) a chord's name is shown in the dot type everywhere: the keyboard's chords as the Starter and the idea screen */
+.kc-now b{font-family:var(--f-dot);letter-spacing:.02em}
