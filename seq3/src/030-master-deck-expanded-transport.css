@@ -67,3 +67,6 @@
 .dkq span.on{background:#111211;color:var(--yellow)}.dkq span.off{opacity:.35}
 
 
+
+/* (v386) the modules row: the chord in the dot type, in the size of the dot numbers beside it */
+.dk-mods{margin-top:auto}.dk-mods .dk-dot{display:block;font:400 22px/18px var(--f-dot,monospace);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}

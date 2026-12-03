@@ -41,7 +41,7 @@ libWrite();$('#projName').textContent=curP().name.toLowerCase();
    code adds when it loads); changes left unsaved when the app was closed are remembered by a flag */
 addEventListener('load',()=>setTimeout(()=>{if(pjBase!=null)return;pjBase=pjCmp(pjData());try{pjForce=localStorage.getItem(UNK)===CUR}catch(e){globalThis.__el&&globalThis.__el(e)}pjPaint()},0));
 function loadProject(p,data){if(playing)stop();const d=JSON.parse(JSON.stringify(data||p.data));
-  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
+  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
@@ -55,7 +55,9 @@ function freshData(){const d=pjData();d.pats=demo().map(pt=>pt.map((row,ti)=>row
   /* (v355) and a mixer at its start: every channel's fader and pan as a fresh start has them, the buses at their defaults, master at .75 */
   try{const P=JSON.parse(JSON.stringify(d.params||{}));Object.keys(DEF_P).forEach(id=>{const df=DEF_P[id];if(!df)return;P[id]=P[id]||JSON.parse(JSON.stringify(df));if(df.level!=null)P[id].level=df.level;if(df.pan!=null)P[id].pan=df.pan});d.params=P}catch(e){globalThis.__el&&globalThis.__el(e)}
   d.bus=null;if(d.master)d.master=Object.assign({},d.master,{vol:.75});
-  d.clips=null;d.arr={on:0,loop:1,sel:0,secs:[{nm:'intro',p:0,bars:4,m:[],stx:1,lp:1}]};return d}
+  d.clips=null;d.arr={on:0,loop:1,sel:0,secs:[{nm:'intro',p:0,bars:4,m:[],stx:1,lp:1}]};
+  /* (v386) and empty loop slots (the loops of the project before stayed) */
+  d.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));return d}
 
 /* fan UI */
 const pj=$('#proj'),stage=$('#pjStage');let pjFocus=0,pjF=0,pjV=0,pjRaf=0,pjEls=[],pjOrder=[],delArm=0;

@@ -14,6 +14,7 @@ Senast kontrollerad: v305 (2026-11-28).
 |---|---|---|
 | Trummor (alla 16 trumspår, kit, choke) | 102, 104, 156, 220 | per spår inom 0,5 dB |
 | **Choke på alla trumspår** (v377): spåren med choke på stryper varandra, också sampel och ett choppat spårs delar (förut stryptes bara öppen hihat av stängd i C++) | 220 | `songrender` med choke på kick, perc, clap: utgången ändras som väntat; alla tester gröna |
+| **Halvtempo** (v386): idea-skärmens half-knapp gör stegen dubbelt så långa i C++ också (sidan skickar det på beat repeat-kanalen, läge 10); förut saktade bara sidans egen sequencer ned, så i appen hände inget | 199 | alla tester gröna |
 | **Hold-läge för chop** (v383): en pad som släpps stoppar sin del (motorn tonar ut de levande träffarna med den tonen, 1000 + del) | 147 | webbtest: hållen −14 dB, efter släpp −60 dB |
 | **Envelopes** (v383): decay/sustain startar där attacken slutar i Minimoog, SH-101 och bris (en attack under 3–8 ms tappade hela decayn, nivån låg kvar till release); tangentbordets release följer motorns egen release-ratt (analog r, fm rel, super release, SH-101 R, Minimoog) i stället för fasta 0,12 s | 106, 107, 109, 140 | ny `envtest`: alla 41 tidsrattar ändrar ljudet; `livetest` grön |
 | **Klassisk swing** (v381): bara sextondelarna mellan åttondelarna flyttas; en ton mellan dem (32-del, förskjuten ton) flyttas i proportion och tonens slut följer med. Samma som webben (110 `swOff`) | 110 | alla tester gröna; steg på jämna/udda sextondelar oförändrade |

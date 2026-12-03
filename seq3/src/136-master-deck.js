@@ -34,7 +34,12 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
   [...dkChain.children].forEach((b,k)=>b.classList.toggle('on',playing&&curStep>=0&&k<=curStep));
   if(now-dkStat>160){dkStat=now;const db=x=>x>.001?(20*Math.log10(x)).toFixed(1):'--';
     setDM($('#dkPk'),db(pk));setDM($('#dkRms'),db(ms));setDM($('#dkBpm'),String(S.bpm));setDM($('#dkPat'),'ABCD'[S.pat]);
-    $('#dkWorld').textContent=WORLDS[S.world||0].name.toLowerCase();
+    /* (v386) the project's name (the colour worlds are gone), and a row for the newer modules: the Starter's key and the chord
+       playing now, the loops playing / in slots, the synth tracks in use */
+    {const pn=$('#projName');$('#dkWorld').textContent=pn&&pn.textContent?pn.textContent:'seq.3'}
+    try{const P=S.stx;if(P&&P.on){setDM($('#dkKey'),STX_NN[P.root]+(P.mode==='dur'?' MAJ':' MIN'));const pl=typeof stxPlanCached==='function'?stxPlanCached():null,g=playing?Math.max(0,gstep):0,per=pl&&pl.ch&&pl.ch.length?64/pl.ch.length:16,ci=pl&&pl.ch&&pl.ch.length?Math.floor((g%64)/per)%pl.ch.length:0;$('#dkCh').textContent=pl&&pl.ch&&pl.ch[ci]?pl.ch[ci].name:'--'}else{setDM($('#dkKey'),'OFF');$('#dkCh').textContent='--'}}catch(e){globalThis.__el&&globalThis.__el(e)}
+    {const L=Array.isArray(S.loops)?S.loops:[],n=L.filter(l=>l&&l.sid).length,on=L.filter(l=>l&&l.sid&&l.on).length;setDM($('#dkLp'),n?on+'/'+n:'--')}
+    {const sy=typeof trkSyns==='function'?trkSyns():[];setDM($('#dkSy'),String(sy.length))}
     $('#dkPos').textContent=playing?'takt '+String(bar+1).padStart(2,'0')+(S.song&&chainIdx>=0?' · del '+(chainIdx+1):''):'stopp';
     setDM($('#dkBar'),playing&&curStep>=0?String(bar+1)+'.'+(Math.floor(curStep/4)+1):'--');setDM($('#dkSw'),Math.round(50+S.master.swing*33)+'%');setDM($('#dkPu'),Math.round(S.master.pump*100)+'%');
     setDM($('#dkFx'),Math.round(S.master.echo*100)+'/'+Math.round(S.master.space*100));
@@ -50,7 +55,7 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
       for(let q=0;q<rows;q++){const x=cw*(i+.5),y=h-20-q*(h-26)/(rows-1);if(q<n)on.push(x,y);else if(q===pr)pk.push(x,y);else off.push(x,y)}}
     dots(c,off,1.05,.12);dots(c,pk,1.9,.5);dots(c,on,1.9,.92);c.fillStyle='rgba(17,18,17,.6)';c.font='500 8.5px "BLONDA Mono",monospace';c.textAlign='center';
     /* (v282) the names ran into each other: on two lines when the columns are narrow, each cut to the room it has */const st=cw<34,room=(st?cw*2:cw)-6;if(cw<18)c.font='500 7.5px "BLONDA Mono",monospace';
-    TRACKS.forEach((t,i)=>{let nm=t.name.toLowerCase();while(nm.length>1&&c.measureText(nm).width>room)nm=nm.slice(0,-1);const y=st&&i%2?h-12:h-3,N1=TRACKS.length-1;const hw=c.measureText(nm).width/2;c.textAlign='center';c.fillText(nm,i===0?Math.max(hw+1,cw*.5):i===N1?Math.min(w-hw-1,cw*(i+.5)):cw*(i+.5),y)});c.textAlign='left'}}
+    TRACKS.forEach((t,i)=>{let nm=(typeof trkLabel==='function'?trkLabel(i,10).replace(/^✂ /,''):t.name).toLowerCase();/* (v386) a track playing a sample is named after it */while(nm.length>1&&c.measureText(nm).width>room)nm=nm.slice(0,-1);const y=st&&i%2?h-12:h-3,N1=TRACKS.length-1;const hw=c.measureText(nm).width/2;c.textAlign='center';c.fillText(nm,i===0?Math.max(hw+1,cw*.5):i===N1?Math.min(w-hw-1,cw*(i+.5)):cw*(i+.5),y)});c.textAlign='left'}}
   /* loudness history: one dot column per ~1/3 s */
   {const f=fit($('#dkLoud'));if(f){const {c,w,h}=f,P=5,cols=Math.floor(w/P),rows=Math.floor((h-4)/P),on=[],off=[],per=Math.max(1,Math.floor(900/cols));
     for(let k=0;k<cols;k++){let m=0;for(let j=0;j<per;j++){const e=hist[hist.length-1-k*per-j];if(e)m=Math.max(m,e.m||0)}const db=m>.0001?20*Math.log10(m):-80,n=Math.round(clamp((db+42)/42,0,1)*rows),x=w-P/2-k*P;
@@ -64,7 +69,7 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
       if(isB)bt.push(x,h-1.5)}
     dots(c,off,1.05,.09);dots(c,on,1.75,.95);dots(c,bt,1.3,.45)}
   // last bar replay: 8 tracks x 16 steps
-  f=fit($('#dkAct'));if(f){const {c,w,h}=f,cw=w/16,TL=window.trkList?trkList():TRACKS.map((_,i)=>i),rh=h/TL.length,sd=stepDur(),bd=sd*16,ct=ctx?ctx.currentTime:0,lit=[],dim=[],off=[],m=Math.min(cw,rh);
+  f=fit($('#dkAct'));if(f){const {c,w,h}=f,cw=w/16,TL=window.trkList?trkList():TRACKS.map((_,i)=>i);{const an=$('#dkActN'),tx=TL.length+' × 16';if(an&&an.textContent!==tx)an.textContent=tx}const rh=h/TL.length,sd=stepDur(),bd=sd*16,ct=ctx?ctx.currentTime:0,lit=[],dim=[],off=[],m=Math.min(cw,rh);
     if(playing&&curStep>=0){c.fillStyle='rgba(17,18,17,.08)';c.fillRect(cw*curStep,0,cw,h)}
     for(let r=0;r<TL.length;r++){const i=TL[r];for(let s2=0;s2<16;s2++){const x=cw*(s2+.5),y=rh*(r+.5),e=actT[i][s2],age=e?ct-e.t:99;
       if(e&&age>=0&&age<bd*.98)(age<sd*1.5?lit:dim).push(x,y);else off.push(x,y)}}

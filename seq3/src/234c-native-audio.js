@@ -186,6 +186,8 @@
   globalThis.__natOn=()=>!!K.on;
   globalThis.__natJson=()=>json();   /* (v342) the export: the project exactly as the engine has it */   /* (v338) Orbit: the engine plays the rings while it is on */
   globalThis.__natDunk=(c,i,v,tu,dl)=>{if(!(K.on&&NA.dunkAud))return false;NA.dunkAud(c,i>=0?i:-1,v,tu,dl);return true};   /* DUNK: a pad tapped that is not its track's sound */
+  /* (v386) idea's half pad: half time in the engine too (before, only the page's own sequencer slowed down, so in the app nothing happened) */
+  window.__natHalf=on=>{if(K.on&&NA.repeat)NA.repeat(10,on?1:0)};
   globalThis.__liveNat={xy:(on,f,fx)=>{if(K.on&&NA.perform)NA.perform(on,f,fx)},rpt:(m,i)=>{if(K.on&&NA.repeat)NA.repeat(m,i)}};
   /* the Starter's fx held on the page (stutter, roll, rev, tape stop, gate, echo throw, filter, dip): the engine plays them too */
   if(typeof stxEnsure==='function'){const _se=stxEnsure;stxEnsure=function(){const E=_se.apply(this,arguments);if(E&&!E._nl){E._nl=1;const lv=E.live;

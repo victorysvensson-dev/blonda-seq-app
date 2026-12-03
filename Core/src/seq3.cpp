@@ -632,6 +632,7 @@ void Seq3::setPerform(bool on, float f, float fx) {
 }
 
 void Seq3::repeat(int mode, int div) {
+    if (mode == 10) { tapeRate_ = div ? .5 : 1.; return; }   // (v386) half time on / off (web 199: tapeRate), sent on the beat-repeat channel
     static const double kBeats[9] = {2, 1, .5, 1. / 3, .25, 1. / 6, .125, 1. / 12, .0625};
     if (mode == 0) { if (rpPh_) { rpPh_ = 0; rpDry_.target = 1; rpWet_.target = 0; } return; }
     div = std::max(0, std::min(8, div));
@@ -895,7 +896,7 @@ void Seq3::scheduleStep(long long) {
         }
     }
     Noise& prob = prob_;
-    const int ps = step_; const double sd = stepDur();
+    const int ps = step_; const double sd = stepDur() / tapeRate_;   // (v386) half time (idea's half pad, web tapeRate .5): the steps take twice as long
     outPush({(long long)std::llround(nextT_ * sr_), 1, -1, ps, 0, (float)sd});   // MIDI clock: 6 ticks per step
     for (int b = 1; b < kBuses; ++b) { const PumpParams& c = P_.bus[b].pump; if (c.src == 1 && step_ % std::max(1, c.rate) == 0) pumpHit(b, nextT_); }   // web beatPump
     // (v381) web 110 swOff: classic swing, only the 16ths between the 8ths move; a note between them moves in proportion
