@@ -84,3 +84,27 @@ body.look-dots .sed-wave,body.look-dots .sed-ov{background:#17181A;box-shadow:in
 .syn .cap .capr .seg::-webkit-scrollbar{display:none}
 .syn .cap .capr .seg button{flex:none;white-space:nowrap}
 .syn .cap .capr>*{flex-shrink:0}.syn .cap .capr>.seg{flex-shrink:1}
+/* (v377) the top menu stays in view over the editor (play, rec, tempo …): the editor starts under it */
+.sed{top:var(--dockB,64px)}
+.sed .sed-in{padding-top:12px}
+/* (v377) chopped: the pads get the room. The wave is lower, the knobs are a compact row, choke and gain share one line,
+   and the pads fill what is left (two rows of 8 on a wide screen, four of 4 on a phone) */
+.sed:has(#sedPads:not([hidden])) .sed-in{gap:8px}
+.sed:has(#sedPads:not([hidden])) .sed-wave{flex:0 0 auto;height:clamp(110px,19vh,190px);min-height:110px}
+.sed:has(#sedPads:not([hidden])) .sed-ov{height:30px}
+.sed:has(#sedPads:not([hidden])) .sed-k{gap:4px;padding:6px 4px 2px}
+.sed:has(#sedPads:not([hidden])) .sed-k .knob{gap:2px}
+.sed:has(#sedPads:not([hidden])) .sed-k .knob .face{width:30px}
+.sed:has(#sedPads:not([hidden])) .sed-k .kl,.sed:has(#sedPads:not([hidden])) .sed-k .kv{font-size:9px}
+.sed:has(#sedPads:not([hidden])) .sed-b{height:34px}
+.sed:has(#sedPads:not([hidden])) .sed-pads{max-width:none;width:100%;flex:1 1 auto;min-height:150px;align-content:stretch;grid-auto-rows:1fr}
+.sed:has(#sedPads:not([hidden])) .sed-pad{height:auto!important;min-height:64px;aspect-ratio:auto}
+.sed:has(#sedPads:not([hidden])) .sed-ckb,.sed:has(#sedPads:not([hidden])) .sed-sl{flex-wrap:nowrap}
+@media (min-width:900px){.sed:has(#sedPads:not([hidden])) .sed-ckb{display:inline-flex;width:auto}
+  .sed:has(#sedPads:not([hidden])) .sed-in{display:grid;grid-template-columns:auto 1fr;grid-template-rows:repeat(6,auto) minmax(150px,1fr) auto;align-content:stretch}
+  .sed:has(#sedPads:not([hidden])) .sed-in>*{grid-column:1/-1}
+  .sed:has(#sedPads:not([hidden])) .sed-pads{grid-row:auto}
+  .sed:has(#sedPads:not([hidden])) .sed-ckb{grid-column:1}.sed:has(#sedPads:not([hidden])) .sed-sl{grid-column:2;margin-left:14px}
+  .sed:has(#sedPads:not([hidden])) .sed-bar:not(.sed-ckb):not(.sed-sl){grid-column:1}
+  .sed:has(#sedPads:not([hidden])) .sed-cbar{grid-column:2;margin-left:8px;padding-top:0;padding-bottom:0;align-self:stretch}
+  .sed:has(#sedPads:not([hidden])) .sed-wave{height:clamp(110px,17vh,180px)}}

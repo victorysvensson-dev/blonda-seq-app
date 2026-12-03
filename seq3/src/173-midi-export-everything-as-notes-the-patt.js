@@ -29,8 +29,8 @@ async function midiExport(o){o=o||{};initAudio();const P=stx(),pname=((typeof cu
   const chain=(S.chain||[]).filter(v=>v>=0),song=S.song&&chain.length,bars=typeof EXP!=='undefined'&&!EXP.song&&EXP.bars?EXP.bars:4;
   const seq=song?chain.slice():Array(Math.max(bars,P.on||o.starter?4:1)).fill(S.pat),withSt=P.on||!!o.starter,bpm=Math.round(S.bpm);
   const files=[];const all=midiCollect(seq,withSt);if(!all.length){toast('Inget att exportera än');return}
-  files.push({name:pname+' – allt – '+(song?'låten':seq.length+' takter')+'.mid',data:midiSMF(all,bpm,pname)});
-  if(withSt){const st=midiStarter(P,stxPlanCached(),64);if(st.length)files.push({name:pname+' – starter – '+STX_NN[P.root]+' '+P.mode+'.mid',data:midiSMF(st,bpm,pname+' starter')})}
+  files.push({name:pname+' – all – '+(song?'song':seq.length+' bars')+'.mid',data:midiSMF(all,bpm,pname)});
+  if(withSt){const st=midiStarter(P,stxPlanCached(),64);if(st.length)files.push({name:pname+' – starter – '+STX_NN[P.root]+' '+(P.mode==='dur'?'major':'minor')+'.mid',data:midiSMF(st,bpm,pname+' starter')})}
   window.__lastMidi=files.map(f=>[f.name,f.data.length]);window.__lastMidiData=files;
   await saveBlob(zipStore(files),pname+' – midi – '+bpm+' bpm.zip')}
 /* buttons: the export window, the dock drawer */

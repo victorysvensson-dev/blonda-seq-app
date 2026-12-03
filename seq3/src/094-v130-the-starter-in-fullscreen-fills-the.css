@@ -18,3 +18,13 @@
 .fullhost>.card.stx .sx-slots button b{font-size:13px}
 .fullhost>.card.stx .sx-strips{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* (v377) the editor open in fullscreen: no scrolling card; each column scrolls on its own (and a scroll never runs on into the card) */
+.fullhost>.card.stx:has(#stBox.advon){overflow:hidden}
+.fullhost>.card.stx #stBox.advon{height:var(--advh);grid-template-rows:minmax(0,1fr);overflow:hidden;align-items:stretch}
+.fullhost>.card.stx #stBox.fw2.advon{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.fullhost>.card.stx #stBox.fw2.advon>.sx-col{grid-column:1;grid-row:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;padding-right:4px}
+.fullhost>.card.stx #stBox.advon>.sx-adv{grid-row:1;max-height:none;min-height:0;height:100%;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+.fullhost>.card.stx #stBox.fw2.advon>.sx-adv{grid-column:2}
+.fullhost>.card.stx #stBox.fw3.advon>.sx-c1,.fullhost>.card.stx #stBox.fw3.advon>.sx-c2{grid-row:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.fullhost>.card.stx #stBox.advon .sx-col>.sx-c1,.fullhost>.card.stx #stBox.advon .sx-col>.sx-c2{flex:none}
+.fullhost>.card.stx #stBox.advon .sx-orb{max-width:min(520px,100%)}

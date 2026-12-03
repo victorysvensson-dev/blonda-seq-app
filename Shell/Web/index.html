@@ -2532,6 +2532,30 @@ body.look-dots .sed-wave,body.look-dots .sed-ov{background:#17181A;box-shadow:in
 .syn .cap .capr .seg::-webkit-scrollbar{display:none}
 .syn .cap .capr .seg button{flex:none;white-space:nowrap}
 .syn .cap .capr>*{flex-shrink:0}.syn .cap .capr>.seg{flex-shrink:1}
+/* (v377) the top menu stays in view over the editor (play, rec, tempo …): the editor starts under it */
+.sed{top:var(--dockB,64px)}
+.sed .sed-in{padding-top:12px}
+/* (v377) chopped: the pads get the room. The wave is lower, the knobs are a compact row, choke and gain share one line,
+   and the pads fill what is left (two rows of 8 on a wide screen, four of 4 on a phone) */
+.sed:has(#sedPads:not([hidden])) .sed-in{gap:8px}
+.sed:has(#sedPads:not([hidden])) .sed-wave{flex:0 0 auto;height:clamp(110px,19vh,190px);min-height:110px}
+.sed:has(#sedPads:not([hidden])) .sed-ov{height:30px}
+.sed:has(#sedPads:not([hidden])) .sed-k{gap:4px;padding:6px 4px 2px}
+.sed:has(#sedPads:not([hidden])) .sed-k .knob{gap:2px}
+.sed:has(#sedPads:not([hidden])) .sed-k .knob .face{width:30px}
+.sed:has(#sedPads:not([hidden])) .sed-k .kl,.sed:has(#sedPads:not([hidden])) .sed-k .kv{font-size:9px}
+.sed:has(#sedPads:not([hidden])) .sed-b{height:34px}
+.sed:has(#sedPads:not([hidden])) .sed-pads{max-width:none;width:100%;flex:1 1 auto;min-height:150px;align-content:stretch;grid-auto-rows:1fr}
+.sed:has(#sedPads:not([hidden])) .sed-pad{height:auto!important;min-height:64px;aspect-ratio:auto}
+.sed:has(#sedPads:not([hidden])) .sed-ckb,.sed:has(#sedPads:not([hidden])) .sed-sl{flex-wrap:nowrap}
+@media (min-width:900px){.sed:has(#sedPads:not([hidden])) .sed-ckb{display:inline-flex;width:auto}
+  .sed:has(#sedPads:not([hidden])) .sed-in{display:grid;grid-template-columns:auto 1fr;grid-template-rows:repeat(6,auto) minmax(150px,1fr) auto;align-content:stretch}
+  .sed:has(#sedPads:not([hidden])) .sed-in>*{grid-column:1/-1}
+  .sed:has(#sedPads:not([hidden])) .sed-pads{grid-row:auto}
+  .sed:has(#sedPads:not([hidden])) .sed-ckb{grid-column:1}.sed:has(#sedPads:not([hidden])) .sed-sl{grid-column:2;margin-left:14px}
+  .sed:has(#sedPads:not([hidden])) .sed-bar:not(.sed-ckb):not(.sed-sl){grid-column:1}
+  .sed:has(#sedPads:not([hidden])) .sed-cbar{grid-column:2;margin-left:8px;padding-top:0;padding-bottom:0;align-self:stretch}
+  .sed:has(#sedPads:not([hidden])) .sed-wave{height:clamp(110px,17vh,180px)}}
 /* ===== dots: completely flat – no gradients, glows, soft shadows or grey fills; every track colour becomes ink ===== */
 body.look-dots :is(#panes,#fullHost,.daw .dw-slot,.daw .dw-cl){--ln:rgba(232,230,220,.6)}
 body.look-dots :is(#panes,#fullHost,.daw .dw-slot,.daw .dw-cl) *{--c:#E8E6DC!important;--tc:#E8E6DC!important;--fxc:#E8E6DC!important;--mc:#E8E6DC!important}
@@ -2865,6 +2889,16 @@ body.look-dots .card.master.mx2 .cap .grab{background:none;color:#ECEAE3}
 .fullhost>.card.stx .sx-slots button b{font-size:13px}
 .fullhost>.card.stx .sx-strips{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* (v377) the editor open in fullscreen: no scrolling card; each column scrolls on its own (and a scroll never runs on into the card) */
+.fullhost>.card.stx:has(#stBox.advon){overflow:hidden}
+.fullhost>.card.stx #stBox.advon{height:var(--advh);grid-template-rows:minmax(0,1fr);overflow:hidden;align-items:stretch}
+.fullhost>.card.stx #stBox.fw2.advon{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.fullhost>.card.stx #stBox.fw2.advon>.sx-col{grid-column:1;grid-row:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;padding-right:4px}
+.fullhost>.card.stx #stBox.advon>.sx-adv{grid-row:1;max-height:none;min-height:0;height:100%;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+.fullhost>.card.stx #stBox.fw2.advon>.sx-adv{grid-column:2}
+.fullhost>.card.stx #stBox.fw3.advon>.sx-c1,.fullhost>.card.stx #stBox.fw3.advon>.sx-c2{grid-row:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.fullhost>.card.stx #stBox.advon .sx-col>.sx-c1,.fullhost>.card.stx #stBox.advon .sx-col>.sx-c2{flex:none}
+.fullhost>.card.stx #stBox.advon .sx-orb{max-width:min(520px,100%)}
 /* ===== v130: zoom in the Starter's notes view ===== */
 .sx-zm{display:inline-flex;align-items:center;gap:3px;margin-right:6px}
 .card.stx .sx-zm button{width:24px;height:24px;font-size:13px;box-shadow:inset 0 0 0 1px var(--o-line)}
@@ -2953,7 +2987,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v376</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v377</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3674,7 +3708,13 @@ function initAudio(){
 }
 function soloOn(i){return !!(S.solos&&S.solos[i])||S.solo===i}function anySolo(){return S.solo>=0||!!(S.solos&&S.solos.some(Boolean))}
 function soloTog(i){S.solos=S.solos||[];if(S.solo>=0){S.solos[S.solo]=1;S.solo=-1}S.solos[i]=S.solos[i]?0:1}
-function isMuted(i){return (anySolo()?!soloOn(i):!!S.mute[i])||!!(typeof arrMuted==='function'&&arrMuted(i))}
+/* (v377) the Starter's layers are notes on the synth tracks (v215): a solo on the Starter (40 = all of it) or on one of its
+   layers (41 ackord, 42 topp, 43 sub, 44 luft) keeps the tracks that carry them open, so the Starter is heard on its own */
+function stxSoloOpen(i){const t=TRACKS[i],P=S.stx,so=S.solos;if(!t||!t.mel||!P||!P.on||!so)return false;
+  const l={keys:'ack',lead:'klo',bass:'sub',pad:'luft'}[t.id],L={ack:41,klo:42,sub:43,luft:44};
+  if(l)return !!(P.lay&&P.lay[l])&&!!(so[40]||so[L[l]]);
+  if(t.id==='syn5'||t.id==='syn6')return !!so[40]&&!!(P.smp&&P.smp[t.id==='syn5'?0:1]&&P.smp[t.id==='syn5'?0:1].id);return false}
+function isMuted(i){return (anySolo()?!(soloOn(i)||stxSoloOpen(i)):!!S.mute[i])||!!(typeof arrMuted==='function'&&arrMuted(i))}
 function applyTrack(i){if(!ctx)return;const p=S.params[TRACKS[i].id],c=A.ch[i],t=ctx.currentTime;applyTfx(i);
   c.g.gain.setTargetAtTime(isMuted(i)?0:p.level,t,.01);if(c.pan)c.pan.pan.setTargetAtTime(p.pan,t,.02);
   c.se.gain.setTargetAtTime(p.echo,t,.02);c.ss.gain.setTargetAtTime(p.space,t,.02)}
@@ -6222,7 +6262,9 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
       toast({follow:'Följer extern klocka',clockOut:'Skickar MIDI-klocka',notesOut:'Skickar noter'}[k]+(cfg[k]?' · på':' · av'))})}
   const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   $('#midiBtn').onclick=panel;
-  if(has&&(cfg.follow||cfg.clockOut||cfg.notesOut||cfg.inId)){navigator.permissions&&navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{})}
+  /* (v377) in the app MIDI needs no permission: connect at start, so a keyboard plays (and the Starter's "take from the piano" hears it) without opening the MIDI panel first */
+  if(has&&window.BLONDA_NATIVE)setTimeout(()=>connect(),300);
+  else if(has&&(cfg.follow||cfg.clockOut||cfg.notesOut||cfg.inId)){navigator.permissions&&navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{})}
   setInterval(()=>{if(panelEl&&cfg.follow)paint()},1500);
 })();
 
@@ -8429,7 +8471,7 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
   box.querySelector('[data-fol]').onclick=()=>{const P=stx();P.fol.on=P.fol.on?0:1;commit();toast(P.fol.on?'Mönstrens synthar följer Starterns ackord':'Mönstren spelar som de är skrivna')};
   box.querySelector('[data-src]').onclick=()=>{const P=stx();P.src=P.src==='piano'?'starter':'piano';commit(true);toast(P.src==='piano'?(STX.live?'Startern följer pianot · '+STX.live.name:'Startern följer pianot · spela ett ackord med ackordläget på'):'Startern spelar sina egna ackord')};
   box.querySelector('[data-mid]').onclick=()=>midiExport({starter:true});
-  box.querySelector('[data-adv]').onclick=()=>{advOpen=!advOpen;try{localStorage.setItem('blonda.stx.adv',advOpen?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}paint()};
+  box.querySelector('[data-adv]').onclick=()=>{advOpen=!advOpen;try{localStorage.setItem('blonda.stx.adv',advOpen?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}paint();try{fitFull()}catch(e){globalThis.__el&&globalThis.__el(e)}};
   /* sample slots: a voice to chop (röst) and a one-shot (ljud) from the library — pick from the list, or drop a file on the row */
   const smpRows=[...box.querySelectorAll('.sx-sr')];
   const smpList=()=>typeof SMP==='undefined'?[]:[...SMP.values()].filter(x=>x.kind==='loop'||x.kind==='hit').sort((a,b)=>(STX_FABSMP.includes(b.id)||STX_SNDSMP.includes(b.id)?2:0)-(STX_FABSMP.includes(a.id)||STX_SNDSMP.includes(a.id)?2:0)||(b.pack?0:1)-(a.pack?0:1)||(b.t||0)-(a.t||0));
@@ -8637,7 +8679,17 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
   /* fullscreen: everything scales up with the screen (1× at ~1700 px wide, up to 1.7×) and the editor gets the full height */
   const fitFull=()=>{const full=!!card.closest('.fullhost');const z=full?Math.max(1,Math.min(1.6,innerWidth/1900)):1;box.style.zoom=z===1?'':String(z);
     const eff=innerWidth/z;box.classList.toggle('fw3',full&&eff>=1750);box.classList.toggle('fw2',full&&eff>=1000&&eff<1750);
-    box.style.setProperty('--advh',full?((innerHeight-110)/z)+'px':'');dirty=true};
+    box.style.setProperty('--advh',full?((innerHeight-110)/z)+'px':'');
+    /* (v377) fullscreen with the editor open: the card itself does not scroll; the left side (rings, controls, sounds, knobs, fx)
+       and the editor scroll each on their own, and their height is the room the card really has under its header */
+    const two=full&&box.classList.contains('fw2')&&advOpen,three=full&&box.classList.contains('fw3')&&advOpen;
+    box.classList.toggle('advon',two||three);
+    const c1=box.querySelector('.sx-c1'),c2=box.querySelector('.sx-c2');let col=box.querySelector(':scope>.sx-col');
+    if(two&&c1&&c2&&!col){col=document.createElement('div');col.className='sx-col';box.insertBefore(col,c1);col.append(c1,c2)}
+    else if(!two&&col){box.insertBefore(c1,col);box.insertBefore(c2,col);col.remove()}
+    if(two||three)requestAnimationFrame(()=>{const cr=card.getBoundingClientRect(),br=box.getBoundingClientRect(),pb=parseFloat(getComputedStyle(card).paddingBottom)||0;
+      const h=Math.max(300,(cr.bottom-br.top-pb-2)/z);box.style.setProperty('--advh',h+'px')});
+    dirty=true};
   addEventListener('resize',fitFull);
   {const fh=document.getElementById('fullHost');if(fh)new MutationObserver(()=>{fitFull();setTimeout(()=>{dirty=true;try{draw();if(advOpen)drawRoll(-1)}catch(e){globalThis.__el&&globalThis.__el(e)}},80)}).observe(fh,{childList:true,attributes:true,attributeFilter:['hidden','class']})}
   /* ---------- the Starter's own undo / redo, and four snapshots (v137) ----------
@@ -8801,8 +8853,8 @@ async function midiExport(o){o=o||{};initAudio();const P=stx(),pname=((typeof cu
   const chain=(S.chain||[]).filter(v=>v>=0),song=S.song&&chain.length,bars=typeof EXP!=='undefined'&&!EXP.song&&EXP.bars?EXP.bars:4;
   const seq=song?chain.slice():Array(Math.max(bars,P.on||o.starter?4:1)).fill(S.pat),withSt=P.on||!!o.starter,bpm=Math.round(S.bpm);
   const files=[];const all=midiCollect(seq,withSt);if(!all.length){toast('Inget att exportera än');return}
-  files.push({name:pname+' – allt – '+(song?'låten':seq.length+' takter')+'.mid',data:midiSMF(all,bpm,pname)});
-  if(withSt){const st=midiStarter(P,stxPlanCached(),64);if(st.length)files.push({name:pname+' – starter – '+STX_NN[P.root]+' '+P.mode+'.mid',data:midiSMF(st,bpm,pname+' starter')})}
+  files.push({name:pname+' – all – '+(song?'song':seq.length+' bars')+'.mid',data:midiSMF(all,bpm,pname)});
+  if(withSt){const st=midiStarter(P,stxPlanCached(),64);if(st.length)files.push({name:pname+' – starter – '+STX_NN[P.root]+' '+(P.mode==='dur'?'major':'minor')+'.mid',data:midiSMF(st,bpm,pname+' starter')})}
   window.__lastMidi=files.map(f=>[f.name,f.data.length]);window.__lastMidiData=files;
   await saveBlob(zipStore(files),pname+' – midi – '+bpm+' bpm.zip')}
 /* buttons: the export window, the dock drawer */
@@ -11393,7 +11445,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v376</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v377</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11877,6 +11929,7 @@ DUO.big={engLoad,bigSounds,fatten,BIG,BIG_LV,BIG_OCT,octOf,ROLE_TRK,engRefresh};
 window.duoOpen=open;window.duoClose=close;window.__duo=DUO;
 /* v216: the synth module's dice runs the same actions as the idea screen's buttons (new chords) */
 window.duoAct=k=>{initAudio();ctx.resume();push();const m=act[k]();if(k==='idea'||k==='gr')drumsAll();commit();return m};
+window.__duoActs=act;window.__duoBig=DUO.big;   /* (v377) the idea buttons' actions, for piece 256k (new ideas change their sounds more) */
 })();
 
 /* ================= Glass that only sees the background. The glass cards blur what lies behind them. In Chrome on the Mac that
@@ -15613,6 +15666,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     try{if(window.__orbClosed)o._orbMute=window.__orbClosed()?1:0}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v338) Orbit's mute / solo, as the page works it out */
     /* the Starter's own output (its echo, room, bed) and its chord layer (the swell) are silenced by its mixer mute, or by a solo that leaves it out (piece 205) */
     try{const X=window.__mixstx,mx=(S.stx&&S.stx.mx)||{};if(X&&S.stx)o._stxMute={all:(mx.all||X.closed('all'))?1:0,ack:(mx.ack||X.closed('ack'))?1:0}}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const so=TRACKS.map((_,i)=>stxSoloOpen(i)?1:0);if(so.some(Boolean))o._stxSolo=so}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v377) the synth tracks a Starter solo keeps open (piece 104) */
     try{if(typeof ARR!=='undefined')o._arrStart=ARR.startBar||0}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -16979,7 +17033,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     const ci=src(),ch=chopped(),w=box.clientWidth||kb.clientWidth||800;
     let h=`<div class="kbp-top"><div class="kbp-src"><button class="kbp-b${ci<0?' on':''}" data-src="drums">drums</button>`;
     ch.forEach(i=>{h+=`<button class="kbp-b${ci===i?' on':''}" data-src="${TRACKS[i].id}">chop · ${esc(TRACKS[i].name.toLowerCase())}</button>`});
-    h+=`</div><button class="kbp-b kbp-rec${recording?' on':''}" data-a="rec"><i></i>rec</button><button class="kbp-b ply${playing?' on':''}" data-a="play">${playing?STOP:PLAY} ${playing?'stop':'play'}</button></div>`;
+    h+=`</div></div>`;   /* (v377) rec and play live in the top menu, which stays in view */
     let pads=[];
     if(ci<0)pads=(typeof trkDrums==='function'?trkDrums():[]).map(i=>({i,name:TRACKS[i].name.toLowerCase(),col:trkCol?trkCol(i):'',sub:''}));
     else{const C=chopOf(TRACKS[ci].id);pads=C.cuts.map((_,k)=>({i:ci,k,name:String(k+1),col:trkCol?trkCol(ci):'',sub:TRACKS[ci].name.toLowerCase()}))}
@@ -16988,15 +17042,13 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       :'<div class="kbp-none">no drum tracks</div>';
     box.innerHTML=h;
     box.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{K().padsrc=b.dataset.src;save();paint()});
-    box.querySelector('[data-a="rec"]').onclick=()=>{$('#recBtn').click();paint()};
-    box.querySelector('[data-a="play"]').onclick=()=>{try{playing?stop():play()}catch(e){globalThis.__el&&globalThis.__el(e)}setTimeout(paint,60)};
     box.querySelectorAll('.kbp-p').forEach(el=>{const p=pads[+el.dataset.n];
       el.addEventListener('pointerdown',e=>{e.preventDefault();try{if(p.k!=null)chopHit(p.i,p.k);else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
         el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)})})}
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   sw.onclick=()=>{K().pads=K().pads?0:1;save();paint();toast(K().pads?'Pads · tap to play, rec writes into the pattern':'Piano')};
   /* follow: a new chop, a track added, rec/play pressed elsewhere, the keyboard opened, the window resized */
-  let sig='';setInterval(()=>{if(kb.hidden||!K().pads)return;const s=[recording,playing,chopped().join(','),(typeof trkDrums==='function'?trkDrums().length:0),src()].join('|');if(s!==sig){sig=s;paint()}},400);
+  let sig='';setInterval(()=>{if(kb.hidden||!K().pads)return;const s=[chopped().join(','),(typeof trkDrums==='function'?trkDrums().length:0),src()].join('|');if(s!==sig){sig=s;paint()}},400);
   new MutationObserver(()=>{if(!kb.hidden)paint()}).observe(kb,{attributes:true,attributeFilter:['hidden']});
   addEventListener('resize',()=>{if(!kb.hidden&&K().pads)paint()});
   window.__kbPads={paint};
@@ -17012,34 +17064,42 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   /* radix-2 FFT, in place */
   function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
     for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const u=i+k,v=u+len/2,xr=re[v]*cr-im[v]*ci,xi=re[v]*ci+im[v]*cr;re[v]=re[u]-xr;im[v]=im[u]-xi;re[u]+=xr;im[u]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
-  /* chroma of one stretch of the sound: [all 12, bass 12] */
-  function chroma(buf,a,b){const sr=buf.sampleRate,n=8192,hop=4096,ch=buf.numberOfChannels,L=buf.getChannelData(0),R=ch>1?buf.getChannelData(1):L,c=new Float64Array(12),lo=new Float64Array(12);
+  /* chroma of one stretch of the sound: [all 12, bass 12, tonal share, tuning]. (v377) only the spectral peaks count (a note is a
+     peak, drums and noise are not), each at its exact frequency (parabolic), its strength compressed (a loud partial does not
+     outvote the rest), and against the loop's own tuning (a loop a little sharp or flat still lands on the right notes) */
+  function chroma(buf,a,b,tune){const sr=buf.sampleRate,n=8192,hop=4096,ch=buf.numberOfChannels,L=buf.getChannelData(0),R=ch>1?buf.getChannelData(1):L,c=new Float64Array(12),lo=new Float64Array(12);
     const re=new Float64Array(n),im=new Float64Array(n),win=new Float64Array(n);for(let i=0;i<n;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/n);
-    let pk=0,en=0;const s0=Math.max(0,Math.floor(a*sr)),s1=Math.min(L.length,Math.floor(b*sr));
+    let pk=0,en=0,ts=0,tc=0;const s0=Math.max(0,Math.floor(a*sr)),s1=Math.min(L.length,Math.floor(b*sr)),k0=Math.max(2,Math.ceil(50*n/sr)),k1=Math.floor(2200*n/sr);
+    const M=new Float64Array(k1+2),cs=new Float64Array(k1+3);
     for(let st=s0;st+n<=s1||st===s0;st+=hop){for(let i=0;i<n;i++){const k=st+i;re[i]=k<L.length?(L[k]+R[k])*.5*win[i]:0;im[i]=0}fft(re,im);
-      /* tonal or not: the share of the energy (100–2200 Hz) that sits in sharp spectral peaks; notes give peaks, drums and noise do not */
-      {const k0=Math.ceil(100*n/sr),k1=Math.floor(2200*n/sr),M=new Float64Array(k1-k0+1),cs=new Float64Array(k1-k0+2);for(let k=k0;k<=k1;k++){M[k-k0]=Math.hypot(re[k],im[k]);cs[k-k0+1]=cs[k-k0]+M[k-k0]}
-        for(let i=0;i<M.length;i++){const lo=Math.max(0,i-15),hi=Math.min(M.length,i+16),avg=(cs[hi]-cs[lo])/(hi-lo),e=M[i]*M[i];en+=e;if(M[i]>3*avg&&(i===0||M[i]>=M[i-1])&&(i===M.length-1||M[i]>=M[i+1]))pk+=e}}
-      for(let k=2;k<n/2;k++){const f=k*sr/n;if(f<50||f>2200)continue;const m=69+12*Math.log2(f/440),mr=Math.round(m);if(Math.abs(m-mr)>.35)continue;
-        const mag=Math.sqrt(re[k]*re[k]+im[k]*im[k]),pc=((mr%12)+12)%12;c[pc]+=mag;if(f<170)lo[pc]+=mag}
+      for(let k=0;k<=k1+1;k++){M[k]=Math.hypot(re[k],im[k]);cs[k+1]=cs[k]+M[k]}
+      for(let k=k0;k<=k1;k++){const lo0=Math.max(0,k-15),hi0=Math.min(k1+2,k+16),avg=(cs[hi0]-cs[lo0])/(hi0-lo0),e=M[k]*M[k],f0=k*sr/n;if(f0>=100)en+=e;
+        if(!(M[k]>3*avg&&M[k]>=M[k-1]&&M[k]>=M[k+1]))continue;if(f0>=100)pk+=e;
+        /* the peak's exact frequency */const al=M[k-1],be=M[k],ga=M[k+1],dd=(al-2*be+ga)?.5*(al-ga)/(al-2*be+ga):0,f=(k+Math.max(-.5,Math.min(.5,dd)))*sr/n;
+        const m=69+12*Math.log2(f/440),w=Math.sqrt(be);
+        if(tune==null){const d=m-Math.round(m);ts+=w*Math.sin(2*Math.PI*d);tc+=w*Math.cos(2*Math.PI*d);continue}
+        const mt=m-tune,mr=Math.round(mt);if(Math.abs(mt-mr)>.4)continue;const pc=((mr%12)+12)%12;c[pc]+=w;if(f<250)lo[pc]+=w*(f<130?1.5:1)}
       if(st+n>s1)break}
-    return [c,lo,pk/(en||1)]}
+    return [c,lo,pk/(en||1),Math.atan2(ts,tc)/(2*Math.PI)]}
   const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
   function corr(c,P,r){let sa=0,sb=0;for(let i=0;i<12;i++){sa+=c[(i+r)%12];sb+=P[i]}sa/=12;sb/=12;let num=0,da=0,db=0;for(let i=0;i<12;i++){const x=c[(i+r)%12]-sa,y=P[i]-sb;num+=x*y;da+=x*x;db+=y*y}return num/Math.sqrt(da*db||1)}
   const IV={m7:[[0,1],[3,.8],[7,.6],[10,.4]],maj7:[[0,1],[4,.8],[7,.6],[11,.4]],'7':[[0,1],[4,.8],[7,.6],[10,.45]]};
-  const DEG={moll:[[0,'m7'],[3,'maj7'],[5,'m7'],[7,'m7'],[8,'maj7'],[10,'7']],dur:[[0,'maj7'],[2,'m7'],[4,'m7'],[5,'maj7'],[7,'7'],[9,'m7']]};
+  const DEG={moll:[[0,'m7'],[3,'maj7'],[5,'m7'],[7,'m7'],[7,'7'],[8,'maj7'],[10,'7']],dur:[[0,'maj7'],[2,'m7'],[4,'m7'],[5,'maj7'],[7,'7'],[9,'m7']]};
   /* the whole analysis: {root, mode, ch:[[deg,q]…], names} */
   function analyze(sm){const b=sm&&sm.buf;if(!b)return null;const dur=b.duration,bars=Math.max(1,sm.bars||Math.round(dur*(S.bpm||120)/240)||1);
     const use=Math.min(bars,8)*(dur/bars),n=bars>=8?8:4,seg=use/n;
-    const [all,,ton]=chroma(b,0,use);let best={r:0,m:'moll',v:-9};for(let r=0;r<12;r++){const a=corr(all,MAJ,r),m=corr(all,MIN,r);if(a>best.v)best={r,m:'dur',v:a};if(m>best.v)best={r,m:'moll',v:m}}
-    const ch=[];for(let i=0;i<n;i++){const [c,lo]=chroma(b,i*seg,(i+1)*seg),tot=c.reduce((x,y)=>x+y,0)||1,lt=lo.reduce((x,y)=>x+y,0)||1;let pick=DEG[best.m][0],pv=-1;
+    const tune=chroma(b,0,use,null)[3];   /* the loop's tuning against A = 440 Hz, in semitones */
+    const [all,blo,ton]=chroma(b,0,use,tune),bt=blo.reduce((x,y)=>x+y,0)||1;let best={r:0,m:'moll',v:-9};
+    /* the key: Krumhansl's profiles, and the home note counts a little more when it is also the most-played bass note */
+    for(let r=0;r<12;r++){const bb=.12*blo[r]/bt,a=corr(all,MAJ,r)+bb,m=corr(all,MIN,r)+bb;if(a>best.v)best={r,m:'dur',v:a};if(m>best.v)best={r,m:'moll',v:m}}
+    const ch=[];for(let i=0;i<n;i++){const [c,lo]=chroma(b,i*seg,(i+1)*seg,tune),tot=c.reduce((x,y)=>x+y,0)||1,lt=lo.reduce((x,y)=>x+y,0)||1;let pick=DEG[best.m][0],pv=-1;
       for(const [d,q] of DEG[best.m]){const root=(best.r+d)%12,inC=new Set(IV[q].map(([iv])=>(root+iv)%12));let v=0;for(const [iv,w] of IV[q])v+=w*c[(root+iv)%12]/tot;
         /* notes outside the chord count against it, the lowest notes for its root */for(let pc=0;pc<12;pc++)if(!inC.has(pc))v-=.3*c[pc]/tot;v+=.8*lo[root]/lt;if(d===0)v*=1.04;if(v>pv){pv=v;pick=[d,q]}}ch.push(pick)}
     /* major and its relative minor share their notes: the loop's first chord says which is home */
     if(best.m==='dur'&&ch[0][0]===9){best={r:(best.r+9)%12,m:'moll',v:best.v};for(const c2 of ch)c2[0]=(c2[0]+3)%12}
     else if(best.m==='moll'&&ch[0][0]===3){best={r:(best.r+3)%12,m:'dur',v:best.v};for(const c2 of ch)c2[0]=(c2[0]+9)%12}
     const names=ch.map(([d,q])=>NN[(best.r+d)%12]+q);
-        return {root:best.r,mode:best.m,ch,names,conf:best.v,ton,clear:ton>.28&&best.v>.5}}
+        return {root:best.r,mode:best.m,ch,names,conf:best.v,ton,tune,clear:ton>.28&&best.v>.5}}
   /* into the Starter */
   /* L = the loop slot it plays in: its transpose (tr) and, when the pitch is not locked to the tempo, the tempo change move the key that is heard */
   function shiftOf(L,sm){if(!L)return 0;let st=L.tr||0;if(typeof loopLocked==='function'&&!loopLocked(L)&&sm.bpm)st+=12*Math.log2((S.bpm||120)/sm.bpm);return Math.round(st)}
@@ -17070,6 +17130,45 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     document.body.appendChild(menu);const r=btn.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
     menu.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';menu.style.top=(r.bottom+h+8<innerHeight?r.bottom+6:Math.max(8,r.top-h-6))+'px';
     setTimeout(()=>addEventListener('pointerdown',out,true),0)};
+})();
+/* ================= (v377) NEW IDEAS CHANGE THEIR SOUNDS MORE: every idea (and "new sounds") picks the layers' sounds from a
+   wider choice and never the same top sound as in the last three ideas. The top line plays one of the big synths' lead
+   presets (SH-101, Moog, Bris) in about a third of the ideas, otherwise one of the Starter's own top sounds; the chords, the
+   sub and the air change their sound more often than before, within the same kind of sound (keys stay keys, a bass stays a bass).
+   A locked or muted synth track keeps its sound, and an engine never plays two layers at once. ================= */
+(()=>{
+  const act=window.__duoActs,B=window.__duoBig;if(!act||typeof act.idea!=='function'||!B)return;
+  const {BIG,BIG_LV,ROLE_TRK,octOf,engLoad,engRefresh}=B;
+  const R=Math.random,pk=a=>a[Math.floor(R()*a.length)];
+  const POOL={
+    klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel','röst','sinus'],
+    ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],
+    sub:['sinus','kort','808','moog','fingerbas','dx-bas'],
+    luft:['mjuk','moln','kör','korn','juno']};
+  const CHANGE={ack:.6,sub:.5,luft:.55};
+  const recent={klo:[],ack:[],sub:[],luft:[]},remember=(l,s)=>{const r=recent[l];r.push(s);if(r.length>3)r.shift()};
+  const trkFree=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
+  /* after "new idea" and "new sounds" have made their choice (whatever path made it: a style, the dice, a fatter idea) */
+  function vary(P){try{const L=P&&P.ls;if(!L||!P.lay)return;
+      const used=new Set(['ack','klo','sub','luft'].filter(l=>P.lay[l]&&String(L[l]&&L[l].snd).startsWith('e:')).map(l=>L[l].snd.slice(2)));
+      /* the top line */
+      if(P.lay.klo&&L.klo&&trkFree('klo')){const cur=String(L.klo.snd||'');
+        if(cur.startsWith('e:'))used.delete(cur.slice(2));
+        const engs=Object.keys(BIG.klo).filter(e=>BIG.klo[e]&&!used.has(e));
+        if(engs.length&&R()<.33){const e=pk(engs),pn=pk(BIG.klo[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=octOf(e,'klo',pn);engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
+        else{const opts=POOL.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:POOL.klo);
+          L.klo.snd=s;delete L.klo.ch;if(S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel';L.klo.oct=0;L.klo.lv=+(.66+R()*.14).toFixed(2);remember('klo',s)}}
+      /* the chords, the sub and the air: their own sounds change more often (a big synth chosen by the style stays) */
+      ['ack','sub','luft'].forEach(l=>{const c=L[l];if(!P.lay[l]||!c||!trkFree(l))return;const sn=String(c.snd||'');if(sn.startsWith('e:'))return;
+        if(R()>=CHANGE[l]&&!recent[l].includes(sn)){remember(l,sn);return}
+        const opts=POOL[l].filter(s=>s!==sn&&!recent[l].includes(s)&&(l!=='ack'||s!==L.klo.snd));if(!opts.length)return;const s=pk(opts);c.snd=s;remember(l,s)});
+      /* the chords and the top line never on the same sound, and a doubling never doubles with the same sound */
+      if(P.lay.klo&&P.lay.ack&&L.klo&&L.ack&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=POOL.klo.filter(s=>s!==L.ack.snd&&!recent.klo.includes(s));if(o.length)L.klo.snd=pk(o)}
+      ['klo','ack'].forEach(l=>{const c=L[l];if(c&&c.st&&c.st.snd===c.snd){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(s=>s!==c.snd);c.st.snd=pk(o)}});
+      for(const l in L)if(L[l])L[l].tw=Math.floor(R()*1e6);
+      engRefresh()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  ['idea','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);try{vary(stx())}catch(e){globalThis.__el&&globalThis.__el(e)}return m}});
+  window.__ideaVary=vary;
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

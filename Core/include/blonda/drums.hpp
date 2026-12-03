@@ -53,6 +53,7 @@ private:
 public:
     // hatChoke(): a closed hat cancels the last open hat's envelope from its own start time (web semantics)
     void chokeAt(long long frame);
+    void chokeAllAt(long long frame);   // (v377) web 220 ckOut: every voice started before frame fades out
 private:
 };
 

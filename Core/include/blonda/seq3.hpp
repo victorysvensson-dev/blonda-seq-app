@@ -103,6 +103,8 @@ struct Project {
     struct GfxBlock { int s = 0, fx = 0; float len = 1, sl = .5f; int v = -1; };   // a written glitch (S.gfx[pattern]): step, effect, steps, slice, own value
     std::array<std::vector<GfxBlock>, kPatterns> gfx;   // BLONDA GLITCH: auto chance per step, which effects auto may pick (bits 0..6)
     std::array<SampleEdit, kTracks> se; std::array<ChopMap, kTracks> chop;
+    std::array<bool, kTracks> stxSolo{};   // (v377) web 104 stxSoloOpen: the synth tracks a solo on the Starter (or a layer) keeps open
+    std::array<bool, kTracks> ck{};   // (v377) choke (web 220, S.ck): a hit on a choking drum track cuts what still rings on every choking drum track, itself included
     std::unordered_map<std::string, SampleMeta> smpMeta;   // _smpMeta, sent by the page with the project (app only; not saved)
     Cell cells[kPatterns][kTracks][kSteps];
     std::vector<RollNote> roll[kPatterns][kMel];
@@ -347,7 +349,7 @@ private:
     void pump(double t);
     static float web2lin(float);
     bool anySolo() const { if (P_.solo >= 0 || !P_.soloX.empty()) return true; for (int v : P_.solos) if (v) return true; return false; }
-    bool soloOn(int i) const { return P_.solo == i || P_.solos[i] != 0; }
+    bool soloOn(int i) const { return P_.solo == i || P_.solos[i] != 0 || (i >= 0 && i < kTracks && P_.stxSolo[i]); }
     bool isMuted(int i) const { return (anySolo() ? !soloOn(i) : P_.mute[i] != 0) || (arrActive_ && arrMute_[i]); }
     int trkLen(int i) const { int v = P_.len[i]; return v >= 1 && v <= 16 ? v : 16; }
     // web trkOn(): drums in use are the first nd of 0–5,10–19; synths the first ns of 6–9,20–23

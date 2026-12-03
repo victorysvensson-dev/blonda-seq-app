@@ -48,7 +48,7 @@
   box.querySelector('[data-fol]').onclick=()=>{const P=stx();P.fol.on=P.fol.on?0:1;commit();toast(P.fol.on?'Mönstrens synthar följer Starterns ackord':'Mönstren spelar som de är skrivna')};
   box.querySelector('[data-src]').onclick=()=>{const P=stx();P.src=P.src==='piano'?'starter':'piano';commit(true);toast(P.src==='piano'?(STX.live?'Startern följer pianot · '+STX.live.name:'Startern följer pianot · spela ett ackord med ackordläget på'):'Startern spelar sina egna ackord')};
   box.querySelector('[data-mid]').onclick=()=>midiExport({starter:true});
-  box.querySelector('[data-adv]').onclick=()=>{advOpen=!advOpen;try{localStorage.setItem('blonda.stx.adv',advOpen?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}paint()};
+  box.querySelector('[data-adv]').onclick=()=>{advOpen=!advOpen;try{localStorage.setItem('blonda.stx.adv',advOpen?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}paint();try{fitFull()}catch(e){globalThis.__el&&globalThis.__el(e)}};
   /* sample slots: a voice to chop (röst) and a one-shot (ljud) from the library — pick from the list, or drop a file on the row */
   const smpRows=[...box.querySelectorAll('.sx-sr')];
   const smpList=()=>typeof SMP==='undefined'?[]:[...SMP.values()].filter(x=>x.kind==='loop'||x.kind==='hit').sort((a,b)=>(STX_FABSMP.includes(b.id)||STX_SNDSMP.includes(b.id)?2:0)-(STX_FABSMP.includes(a.id)||STX_SNDSMP.includes(a.id)?2:0)||(b.pack?0:1)-(a.pack?0:1)||(b.t||0)-(a.t||0));
@@ -256,7 +256,17 @@
   /* fullscreen: everything scales up with the screen (1× at ~1700 px wide, up to 1.7×) and the editor gets the full height */
   const fitFull=()=>{const full=!!card.closest('.fullhost');const z=full?Math.max(1,Math.min(1.6,innerWidth/1900)):1;box.style.zoom=z===1?'':String(z);
     const eff=innerWidth/z;box.classList.toggle('fw3',full&&eff>=1750);box.classList.toggle('fw2',full&&eff>=1000&&eff<1750);
-    box.style.setProperty('--advh',full?((innerHeight-110)/z)+'px':'');dirty=true};
+    box.style.setProperty('--advh',full?((innerHeight-110)/z)+'px':'');
+    /* (v377) fullscreen with the editor open: the card itself does not scroll; the left side (rings, controls, sounds, knobs, fx)
+       and the editor scroll each on their own, and their height is the room the card really has under its header */
+    const two=full&&box.classList.contains('fw2')&&advOpen,three=full&&box.classList.contains('fw3')&&advOpen;
+    box.classList.toggle('advon',two||three);
+    const c1=box.querySelector('.sx-c1'),c2=box.querySelector('.sx-c2');let col=box.querySelector(':scope>.sx-col');
+    if(two&&c1&&c2&&!col){col=document.createElement('div');col.className='sx-col';box.insertBefore(col,c1);col.append(c1,c2)}
+    else if(!two&&col){box.insertBefore(c1,col);box.insertBefore(c2,col);col.remove()}
+    if(two||three)requestAnimationFrame(()=>{const cr=card.getBoundingClientRect(),br=box.getBoundingClientRect(),pb=parseFloat(getComputedStyle(card).paddingBottom)||0;
+      const h=Math.max(300,(cr.bottom-br.top-pb-2)/z);box.style.setProperty('--advh',h+'px')});
+    dirty=true};
   addEventListener('resize',fitFull);
   {const fh=document.getElementById('fullHost');if(fh)new MutationObserver(()=>{fitFull();setTimeout(()=>{dirty=true;try{draw();if(advOpen)drawRoll(-1)}catch(e){globalThis.__el&&globalThis.__el(e)}},80)}).observe(fh,{childList:true,attributes:true,attributeFilter:['hidden','class']})}
   /* ---------- the Starter's own undo / redo, and four snapshots (v137) ----------

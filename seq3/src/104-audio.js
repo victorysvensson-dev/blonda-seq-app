@@ -68,7 +68,13 @@ function initAudio(){
 }
 function soloOn(i){return !!(S.solos&&S.solos[i])||S.solo===i}function anySolo(){return S.solo>=0||!!(S.solos&&S.solos.some(Boolean))}
 function soloTog(i){S.solos=S.solos||[];if(S.solo>=0){S.solos[S.solo]=1;S.solo=-1}S.solos[i]=S.solos[i]?0:1}
-function isMuted(i){return (anySolo()?!soloOn(i):!!S.mute[i])||!!(typeof arrMuted==='function'&&arrMuted(i))}
+/* (v377) the Starter's layers are notes on the synth tracks (v215): a solo on the Starter (40 = all of it) or on one of its
+   layers (41 ackord, 42 topp, 43 sub, 44 luft) keeps the tracks that carry them open, so the Starter is heard on its own */
+function stxSoloOpen(i){const t=TRACKS[i],P=S.stx,so=S.solos;if(!t||!t.mel||!P||!P.on||!so)return false;
+  const l={keys:'ack',lead:'klo',bass:'sub',pad:'luft'}[t.id],L={ack:41,klo:42,sub:43,luft:44};
+  if(l)return !!(P.lay&&P.lay[l])&&!!(so[40]||so[L[l]]);
+  if(t.id==='syn5'||t.id==='syn6')return !!so[40]&&!!(P.smp&&P.smp[t.id==='syn5'?0:1]&&P.smp[t.id==='syn5'?0:1].id);return false}
+function isMuted(i){return (anySolo()?!(soloOn(i)||stxSoloOpen(i)):!!S.mute[i])||!!(typeof arrMuted==='function'&&arrMuted(i))}
 function applyTrack(i){if(!ctx)return;const p=S.params[TRACKS[i].id],c=A.ch[i],t=ctx.currentTime;applyTfx(i);
   c.g.gain.setTargetAtTime(isMuted(i)?0:p.level,t,.01);if(c.pan)c.pan.pan.setTargetAtTime(p.pan,t,.02);
   c.se.gain.setTargetAtTime(p.echo,t,.02);c.ss.gain.setTargetAtTime(p.space,t,.02)}

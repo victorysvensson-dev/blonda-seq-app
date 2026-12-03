@@ -29,6 +29,15 @@ void DrumTrack::triggerAt(float velocity, long long startFrame) {
     else if (kind_ == DrumKind::Hat && chokeTarget) chokeTarget->chokeAt(startFrame);
 }
 
+void DrumTrack::chokeAllAt(long long frame) {
+    for (auto& v : voices_) {
+        if (!v.active || v.start >= frame) continue;
+        const double tl = (double)(frame - v.start) / sr_;
+        for (int c = 0; c < v.nch; ++c) { v.ch[c].gain.cancelAndHold(tl); v.ch[c].gain.setTargetAtTime(0.0001f, tl, 0.003f); }   // web: a 6 ms linear fade to 0
+        v.end = std::min(v.end, tl + 0.03);
+    }
+}
+
 void DrumTrack::chokeAt(long long frame) {
     if (lastOpen_ < 0) return; Voice& v = voices_[lastOpen_];
     if (v.active && v.age == lastOpenAge_) {

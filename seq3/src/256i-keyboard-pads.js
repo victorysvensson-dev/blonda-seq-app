@@ -40,7 +40,7 @@
     const ci=src(),ch=chopped(),w=box.clientWidth||kb.clientWidth||800;
     let h=`<div class="kbp-top"><div class="kbp-src"><button class="kbp-b${ci<0?' on':''}" data-src="drums">drums</button>`;
     ch.forEach(i=>{h+=`<button class="kbp-b${ci===i?' on':''}" data-src="${TRACKS[i].id}">chop · ${esc(TRACKS[i].name.toLowerCase())}</button>`});
-    h+=`</div><button class="kbp-b kbp-rec${recording?' on':''}" data-a="rec"><i></i>rec</button><button class="kbp-b ply${playing?' on':''}" data-a="play">${playing?STOP:PLAY} ${playing?'stop':'play'}</button></div>`;
+    h+=`</div></div>`;   /* (v377) rec and play live in the top menu, which stays in view */
     let pads=[];
     if(ci<0)pads=(typeof trkDrums==='function'?trkDrums():[]).map(i=>({i,name:TRACKS[i].name.toLowerCase(),col:trkCol?trkCol(i):'',sub:''}));
     else{const C=chopOf(TRACKS[ci].id);pads=C.cuts.map((_,k)=>({i:ci,k,name:String(k+1),col:trkCol?trkCol(ci):'',sub:TRACKS[ci].name.toLowerCase()}))}
@@ -49,15 +49,13 @@
       :'<div class="kbp-none">no drum tracks</div>';
     box.innerHTML=h;
     box.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{K().padsrc=b.dataset.src;save();paint()});
-    box.querySelector('[data-a="rec"]').onclick=()=>{$('#recBtn').click();paint()};
-    box.querySelector('[data-a="play"]').onclick=()=>{try{playing?stop():play()}catch(e){globalThis.__el&&globalThis.__el(e)}setTimeout(paint,60)};
     box.querySelectorAll('.kbp-p').forEach(el=>{const p=pads[+el.dataset.n];
       el.addEventListener('pointerdown',e=>{e.preventDefault();try{if(p.k!=null)chopHit(p.i,p.k);else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
         el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)})})}
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   sw.onclick=()=>{K().pads=K().pads?0:1;save();paint();toast(K().pads?'Pads · tap to play, rec writes into the pattern':'Piano')};
   /* follow: a new chop, a track added, rec/play pressed elsewhere, the keyboard opened, the window resized */
-  let sig='';setInterval(()=>{if(kb.hidden||!K().pads)return;const s=[recording,playing,chopped().join(','),(typeof trkDrums==='function'?trkDrums().length:0),src()].join('|');if(s!==sig){sig=s;paint()}},400);
+  let sig='';setInterval(()=>{if(kb.hidden||!K().pads)return;const s=[chopped().join(','),(typeof trkDrums==='function'?trkDrums().length:0),src()].join('|');if(s!==sig){sig=s;paint()}},400);
   new MutationObserver(()=>{if(!kb.hidden)paint()}).observe(kb,{attributes:true,attributeFilter:['hidden']});
   addEventListener('resize',()=>{if(!kb.hidden&&K().pads)paint()});
   window.__kbPads={paint};

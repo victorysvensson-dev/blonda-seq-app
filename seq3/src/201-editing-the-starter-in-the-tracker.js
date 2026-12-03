@@ -77,5 +77,6 @@ DUO.big={engLoad,bigSounds,fatten,BIG,BIG_LV,BIG_OCT,octOf,ROLE_TRK,engRefresh};
 window.duoOpen=open;window.duoClose=close;window.__duo=DUO;
 /* v216: the synth module's dice runs the same actions as the idea screen's buttons (new chords) */
 window.duoAct=k=>{initAudio();ctx.resume();push();const m=act[k]();if(k==='idea'||k==='gr')drumsAll();commit();return m};
+window.__duoActs=act;window.__duoBig=DUO.big;   /* (v377) the idea buttons' actions, for piece 256k (new ideas change their sounds more) */
 })();
 

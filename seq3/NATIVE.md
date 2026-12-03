@@ -13,6 +13,8 @@ Senast kontrollerad: v305 (2026-11-28).
 | Del | Webbens bit | Mätt |
 |---|---|---|
 | Trummor (alla 16 trumspår, kit, choke) | 102, 104, 156, 220 | per spår inom 0,5 dB |
+| **Choke på alla trumspår** (v377): spåren med choke på stryper varandra, också sampel och ett choppat spårs delar (förut stryptes bara öppen hihat av stängd i C++) | 220 | `songrender` med choke på kick, perc, clap: utgången ändras som väntat; alla tester gröna |
+| **Solo på Startern** (v377): solo på Startern eller ett av dess lager håller synthspåren som bär lagrets toner öppna (förut tystnade Startern helt vid sin egen solo) | 104, 205 | `songrender`: −240 dB före, −9,7 dB efter (trummorna tysta, synthspåren spelar) |
 | Synthmotorer analog, acid, fm, sub, pluck, super, sh101, mini, chip, bris | 105–109 | inom 1 dB (chip: nivå inom 0,03 dB med nya envelopen, v321) |
 | Kanalremsor, bussar (trummor, synth, loopar, orbit från v345), master (filter, eko, space, tape, pump, swing, volym) | 104, 148 | hela mixen: alla oktavband inom 1 dB (31 Hz 1,7 dB), samma stereobredd |
 | Mastring: 3-bands-EQ, glue, width, loud | 148 | ingår i mixmätningen |

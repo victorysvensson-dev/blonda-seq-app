@@ -54,7 +54,9 @@
       toast({follow:'Följer extern klocka',clockOut:'Skickar MIDI-klocka',notesOut:'Skickar noter'}[k]+(cfg[k]?' · på':' · av'))})}
   const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   $('#midiBtn').onclick=panel;
-  if(has&&(cfg.follow||cfg.clockOut||cfg.notesOut||cfg.inId)){navigator.permissions&&navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{})}
+  /* (v377) in the app MIDI needs no permission: connect at start, so a keyboard plays (and the Starter's "take from the piano" hears it) without opening the MIDI panel first */
+  if(has&&window.BLONDA_NATIVE)setTimeout(()=>connect(),300);
+  else if(has&&(cfg.follow||cfg.clockOut||cfg.notesOut||cfg.inId)){navigator.permissions&&navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{})}
   setInterval(()=>{if(panelEl&&cfg.follow)paint()},1500);
 })();
 

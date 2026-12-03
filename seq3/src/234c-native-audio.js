@@ -20,6 +20,7 @@
     try{if(window.__orbClosed)o._orbMute=window.__orbClosed()?1:0}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v338) Orbit's mute / solo, as the page works it out */
     /* the Starter's own output (its echo, room, bed) and its chord layer (the swell) are silenced by its mixer mute, or by a solo that leaves it out (piece 205) */
     try{const X=window.__mixstx,mx=(S.stx&&S.stx.mx)||{};if(X&&S.stx)o._stxMute={all:(mx.all||X.closed('all'))?1:0,ack:(mx.ack||X.closed('ack'))?1:0}}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const so=TRACKS.map((_,i)=>stxSoloOpen(i)?1:0);if(so.some(Boolean))o._stxSolo=so}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v377) the synth tracks a Starter solo keeps open (piece 104) */
     try{if(typeof ARR!=='undefined')o._arrStart=ARR.startBar||0}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const m=msxMeta();if(Object.keys(m).length)o._msx=m}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{o._stxSmp=stxSlots().map(x=>x&&x.meta)}catch(e){globalThis.__el&&globalThis.__el(e)}
