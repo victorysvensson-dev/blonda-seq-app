@@ -30,11 +30,11 @@ function sh101Voice(id,t,v,p,out,note,len){const E=engE('sh101'),oct=[-1,0,1,2][
   /* VCF: 24 dB, env, LFO mod, keyboard follow */
   const f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter();f1.type=f2.type='lowpass';f1.Q.value=.55;f2.Q.value=.6+Math.pow(E.res,1.25)*19;
   const kt=Math.pow(2,(note-60)/12*E.kybd),base=Math.min(18000,22*Math.pow(2,E.cut*9.8)*kt*(.6+(p.tone??.5)*.8)),oc=E.env*7*(acc?1.25:1),peak=Math.min(19000,base*Math.pow(2,oc)),sus=Math.min(19000,base*Math.pow(2,oc*E.S));
-  [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.003,aA));f.frequency.setTargetAtTime(sus,t+aA,aD/3);f.frequency.setTargetAtTime(base,t+gate,aR/3)});
+  [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.003,aA));f.frequency.setTargetAtTime(sus,t+Math.max(.003,aA),aD/3);/* (v383) the decay starts where the attack ends: before, with an attack under 3 ms it started before the ramp and was lost (no decay at all) */f.frequency.setTargetAtTime(base,t+gate,aR/3)});
   liveReg({fs:[f1,f2],cc:()=>1200*(9.8*E.cut+Math.log2(.6+(p.tone??.5)*.8)),qs:[[f2,()=>.6+Math.pow(E.res,1.25)*19]],end:t+gate+aR*5+.5});
   if(E.vcfMod>.01){const fm=ctx.createGain();fm.gain.value=E.vcfMod*E.vcfMod*base*3;L.src.connect(fm);fm.connect(f1.frequency);fm.connect(f2.frequency)}
   /* VCA: envelope or gate */
   const g=ctx.createGain(),lvl=v*(acc?.66:.54)/(1+E.res*.8)*(.4+E.vol*.9);g.gain.setValueAtTime(.0001,t);
   if(E.vcaMode===1){g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setValueAtTime(lvl,t+gate);g.gain.linearRampToValueAtTime(.0001,t+gate+.006)}
-  else{g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.S),t+aA,aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3)}
+  else{g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.S),t+Math.max(.003,aA),aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3)}
   mix.connect(f1);f1.connect(f2);f2.connect(g);g.connect(out);[saw,ps,sub].forEach(o=>{o.start(t);o.stop(end)});shLast[id]={t,f:fr,g,gate};if(typeof cloneLed==='function')cloneLed('sh101',t)}

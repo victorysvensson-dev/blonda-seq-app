@@ -24,10 +24,10 @@ int main(int argc, char** argv) {
             s.render(&L[i], &R[i], 128);
         }
         auto rms = [&](double a, double b) { double q = 0; int n = 0; for (int i = (int)(a * 48000); i < (int)(b * 48000); ++i, ++n) q += (double)L[i] * L[i] + (double)R[i] * R[i]; return 10 * std::log10(q / n + 1e-20); };
-        const bool bris = std::string(e) == "bris";
-        const double held = rms(.2, .5), tail = bris ? rms(5.4, 5.9) : rms(1.4, 1.9);
-        // bris uses its own amp release (aR) — just require it to decay
-        const bool good = held > -45 && tail < held - (bris ? 25 : 50);   // bris: release up to 3 s (amp aR)
+        const std::string en = e; const bool bris = en == "bris", own = en == "super" || en == "mini" || en == "sh101" || en == "fm" || en == "analog";
+        const double held = rms(.2, .5), tail = (bris || own) ? rms(5.4, 5.9) : rms(1.4, 1.9);
+        // bris uses its own amp release (aR); (v383) super, Minimoog, SH-101, FM and analog follow their own release knob too — measured later
+        const bool good = held > -45 && tail < held - (bris ? 25 : own ? 40 : 50);   // bris: release up to 3 s (amp aR)
         std::printf("%-7s held %6.1f dB  after release %6.1f dB  %s\n", e, held, tail, good ? "ok" : "FAIL");
         ok &= good;
     }

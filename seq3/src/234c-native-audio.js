@@ -124,6 +124,8 @@
     const len=60/S.bpm/4*(ls||1);if(SCHED&&window.MIDIX&&MIDIX.notesOut)MIDIX.note(i,t,vel,note,len);if(!isMuted(i))hitT.set(i,{t,v:vel});
     if(!SCHED)live(i,note,vel,len,t)}}
   /* played live (pads, auditions, the keyboard): straight to the C++ engine; a synth note is let go after its length */
+  /* (v383) chop hold mode: a pad let go stops its part in the engine (the engine fades the live hits with that note) */
+  window.__natNoteOff=(i,n)=>{if(K.on)try{NA.note(i,n,0,false)}catch(e){globalThis.__el&&globalThis.__el(e)}};
   function live(i,note,vel,len,t){if(!K.on)return;const tr=TRACKS[i];if(!tr)return;const n=note==null?60:Math.round(note),d=Math.max(0,(t||0)-(ctx?ctx.currentTime:0));
     const v=vel==null?.8:vel;
     /* ahead of time (note repeat, notes the page plays a little ahead): sent at once with the time on the engine's clock, so it lands exactly */

@@ -41,11 +41,11 @@ function brisVoice(id,t,v,p,out,note,len,vc){const E=engE('bris'),BC=brChan(id,o
     /* filter: base cutoff + key tracking + velocity, envelope in octaves */
     const kt=Math.pow(2,(n-60)/12*E.kt),base=Math.min(18000,24*Math.pow(2,E.cut*9.6)*kt*(.6+(p.tone??.5)*.8)),vel=1-E.fvel+E.fvel*v,oct=E.fenv*7*vel,
       peak=Math.min(19000,base*Math.pow(2,oct)),sus=Math.min(19000,base*Math.pow(2,oct*E.fS));
-    [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.008,fA));f.frequency.setTargetAtTime(sus,t+fA,fD/3);f.frequency.setTargetAtTime(base,t+gate,fR/3)});
+    [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.008,fA));f.frequency.setTargetAtTime(sus,t+Math.max(.008,fA),fD/3)/* (v383) the decay starts where the attack ends */;f.frequency.setTargetAtTime(base,t+gate,fR/3)});
     liveReg({fs:[f1,f2],cc:()=>1200*(9.6*E.cut+Math.log2(.6+(p.tone??.5)*.8)),qs:[[f2,()=>.5+Math.pow(E.res,1.5)*16]],end});
     /* amp ADSR */
     const lvl=v*.4*(.4+E.vol*.9)/Math.sqrt(Math.max(1,notes.length))*(1/(1+E.res*.5)),aA2=Math.max(.005,aA);vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(lvl,t+aA2);
-    vg.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+aA,aD/3);vg.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
+    vg.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+aA2,aD/3);/* (v383) the decay starts where the attack ends: an attack under 5 ms lost the decay (the level held until release) */vg.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
     /* LFO (per voice, key-synced): tri, ramp up, ramp down, square, sample & hold */
     if(E.lfoAmt>.01){const rate=E.lfoSync?1/(60/S.bpm*BR_LFO_DIV[Math.min(5,Math.round(E.lfoR*5))]):.08*Math.pow(2,E.lfoR*7.5),lg=ctx.createGain(),src=[];
       if(E.lfoW===4){const cs=ctx.createConstantSource();const st=1/rate;for(let tt=t;tt<end;tt+=st)cs.offset.setValueAtTime(Math.random()*2-1,tt);cs.connect(lg);src.push(cs)}

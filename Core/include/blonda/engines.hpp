@@ -84,7 +84,7 @@ public:
     // intervals = chord voicing (semitones from note), len = note length in seconds (sequencer step length * steps)
     void trigger(float velocity, int note, float lenSec, const int* intervals, int nIntervals, int offset = 0, const Glide* glide = nullptr, bool live = false);
     // release a held live note (keyboard / MIDI): fades with the engine's release time, like the web keyboard
-    void releaseLive(int note);
+    void releaseLive(int note, float rel = -1);   // (v383) rel: the engine's own release (web 140 relTime), -1 = the old fixed time
     void process(float* L, float* R, int frames);   // adds
     double now() const { return now_; }
 

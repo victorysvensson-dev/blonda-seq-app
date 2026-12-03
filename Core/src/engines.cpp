@@ -32,9 +32,9 @@ void MelodicTrack::trigger(float velocity, int note, float lenSec, const int* iv
     p.live = live;
 }
 
-void MelodicTrack::releaseLive(int note) {
-    // web relTime(): super .35, pluck / chip .05, others .12 (setTargetAtTime(0, at, rel/3), freed after rel*4+.4)
-    const float rel = engine == Eng::Super ? .35f : (engine == Eng::Pluck || engine == Eng::Chip) ? .05f : .12f;
+void MelodicTrack::releaseLive(int note, float relIn) {
+    // web relTime(): the engine's release knob (v383), else super .35, pluck / chip .05, others .12 (setTargetAtTime(0, at, rel/3), freed after rel*4+.4)
+    const float rel = relIn > 0 ? relIn : engine == Eng::Super ? .35f : (engine == Eng::Pluck || engine == Eng::Chip) ? .05f : .12f;
     const double at = now_;
     for (int i = 0; i < kGraphs; ++i)
         if (liveNote_[i] == note && g_[i].active()) { g_[i].release(at, rel / 3.f, at + rel * 4.f + .4f); liveNote_[i] = -1; }
@@ -300,13 +300,13 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const int f1 = G.biquad(BQ_LP, 350, .55f), f2 = G.biquad(BQ_LP, 350, .6f + std::pow(E.res, 1.25f) * 19);
         const float kt = std::exp2((note - 60) / 12.f * E.kybd), base = std::min(18000.f, 22 * std::exp2(E.cut * 9.8f) * kt * (.6f + p.tone * .8f)), oc = E.env * 7 * (acc ? 1.25f : 1.f);
         const float peak = std::min(19000.f, base * std::exp2(oc)), sus = std::min(19000.f, base * std::exp2(oc * E.S));
-        for (int f : {f1, f2}) { Param& pf = G.param(f, P0); pf.setValueAtTime(base, t); pf.linearRampToValueAtTime(peak, t + std::max(.003f, aA)); pf.setTargetAtTime(sus, t + aA, aD / 3); pf.setTargetAtTime(base, t + gate, aR / 3); }
+        for (int f : {f1, f2}) { Param& pf = G.param(f, P0); pf.setValueAtTime(base, t); pf.linearRampToValueAtTime(peak, t + std::max(.003f, aA)); pf.setTargetAtTime(sus, t + std::max(.003f, aA), aD / 3); /* (v383) the decay starts where the attack ends (web 106) */ pf.setTargetAtTime(base, t + gate, aR / 3); }
         if (E.vcfMod > .01f) { const int fm = G.gain(E.vcfMod * E.vcfMod * base * 3); G.connect(lfo, fm); G.connectParam(fm, f1, P0); G.connectParam(fm, f2, P0); }
         // VCA: envelope or gate
         const int g = G.gain(1); const float lvl = v * (acc ? .66f : .54f) / (1 + E.res * .8f) * (.4f + E.vol * .9f);
         Param& pgg = G.param(g, P0); pgg.setValueAtTime(.0001f, t);
         if (E.vcaMode == 1) { pgg.linearRampToValueAtTime(lvl, t + .003); pgg.setValueAtTime(lvl, t + gate); pgg.linearRampToValueAtTime(.0001f, t + gate + .006); }
-        else { pgg.linearRampToValueAtTime(lvl, t + std::max(.003f, aA)); pgg.setTargetAtTime(std::max(.0001f, lvl * E.S), t + aA, aD / 3); pgg.setTargetAtTime(.0001f, t + std::max(gate, aA), aR / 3); }
+        else { pgg.linearRampToValueAtTime(lvl, t + std::max(.003f, aA)); pgg.setTargetAtTime(std::max(.0001f, lvl * E.S), t + std::max(.003f, aA), aD / 3); pgg.setTargetAtTime(.0001f, t + std::max(gate, aA), aR / 3); }
         G.connect(mix, f1); G.connect(f1, f2); G.connect(f2, g); G.toOut(g); G.finalize(end + .02);
         shLast_.has = true; shLast_.t = t; shLast_.f = fr; shLast_.gate = gate; shLast_.graph = gi; shLast_.gnode = g; shLast_.age = age_[gi];
         LV.kind = L_SH101; LV.nf = 2; LV.f[0] = (int16_t)f1; LV.f[1] = (int16_t)f2; LV.q = (int16_t)f2; LV.c0 = liveCents(LV); LV.q0 = liveQ(LV);
@@ -346,7 +346,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const float ktAmt = (E.kt1 ? 1.f / 3 : 0) + (E.kt2 ? 2.f / 3 : 0);
         const float base = std::min(18000.f, 30 * std::exp2(E.cut * 9.6f) * std::exp2((note - 60) / 12.f * ktAmt) * (.6f + p.tone * .8f));
         const float oc = E.contour * 7, peak = std::min(19000.f, base * std::exp2(oc)), sus = std::min(19000.f, base * std::exp2(oc * E.fS));
-        for (int f : fs) { Param& pf = G.param(f, P0); pf.setValueAtTime(base, t); pf.linearRampToValueAtTime(peak, t + std::max(.004f, fA)); pf.setTargetAtTime(sus, t + fA, fD / 3); pf.setTargetAtTime(base, t + gate, fR / 3); }
+        for (int f : fs) { Param& pf = G.param(f, P0); pf.setValueAtTime(base, t); pf.linearRampToValueAtTime(peak, t + std::max(.004f, fA)); pf.setTargetAtTime(sus, t + std::max(.004f, fA), fD / 3); /* (v383) web 107 */ pf.setTargetAtTime(base, t + gate, fR / 3); }
         // modulation mix: osc 3 <-> noise -> osc pitch and/or filter
         if (E.modAmt > .01f && (E.oscMod || E.filtMod)) {
             const int mm = G.gain(1), a3 = G.gain(1 - E.modmix), an = G.gain(E.modmix);
@@ -356,7 +356,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
             if (E.filtMod) { const int fg = G.gain(a * base * 3); G.connect(mm, fg); for (int f : fs) G.connectParam(fg, f, P0); }
         }
         const int g = G.gain(1); const float lvl = v * .3f * (.4f + E.vol * .9f) / (1 + E.emph * .5f);
-        Param& pg = G.param(g, P0); pg.setValueAtTime(.0001f, t); pg.linearRampToValueAtTime(lvl, t + std::max(.003f, aA)); pg.setTargetAtTime(std::max(.0001f, lvl * E.aS), t + aA, aD / 3);
+        Param& pg = G.param(g, P0); pg.setValueAtTime(.0001f, t); pg.linearRampToValueAtTime(lvl, t + std::max(.003f, aA)); pg.setTargetAtTime(std::max(.0001f, lvl * E.aS), t + std::max(.003f, aA), aD / 3);
         pg.setTargetAtTime(.0001f, t + std::max(gate, aA), aR / 3);
         G.connect(mix, pre); G.connect(pre, sh); G.connect(sh, fs[0]); G.connect(fs[0], fs[1]); G.connect(fs[1], fs[2]); G.connect(fs[2], g); G.toOut(g);
         G.finalize(end + .02);

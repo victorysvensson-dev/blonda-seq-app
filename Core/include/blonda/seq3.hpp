@@ -330,7 +330,7 @@ public:
 
 private:
     Glitch glitch_;
-    MidiOutEv mout_[256]; int outN_ = 0; bool liveCall_ = false;
+    MidiOutEv mout_[256]; int outN_ = 0; bool liveCall_ = false; int liveKey_ = -1;   // (v383) the live pad note being started (hold mode)
     void outPush(const MidiOutEv& e) { if (outN_ < 256) mout_[outN_++] = e; }
     double nowT_ = 0;   // start of the block being scheduled (nudged steps never land before it)
     struct Ev { long long f; int track; float vel; int note; float ls; int glide; };   // f = absolute frame

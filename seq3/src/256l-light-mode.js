@@ -7,8 +7,9 @@
 (()=>{
   const KEY='seq3-light';let on=false;try{on=localStorage.getItem(KEY)==='1'}catch(e){globalThis.__el&&globalThis.__el(e)}
   const st=document.createElement('style');st.textContent=`
-html.light{filter:invert(1) hue-rotate(180deg);background:#0d0d0d}
-html.light :is(img,video,picture){filter:invert(1) hue-rotate(180deg)}
+/* (v383) retro grey, not white: the light page is toned down and a little warm (like grey hardware) */
+html.light{filter:invert(1) hue-rotate(180deg) brightness(.86) sepia(.12) contrast(.96);background:#0d0d0d}
+html.light :is(img,video,picture){filter:contrast(1.04) brightness(1.16) invert(1) hue-rotate(180deg)}
 .dock-set #lmBtn{width:auto;min-width:96px}
 #palBtn{display:none!important}`;document.head.appendChild(st);
   let btn=null;

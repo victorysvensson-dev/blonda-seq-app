@@ -34,6 +34,7 @@ struct SampleVoice {
     double stPos = 0, enPos = 0, fi = 0, fo = 0;   // the region in frames, fades in seconds (rate < 0: reversed)
     float lpc[5]{}, hpc[5]{}, z[2][4]{};
     bool choked = false; long long chokeAt = 0; float chokeG = 1;
+    int liveKey = -1;   // (v383) a live pad hit: its note (1000 + chop part), so letting go of the pad can stop it (hold mode)
 };
 
 // A loop: repitched so N bars fill N bars at the current tempo, 4 ms fade in, 8 ms fade out (web: loopsBar).

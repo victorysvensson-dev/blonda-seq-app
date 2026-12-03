@@ -25,7 +25,12 @@ function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
   if(mode==='slag'){const o=seOnsets(sm).filter(t=>t>.01);cuts=[0];o.forEach(t=>{if(cuts.length<16)cuts.push(seZero(sm,Math.max(0,t-.002))/d)})}
   else{cuts=[];for(let k=0;k<mode;k++)cuts.push(k?seZero(sm,k/mode*d)/d:0)}
   return cuts}
-function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;trigger(i,ctx.currentTime+.005,.9,firstNote(i));CHOPK=null;
+/* (v383) hold mode (S.chopHold[track id] = 1): a pad plays its part only while it is held; let go = a short fade (one-shot, the default, plays the part to its end) */
+const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
+function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
+  if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
+  if(window.__natNoteOff)__natNoteOff(i,1000+k)}
+function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
   if(recording&&playing){pushHist();const s=((Math.round((ctx.currentTime-startT)/stepDur())%16)+16)%16,cell=S.pats[S.pat][i][s];cell.v=Math.max(cell.v,1);cell.c=k;renderCells();save()}}
 function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);if(!C||!sm||!sm.buf)return;pushHist();const row=S.pats[S.pat][i],n=C.cuts.length,bars=sm.kind==='loop'?(sm.bars||1):0;
   row.forEach(c=>{c.v=0;delete c.c;delete c.r;delete c.p;delete c.vel;delete c.o});
@@ -79,7 +84,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     <button class="sed-b tog chop" id="sedChop" title="Hacka upp ljudet i delar">✂ chop</button>
   </div>
   <div class="sed-cbar" id="sedCBar" hidden><span class="sed-cl">dela upp</span>
-    <button class="sed-b" data-ch="slag" title="En del per slag">efter slag</button><button class="sed-b" data-ch="4">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button>
+    <button class="sed-b" data-ch="slag" title="En del per slag">efter slag</button><button class="sed-b" data-ch="4">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button><button class="sed-b" id="sedHold" title="Pads: play the part to its end (off) or only while the pad is held (on)">hold</button>
     <button class="sed-b" id="sedCPat" title="Lägg ut delarna i ordning i mönstret">→ mönster</button>
     <span class="sed-ct" id="sedCt"></span></div>
   <div class="sed-pads" id="sedPads" hidden></div>
@@ -134,7 +139,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     {const [ow,oh]=size(O),o=O.getContext('2d');o.clearRect(0,0,ow,oh);wave(o,ow,oh,0,d,c.dim,oh/2);const a=SE.v0/d*ow,z=SE.v1/d*ow;o.fillStyle=c.w;o.globalAlpha=.14;o.fillRect(a,0,z-a,oh);o.globalAlpha=1;o.fillStyle=c.acc;o.fillRect(e.st*ow,0,2,oh);o.fillRect(e.en*ow-2,0,2,oh)}
     if(CC){const n=CC.cuts.length;$('#sedRead').innerHTML=`<span><b>${n}</b> del${n>1?'ar':''}</span><span>tryck i en del = lyssna · dra i en siffra = flytta snittet · dubbeltryck = nytt snitt / ta bort</span>`;$('#sedCt').textContent=n+' / 16';chopPadsPaint(CC)}
     else $('#sedRead').innerHTML=`<span>start <b>${ms(st)}</b></span><span>slut <b>${ms(en)}</b></span><span>längd <b>${ms(en-st)}</b></span><span>fade in <b>${Math.round(e.fi||0)} ms</b></span><span>fade ut <b>${Math.round(e.fo||0)} ms</b></span>`;
-    $('#sedGainV').textContent=(e.g>0?'+':'')+(+e.g||0).toFixed(1)+' dB';$('#sedRev').classList.toggle('on',!!e.rev);$('#sedChop').classList.toggle('on',!!CC);{const hn=W.querySelector('.sed-hint'),ht=CC?''/* (v363) chopped: the line under the wave says it (it came out half Swedish here) */:'dra i <b>start</b> och <b>slut</b> · trianglarna högst upp är <b>fade</b> · nyp eller scrolla för att zooma · tryck i vågen för att lyssna därifrån';if(hn._t!==ht){hn._t=ht;hn.innerHTML=ht;W.classList.remove('used')}}$('#sedCBar').hidden=!CC;$('#sedPads').hidden=!CC;$('#sedSnap').classList.toggle('on',snap)}
+    $('#sedGainV').textContent=(e.g>0?'+':'')+(+e.g||0).toFixed(1)+' dB';$('#sedRev').classList.toggle('on',!!e.rev);$('#sedChop').classList.toggle('on',!!CC);{const hb=$('#sedHold');if(hb){const on=!!(S.chopHold&&S.chopHold[SE.tid]);hb.classList.toggle('on',on);hb.setAttribute('aria-pressed',on?'true':'false')}}{const hn=W.querySelector('.sed-hint'),ht=CC?''/* (v363) chopped: the line under the wave says it (it came out half Swedish here) */:'dra i <b>start</b> och <b>slut</b> · trianglarna högst upp är <b>fade</b> · nyp eller scrolla för att zooma · tryck i vågen för att lyssna därifrån';if(hn._t!==ht){hn._t=ht;hn.innerHTML=ht;W.classList.remove('used')}}$('#sedCBar').hidden=!CC;$('#sedPads').hidden=!CC;$('#sedSnap').classList.toggle('on',snap)}
   const loop=()=>{if(!SE.open)return;draw();{const k=SE.tid+(S.ck?JSON.stringify(S.ck):'');if(k!==SE.ckK){SE.ckK=k;SE.ckPaint&&SE.ckPaint()}}SE.raf=requestAnimationFrame(loop)};
   function zoomAt(f,tc){const d=D(),span=clamp((SE.v1-SE.v0)*f,Math.min(d,.004),d);let a=tc-(tc-SE.v0)*span/(SE.v1-SE.v0);a=clamp(a,0,d-span);SE.v0=a;SE.v1=a+span}
   function set(k,v){const e=E(),d=D();if(k==='st'){let t=clamp(v,0,e.en*d-.002);if(snap)t=seZero(SE.sm,t);e.st=t/d}else if(k==='en'){let t=clamp(v,e.st*d+.002,d);if(snap)t=seZero(SE.sm,t);e.en=t/d}
@@ -152,7 +157,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
   function chopUp(){const G=SE.cd,C=chopOf(SE.tid);SE.cd=null;if(!C)return;if(G.moved){save();if(G.k>=0)chopHit(SE.i,G.k);return}
     const f=G.t/D();let k=-1;C.cuts.forEach((c,q)=>{if(c<=f)k=q});if(G.k>=0)k=G.k;if(k>=0)chopHit(SE.i,k)}
   function chopPadsPaint(C){const P=$('#sedPads'),n=C.cuts.length;if(!P.children.length){for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const k=r*4+c,b=document.createElement('button');b.className='sed-pad';b.dataset.k=k;b.style.setProperty('--o8',k>=8?k-8:k+8);/* (v364) in one wide row of 8: 9–16 on top, 1–8 under */b.innerHTML=`<b>${k+1}</b>`;
-        b.addEventListener('pointerdown',ev=>{ev.preventDefault();const C2=chopOf(SE.tid);if(!C2||k>=C2.cuts.length)return;b.classList.add('hit');chopHit(SE.i,k)});const off=()=>b.classList.remove('hit');b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);P.appendChild(b)}}
+        b.addEventListener('pointerdown',ev=>{ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(_){}const C2=chopOf(SE.tid);if(!C2||k>=C2.cuts.length)return;b.classList.add('hit');b._held=1;chopHit(SE.i,k)});const off=()=>{b.classList.remove('hit');if(b._held){b._held=0;chopRelease(SE.i,k)}};b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);P.appendChild(b)}}
     const lk=SE.lastK&&ctx&&ctx.currentTime-SE.lastK.t<.12?SE.lastK.k:-1;[...P.children].forEach(b=>{const k=+b.dataset.k;b.classList.toggle('off',k>=n);b.classList.toggle('lit',k===lk)})}
   W.addEventListener('pointerdown',ev=>{if(!SE.sm||!SE.sm.buf)return;ev.preventDefault();W.setPointerCapture(ev.pointerId);W.classList.add('used');const r=C.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,w=r.width,e=E(),d=D();pts.set(ev.pointerId,{x:ev.clientX});
     if(pts.size===2){const [a,b]=[...pts.values()];pinch={d0:Math.abs(a.x-b.x)||1,v0:SE.v0,v1:SE.v1,c:x2t(((a.x+b.x)/2)-r.left,w)};SE.drag=null;return}
@@ -196,6 +201,8 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
        kn.addEventListener('pointerup',()=>{if(k==='tune'||k==='decay'||k==='tone')$('#sedPlay').onclick()})})}
   $('#sedChop').onclick=()=>{pushHist();if(chopOf(SE.tid)){delete S.chop[SE.tid];toast('chop av')}
     else{const sm=SE.sm;S.chop[SE.tid]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};SE.v0=0;SE.v1=D();toast('chop på · '+S.chop[SE.tid].cuts.length+' delar')}save()};
+  /* (v383) hold: the pads play only while held (saved with the project, per track) */
+  $('#sedHold').onclick=()=>{if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const id=SE.tid;if(S.chopHold[id])delete S.chopHold[id];else S.chopHold[id]=1;save();{const hb=$('#sedHold');hb.classList.toggle('on',!!S.chopHold[id]);hb.setAttribute('aria-pressed',S.chopHold[id]?'true':'false')}toast(S.chopHold[id]?'hold · the pads play while held':'one-shot · the pads play the whole part')};
   $('#sedCBar').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const C=chopOf(SE.tid);if(!C)return;pushHist();const m=b.dataset.ch;C.cuts=chopAuto(SE.sm,m==='slag'?'slag':+m);save();toast(C.cuts.length+' delar')});
   $('#sedCPat').onclick=()=>chopToPattern(SE.i);
   $('#sedMute').onclick=()=>{const i=SE.i;S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save();$('#sedMute').classList.toggle('on',!!S.mute[i])};

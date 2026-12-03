@@ -2989,7 +2989,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v382</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v383</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3940,13 +3940,13 @@ function sh101Voice(id,t,v,p,out,note,len){const E=engE('sh101'),oct=[-1,0,1,2][
   /* VCF: 24 dB, env, LFO mod, keyboard follow */
   const f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter();f1.type=f2.type='lowpass';f1.Q.value=.55;f2.Q.value=.6+Math.pow(E.res,1.25)*19;
   const kt=Math.pow(2,(note-60)/12*E.kybd),base=Math.min(18000,22*Math.pow(2,E.cut*9.8)*kt*(.6+(p.tone??.5)*.8)),oc=E.env*7*(acc?1.25:1),peak=Math.min(19000,base*Math.pow(2,oc)),sus=Math.min(19000,base*Math.pow(2,oc*E.S));
-  [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.003,aA));f.frequency.setTargetAtTime(sus,t+aA,aD/3);f.frequency.setTargetAtTime(base,t+gate,aR/3)});
+  [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.003,aA));f.frequency.setTargetAtTime(sus,t+Math.max(.003,aA),aD/3);/* (v383) the decay starts where the attack ends: before, with an attack under 3 ms it started before the ramp and was lost (no decay at all) */f.frequency.setTargetAtTime(base,t+gate,aR/3)});
   liveReg({fs:[f1,f2],cc:()=>1200*(9.8*E.cut+Math.log2(.6+(p.tone??.5)*.8)),qs:[[f2,()=>.6+Math.pow(E.res,1.25)*19]],end:t+gate+aR*5+.5});
   if(E.vcfMod>.01){const fm=ctx.createGain();fm.gain.value=E.vcfMod*E.vcfMod*base*3;L.src.connect(fm);fm.connect(f1.frequency);fm.connect(f2.frequency)}
   /* VCA: envelope or gate */
   const g=ctx.createGain(),lvl=v*(acc?.66:.54)/(1+E.res*.8)*(.4+E.vol*.9);g.gain.setValueAtTime(.0001,t);
   if(E.vcaMode===1){g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setValueAtTime(lvl,t+gate);g.gain.linearRampToValueAtTime(.0001,t+gate+.006)}
-  else{g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.S),t+aA,aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3)}
+  else{g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.S),t+Math.max(.003,aA),aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3)}
   mix.connect(f1);f1.connect(f2);f2.connect(g);g.connect(out);[saw,ps,sub].forEach(o=>{o.start(t);o.stop(end)});shLast[id]={t,f:fr,g,gate};if(typeof cloneLed==='function')cloneLed('sh101',t)}
 /* ---------- Minimoog Model D clone: 3 VCOs (range LO–2′, 6 waveforms, osc 2/3 frequency), mixer with on/off + noise white/pink,
    osc 3 as LFO, modulation mix (osc 3 ↔ noise) to osc / filter, 24 dB ladder with emphasis + keyboard control, filter & loudness contours, decay switch ---------- */
@@ -3975,13 +3975,13 @@ function miniVoice(id,t,v,p,out,note,len){const E=engE('mini'),gate=Math.max(.04
   const fs=[0,1,2].map(()=>{const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=.5;return f});fs[2].Q.value=.6+Math.pow(E.emph,1.3)*18;
   const ktAmt=(E.kt1?1/3:0)+(E.kt2?2/3:0),base=Math.min(18000,30*Math.pow(2,E.cut*9.6)*Math.pow(2,(note-60)/12*ktAmt)*(.6+(p.tone??.5)*.8)),
     oc=E.contour*7,peak=Math.min(19000,base*Math.pow(2,oc)),sus=Math.min(19000,base*Math.pow(2,oc*E.fS));
-  fs.forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.004,fA));f.frequency.setTargetAtTime(sus,t+fA,fD/3);f.frequency.setTargetAtTime(base,t+gate,fR/3)});
+  fs.forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.004,fA));f.frequency.setTargetAtTime(sus,t+Math.max(.004,fA),fD/3);/* (v383) the decay starts where the attack ends (an attack under 4 / 3 ms lost the whole decay, so the filter and the loudness never decayed) */f.frequency.setTargetAtTime(base,t+gate,fR/3)});
   liveReg({fs,cc:()=>1200*(9.6*E.cut+Math.log2(.6+(p.tone??.5)*.8)),qs:[[fs[2],()=>.6+Math.pow(E.emph,1.3)*18]],end:t+gate+fR*5+.5});
   /* modulation mix: osc 3 ↔ noise → osc pitch and/or filter */
   if(E.modAmt>.01&&(E.oscMod||E.filtMod)){const mm=ctx.createGain(),a3=ctx.createGain(),an=ctx.createGain();a3.gain.value=1-E.modmix;an.gain.value=E.modmix;O3.o.connect(a3);a3.connect(mm);if(nzOut){nzOut.connect(an);an.connect(mm)}
     const a=E.modAmt*E.modAmt;if(E.oscMod){const og=ctx.createGain();og.gain.value=a*1200;mm.connect(og);[O1.o,O2.o].forEach(o=>og.connect(o.detune));if(!E.o3lfo)og.connect(O3.o.detune)}
     if(E.filtMod){const fg=ctx.createGain();fg.gain.value=a*base*3;mm.connect(fg);fs.forEach(f=>fg.connect(f.frequency))}}
-  const g=ctx.createGain(),lvl=v*.3*(.4+E.vol*.9)/(1+E.emph*.5);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+aA,aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
+  const g=ctx.createGain(),lvl=v*.3*(.4+E.vol*.9)/(1+E.emph*.5);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+Math.max(.003,aA),aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
   mix.connect(pre);pre.connect(sh);sh.connect(fs[0]);fs[0].connect(fs[1]);fs[1].connect(fs[2]);fs[2].connect(g);g.connect(out);oscs.forEach(o=>{o.start(t);o.stop(end)});
   mgLast[id]={t,key,g,f0r:1};if(typeof cloneLed==='function')cloneLed('mini',t)}
 
@@ -4043,11 +4043,11 @@ function brisVoice(id,t,v,p,out,note,len,vc){const E=engE('bris'),BC=brChan(id,o
     /* filter: base cutoff + key tracking + velocity, envelope in octaves */
     const kt=Math.pow(2,(n-60)/12*E.kt),base=Math.min(18000,24*Math.pow(2,E.cut*9.6)*kt*(.6+(p.tone??.5)*.8)),vel=1-E.fvel+E.fvel*v,oct=E.fenv*7*vel,
       peak=Math.min(19000,base*Math.pow(2,oct)),sus=Math.min(19000,base*Math.pow(2,oct*E.fS));
-    [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.008,fA));f.frequency.setTargetAtTime(sus,t+fA,fD/3);f.frequency.setTargetAtTime(base,t+gate,fR/3)});
+    [f1,f2].forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.008,fA));f.frequency.setTargetAtTime(sus,t+Math.max(.008,fA),fD/3)/* (v383) the decay starts where the attack ends */;f.frequency.setTargetAtTime(base,t+gate,fR/3)});
     liveReg({fs:[f1,f2],cc:()=>1200*(9.6*E.cut+Math.log2(.6+(p.tone??.5)*.8)),qs:[[f2,()=>.5+Math.pow(E.res,1.5)*16]],end});
     /* amp ADSR */
     const lvl=v*.4*(.4+E.vol*.9)/Math.sqrt(Math.max(1,notes.length))*(1/(1+E.res*.5)),aA2=Math.max(.005,aA);vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(lvl,t+aA2);
-    vg.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+aA,aD/3);vg.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
+    vg.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+aA2,aD/3);/* (v383) the decay starts where the attack ends: an attack under 5 ms lost the decay (the level held until release) */vg.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
     /* LFO (per voice, key-synced): tri, ramp up, ramp down, square, sample & hold */
     if(E.lfoAmt>.01){const rate=E.lfoSync?1/(60/S.bpm*BR_LFO_DIV[Math.min(5,Math.round(E.lfoR*5))]):.08*Math.pow(2,E.lfoR*7.5),lg=ctx.createGain(),src=[];
       if(E.lfoW===4){const cs=ctx.createConstantSource();const st=1/rate;for(let tt=t;tt<end;tt+=st)cs.offset.setValueAtTime(Math.random()*2-1,tt);cs.connect(lg);src.push(cs)}
@@ -5305,7 +5305,7 @@ $('#sinsX').onclick=closeInsp;$('#sinsScrim').onclick=closeInsp;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sins)closeInsp()});
 
 /* ---------------- project library ---------------- */
-const PKEYS=['nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
+const PKEYS=['chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
 const LIBK=KEY+'-lib',CURK=KEY+'-cur';
 const pjData=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))};
 const pjId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -5999,7 +5999,16 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   function on(n,v,dt){initAudio();ctx.resume();if(n<24||n>96)return;const ex=vc.get(n);if(ex){ex.c++;return}const t=ctx.currentTime+.004+(dt||0);
     /* (v347) STX_LIVE: Simple and the sampler hold the note as long as the key and release it on let go (SIMPLE.release in off) */
     window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,(S.inst[TRACKS[kTrack()].id]==='msx')?60:60/S.bpm/4*24)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t)}
-  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const e=S.inst[TRACKS[i].id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
+  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const id=TRACKS[i].id,e=S.inst[id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));
+    /* (v383) a key let go takes the engine's own release knob (before, a fixed .12 s: the release knobs did nothing on the keyboard or
+       MIDI). The fade here is rel/3; the engines release with r/4 (analog, fm, super) or aR/3 (SH-101, Minimoog). */
+    try{const p=S.params[id]||{};
+      if(e==='analog'){const sy=S.synth&&S.synth[id];if(sy&&sy.r!=null)return Math.min(4,Math.max(.02,sy.r*.75))}
+      if(e==='fm'){const E=engE('fm');return Math.min(4,(.05+E.rel*1.5)*.75)}
+      if(e==='super'){const E=engE('super');return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
+      if(e==='sh101'){const E=engE('sh101');return Math.min(6,Math.max(.012,shT(E.R,10)))}
+      if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
+    return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
   function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
     o.ng.gain.cancelAndHoldAtTime(at);o.ng.gain.setValueAtTime(o.ng.gain.value||1,at);o.ng.gain.setTargetAtTime(0,at,rel/3);setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(rel*4+.4+(at-now))*1000);recOff(n)}
   function blip(n,v,t,lenS){const o=voiceStart(n,v,t,lenS);if(o&&o.nat!=null){if(NATIVE.timed&&NATIVE.timed())NATIVE.note(o.i,o.nat,0,false,t+lenS);else setTimeout(()=>NATIVE.note(o.i,o.nat,0,false),Math.max(30,(t+lenS-ctx.currentTime)*1000))}const end=t+lenS,rel=relTime(o.i);o.ng.gain.setValueAtTime(1,end);o.ng.gain.setTargetAtTime(0,end,rel/3);
@@ -6696,7 +6705,12 @@ function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
   if(mode==='slag'){const o=seOnsets(sm).filter(t=>t>.01);cuts=[0];o.forEach(t=>{if(cuts.length<16)cuts.push(seZero(sm,Math.max(0,t-.002))/d)})}
   else{cuts=[];for(let k=0;k<mode;k++)cuts.push(k?seZero(sm,k/mode*d)/d:0)}
   return cuts}
-function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;trigger(i,ctx.currentTime+.005,.9,firstNote(i));CHOPK=null;
+/* (v383) hold mode (S.chopHold[track id] = 1): a pad plays its part only while it is held; let go = a short fade (one-shot, the default, plays the part to its end) */
+const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
+function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
+  if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
+  if(window.__natNoteOff)__natNoteOff(i,1000+k)}
+function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
   if(recording&&playing){pushHist();const s=((Math.round((ctx.currentTime-startT)/stepDur())%16)+16)%16,cell=S.pats[S.pat][i][s];cell.v=Math.max(cell.v,1);cell.c=k;renderCells();save()}}
 function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);if(!C||!sm||!sm.buf)return;pushHist();const row=S.pats[S.pat][i],n=C.cuts.length,bars=sm.kind==='loop'?(sm.bars||1):0;
   row.forEach(c=>{c.v=0;delete c.c;delete c.r;delete c.p;delete c.vel;delete c.o});
@@ -6750,7 +6764,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     <button class="sed-b tog chop" id="sedChop" title="Hacka upp ljudet i delar">✂ chop</button>
   </div>
   <div class="sed-cbar" id="sedCBar" hidden><span class="sed-cl">dela upp</span>
-    <button class="sed-b" data-ch="slag" title="En del per slag">efter slag</button><button class="sed-b" data-ch="4">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button>
+    <button class="sed-b" data-ch="slag" title="En del per slag">efter slag</button><button class="sed-b" data-ch="4">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button><button class="sed-b" id="sedHold" title="Pads: play the part to its end (off) or only while the pad is held (on)">hold</button>
     <button class="sed-b" id="sedCPat" title="Lägg ut delarna i ordning i mönstret">→ mönster</button>
     <span class="sed-ct" id="sedCt"></span></div>
   <div class="sed-pads" id="sedPads" hidden></div>
@@ -6805,7 +6819,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     {const [ow,oh]=size(O),o=O.getContext('2d');o.clearRect(0,0,ow,oh);wave(o,ow,oh,0,d,c.dim,oh/2);const a=SE.v0/d*ow,z=SE.v1/d*ow;o.fillStyle=c.w;o.globalAlpha=.14;o.fillRect(a,0,z-a,oh);o.globalAlpha=1;o.fillStyle=c.acc;o.fillRect(e.st*ow,0,2,oh);o.fillRect(e.en*ow-2,0,2,oh)}
     if(CC){const n=CC.cuts.length;$('#sedRead').innerHTML=`<span><b>${n}</b> del${n>1?'ar':''}</span><span>tryck i en del = lyssna · dra i en siffra = flytta snittet · dubbeltryck = nytt snitt / ta bort</span>`;$('#sedCt').textContent=n+' / 16';chopPadsPaint(CC)}
     else $('#sedRead').innerHTML=`<span>start <b>${ms(st)}</b></span><span>slut <b>${ms(en)}</b></span><span>längd <b>${ms(en-st)}</b></span><span>fade in <b>${Math.round(e.fi||0)} ms</b></span><span>fade ut <b>${Math.round(e.fo||0)} ms</b></span>`;
-    $('#sedGainV').textContent=(e.g>0?'+':'')+(+e.g||0).toFixed(1)+' dB';$('#sedRev').classList.toggle('on',!!e.rev);$('#sedChop').classList.toggle('on',!!CC);{const hn=W.querySelector('.sed-hint'),ht=CC?''/* (v363) chopped: the line under the wave says it (it came out half Swedish here) */:'dra i <b>start</b> och <b>slut</b> · trianglarna högst upp är <b>fade</b> · nyp eller scrolla för att zooma · tryck i vågen för att lyssna därifrån';if(hn._t!==ht){hn._t=ht;hn.innerHTML=ht;W.classList.remove('used')}}$('#sedCBar').hidden=!CC;$('#sedPads').hidden=!CC;$('#sedSnap').classList.toggle('on',snap)}
+    $('#sedGainV').textContent=(e.g>0?'+':'')+(+e.g||0).toFixed(1)+' dB';$('#sedRev').classList.toggle('on',!!e.rev);$('#sedChop').classList.toggle('on',!!CC);{const hb=$('#sedHold');if(hb){const on=!!(S.chopHold&&S.chopHold[SE.tid]);hb.classList.toggle('on',on);hb.setAttribute('aria-pressed',on?'true':'false')}}{const hn=W.querySelector('.sed-hint'),ht=CC?''/* (v363) chopped: the line under the wave says it (it came out half Swedish here) */:'dra i <b>start</b> och <b>slut</b> · trianglarna högst upp är <b>fade</b> · nyp eller scrolla för att zooma · tryck i vågen för att lyssna därifrån';if(hn._t!==ht){hn._t=ht;hn.innerHTML=ht;W.classList.remove('used')}}$('#sedCBar').hidden=!CC;$('#sedPads').hidden=!CC;$('#sedSnap').classList.toggle('on',snap)}
   const loop=()=>{if(!SE.open)return;draw();{const k=SE.tid+(S.ck?JSON.stringify(S.ck):'');if(k!==SE.ckK){SE.ckK=k;SE.ckPaint&&SE.ckPaint()}}SE.raf=requestAnimationFrame(loop)};
   function zoomAt(f,tc){const d=D(),span=clamp((SE.v1-SE.v0)*f,Math.min(d,.004),d);let a=tc-(tc-SE.v0)*span/(SE.v1-SE.v0);a=clamp(a,0,d-span);SE.v0=a;SE.v1=a+span}
   function set(k,v){const e=E(),d=D();if(k==='st'){let t=clamp(v,0,e.en*d-.002);if(snap)t=seZero(SE.sm,t);e.st=t/d}else if(k==='en'){let t=clamp(v,e.st*d+.002,d);if(snap)t=seZero(SE.sm,t);e.en=t/d}
@@ -6823,7 +6837,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
   function chopUp(){const G=SE.cd,C=chopOf(SE.tid);SE.cd=null;if(!C)return;if(G.moved){save();if(G.k>=0)chopHit(SE.i,G.k);return}
     const f=G.t/D();let k=-1;C.cuts.forEach((c,q)=>{if(c<=f)k=q});if(G.k>=0)k=G.k;if(k>=0)chopHit(SE.i,k)}
   function chopPadsPaint(C){const P=$('#sedPads'),n=C.cuts.length;if(!P.children.length){for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const k=r*4+c,b=document.createElement('button');b.className='sed-pad';b.dataset.k=k;b.style.setProperty('--o8',k>=8?k-8:k+8);/* (v364) in one wide row of 8: 9–16 on top, 1–8 under */b.innerHTML=`<b>${k+1}</b>`;
-        b.addEventListener('pointerdown',ev=>{ev.preventDefault();const C2=chopOf(SE.tid);if(!C2||k>=C2.cuts.length)return;b.classList.add('hit');chopHit(SE.i,k)});const off=()=>b.classList.remove('hit');b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);P.appendChild(b)}}
+        b.addEventListener('pointerdown',ev=>{ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(_){}const C2=chopOf(SE.tid);if(!C2||k>=C2.cuts.length)return;b.classList.add('hit');b._held=1;chopHit(SE.i,k)});const off=()=>{b.classList.remove('hit');if(b._held){b._held=0;chopRelease(SE.i,k)}};b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);P.appendChild(b)}}
     const lk=SE.lastK&&ctx&&ctx.currentTime-SE.lastK.t<.12?SE.lastK.k:-1;[...P.children].forEach(b=>{const k=+b.dataset.k;b.classList.toggle('off',k>=n);b.classList.toggle('lit',k===lk)})}
   W.addEventListener('pointerdown',ev=>{if(!SE.sm||!SE.sm.buf)return;ev.preventDefault();W.setPointerCapture(ev.pointerId);W.classList.add('used');const r=C.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,w=r.width,e=E(),d=D();pts.set(ev.pointerId,{x:ev.clientX});
     if(pts.size===2){const [a,b]=[...pts.values()];pinch={d0:Math.abs(a.x-b.x)||1,v0:SE.v0,v1:SE.v1,c:x2t(((a.x+b.x)/2)-r.left,w)};SE.drag=null;return}
@@ -6867,6 +6881,8 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
        kn.addEventListener('pointerup',()=>{if(k==='tune'||k==='decay'||k==='tone')$('#sedPlay').onclick()})})}
   $('#sedChop').onclick=()=>{pushHist();if(chopOf(SE.tid)){delete S.chop[SE.tid];toast('chop av')}
     else{const sm=SE.sm;S.chop[SE.tid]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};SE.v0=0;SE.v1=D();toast('chop på · '+S.chop[SE.tid].cuts.length+' delar')}save()};
+  /* (v383) hold: the pads play only while held (saved with the project, per track) */
+  $('#sedHold').onclick=()=>{if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const id=SE.tid;if(S.chopHold[id])delete S.chopHold[id];else S.chopHold[id]=1;save();{const hb=$('#sedHold');hb.classList.toggle('on',!!S.chopHold[id]);hb.setAttribute('aria-pressed',S.chopHold[id]?'true':'false')}toast(S.chopHold[id]?'hold · the pads play while held':'one-shot · the pads play the whole part')};
   $('#sedCBar').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const C=chopOf(SE.tid);if(!C)return;pushHist();const m=b.dataset.ch;C.cuts=chopAuto(SE.sm,m==='slag'?'slag':+m);save();toast(C.cuts.length+' delar')});
   $('#sedCPat').onclick=()=>chopToPattern(SE.i);
   $('#sedMute').onclick=()=>{const i=SE.i;S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save();$('#sedMute').classList.toggle('on',!!S.mute[i])};
@@ -11451,7 +11467,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v382</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v383</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13578,11 +13594,13 @@ try{const sc=schedule,L={n:0,late:0,low:0,min:1};schedule=function(){try{const t
    Each hit of a choking track gets its own little level stage; a choke is a 6 ms fade on it, so there is no click.
    In the pattern grid a choking track has a thin orange line before its name; on the phone's track chips a line under the name. ================= */
 const CKV=[];
-function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const m=!!(S.ck&&S.ck[tr.id]);if(!m)return out;const c=ctx,now=c.currentTime;
-  for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
+/* (v383) hold mode for chop (piece 147 chopHit/chopRelease): a live pad hit gets its own level stage too, so letting go of the pad can fade it */
+let HOLDING=null;const HOLDG={};
+function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const m=!!(S.ck&&S.ck[tr.id]),h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
+  if(m)for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
     if(v.cut||v.t>=t)continue;if(!(S.ck&&S.ck[TRACKS[v.i].id]))continue;
     try{const G=v.g.gain;G.cancelAndHoldAtTime(t);G.setValueAtTime(1,t);G.linearRampToValueAtTime(0,t+.006)}catch(e){globalThis.__el&&globalThis.__el(e)}/* this stage only ever holds 1, so the fade starts exactly at t */v.cut=1}
-  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128);return g}
+  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
 (()=>{
   const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m)S.ck[tid]='on';else delete S.ck[tid];save();ckPaintAll()};
   const ckHint=tid=>{if(!(S.ck&&S.ck[tid]))return 'varje slag klingar ut';
@@ -15781,6 +15799,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const len=60/S.bpm/4*(ls||1);if(SCHED&&window.MIDIX&&MIDIX.notesOut)MIDIX.note(i,t,vel,note,len);if(!isMuted(i))hitT.set(i,{t,v:vel});
     if(!SCHED)live(i,note,vel,len,t)}}
   /* played live (pads, auditions, the keyboard): straight to the C++ engine; a synth note is let go after its length */
+  /* (v383) chop hold mode: a pad let go stops its part in the engine (the engine fades the live hits with that note) */
+  window.__natNoteOff=(i,n)=>{if(K.on)try{NA.note(i,n,0,false)}catch(e){globalThis.__el&&globalThis.__el(e)}};
   function live(i,note,vel,len,t){if(!K.on)return;const tr=TRACKS[i];if(!tr)return;const n=note==null?60:Math.round(note),d=Math.max(0,(t||0)-(ctx?ctx.currentTime:0));
     const v=vel==null?.8:vel;
     /* ahead of time (note repeat, notes the page plays a little ahead): sent at once with the time on the engine's clock, so it lands exactly */
@@ -17083,8 +17103,10 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     box.innerHTML=h;
     box.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{K().padsrc=b.dataset.src;save();paint()});
     box.querySelectorAll('.kbp-p').forEach(el=>{const p=pads[+el.dataset.n];
-      el.addEventListener('pointerdown',e=>{e.preventDefault();try{if(p.k!=null)chopHit(p.i,p.k);else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
-        el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)})})}
+      el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}try{if(p.k!=null){chopHit(p.i,p.k);el._held=1}else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
+        el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)});
+      /* (v383) hold mode: letting go stops the part */
+      const up=()=>{if(el._held){el._held=0;chopRelease(p.i,p.k)}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)})}
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   sw.onclick=()=>{K().pads=K().pads?0:1;save();paint();toast(K().pads?'Pads · tap to play, rec writes into the pattern':'Piano')};
   /* follow: a new chop, a track added, rec/play pressed elsewhere, the keyboard opened, the window resized */
@@ -17219,8 +17241,9 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
 (()=>{
   const KEY='seq3-light';let on=false;try{on=localStorage.getItem(KEY)==='1'}catch(e){globalThis.__el&&globalThis.__el(e)}
   const st=document.createElement('style');st.textContent=`
-html.light{filter:invert(1) hue-rotate(180deg);background:#0d0d0d}
-html.light :is(img,video,picture){filter:invert(1) hue-rotate(180deg)}
+/* (v383) retro grey, not white: the light page is toned down and a little warm (like grey hardware) */
+html.light{filter:invert(1) hue-rotate(180deg) brightness(.86) sepia(.12) contrast(.96);background:#0d0d0d}
+html.light :is(img,video,picture){filter:contrast(1.04) brightness(1.16) invert(1) hue-rotate(180deg)}
 .dock-set #lmBtn{width:auto;min-width:96px}
 #palBtn{display:none!important}`;document.head.appendChild(st);
   let btn=null;

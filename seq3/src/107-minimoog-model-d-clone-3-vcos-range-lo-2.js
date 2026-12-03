@@ -25,13 +25,13 @@ function miniVoice(id,t,v,p,out,note,len){const E=engE('mini'),gate=Math.max(.04
   const fs=[0,1,2].map(()=>{const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=.5;return f});fs[2].Q.value=.6+Math.pow(E.emph,1.3)*18;
   const ktAmt=(E.kt1?1/3:0)+(E.kt2?2/3:0),base=Math.min(18000,30*Math.pow(2,E.cut*9.6)*Math.pow(2,(note-60)/12*ktAmt)*(.6+(p.tone??.5)*.8)),
     oc=E.contour*7,peak=Math.min(19000,base*Math.pow(2,oc)),sus=Math.min(19000,base*Math.pow(2,oc*E.fS));
-  fs.forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.004,fA));f.frequency.setTargetAtTime(sus,t+fA,fD/3);f.frequency.setTargetAtTime(base,t+gate,fR/3)});
+  fs.forEach(f=>{f.frequency.setValueAtTime(base,t);f.frequency.linearRampToValueAtTime(peak,t+Math.max(.004,fA));f.frequency.setTargetAtTime(sus,t+Math.max(.004,fA),fD/3);/* (v383) the decay starts where the attack ends (an attack under 4 / 3 ms lost the whole decay, so the filter and the loudness never decayed) */f.frequency.setTargetAtTime(base,t+gate,fR/3)});
   liveReg({fs,cc:()=>1200*(9.6*E.cut+Math.log2(.6+(p.tone??.5)*.8)),qs:[[fs[2],()=>.6+Math.pow(E.emph,1.3)*18]],end:t+gate+fR*5+.5});
   /* modulation mix: osc 3 ↔ noise → osc pitch and/or filter */
   if(E.modAmt>.01&&(E.oscMod||E.filtMod)){const mm=ctx.createGain(),a3=ctx.createGain(),an=ctx.createGain();a3.gain.value=1-E.modmix;an.gain.value=E.modmix;O3.o.connect(a3);a3.connect(mm);if(nzOut){nzOut.connect(an);an.connect(mm)}
     const a=E.modAmt*E.modAmt;if(E.oscMod){const og=ctx.createGain();og.gain.value=a*1200;mm.connect(og);[O1.o,O2.o].forEach(o=>og.connect(o.detune));if(!E.o3lfo)og.connect(O3.o.detune)}
     if(E.filtMod){const fg=ctx.createGain();fg.gain.value=a*base*3;mm.connect(fg);fs.forEach(f=>fg.connect(f.frequency))}}
-  const g=ctx.createGain(),lvl=v*.3*(.4+E.vol*.9)/(1+E.emph*.5);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+aA,aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
+  const g=ctx.createGain(),lvl=v*.3*(.4+E.vol*.9)/(1+E.emph*.5);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+Math.max(.003,aA));g.gain.setTargetAtTime(Math.max(.0001,lvl*E.aS),t+Math.max(.003,aA),aD/3);g.gain.setTargetAtTime(.0001,t+Math.max(gate,aA),aR/3);
   mix.connect(pre);pre.connect(sh);sh.connect(fs[0]);fs[0].connect(fs[1]);fs[1].connect(fs[2]);fs[2].connect(g);g.connect(out);oscs.forEach(o=>{o.start(t);o.stop(end)});
   mgLast[id]={t,key,g,f0r:1};if(typeof cloneLed==='function')cloneLed('mini',t)}
 

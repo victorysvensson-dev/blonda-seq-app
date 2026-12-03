@@ -5,11 +5,13 @@
    Each hit of a choking track gets its own little level stage; a choke is a 6 ms fade on it, so there is no click.
    In the pattern grid a choking track has a thin orange line before its name; on the phone's track chips a line under the name. ================= */
 const CKV=[];
-function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const m=!!(S.ck&&S.ck[tr.id]);if(!m)return out;const c=ctx,now=c.currentTime;
-  for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
+/* (v383) hold mode for chop (piece 147 chopHit/chopRelease): a live pad hit gets its own level stage too, so letting go of the pad can fade it */
+let HOLDING=null;const HOLDG={};
+function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const m=!!(S.ck&&S.ck[tr.id]),h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
+  if(m)for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
     if(v.cut||v.t>=t)continue;if(!(S.ck&&S.ck[TRACKS[v.i].id]))continue;
     try{const G=v.g.gain;G.cancelAndHoldAtTime(t);G.setValueAtTime(1,t);G.linearRampToValueAtTime(0,t+.006)}catch(e){globalThis.__el&&globalThis.__el(e)}/* this stage only ever holds 1, so the fade starts exactly at t */v.cut=1}
-  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128);return g}
+  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
 (()=>{
   const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m)S.ck[tid]='on';else delete S.ck[tid];save();ckPaintAll()};
   const ckHint=tid=>{if(!(S.ck&&S.ck[tid]))return 'varje slag klingar ut';

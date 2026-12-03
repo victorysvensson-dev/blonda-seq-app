@@ -118,12 +118,11 @@ float Bris::renderVoice(Voice& v) {
     const float fA = brT(E.fA, 6.f), fD = brT(E.fD, 8.f), fR = brT(E.fR, 10.f);
     const float lvl = v.vel * 0.4f * (0.4f + E.vol * 0.9f) / std::sqrt((float)v.chord) * (1.f / (1.f + E.res * 0.5f));
 
-    // amp: linearRamp(lvl, aA2) + setTarget(sus, aA) + setTarget(0, max(gate, aA)).
-    // When aA < 5 ms the web timeline lets the ramp replace the decay, so the level holds until release.
+    // amp: linearRamp(lvl, aA2) + setTarget(sus, aA2) + setTarget(0, max(gate, aA)), aA2 = max(5 ms, aA).
+    // (v383) web 109 starts the decay where the ramp ends: before, an attack under 5 ms lost the decay (the level held until release).
     const float t = (float)v.t, aA2 = std::max(0.005f, aA);
     if (t < v.relAt) {
-        if (aA < 0.005f) v.av = t < aA ? 0.f : (t < aA2 ? lvl * (t - aA) / (aA2 - aA) : lvl);
-        else if (t < aA) v.av = lvl * t / aA;
+        if (t < aA2) v.av = lvl * t / aA2;
         else { const float tgt = std::max(0.0001f, lvl * E.aS); v.av = tgt + (v.av - tgt) * std::exp(-dtOs / std::max(1e-4f, aD / 3.f)); }
     } else {
         v.av = 0.0001f + (v.av - 0.0001f) * std::exp(-dtOs / std::max(1e-4f, aR / 3.f));
@@ -136,19 +135,18 @@ float Bris::renderVoice(Voice& v) {
     }
 
     // filter env as a 0..1 position between base and peak (so cutoff moves act live): setValue(base) +
-    // linearRamp(peak, max(8ms, fA)) + setTarget(sus, fA) + setTarget(base, gate) - including the web timeline's
-    // quirks: a short fA holds the peak until the gate; a gate before fA starts the ramp at the gate and never releases.
+    // linearRamp(peak, max(8ms, fA)) + setTarget(sus, max(8ms, fA)) + setTarget(base, gate) - including the web timeline's
+    // quirk: a gate before the attack's end starts the ramp at the gate and never releases.
     const float velF = 1.f - E.fvel + E.fvel * v.vel, oct = E.fenv * 7.f * velF;
     {
         const float fAe = std::max(0.008f, fA), g = v.gate;
         const float pk = std::exp2(oct) - 1.f, xs = pk > 1e-6f ? (std::exp2(oct * E.fS) - 1.f) / pk : 0.f;
         const float cD = std::exp(-dtOs / std::max(1e-4f, fD / 3.f)), cR = std::exp(-dtOs / std::max(1e-4f, fR / 3.f));
-        if (fA < 0.008f) {
-            if (t < fA) v.fx = 0.f; else if (t < fAe) v.fx = (t - fA) / (fAe - fA); else if (t < g) v.fx = 1.f; else v.fx *= cR;
-        } else if (g >= fA) {
-            if (t < fA) v.fx = t / fA; else if (t < g) v.fx = xs + (v.fx - xs) * cD; else v.fx *= cR;
+        // (v383) web 109 now starts the decay where the ramp ends (max(8 ms, fA)): a short fA no longer holds the peak until the gate
+        if (g >= fAe) {
+            if (t < fAe) v.fx = t / fAe; else if (t < g) v.fx = xs + (v.fx - xs) * cD; else v.fx *= cR;
         } else {
-            if (t < g) v.fx = 0.f; else if (t < fA) v.fx = (t - g) / (fA - g); else v.fx = xs + (v.fx - xs) * cD;
+            if (t < g) v.fx = 0.f; else if (t < fAe) v.fx = (t - g) / (fAe - g); else v.fx = xs + (v.fx - xs) * cD;
         }
     }
     v.t += dtOs;

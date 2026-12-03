@@ -50,8 +50,10 @@
     box.innerHTML=h;
     box.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{K().padsrc=b.dataset.src;save();paint()});
     box.querySelectorAll('.kbp-p').forEach(el=>{const p=pads[+el.dataset.n];
-      el.addEventListener('pointerdown',e=>{e.preventDefault();try{if(p.k!=null)chopHit(p.i,p.k);else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
-        el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)})})}
+      el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}try{if(p.k!=null){chopHit(p.i,p.k);el._held=1}else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
+        el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)});
+      /* (v383) hold mode: letting go stops the part */
+      const up=()=>{if(el._held){el._held=0;chopRelease(p.i,p.k)}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)})}
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   sw.onclick=()=>{K().pads=K().pads?0:1;save();paint();toast(K().pads?'Pads · tap to play, rec writes into the pattern':'Piano')};
   /* follow: a new chop, a track added, rec/play pressed elsewhere, the keyboard opened, the window resized */

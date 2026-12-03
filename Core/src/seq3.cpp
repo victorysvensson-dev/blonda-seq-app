@@ -683,7 +683,7 @@ void Seq3::startSample(int i, long long f, float vel, int slice) {
     SampleVoice* v = nullptr; long long oldest = LLONG_MAX;
     for (auto& x : svox_) { if (!x.active) { v = &x; break; } if (x.start < oldest) { oldest = x.start; v = &x; } }
     const TrackParams& p = P_.params[i];
-    *v = SampleVoice{}; v->s = s; v->track = i; v->active = true; v->start = f;
+    *v = SampleVoice{}; v->s = s; v->track = i; v->active = true; v->start = f; v->liveKey = liveCall_ ? liveKey_ : -1;
     // the region (web: smpVoice with S.se / S.chop): a slice, or start/end; reversed plays it backwards
     const SampleRegion& R = reg_[i]; const double D = s->frames; double st, en;
     if (R.n > 0) { const int k = ((slice % R.n) + R.n) % R.n; st = R.cuts[k] * D; en = (k + 1 < R.n ? R.cuts[k + 1] : 1.f) * D; }
@@ -1019,14 +1019,28 @@ void Seq3::dispatch(long long blockStart, int frames) {
 }
 
 void Seq3::liveNote(int track, int note, float vel, bool on) {
-    if (!isMelT(track)) { if (track < 0 || track >= kTracks) return; if (on) { liveCall_ = true; trigger(track, liveF_ >= 0 ? liveF_ : frame_, vel, note >= 1000 ? note : 1000, 1, -1); liveCall_ = false; } return; }   // note 1000 + k: chop slice k
+    if (!isMelT(track)) { if (track < 0 || track >= kTracks) return;
+        if (on) { liveCall_ = true; liveKey_ = note >= 1000 ? note : 1000; trigger(track, liveF_ >= 0 ? liveF_ : frame_, vel, liveKey_, 1, -1); liveCall_ = false; liveKey_ = -1; }   // note 1000 + k: chop slice k
+        else {   // (v383) hold mode (the page sends a note-off only then): the pad's sound stops when the pad is let go, with a short fade
+            const long long fo = liveF_ >= 0 ? liveF_ : frame_; const int key = note >= 1000 ? note : 1000;
+            for (auto& v : svox_) if (v.active && !v.choked && v.track == track && v.liveKey == key && v.start <= fo) { v.choked = true; v.chokeAt = fo; }
+        }
+        return; }
     const int k = melK(track);
     if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
     if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, 120.f, iv, 1, 0, nullptr, note); } else stx_[k].releaseLive(note, 0); return; }   // (v347) held as long as the key, then its own release
     if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, 120.f, iv, 1, 0, note); } else msx_[k].releaseLive(note, 0); return; }   // (v347) as long as the key
     if (on) { const int iv[1] = {0}; mel_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0, nullptr, true); }
-    else mel_[k].releaseLive(note);
+    else {   // (v383) web 140 relTime: the engine's own release knob
+        const std::string& in = P_.inst[k]; const TrackParams& tp = P_.params[melT(k)]; auto shT = [](float v, float mx) { return .0015f + v * v * mx; }; float rel = -1;
+        if (in == "analog") rel = std::min(4.f, std::max(.02f, P_.synth[k].r * .75f));
+        else if (in == "fm") rel = std::min(4.f, (.05f + P_.eng.fm.rel * 1.5f) * .75f);
+        else if (in == "super") rel = std::min(6.f, (.1f + P_.eng.super_.release * 3.f) * (.45f + tp.decay * .7f) * .75f);
+        else if (in == "sh101") rel = std::min(6.f, std::max(.012f, shT(P_.eng.sh101.R, 10)));
+        else if (in == "mini") rel = std::max(.012f, P_.eng.mini.decSw ? shT(P_.eng.mini.aD, 10) : .012f);
+        mel_[k].releaseLive(note, rel);
+    }
 }
 
 void Seq3::processMb(int n) {
