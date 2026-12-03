@@ -48,7 +48,11 @@ function loadProject(p,data){if(playing)stop();const d=JSON.parse(JSON.stringify
   refreshSound();renderAll();renderChain();applyMaster();save();libWrite();$('#projName').textContent=p.name.toLowerCase();
   /* (v362) a project opens clean; a version opens as an unsaved change to its project (save to keep it) */
   pjForce=!!data;pjBase=pjCmp(pjData());pjPaint()}
-function freshData(){const d=pjData();d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(c=>({v:0,n:c.n}))));
+/* (v387) a new project starts from the app's own start state, not as a copy of the open project with a few things cleared:
+   every module is reset (Orbit/DUNK kit and its animation, Starter, loops, samples on tracks, chop, fx, motions, modulation,
+   the idea memories …). Only your own saved presets (userPre, rsPre) carry over, as they belong to you, not to a project. */
+function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
+  PKEYS.forEach(k=>{if(KEEP.has(k)){if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]))}else d[k]=S_DEF[k]!==undefined?JSON.parse(JSON.stringify(S_DEF[k])):null});d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(c=>({v:0,n:c.n}))));
   d.roll=d.pats.map(()=>{const o={};TRACKS.forEach(t=>{if(t.mel)o[t.id]=[]});return o});d.chain=[0,0,0,0,0,0,0,0];d.song=0;d.pat=0;
   d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */d.orb=null;/* (v348) and an empty Orbit */
   /* (v355) and an empty studio: no clips from the project before, and a song of one part on A (was: the old clip grid and four parts on empty patterns) */
