@@ -2989,7 +2989,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v379</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v380</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11447,7 +11447,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v379</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v380</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15657,7 +15657,14 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   const K={on:false,last:'',st:{},muted:false,sent:null};
   /* the project for the engine; _modMeta: the range and step of every modulated engine param (from the engine definitions,
      modMax/modStepOf), so the C++ engine scales a row exactly as the page does */
+  /* (v380) the loops' pitch (piece 153): the page works out each loop's playback (loopBuf: the rate, and for a pitch-locked loop a
+     time-stretched copy made in its worker); the engine gets the rate, and the copy as sample 'lpst:<slot>' once it has been sent */
+  const LPS={sent:[null,null,null,null],want:[null,null,null,null]};
+  function loopNat(L,k){LPS.want[k]=null;try{if(!L||!L.sid||typeof loopBuf!=='function')return null;const sm=SMP.get(L.sid);if(!sm||!sm.buf)return null;
+    const lb=loopBuf(L,sm);if(!lb)return null;const [buf,rate]=lb;if(buf===sm.buf)return {_rate:rate};
+    const key=L.sid+'|'+S.bpm+'|'+(L.tr||0)+'|'+K.st.sr;LPS.want[k]={key,buf};return LPS.sent[k]===key?{_rate:rate,_sb:'lpst:'+k,_sbk:key}:null}catch(e){globalThis.__el&&globalThis.__el(e);return null}}
   const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+    if(Array.isArray(S.loops))o.loops=S.loops.map((L,k)=>{const x=loopNat(L,k);return x?Object.assign({},L,x):L});
     try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
@@ -15721,7 +15728,10 @@ function findLoop(L,R,sr,a0,b0,root,opt){
         SQ.want.delete(it.base);if(!ch){SQ.have.add(it.base);continue}const mono=ch.length<2,id=it.base+(mono?':m':'');
         NA.sample(id,b64(ch[0]),b64(mono?ch[0]:ch[1]));SQ.have.add(id);paint();await new Promise(r=>setTimeout(r,0))}
       for(const it of list){if(!K.on)break;if(SQ.have.has(it.id))continue;const buf=await it.get();if(!buf)continue;
-      const [L,R]=await pcm(buf,K.st.sr);NA.sample(it.id,b64(L),b64(R));SQ.have.add(it.id);paint()}}
+      const [L,R]=await pcm(buf,K.st.sr);NA.sample(it.id,b64(L),b64(R));SQ.have.add(it.id);paint()}
+      /* (v380) the loops' stretched copies (a new one replaces the slot's old one) */
+      let lpNew=false;for(let k=0;k<4;k++){const w=LPS.want[k];if(!K.on||!w||LPS.sent[k]===w.key)continue;const [L,R]=await pcm(w.buf,K.st.sr);NA.sample('lpst:'+k,b64(L),b64(R));LPS.sent[k]=w.key;lpNew=true}
+      if(lpNew)setTimeout(()=>sync(true),0)}
     catch(e){globalThis.__el&&globalThis.__el(e)}finally{SQ.busy=false}}
   function sync(force){if(!K.on)return;pumpSamples();let j='';try{j=json()}catch(e){globalThis.__el&&globalThis.__el(e);return}if(!force&&j===K.last)return;K.last=j;NA.project(j)}
   /* the page's own output: off while the C++ engine plays (the analyser before the speakers is its last node) */

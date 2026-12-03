@@ -65,7 +65,8 @@ struct MotorState { int preset = 1; std::array<double, bris::kNumParams> vals{};
 struct SampleEdit { float st = 0, en = 1, fi = 0, fo = 0, g = 0; int rev = 0; std::string sid; };
 struct ChopMap { std::string sid; std::vector<float> cuts; };
 struct SampleMeta { float norm = 1, bpm = 120; int bars = 1; };   // the page's data for a library sample (SMP: norm, bpm, bars)
-struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0; };   // web: S.loops[k] (bars 0 = the sample's own)
+struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0;
+    float rate = 0; std::string sb, sbk; };   // (v380) from the page (web 153 loopBuf): the playback rate and, for a pitch-locked loop, its time-stretched copy (bank id 'lpst:<k>', key sbk)   // web: S.loops[k] (bars 0 = the sample's own)
 
 struct Project {
     float bpm = 118; int pat = 0; int solo = -1; std::array<int, kTracks> mute{}; std::array<int, kTracks> solos{};   // solos: several channels at once (web S.solos)

@@ -57,7 +57,9 @@ public:
     void rebindSamples() {
         std::string sig;
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!sid.empty()) sig += "d" + std::to_string(i) + ":" + sid + (bank_.count(sid) ? "+" : "-") + ";"; }
-        for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid; if (!sid.empty()) sig += "l" + std::to_string(k) + ":" + sid + (bank_.count(sid) ? "+" : "-") + std::to_string(ui.loops[k].bars) + ";"; }
+        for (int k = 0; k < 4; ++k) { const LoopSlot& L = ui.loops[k]; const std::string& sid = L.sid; if (!sid.empty()) sig += "l" + std::to_string(k) + ":" + sid + (bank_.count(sid) ? "+" : "-") + std::to_string(L.bars)
+            + "r" + std::to_string(L.rate) + L.sb + (L.sb.empty() ? "" : (bank_.count(L.sb) ? "+" : "-")) + L.sbk + ";"; }
+        sig += "b" + std::to_string(ui.bpm) + "g" + std::to_string(lpGen_) + ";";   // (v380) a loop's rate depends on the tempo; a replaced stretched copy must be bound again
         for (const auto& m : ui.smpMeta) sig += m.first + "=" + std::to_string(m.second.norm) + "," + std::to_string(m.second.bpm) + "," + std::to_string(m.second.bars) + ";";
         for (int q = 0; q < 2; ++q) { const auto& M = ui.stxSlots[q]; sig += "s" + std::to_string(q) + M.id + (M.valid ? "v" : "-") + std::to_string(M.sl.size()) + std::to_string(M.lv) + std::to_string(M.norm);
             for (const auto& b : M.bufs) sig += (bank_.count(b) ? "+" : "-"); }
@@ -95,7 +97,11 @@ public:
         auto meta = [&](const std::string& id) { auto it = ui.smpMeta.find(id); return it == ui.smpMeta.end() ? SampleMeta{} : it->second; };
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!isDrumT(i)) continue; bindDrum(i, sid.empty() ? 1.f : meta(sid).norm); }
         for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid; if (sid.empty()) continue; const SampleMeta m = meta(sid);
-            bindLoop(k, m.bpm, ui.loops[k].bars ? ui.loops[k].bars : std::max(1, m.bars), m.norm); }
+            const LoopSlot& L = ui.loops[k]; const int bars = L.bars ? L.bars : std::max(1, m.bars);
+            /* (v380) the page's pitch: rate = tempo / srcBpm, so srcBpm = tempo / rate. A locked loop plays its stretched copy;
+               until that copy is here it plays as before (sped up to the tempo), as the page does */
+            if (L.rate > 0 && (L.sb.empty() || bank_.count(L.sb))) bindLoopId(k, L.sb.empty() ? sid : L.sb, ui.bpm / L.rate, bars, m.norm);
+            else bindLoop(k, m.bpm, bars, m.norm); }
     }
     // play / stop as the page says (on: start, off: stop) – not a toggle, so the two can never disagree
     void setPlaying(bool on) { Cmd c; c.type = PlayAt; c.a = on ? 1 : 0; send(c); }
@@ -407,7 +413,7 @@ public:
     void addSample(const std::string& id, const float* L, const float* R, int frames) {
         auto* d = new SampleData(); d->frames = std::max(0, frames); d->L.assign(L, L + d->frames); d->R.assign(R, R + d->frames);
         auto it = bank_.find(id); if (it != bank_.end()) dropPtr(it->second);
-        bank_[id] = d; if (id.compare(0, 4, "ins:") == 0) ++insGen_;
+        bank_[id] = d; if (id.compare(0, 4, "ins:") == 0) ++insGen_; if (id.compare(0, 5, "lpst:") == 0) ++lpGen_;
     }
     bool hasSample(const std::string& id) const { return bank_.count(id) != 0; }
     void removeSample(const std::string& id) {
@@ -421,6 +427,10 @@ public:
     void assignLoop(int k, const std::string& sid) { if (k < 0 || k >= 4) return; ui.loops[k].sid = sid; ui.loops[k].on = true; ui.loops[k].bars = 0; Cmd c; c.type = LoopOn; c.a = k; c.b = 1; send(c); }
     void bindLoop(int k, float srcBpm, int bars, float norm) {
         if (k < 0 || k >= 4) return; auto it = bank_.find(ui.loops[k].sid);
+        Cmd c; c.type = Loop; c.a = k; c.b = bars; c.f = srcBpm; c.g = norm; c.smp = it == bank_.end() ? nullptr : it->second; send(c);
+    }
+    void bindLoopId(int k, const std::string& id, float srcBpm, int bars, float norm) {
+        if (k < 0 || k >= 4) return; auto it = bank_.find(id);
         Cmd c; c.type = Loop; c.a = k; c.b = bars; c.f = srcBpm; c.g = norm; c.smp = it == bank_.end() ? nullptr : it->second; send(c);
     }
     void setLoopOn(int k, bool on) { if (k < 0 || k >= 4) return; ui.loops[k].on = on; Cmd c; c.type = LoopOn; c.a = k; c.b = on ? 1 : 0; send(c); }
@@ -736,6 +746,7 @@ private:
     Seq3* engine_ = nullptr;   // touched only by the audio thread (and shutdown)
     StxWant want_;             // instrument notes the audio thread asked for (read by takeWants)
     int insGen_ = 0;           // bumps with every instrument note added (rebinds the Starter's state)
+    int lpGen_ = 0;            // (v380) bumps with every stretched loop copy (lpst:k) replaced, so the loop is bound again
 public:
     /// the instrument notes the engine played without having them rendered: "ins:<name>:<note>" joined by ","
     /// (the page renders and sends them; meanwhile the nearest rendered note plays pitched)

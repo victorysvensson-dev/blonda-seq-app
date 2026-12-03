@@ -9,7 +9,14 @@
   const K={on:false,last:'',st:{},muted:false,sent:null};
   /* the project for the engine; _modMeta: the range and step of every modulated engine param (from the engine definitions,
      modMax/modStepOf), so the C++ engine scales a row exactly as the page does */
+  /* (v380) the loops' pitch (piece 153): the page works out each loop's playback (loopBuf: the rate, and for a pitch-locked loop a
+     time-stretched copy made in its worker); the engine gets the rate, and the copy as sample 'lpst:<slot>' once it has been sent */
+  const LPS={sent:[null,null,null,null],want:[null,null,null,null]};
+  function loopNat(L,k){LPS.want[k]=null;try{if(!L||!L.sid||typeof loopBuf!=='function')return null;const sm=SMP.get(L.sid);if(!sm||!sm.buf)return null;
+    const lb=loopBuf(L,sm);if(!lb)return null;const [buf,rate]=lb;if(buf===sm.buf)return {_rate:rate};
+    const key=L.sid+'|'+S.bpm+'|'+(L.tr||0)+'|'+K.st.sr;LPS.want[k]={key,buf};return LPS.sent[k]===key?{_rate:rate,_sb:'lpst:'+k,_sbk:key}:null}catch(e){globalThis.__el&&globalThis.__el(e);return null}}
   const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+    if(Array.isArray(S.loops))o.loops=S.loops.map((L,k)=>{const x=loopNat(L,k);return x?Object.assign({},L,x):L});
     try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
@@ -73,7 +80,10 @@
         SQ.want.delete(it.base);if(!ch){SQ.have.add(it.base);continue}const mono=ch.length<2,id=it.base+(mono?':m':'');
         NA.sample(id,b64(ch[0]),b64(mono?ch[0]:ch[1]));SQ.have.add(id);paint();await new Promise(r=>setTimeout(r,0))}
       for(const it of list){if(!K.on)break;if(SQ.have.has(it.id))continue;const buf=await it.get();if(!buf)continue;
-      const [L,R]=await pcm(buf,K.st.sr);NA.sample(it.id,b64(L),b64(R));SQ.have.add(it.id);paint()}}
+      const [L,R]=await pcm(buf,K.st.sr);NA.sample(it.id,b64(L),b64(R));SQ.have.add(it.id);paint()}
+      /* (v380) the loops' stretched copies (a new one replaces the slot's old one) */
+      let lpNew=false;for(let k=0;k<4;k++){const w=LPS.want[k];if(!K.on||!w||LPS.sent[k]===w.key)continue;const [L,R]=await pcm(w.buf,K.st.sr);NA.sample('lpst:'+k,b64(L),b64(R));LPS.sent[k]=w.key;lpNew=true}
+      if(lpNew)setTimeout(()=>sync(true),0)}
     catch(e){globalThis.__el&&globalThis.__el(e)}finally{SQ.busy=false}}
   function sync(force){if(!K.on)return;pumpSamples();let j='';try{j=json()}catch(e){globalThis.__el&&globalThis.__el(e);return}if(!force&&j===K.last)return;K.last=j;NA.project(j)}
   /* the page's own output: off while the C++ engine plays (the analyser before the speakers is its last node) */

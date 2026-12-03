@@ -267,7 +267,8 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         o.set = true;
     }
     for (int k = 0; k < 4; ++k) { const json::Value& L = S["loops"][k]; LoopSlot& o = loops[k];
-        o.sid = L["sid"].strOr(""); o.on = L["on"].numOr(1) != 0; o.vol = (float)L["vol"].numOr(.8); o.bars = (int)L["bars"].numOr(0); }
+        o.sid = L["sid"].strOr(""); o.on = L["on"].numOr(1) != 0; o.vol = (float)L["vol"].numOr(.8); o.bars = (int)L["bars"].numOr(0);
+        o.rate = (float)L["_rate"].numOr(0); o.sb = L["_sb"].strOr(""); o.sbk = L["_sbk"].strOr(""); }   // (v380) the loop's pitch (transpose, locked to the tempo or not) as the page plays it
     {   // DUNK (web piece 233b): S.dunk = {p: [8 patches in Microtonic units], fat, trim, fill: {rate, pats: {pattern: [8 rows of 16]}}}
         const json::Value& D = S["dunk"]; dunk = dunk::Kit{}; dunkFillRate = 0; std::memset(dunkFill, 0, sizeof dunkFill);
         if (D.type == json::Value::Object) {
