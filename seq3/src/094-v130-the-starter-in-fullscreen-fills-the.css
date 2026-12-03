@@ -28,3 +28,5 @@
 .fullhost>.card.stx #stBox.fw3.advon>.sx-c1,.fullhost>.card.stx #stBox.fw3.advon>.sx-c2{grid-row:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .fullhost>.card.stx #stBox.advon .sx-col>.sx-c1,.fullhost>.card.stx #stBox.advon .sx-col>.sx-c2{flex:none}
 .fullhost>.card.stx #stBox.advon .sx-orb{max-width:min(520px,100%)}
+/* (v378) the +/- buttons' touch area (::after, inset -7px) reached past the columns' padding, so the columns scrolled 3-7 px sideways and could be dragged every way on iPad: only up and down */
+.fullhost>.card.stx #stBox:is(.fw2,.fw3).advon>:is(.sx-col,.sx-adv,.sx-c1,.sx-c2){overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;padding-right:8px}

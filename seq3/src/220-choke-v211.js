@@ -13,7 +13,7 @@ function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const
 (()=>{
   const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m)S.ck[tid]='on';else delete S.ck[tid];save();ckPaintAll()};
   const ckHint=tid=>{if(!(S.ck&&S.ck[tid]))return 'varje slag klingar ut';
-    const mates=TRACKS.filter((tr,i)=>!tr.mel&&S.ck[tr.id]&&(!window.trkOn||trkOn(i))).map(tr=>tr.name.toLowerCase());return mates.length>1?'stryper varandra: '+mates.join(' · '):'ett nytt slag stryper det förra · slå på fler spår så stryper de varandra'};
+    const mates=TRACKS.map((tr,i)=>[tr,i]).filter(([tr,i])=>!tr.mel&&S.ck[tr.id]&&(!window.trkOn||trkOn(i))).map(([tr,i])=>typeof trkLabel==='function'?trkLabel(i,16).replace(/^✂ /,'').toLowerCase():tr.name.toLowerCase());   /* (v378) the same names as the pattern's rows (a track that plays a sample is named after it) */return mates.length>1?'stryper varandra: '+mates.join(' · '):'ett nytt slag stryper det förra · slå på fler spår så stryper de varandra'};
   window.ckHint=ckHint;window.ckSet=ckSet;
   window.__ck={set:ckSet,hint:ckHint};
   /* the row in the sound box */
