@@ -340,18 +340,19 @@
   const OKEY=['F1','F#1','G1','G#1','A1','A#1','B1','C2'];   /* (v339) the drum map on MIDI channel 10 (C3 = 60) */
   const GRIP='<svg viewBox="0 0 14 9" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="12" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/></svg>';
   /* (v340) note repeat on Orbit's pads, as the Pads module's (piece 221): hold a pad and it plays at the rate, on the grid while
-     playing (every second hit swung, triplets straight); recording + playing writes the hits into its ring. S.orb.nr[c] = the rate. */
+     playing (classic swing on the 16ths since v382, triplets straight); recording + playing writes the hits into its ring. S.orb.nr[c] = the rate. */
   const NRR=[['av',0],['1/4',4],['1/8',2],['1/8T',4/3],['1/16',1],['1/16T',2/3],['1/32',.5],['1/32T',1/3],['1/64',.25]];
   const nrOf=c=>{const o=S.orb,v=o&&o.nr&&o.nr[c];return NRR.some(x=>x[0]===v)?v:'av'};
   const nrSet=(c,v)=>{const o=ost();if(!o.nr||typeof o.nr!=='object')o.nr={};if(v==='av'){if(o.nr[c]&&o.nr[c]!=='av')o.nr['_'+c]=o.nr[c];delete o.nr[c]}else o.nr[c]=v;settle();paint()};
   const ORP={};
   function orbRepStart(c){orbRepStop(c);const st0=(NRR.find(x=>x[0]===nrOf(c))||NRR[0])[1];if(!st0||!ctx)return;let stp=st0;const sd=stepDur(),iv=stp*sd,t0=ctx.currentTime;
-    let k,g;if(playing){k=Math.floor((t0-startT)/iv)+1;g=startT+k*iv}else{k=1;g=t0+iv}const R={g,k,timer:0};ORP[c]=R;
+    let k,g;if(playing){k=Math.floor((t0-startT)/iv)+1;g=startT+k*iv}else{k=1;g=t0+iv}const R={g,k,timer:0,t0};ORP[c]=R;
     const tri=x=>Math.abs(x*3-Math.round(x*3))<1e-6&&Math.abs(x*2-Math.round(x*2))>1e-6;
     const run=()=>{if(ORP[c]!==R)return;const cur=(NRR.find(x=>x[0]===nrOf(c))||NRR[0])[1];if(!cur){orbRepStop(c);return}
       if(cur!==stp){stp=cur;if(playing){const i3=stp*stepDur(),kk=Math.ceil((R.g-startT)/i3-1e-6);R.g=startT+kk*i3;R.k=kk}}
-      const now=ctx.currentTime,sd2=stepDur(),iv2=stp*sd2,sw=tri(stp)?0:(S.master.swing||0)*iv2*.66;
-      while(true){const tg=R.g+((R.k%2)?sw:0);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);orbPlay(c,.88,0,t);
+      /* (v382) classic swing, as the Pads module (piece 221, v381): only the off 16ths move, so 1/8 and 1/4 stay straight */
+      const now=ctx.currentTime,sd2=stepDur(),iv2=stp*sd2;
+      while(true){const x=(R.g-(playing?startT:R.t0))/sd2,tg=R.g+(tri(stp)?0:swOff(Math.round(x*64)/64)*sd2);if(tg>=now+.1)break;const t=Math.max(tg,now+.003);orbPlay(c,.88,0,t);
         if(recording&&playing){const Rg=ost().r[c],q=((Math.round((R.g-startT)/sd2)%Rg.l)+Rg.l)%Rg.l;if(!Rg.s[q]){Rg.s[q]=1;R.wrote=true;sig=sigNow();paintOrb()}}
         const d=Math.max(0,(t-now)*1000);setTimeout(()=>flash(c),d);R.g+=iv2;R.k++}
       R.timer=setTimeout(run,20)};run()}

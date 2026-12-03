@@ -268,6 +268,7 @@
 256i-keyboard-pads.js
 256j-key-from-loop.js
 256k-idea-sounds.js
+256l-light-mode.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257b-error-log-view.js
 258-html.html

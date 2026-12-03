@@ -95,7 +95,7 @@ body.bg-light .mm-x{background:rgba(17,18,17,.08)}
   const menu=document.createElement('div');menu.className='mmenu';menu.hidden=true;
   menu.innerHTML='<div class="mm-box dock open" role="dialog" aria-modal="true" aria-label="Meny"><div class="mm-hd"><b>meny</b><button class="mm-x" aria-label="Stäng">×</button></div></div>';
   document.body.appendChild(menu);const box=menu.firstElementChild;box.appendChild(dd);
-  {const set=document.createElement('div');set.className='dock-set';set.innerHTML='<div class="dk-lab">utseende och midi</div><div class="dk-row"></div>';
+  {const set=document.createElement('div');set.className='dock-set';set.innerHTML='<div class="dk-lab">look and midi</div><div class="dk-row"></div>';
    const row=set.lastElementChild;['palBtn','lookBtn','midiBtn'].forEach(id=>{const b=document.getElementById(id);if(b)row.appendChild(b)});dd.appendChild(set)}
   /* the drawer closes on a click outside the dock – the box counts as inside */
   {const oc=Node.prototype.contains;dock.contains=function(n){return oc.call(this,n)||oc.call(menu,n)}}
