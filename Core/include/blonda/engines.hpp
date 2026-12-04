@@ -89,13 +89,16 @@ public:
     double now() const { return now_; }
 
 private:
-    struct Live { int kind = -1; int nf = 0; int16_t f[3]{}; int16_t q = -1; float c0 = 0, q0 = 0, lc = 0, lq = 0; bool acc = false; };
+    struct Live { int kind = -1; int nf = 0; int16_t f[3]{}; int16_t q = -1; float c0 = 0, q0 = 0, lc = 0, lq = 0; bool acc = false;
+        bool md = false; double mt0 = 0; float ml = 0, mv = 0, mr = 0, off0 = 0; };   // md: the note's modulation moves cutoff/resonance inside the note (v398)
     struct Pending { int off; float vel; int note; float len; int iv[6]; int n; Glide gl; bool live; };
     const Glide* gl_ = nullptr;
     void glide(wg::Param& prm, float f0, double t);
     int newGraph(double t);
     void build(float v, int note, float len, const int* iv, int n, double t);
     void updateLive();
+    float liveCut(const Live& L) const; float liveSlope(const Live& L) const; float liveQAt(const Live& L, float res) const; float liveRes(const Live& L) const;
+    float modSum(const char* k, double T, const Live& L, float* mx) const;
     float liveCents(const Live& L) const;
     float liveQ(const Live& L) const;
 

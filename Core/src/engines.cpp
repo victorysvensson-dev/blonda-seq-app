@@ -81,13 +81,42 @@ float MelodicTrack::liveQ(const Live& L) const {
     }
     return 1;
 }
+// (v398) the knob values and how many cents one unit of cutoff is, per engine (liveCents is linear in the cutoff)
+float MelodicTrack::liveCut(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->cut; case L_ACID: return E.acid.cut; case L_SH101: return E.sh101.cut; case L_MINI: return E.mini.cut; } return 0; }
+float MelodicTrack::liveSlope(const Live& L) const { switch (L.kind) { case L_ANALOG: return 8786.f; case L_ACID: return 1200.f * 9.6f; case L_SH101: return 1200.f * 9.8f; case L_MINI: return 1200.f * 9.6f; } return 0; }
+float MelodicTrack::liveRes(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->res; case L_ACID: return E.acid.res; case L_SH101: return E.sh101.res; case L_MINI: return E.mini.emph; } return 0; }
+float MelodicTrack::liveQAt(const Live& L, float r) const {
+    const EngineParams& E = *params;
+    switch (L.kind) {
+        case L_ANALOG: return .5f + r * 16.f;
+        case L_ACID: return (.7f + std::pow(r, 1.15f) * 30.f) * (L.acc ? 1.f + E.acid.acc * .35f : 1.f);
+        case L_SH101: return .6f + std::pow(r, 1.25f) * 19.f;
+        case L_MINI: return .6f + std::pow(r, 1.3f) * 18.f;
+    }
+    return 1;
+}
+// the sum of the rows that modulate knob k at time T for the note in L (in knob units), 0 if none; *mx = the knob's range
+float MelodicTrack::modSum(const char* k, double T, const Live& L, float* mx) const {
+    if (!mod) return 0; const ModSet& M = *mod; float s = 0; *mx = 0;
+    for (int i = 0; i < M.nrows; ++i) { const ModSet::Row& R = M.rows[i]; if (!R.amt || R.x != ModSet::XNONE || R.pitch || std::strcmp(R.dst, k)) continue; s += R.amt * modSrc(R.src, T, L.mt0, L.ml, L.mv, L.mr) * R.max; *mx = R.max; }
+    return s;
+}
 // cutoff / resonance moves bend notes that are already sounding (like liveReg/liveTick in the web version)
 void MelodicTrack::updateLive() {
     for (int i = 0; i < kGraphs; ++i) {
         Live& L = live_[i]; if (L.kind < 0 || !g_[i].active()) continue;
-        const float d = liveCents(L) - L.c0;
+        float d = liveCents(L) - L.c0;
+        // (v398) modulation on the engine's cutoff / resonance moves inside the note (as the page: the knob + the rows now, held in 0..range)
+        float rq = -1;
+        if (L.md && mod) {
+            const double T = now_ + .03; float mx = 0; const float s = modSum("cut", T, L, &mx);
+            if (mx > 0) { const float b = liveCut(L); d += liveSlope(L) * ((clampf(b + s, 0.f, mx) - b) - L.off0); }
+            float rx = 0; const float sr = modSum(L.kind == L_MINI ? "emph" : "res", T, L, &rx);
+            if (rx > 0) rq = liveQAt(L, clampf(liveRes(L) + sr, 0.f, rx));
+        }
         if (std::fabs(d - L.lc) > 1.5f) { L.lc = d; for (int k = 0; k < L.nf; ++k) g_[i].setLiveDetune(L.f[k], clampf(d, -9600.f, 9600.f)); }
-        if (L.q >= 0) { const float q = liveQ(L); if (std::fabs(q - L.q0) > .01f && std::fabs(q - L.lq) > .005f) { L.lq = q; g_[i].setLiveQ(L.q, q); } }
+        if (L.q >= 0) { if (rq >= 0) { if (std::fabs(rq - L.lq) > .005f) { L.lq = rq; g_[i].setLiveQ(L.q, rq); } }
+            else { const float q = liveQ(L); if (std::fabs(q - L.q0) > .01f && std::fabs(q - L.lq) > .005f) { L.lq = q; g_[i].setLiveQ(L.q, q); } } }
     }
 }
 
@@ -532,6 +561,9 @@ void MelodicTrack::modBuild(float v, int note, float len, const int* iv, int n, 
     build(v, note, len, iv, n, t);
     mcur_ = nullptr; params = p0; analog = a0; mv_[lastGraph_].on = false;
     if (changed) { Live& LV = live_[lastGraph_]; if (LV.kind >= 0) { LV.c0 = liveCents(LV); LV.q0 = liveQ(LV); LV.lc = 0; LV.lq = 0; } }   // knob follow: from the knob as it is, so it doesn't undo the modulation
+    { Live& LV = live_[lastGraph_]; LV.md = false;
+      if (LV.kind >= 0) { LV.mt0 = t; LV.ml = nlen; LV.mv = v; LV.mr = rnd; float mx = 0, rx = 0; const float s = modSum("cut", t, LV, &mx); modSum(LV.kind == L_MINI ? "emph" : "res", t, LV, &rx);
+        if (mx > 0 || rx > 0) { LV.md = true; const float b = liveCut(LV); LV.off0 = mx > 0 ? clampf(b + s, 0.f, mx) - b : 0; if (rx > 0) LV.lq = -1; } } }
     if (!M.xOn) return;
     ModVoice& V = mv_[lastGraph_]; V = ModVoice{}; V.on = true; V.t0 = t; V.dur = dur; V.end = t + dur + 1.5;   // the page disconnects the chain 1.5 s after
     V.n = std::max(2, (int)std::ceil(dur * 100)); if (V.n > 1201) V.n = 1201;

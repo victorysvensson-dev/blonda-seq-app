@@ -1,0 +1,49 @@
+// (v398) Modulation on a synth engine's own cutoff / resonance moves INSIDE the note (before, it was read only when the note
+// started, so an LFO on cutoff did nothing on a long note). Checks, on a long analog bass note with the drums silent:
+// no rows = exactly as before; a sine LFO (1/4) on cutoff makes the highs rise and fall within the note; the same on
+// resonance changes the sound; an amount of 0 changes nothing.
+#include "blonda/host.hpp"
+#include "blonda/json.hpp"
+#include <cmath>
+#include <cstdlib>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <vector>
+static int fails = 0;
+static void expect(bool ok, const char* what) { std::printf("%s %s\n", ok ? "ok  " : "FAIL", what); if (!ok) ++fails; }
+using V = blonda::json::Value;
+static std::vector<float> render(const std::string& js, double secs) {
+    auto h = std::make_unique<blonda::Host>(); h->sampleRate = 48000; std::string err;
+    if (!h->load(js, &err)) { std::printf("load: %s\n", err.c_str()); ++fails; return {}; }
+    h->setPlaying(true); float L[128], R[128]; std::vector<float> y; const int N = (int)(secs * 48000 / 128);
+    for (int b = 0; b < N; ++b) { h->render(L, R, 128); for (int i = 0; i < 128; ++i) y.push_back(L[i] + R[i]); }
+    return y;
+}
+static double highs(const std::vector<float>& y, size_t a, size_t b) { const double k = std::exp(-2 * M_PI * 2000 / 48000.0); double lp = 0, e = 0; size_t n = 0;
+    for (size_t i = 0; i < b && i < y.size(); ++i) { lp = lp * k + y[i] * (1 - k); const double h = y[i] - lp; if (i >= a) { e += h * h; ++n; } } return 10 * std::log10(e / std::max<size_t>(1, n) + 1e-20); }
+static double diff(const std::vector<float>& a, const std::vector<float>& b) { double e = 0; for (size_t i = 0; i < a.size() && i < b.size(); ++i) e += (double)(a[i] - b[i]) * (a[i] - b[i]); return std::sqrt(e / std::max<size_t>(1, a.size())); }
+// the spread (max − min, dB) of the highs in 1/16 s windows over the held part of the note
+static double spread(const std::vector<float>& y) { double lo = 1e9, hi = -1e9; for (int w = 0; w < 24; ++w) { const size_t a = 24000 + w * 3000; const double h = highs(y, a, a + 3000); lo = std::min(lo, h); hi = std::max(hi, h); } return hi - lo; }
+int main(int argc, char** argv) {
+    std::ifstream f(argc > 1 ? argv[1] : "../../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
+    V P; blonda::json::parse(ss.str(), P); P.at("bpm") = V::number(120);
+    if (!std::getenv("NOMUTE")) { V m = V::array(); for (int i = 0; i < 10; ++i) m.arr.push_back(V::number(i < 6 ? 1 : (i == 6 ? 0 : 1))); P.at("mute") = m; }   // only the bass (track 6) plays
+    { V r; blonda::json::parse(R"([{"bass":[{"s":0,"l":16,"n":45,"v":0.8}],"keys":[],"lead":[],"pad":[]},{"bass":[{"s":0,"l":16,"n":45,"v":0.8}],"keys":[],"lead":[],"pad":[]},{"bass":[],"keys":[],"lead":[],"pad":[]},{"bass":[],"keys":[],"lead":[],"pad":[]}])", r); P.at("roll") = r; }
+    P.at("synth").at("bass").at("s") = V::number(.8);
+    const std::string base = blonda::json::dump(P);
+    auto with = [&](const std::string& mods) { V Q; blonda::json::parse(base, Q); V m; blonda::json::parse(mods, m); if (Q.at("mods").type != V::Object) Q.at("mods") = V::object(); Q.at("mods").at("analog") = m; return blonda::json::dump(Q); };
+    const double secs = 2.0;
+    const auto y0 = render(base, secs), yE = render(with(R"({"rows":[]})"), secs);
+    expect(diff(y0, yE) < 1e-9, "no rows sounds exactly like before");
+    const auto yC = render(with(R"({"l1":{"rate":4,"shape":0},"rows":[{"src":"l1","dst":"cut","amt":0.5}]})"), secs);
+    const double s0 = spread(y0), sC = spread(yC); std::printf("     highs within the note: no modulation %.1f dB, lfo on cutoff %.1f dB\n", s0, sC);
+    expect(sC > s0 + 6, "an LFO on cutoff moves the filter inside a long note");
+    const auto yR = render(with(R"({"l1":{"rate":4,"shape":0},"rows":[{"src":"l1","dst":"res","amt":0.6}]})"), secs);
+    const double dR = diff(y0, yR); std::printf("     lfo on resonance: difference %.5f\n", dR);
+    expect(dR > 1e-3, "an LFO on resonance changes the sound");
+    expect(diff(y0, render(with(R"({"rows":[{"src":"l1","dst":"cut","amt":0}]})"), secs)) < 1e-9, "an amount of 0 changes nothing");
+    std::puts(fails ? "LFOTEST FAIL" : "LFOTEST OK");
+    return fails ? 1 : 0;
+}

@@ -23,6 +23,10 @@
 .rk b{font:500 12px/1.1 var(--f-mono);letter-spacing:.02em;color:#E8E6DC}.rk b sup{font-size:7.5px}
 .rk small{font-size:9px;letter-spacing:.04em;color:rgba(232,230,220,.45)}
 .rk.drop{background:rgba(255,255,255,.06)}
+.rs-cable{position:fixed;inset:0;width:100vw;height:100vh;z-index:9998;pointer-events:none;overflow:visible}
+.rs-cable line{stroke:currentColor;stroke-width:2;stroke-dasharray:5 4;opacity:.85}.rs-cable circle{fill:currentColor}
+body.rs-dragging #rs [data-mk]:not([data-mk*="."]),body.rs-dragging #rs [data-mk^="x."],body.rs-dragging #rs .rs-eng [data-k]{outline:1px dashed color-mix(in srgb,var(--dc,#fff) 45%,transparent);outline-offset:-3px;border-radius:8px}
+body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline-offset:-2px;background:color-mix(in srgb,var(--dc,#F2C318) 16%,transparent)!important;border-radius:8px;transform:scale(1.04);transition:transform .08s}
 .rs-ch .opts button{border-radius:0;background:#141517;box-shadow:inset 0 0 0 1px #2E3032}.rs-ch .opts button.on{background:#E8E6DC;color:#141516;box-shadow:none}
 .rs-side{overflow:visible}
 .rs-mat{background:#1C1E20;border-radius:0;box-shadow:inset 0 0 0 1px #2E3032;padding:12px 14px;gap:8px}
@@ -167,9 +171,11 @@
     st.addEventListener('pointerdown',ev=>{ev.preventDefault();st.setPointerCapture(ev.pointerId);setStep(ev)});st.addEventListener('pointermove',ev=>{if(st.hasPointerCapture(ev.pointerId))setStep(ev)});st.addEventListener('pointerup',()=>save());
     /* arm / drag a source */
     modBox.querySelectorAll('[data-grab]').forEach(g=>{const k=g.dataset.grab;g.addEventListener('pointerdown',ev=>{ev.preventDefault();g.setPointerCapture(ev.pointerId);RS.drag={k,x:ev.clientX,y:ev.clientY,moved:false,ghost:null,hot:null}});
-      g.addEventListener('pointermove',ev=>{const D=RS.drag;if(!D||!g.hasPointerCapture(ev.pointerId))return;if(!D.moved&&Math.hypot(ev.clientX-D.x,ev.clientY-D.y)>6){D.moved=true;D.ghost=document.createElement('div');D.ghost.className='rs-ghost';D.ghost.style.background=MOD_SC[k];D.ghost.style.color=MOD_SC[k];document.body.appendChild(D.ghost)}
-        if(D.moved){D.ghost.style.left=ev.clientX+'px';D.ghost.style.top=ev.clientY+'px';const t=document.elementFromPoint(ev.clientX,ev.clientY),h=t&&t.closest('#rs [data-mk],#rs .rs-eng [data-k]');if(D.hot&&D.hot!==h){D.hot.classList.remove('drop')}if(h&&!(h.dataset.mk||'').includes('.')||h&&(h.dataset.mk||'').startsWith('x.')){h.classList.add('drop');h.style.setProperty('--dc',MOD_SC[k]);D.hot=h}else D.hot=null}});
-      const end=ev=>{const D=RS.drag;RS.drag=null;if(!D)return;if(D.ghost)D.ghost.remove();if(D.hot)D.hot.classList.remove('drop');
+      g.addEventListener('pointermove',ev=>{const D=RS.drag;if(!D||!g.hasPointerCapture(ev.pointerId))return;if(!D.moved&&Math.hypot(ev.clientX-D.x,ev.clientY-D.y)>6){D.moved=true;D.ghost=document.createElement('div');D.ghost.className='rs-ghost';D.ghost.style.background=MOD_SC[k];D.ghost.style.color=MOD_SC[k];document.body.appendChild(D.ghost);
+          /* (v398) easier to see where you drag: a cable from the dot, the dot above the finger, every target outlined */
+          const r0=g.getBoundingClientRect();D.cx=r0.left+r0.width/2;D.cy=r0.top+r0.height/2;D.cable=document.createElementNS('http://www.w3.org/2000/svg','svg');D.cable.setAttribute('class','rs-cable');D.cable.innerHTML='<line/><circle r="5"/>';D.cable.style.color=MOD_SC[k];document.body.appendChild(D.cable);document.body.classList.add('rs-dragging');document.body.style.setProperty('--dc',MOD_SC[k])}
+        if(D.moved){const gy=ev.clientY-(ev.pointerType==='touch'?44:0);D.ghost.style.left=ev.clientX+'px';D.ghost.style.top=gy+'px';if(D.cable){const ln=D.cable.querySelector('line'),c=D.cable.querySelector('circle');ln.setAttribute('x1',D.cx);ln.setAttribute('y1',D.cy);ln.setAttribute('x2',ev.clientX);ln.setAttribute('y2',gy);c.setAttribute('cx',D.cx);c.setAttribute('cy',D.cy)}const t=document.elementFromPoint(ev.clientX,gy),h=t&&t.closest('#rs [data-mk],#rs .rs-eng [data-k]');if(D.hot&&D.hot!==h){D.hot.classList.remove('drop')}if(h&&!(h.dataset.mk||'').includes('.')||h&&(h.dataset.mk||'').startsWith('x.')){h.classList.add('drop');h.style.setProperty('--dc',MOD_SC[k]);D.hot=h}else D.hot=null}});
+      const end=ev=>{const D=RS.drag;RS.drag=null;if(!D)return;if(D.ghost)D.ghost.remove();if(D.cable)D.cable.remove();document.body.classList.remove('rs-dragging');if(D.hot)D.hot.classList.remove('drop');
         if(!D.moved){RS.arm=RS.arm===k?null:k;paintArm();return}
         if(D.hot){const dst=D.hot.dataset.mk||D.hot.dataset.k,M=modOf(e);if(!rsTargets(e).includes(dst)){toast('Den ratten kan inte moduleras');return}if(!M.rows.some(r=>r.src===k&&r.dst===dst)){M.rows.push({src:k,dst,amt:.3});save();toast(MOD_SRC.find(s=>s[0]===k)[1]+' → '+rsLabel(e,dst)+' · dra i ratten eller i listan för mängd')}paintAll()}};
       g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)})}

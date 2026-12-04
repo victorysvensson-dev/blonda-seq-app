@@ -63,7 +63,9 @@ function modChain(M,out,t,dur){const X=M.x,c=ctx,end=t+dur,cv=k=>modCurveFor(MOD
   let restore=null;const cont=MOD_CONT[e],rows=M.rows.filter(r=>r.amt&&!r.dst.startsWith('x.')&&r.dst!=='pitch'&&!(cont&&cont.has(r.dst)));
   if(rows.length){const host=e==='analog'?S.synth:S.eng,key=e==='analog'?id:e,orig=host[key];if(orig){const cp=Object.assign({},orig);
     rows.forEach(r=>{if(typeof cp[r.dst]!=='number')return;const mx=modMax(e,r.dst),st=modStepOf(e,r.dst);let x=Math.max(0,Math.min(mx,cp[r.dst]+r.amt*modSrc(M,r.src,t,n)*mx));if(st)x=Math.round(x/st)*st;cp[r.dst]=x});
-    host[key]=cp;restore=()=>{host[key]=orig}}}
+    host[key]=cp;restore=()=>{host[key]=orig};
+    /* (v398) the voice's live filter keeps this copy: cutoff / resonance rows then move inside the note (liveTick) */
+    if(rows.some(r=>r.dst==='cut'||r.dst==='res'||r.dst==='emph'))MODN.live={host,key,cp}}}
   let o2=out;try{if(modXOn(M)){
     /* Bris sends its voices through the channel's chorus/delay: the chain goes before that, and Bris must not re-route it */
     if(e==='bris'&&typeof brFxFor==='function'){const i=TRACKS.findIndex(x=>x.id===id),ch=A&&A.ch&&A.ch[i],ci=ch&&(ch.inp||ch.g);
