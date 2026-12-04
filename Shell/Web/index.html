@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v390</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v391</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11493,7 +11493,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v390</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v391</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17430,6 +17430,7 @@ window.__seq={S,play,stop,applyAll,GX,nudgeStep,setLook,SMP,SE,Aref:()=>A,openEx
      so the row is shorter and, in full screen, usually fits without scrolling.
    - (v389) zoom: the zoom button in the card's header (1x, 1.25x, 1.5x, 1.75x) or a two-finger pinch on the desk makes the
      channels bigger; the row scrolls. Kept on the device, not in the project.
+   - (v391) full screen fills the whole screen under the top menu (no margin round the card).
    - full screen: the strips share the width evenly and get narrower before the row has to scroll. */
 (()=>{const mx=document.getElementById('mx');if(!mx)return;const card=mx.closest('.card'),wrap=mx.closest('.mx-wrap');if(!card||!wrap)return;
   const st=document.createElement('style');st.textContent=`
@@ -17440,12 +17441,17 @@ body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-
 .card.mixer.sx-off .mx>.ms.sx:not(.sx-all){display:none}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span{font-size:0}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span::after{content:"starter";font-size:9.5px}
+#fullHost:has(>.card.mixer){padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important}
+#fullHost>.card.mixer{width:100%!important;max-width:none!important;height:100%;max-height:100%;border-radius:0!important;border-left:0!important;border-right:0!important;border-bottom:0!important}
 .fullhost .card.mixer .mx>.ms{min-width:54px}
 .fullhost .card.mixer .mx{gap:4px}
 .fullhost .card.mixer .mx>.ms{display:flex;flex-direction:column;gap:5px}
-.fullhost .card.mixer .mx>.ms>.fxz{flex:1 1 0;min-height:39px;overflow:hidden}
+.fullhost .card.mixer .mx>.ms>.fxz{flex:0 0 calc(clamp(39px,calc(100vh - 780px),79px));overflow:hidden}
+#fullHost>.card.mixer{display:flex;flex-direction:column}
+#fullHost>.card.mixer>.mx-wrap{flex:1 1 0;min-height:0;display:flex}
+#fullHost>.card.mixer>.mx-wrap>.mx{flex:1 0 auto;align-items:stretch}
 .fullhost .card.mixer .mx>.ms:not(:has(>.fxz)){justify-content:flex-end}
-.fullhost .card.mixer .mx>.ms>.fd{flex:none;min-height:0;height:calc(clamp(180px,calc(100vh - 660px),560px) / var(--mxz,1))}
+.fullhost .card.mixer .mx>.ms>.fd{flex:1 1 0;min-height:120px}
 .fullhost .card.mixer .mx>.ms-sep{flex:0 0 12px}
 .card.mixer .mx{zoom:var(--mxz,1)}
 .card.mixer .mxz{min-width:44px;font-variant-numeric:tabular-nums}

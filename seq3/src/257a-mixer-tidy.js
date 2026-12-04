@@ -5,6 +5,7 @@
      so the row is shorter and, in full screen, usually fits without scrolling.
    - (v389) zoom: the zoom button in the card's header (1x, 1.25x, 1.5x, 1.75x) or a two-finger pinch on the desk makes the
      channels bigger; the row scrolls. Kept on the device, not in the project.
+   - (v391) full screen fills the whole screen under the top menu (no margin round the card).
    - full screen: the strips share the width evenly and get narrower before the row has to scroll. */
 (()=>{const mx=document.getElementById('mx');if(!mx)return;const card=mx.closest('.card'),wrap=mx.closest('.mx-wrap');if(!card||!wrap)return;
   const st=document.createElement('style');st.textContent=`
@@ -15,12 +16,17 @@ body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-
 .card.mixer.sx-off .mx>.ms.sx:not(.sx-all){display:none}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span{font-size:0}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span::after{content:"starter";font-size:9.5px}
+#fullHost:has(>.card.mixer){padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important}
+#fullHost>.card.mixer{width:100%!important;max-width:none!important;height:100%;max-height:100%;border-radius:0!important;border-left:0!important;border-right:0!important;border-bottom:0!important}
 .fullhost .card.mixer .mx>.ms{min-width:54px}
 .fullhost .card.mixer .mx{gap:4px}
 .fullhost .card.mixer .mx>.ms{display:flex;flex-direction:column;gap:5px}
-.fullhost .card.mixer .mx>.ms>.fxz{flex:1 1 0;min-height:39px;overflow:hidden}
+.fullhost .card.mixer .mx>.ms>.fxz{flex:0 0 calc(clamp(39px,calc(100vh - 780px),79px));overflow:hidden}
+#fullHost>.card.mixer{display:flex;flex-direction:column}
+#fullHost>.card.mixer>.mx-wrap{flex:1 1 0;min-height:0;display:flex}
+#fullHost>.card.mixer>.mx-wrap>.mx{flex:1 0 auto;align-items:stretch}
 .fullhost .card.mixer .mx>.ms:not(:has(>.fxz)){justify-content:flex-end}
-.fullhost .card.mixer .mx>.ms>.fd{flex:none;min-height:0;height:calc(clamp(180px,calc(100vh - 660px),560px) / var(--mxz,1))}
+.fullhost .card.mixer .mx>.ms>.fd{flex:1 1 0;min-height:120px}
 .fullhost .card.mixer .mx>.ms-sep{flex:0 0 12px}
 .card.mixer .mx{zoom:var(--mxz,1)}
 .card.mixer .mxz{min-width:44px;font-variant-numeric:tabular-nums}
