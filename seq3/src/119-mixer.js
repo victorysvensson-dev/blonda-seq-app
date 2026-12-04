@@ -1,11 +1,15 @@
 /* ================= mixer ================= */
 const mxEl=$('#mx'),MXS=[];let mxPk=[],mxBuf=null;
 const toDb=v=>v<=.0005?'-∞':(20*Math.log10(v)).toFixed(1).replace('-0.0','0.0');
-function mxDrag(el,get,set,axis,def){let on=false,y0=0,v0=0,lastT=0;
-  el.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();const n=performance.now();if(n-lastT<300){pushHist();set(def);lastT=0;return}lastT=n;pushHist();on=true;el.setPointerCapture(e.pointerId);
-    if(axis==='y'){const r=el.getBoundingClientRect();set(clamp(1-(e.clientY-r.top-7)/(r.height-14),0,1))}else{const r=el.getBoundingClientRect();set(clamp((e.clientX-r.left-4)/(r.width-8),0,1))}y0=axis==='y'?e.clientY:e.clientX;v0=get()});
-  el.addEventListener('pointermove',e=>{if(!on)return;const r=el.getBoundingClientRect();if(axis==='y'){const d=(y0-e.clientY)/(r.height-14);set(clamp(v0+d*(e.shiftKey?.25:1),0,1))}else{const d=(e.clientX-y0)/(r.width-8);set(clamp(v0+d,0,1))}});
-  const up=()=>{if(on){on=false;save()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+/* (v389) a fader only moves when it is dragged: a tap (or a touch that starts a scroll) no longer jumps the level to the finger.
+   The drag is relative from where the cap is, and starts after the finger has moved a few pixels. Double-tap still resets. */
+function mxDrag(el,get,set,axis,def){let on=false,moved=false,y0=0,v0=0,lastT=0;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();const n=performance.now();if(n-lastT<300){pushHist();set(def);lastT=0;save();return}lastT=n;on=true;moved=false;el.setPointerCapture(e.pointerId);
+    y0=axis==='y'?e.clientY:e.clientX;v0=get()});
+  el.addEventListener('pointermove',e=>{if(!on)return;if(window.__mxPinch){on=false;if(moved)set(v0);return}const r=el.getBoundingClientRect(),d0=axis==='y'?y0-e.clientY:e.clientX-y0;
+    if(!moved){if(Math.abs(d0)<4)return;moved=true;lastT=0;pushHist();y0=axis==='y'?e.clientY:e.clientX;v0=get();return}
+    if(axis==='y'){const d=(y0-e.clientY)/(r.height-14);set(clamp(v0+d*(e.shiftKey?.25:1),0,1))}else{const d=(e.clientX-y0)/(r.width-8);set(clamp(v0+d,0,1))}});
+  const up=()=>{if(on){on=false;if(moved)save()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 function buildMixer(){mxEl.innerHTML='';MXS.length=0;
   TRACKS.forEach((t,i)=>{const el=document.createElement('div');el.className='ms';el.dataset.ti=i;regTC(el,t);
     el.innerHTML=`<div class="nm"><i>${trkNo(i)}</i><span>${t.name.toLowerCase()}</span></div><div class="pn" title="Panorering"><b></b></div><div class="fd">${i===0?'<div class="scale"><span>0</span><span>-5</span><span>-12</span><span>-24</span><span>-∞</span></div>':''}<div class="tr"><div class="fl"></div><div class="cap0"></div></div><div class="mt"><i></i></div></div><div class="db"></div><div class="bt"><button class="m" aria-label="Mute ${t.name}">M</button><button class="s" aria-label="Solo ${t.name}">S</button></div>`;
