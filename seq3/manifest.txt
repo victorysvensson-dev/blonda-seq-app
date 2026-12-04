@@ -273,6 +273,7 @@
 256n-mixer-fx-slots.js
 256o-editor.js
 256p-long-press.js
+256q-synth-tidy.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-error-log-view.js

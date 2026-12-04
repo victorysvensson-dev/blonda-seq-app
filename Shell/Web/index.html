@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v393</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v394</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11497,7 +11497,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v393</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v394</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17577,6 +17577,53 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
   document.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
   document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(SEL))e.preventDefault()},true);
   window.__lpm={open,close,trackMenu,patMenu}})();
+/* ================= (v394) the synth module: simple when small, everything in full screen =================
+   - small: the track tabs, the engine's own picture and knobs (as before), and under them the track's SOUND (level, tone,
+     pan, echo, space) and FX (drive, filter, insert effects) in the same layout as the drum editor. The row of every engine is
+     gone from the small view (it is in the full screen editor), and so is the separate "synth" button.
+   - full screen (the ⤢ button) opens the synth editor with everything: engines, all knobs, modulation, presets. */
+(()=>{const card=document.querySelector('.card[data-card="synth"]');if(!card)return;
+  const st=document.createElement('style');st.textContent=`
+.card[data-card="synth"] #engs,.card[data-card="synth"] #rsOpen{display:none!important}
+.card[data-card="synth"] .sy-x{padding:0 2px 4px}
+.card[data-card="synth"] .sy-x .ed-sec{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font:500 9px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--dk-ink,236,234,227),.5)}
+.card[data-card="synth"] .sy-x .ed-sec::after{content:"";flex:1;height:1px;background:var(--dk-line,rgba(255,255,255,.12))}
+.card[data-card="synth"] .sy-x .ed-sec b{font-weight:500;color:rgba(var(--dk-ink,236,234,227),.85);letter-spacing:.06em;text-transform:none}
+.card[data-card="synth"] .sy-x .ed-k{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));justify-items:center;align-items:start}
+.card[data-card="synth"] .sy-x .ed-k>.knob{width:100%;padding:2px 0}
+.card[data-card="synth"] .sy-x .ed-k>.knob+.knob{box-shadow:inset 1px 0 0 var(--dk-line,rgba(255,255,255,.08))}
+.card[data-card="synth"] .sy-x .ed-fx2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}
+.card[data-card="synth"] .sy-x .ed-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:12px;min-height:56px;align-content:center;box-shadow:inset 1px 0 0 var(--dk-line,rgba(255,255,255,.08))}
+.card[data-card="synth"] .sy-x .ed-row button{font:500 10px var(--f-mono);height:26px;padding:0 10px;border:0;border-radius:var(--dk-r2,4px);background:transparent;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.16));opacity:.75}
+.card[data-card="synth"] .sy-x .ed-row button.on{background:#ECEAE3;color:#111211;box-shadow:none;opacity:1}
+.card[data-card="synth"] .sy-eng{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font:500 10px var(--f-mono);letter-spacing:.04em}
+.card[data-card="synth"] .sy-eng i{width:7px;height:7px;border-radius:50%;background:var(--tc,#F2C318)}
+.card[data-card="synth"] .sy-eng button{margin-left:auto;font:500 10px var(--f-mono);height:24px;padding:0 10px;border:0;border-radius:var(--dk-r2,4px);background:transparent;color:inherit;opacity:.7;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.16));cursor:pointer}`;
+  document.head.appendChild(st);
+  /* full screen = the synth editor */
+  card.addEventListener('click',e=>{const f=e.target.closest('.cfull');if(!f||!card.contains(f)||card.closest('.fullhost'))return;e.stopPropagation();e.preventDefault();const o=document.getElementById('rsOpen');if(o)o.click()},true);
+  /* the engine line (replaces the row of every engine) and the sound / fx section */
+  const engs=document.getElementById('engs');const line=document.createElement('div');line.className='sy-eng';line.innerHTML='<i></i><span></span><button>engines + presets</button>';
+  if(engs)engs.after(line);line.querySelector('button').onclick=e=>{e.stopPropagation();const o=document.getElementById('rsOpen');if(o)o.click()};
+  const x=document.createElement('div');x.className='sy-x';x.innerHTML=`<div class="ed-sec">sound</div><div class="ed-k" data-s="snd" style="--n:5"></div>
+    <div class="ed-sec">fx</div><div class="ed-fx2"><div class="ed-k" data-s="fx" style="--n:2"></div><div class="ed-row"></div></div>`;
+  (card.querySelector('.syn-in')||card).appendChild(x);
+  const TI=()=>{const i=typeof synT==='number'?synT:S.sel;return TRACKS[i]&&TRACKS[i].mel?i:TRACKS.findIndex(t=>t.mel)};
+  const at=(f)=>{const o=S.sel;S.sel=TI();try{return f()}finally{S.sel=o}};
+  const pct=v=>String(Math.round(v*100));
+  const F={level:pct,tone:v=>Math.abs(v-.5)<.01?'0':(v<.5?'−':'+')+Math.round(Math.abs(v-.5)*200),pan:v=>Math.abs(v)<.02?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*50),echo:pct,space:pct};
+  let built=-1,knobs=[],insKey='';
+  function build(){built=TI();knobs=[];const t=TRACKS[built];if(!t)return;card.style.setProperty('--tc',t.hex);const sn=x.querySelector('[data-s="snd"]'),fx=x.querySelector('[data-s="fx"]');sn.innerHTML=fx.innerHTML='';
+    ['level','tone','pan','echo','space'].forEach(k=>{const [a,b]=SKEY[k];knobs.push(knob(sn,{label:k,min:a,max:b,def:DEF_P[t.id]?DEF_P[t.id][k]:0,fmt:F[k],ml:'p.'+t.id+'.'+k,mll:k+' · '+t.name.toLowerCase(),get:()=>S.params[TRACKS[TI()].id][k],set:v=>at(()=>sndSet(k,v))}))});
+    [['drive','drive'],['filt','filter']].forEach(([k,l])=>{const [a,b]=FXR[k];knobs.push(knob(fx,{label:l,min:a,max:b,def:0,fmt:v=>k==='filt'?(Math.abs(v)<.03?'off':(v<0?'LP':'HP')+Math.round(Math.abs(v)*100)):(v<.005?'off':pct(v)),get:()=>at(()=>dlGet(k)),set:v=>at(()=>dlSet(k,v))}))});
+    knobs.forEach(k=>k.style.setProperty('--kc',t.hex));insKey=''}
+  function paint(){const i=TI(),t=TRACKS[i];if(!t)return;if(built!==i)build();
+    const en=(document.getElementById('synName')||{}).textContent||'';line.querySelector('span').textContent=en.toLowerCase()||t.name.toLowerCase();
+    knobs.forEach(k=>{if(!k.classList.contains('active'))k.refresh()});
+    const r=window.__rk;if(!r)return;const tg='c:'+t.id,A=r.arrOf(tg),key=i+'|'+JSON.stringify(A.map(e=>[e.id,e.t,e.on]));if(key===insKey)return;insKey=key;
+    const row=x.querySelector('.ed-row');row.innerHTML='';A.slice(0,3).forEach(e=>{const b=document.createElement('button');const d=r.DEFS[e.t];b.textContent=(d?d.n:e.t).toLowerCase();if(e.on)b.className='on';b.onclick=ev=>{ev.stopPropagation();r.openWin(false,e.id,tg)};row.appendChild(b)});
+    const add=document.createElement('button');add.textContent=A.length>3?'+'+(A.length-3)+' · fx':'+ fx';add.onclick=ev=>{ev.stopPropagation();r.openWin(!A.length,null,tg)};row.appendChild(add)}
+  setInterval(()=>{if(card.offsetParent||card.closest('.fullhost'))paint()},300);paint()})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;
