@@ -19,13 +19,35 @@
 .card[data-card="synth"] .sy-x .ed-row button.on{background:#ECEAE3;color:#111211;box-shadow:none;opacity:1}
 .card[data-card="synth"] .sy-eng{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font:500 10px var(--f-mono);letter-spacing:.04em}
 .card[data-card="synth"] .sy-eng i{width:7px;height:7px;border-radius:50%;background:var(--tc,#F2C318)}
-.card[data-card="synth"] .sy-eng button{margin-left:auto;font:500 10px var(--f-mono);height:24px;padding:0 10px;border:0;border-radius:var(--dk-r2,4px);background:transparent;color:inherit;opacity:.7;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.16));cursor:pointer}`;
+.card[data-card="synth"] .sy-eng .sy-pre{margin-left:auto}
+.card[data-card="synth"] .sy-eng .sy-pre+button{margin-left:0}
+.card[data-card="synth"] .sy-eng .sy-pre[hidden]+button{margin-left:auto}
+/* (v397) the generic engines' panel, smaller: name, picture and value tiles; the sound list opens from "presets" */
+.card[data-card="synth"] #engName{font-size:24px!important;line-height:1.1!important}
+.card[data-card="synth"] #engCv{height:110px!important;max-height:110px!important}
+.card[data-card="synth"] #engDials{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;margin-top:8px}
+.card[data-card="synth"] #engDials .edial{padding:8px 8px 6px!important;min-height:0!important;border:0!important;box-shadow:inset 1px 0 0 var(--dk-line,rgba(255,255,255,.08))!important;background:none!important}
+.card[data-card="synth"] #engDials .edial:nth-child(5n+1){box-shadow:none!important}
+.card[data-card="synth"] #engDials .edial small{font:500 8.5px var(--f-mono)!important;letter-spacing:.06em!important;opacity:.55}
+.card[data-card="synth"] #engDials .edial b{font:400 16px/1.2 var(--f-linje,'BLONDA Linje'),var(--f-mono)!important;margin:2px 0 5px!important;white-space:nowrap;overflow:hidden;display:block}
+.card[data-card="synth"] #engDials .edial b sup{font-size:8px!important}
+.card[data-card="synth"] #engDials .edial .bar{height:2px!important}
+.card[data-card="synth"] #engOpts{display:none!important}
+.card[data-card="synth"].sy-po #engOpts{display:flex!important;flex-wrap:wrap;gap:6px;position:absolute;z-index:30;left:12px;right:12px;top:var(--po-top,92px);max-height:min(60vh,420px);overflow:auto;padding:12px;border-radius:12px;
+  background:#151615;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 18px 50px rgba(0,0,0,.6)}
+.card[data-card="synth"].sy-po #engOpts .eopt{height:32px}
+.card[data-card="synth"] .sy-eng button{font:500 10px var(--f-mono);height:24px;padding:0 10px;border:0;border-radius:var(--dk-r2,4px);background:transparent;color:inherit;opacity:.7;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.16));cursor:pointer}`;
   document.head.appendChild(st);
   /* full screen = the synth editor */
   card.addEventListener('click',e=>{const f=e.target.closest('.cfull');if(!f||!card.contains(f)||card.closest('.fullhost'))return;e.stopPropagation();e.preventDefault();const o=document.getElementById('rsOpen');if(o)o.click()},true);
   /* the engine line (replaces the row of every engine) and the sound / fx section */
-  const engs=document.getElementById('engs');const line=document.createElement('div');line.className='sy-eng';line.innerHTML='<i></i><span></span><button>engines + presets</button>';
-  if(engs)engs.after(line);line.querySelector('button').onclick=e=>{e.stopPropagation();const o=document.getElementById('rsOpen');if(o)o.click()};
+  const engs=document.getElementById('engs');const line=document.createElement('div');line.className='sy-eng';line.innerHTML='<i></i><span></span><button class="sy-pre" hidden>sounds ▾</button><button class="sy-all">engines</button>';
+  if(engs)engs.after(line);
+  const pre=line.querySelector('.sy-pre'),opts=document.getElementById('engOpts');
+  pre.onclick=e=>{e.stopPropagation();const on=card.classList.toggle('sy-po');if(on){const r=line.getBoundingClientRect(),c=card.getBoundingClientRect();card.style.setProperty('--po-top',(r.bottom-c.top+4)+'px')}};
+  if(opts)opts.addEventListener('click',e=>{if(e.target.closest('.eopt'))setTimeout(()=>card.classList.remove('sy-po'),120)});
+  document.addEventListener('pointerdown',e=>{if(card.classList.contains('sy-po')&&!e.target.closest('#engOpts,.sy-pre'))card.classList.remove('sy-po')},true);
+  line.querySelector('.sy-all').onclick=e=>{e.stopPropagation();const o=document.getElementById('rsOpen');if(o)o.click()};
   const x=document.createElement('div');x.className='sy-x';x.innerHTML=`<div class="ed-sec">sound</div><div class="ed-k" data-s="snd" style="--n:5"></div>
     <div class="ed-sec">fx</div><div class="ed-fx2"><div class="ed-k" data-s="fx" style="--n:2"></div><div class="ed-row"></div></div>`;
   (card.querySelector('.syn-in')||card).appendChild(x);
@@ -39,7 +61,7 @@
     [['drive','drive'],['filt','filter']].forEach(([k,l])=>{const [a,b]=FXR[k];knobs.push(knob(fx,{label:l,min:a,max:b,def:0,fmt:v=>k==='filt'?(Math.abs(v)<.03?'off':(v<0?'LP':'HP')+Math.round(Math.abs(v)*100)):(v<.005?'off':pct(v)),get:()=>at(()=>dlGet(k)),set:v=>at(()=>dlSet(k,v))}))});
     knobs.forEach(k=>k.style.setProperty('--kc',t.hex));insKey=''}
   function paint(){const i=TI(),t=TRACKS[i];if(!t)return;if(built!==i)build();
-    const en=(document.getElementById('synName')||{}).textContent||'';line.querySelector('span').textContent=en.toLowerCase()||t.name.toLowerCase();
+    const en=(document.getElementById('synName')||{}).textContent||'';{const g=document.getElementById('engGen'),has=!!(opts&&opts.children.length&&g&&getComputedStyle(g).display!=='none');pre.hidden=!has;if(!has)card.classList.remove('sy-po');const on=opts&&opts.querySelector('.eopt.on');pre.textContent=(on?on.textContent+' ':'sounds ')+'▾'}line.querySelector('span').textContent=en.toLowerCase()||t.name.toLowerCase();
     knobs.forEach(k=>{if(!k.classList.contains('active'))k.refresh()});
     const r=window.__rk;if(!r)return;const tg='c:'+t.id,A=r.arrOf(tg),key=i+'|'+JSON.stringify(A.map(e=>[e.id,e.t,e.on]));if(key===insKey)return;insKey=key;
     const row=x.querySelector('.ed-row');row.innerHTML='';A.slice(0,3).forEach(e=>{const b=document.createElement('button');const d=r.DEFS[e.t];b.textContent=(d?d.n:e.t).toLowerCase();if(e.on)b.className='on';b.onclick=ev=>{ev.stopPropagation();r.openWin(false,e.id,tg)};row.appendChild(b)});

@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v396</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v397</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11498,7 +11498,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v396</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v397</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17599,13 +17599,35 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
 .card[data-card="synth"] .sy-x .ed-row button.on{background:#ECEAE3;color:#111211;box-shadow:none;opacity:1}
 .card[data-card="synth"] .sy-eng{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font:500 10px var(--f-mono);letter-spacing:.04em}
 .card[data-card="synth"] .sy-eng i{width:7px;height:7px;border-radius:50%;background:var(--tc,#F2C318)}
-.card[data-card="synth"] .sy-eng button{margin-left:auto;font:500 10px var(--f-mono);height:24px;padding:0 10px;border:0;border-radius:var(--dk-r2,4px);background:transparent;color:inherit;opacity:.7;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.16));cursor:pointer}`;
+.card[data-card="synth"] .sy-eng .sy-pre{margin-left:auto}
+.card[data-card="synth"] .sy-eng .sy-pre+button{margin-left:0}
+.card[data-card="synth"] .sy-eng .sy-pre[hidden]+button{margin-left:auto}
+/* (v397) the generic engines' panel, smaller: name, picture and value tiles; the sound list opens from "presets" */
+.card[data-card="synth"] #engName{font-size:24px!important;line-height:1.1!important}
+.card[data-card="synth"] #engCv{height:110px!important;max-height:110px!important}
+.card[data-card="synth"] #engDials{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;margin-top:8px}
+.card[data-card="synth"] #engDials .edial{padding:8px 8px 6px!important;min-height:0!important;border:0!important;box-shadow:inset 1px 0 0 var(--dk-line,rgba(255,255,255,.08))!important;background:none!important}
+.card[data-card="synth"] #engDials .edial:nth-child(5n+1){box-shadow:none!important}
+.card[data-card="synth"] #engDials .edial small{font:500 8.5px var(--f-mono)!important;letter-spacing:.06em!important;opacity:.55}
+.card[data-card="synth"] #engDials .edial b{font:400 16px/1.2 var(--f-linje,'BLONDA Linje'),var(--f-mono)!important;margin:2px 0 5px!important;white-space:nowrap;overflow:hidden;display:block}
+.card[data-card="synth"] #engDials .edial b sup{font-size:8px!important}
+.card[data-card="synth"] #engDials .edial .bar{height:2px!important}
+.card[data-card="synth"] #engOpts{display:none!important}
+.card[data-card="synth"].sy-po #engOpts{display:flex!important;flex-wrap:wrap;gap:6px;position:absolute;z-index:30;left:12px;right:12px;top:var(--po-top,92px);max-height:min(60vh,420px);overflow:auto;padding:12px;border-radius:12px;
+  background:#151615;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 18px 50px rgba(0,0,0,.6)}
+.card[data-card="synth"].sy-po #engOpts .eopt{height:32px}
+.card[data-card="synth"] .sy-eng button{font:500 10px var(--f-mono);height:24px;padding:0 10px;border:0;border-radius:var(--dk-r2,4px);background:transparent;color:inherit;opacity:.7;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.16));cursor:pointer}`;
   document.head.appendChild(st);
   /* full screen = the synth editor */
   card.addEventListener('click',e=>{const f=e.target.closest('.cfull');if(!f||!card.contains(f)||card.closest('.fullhost'))return;e.stopPropagation();e.preventDefault();const o=document.getElementById('rsOpen');if(o)o.click()},true);
   /* the engine line (replaces the row of every engine) and the sound / fx section */
-  const engs=document.getElementById('engs');const line=document.createElement('div');line.className='sy-eng';line.innerHTML='<i></i><span></span><button>engines + presets</button>';
-  if(engs)engs.after(line);line.querySelector('button').onclick=e=>{e.stopPropagation();const o=document.getElementById('rsOpen');if(o)o.click()};
+  const engs=document.getElementById('engs');const line=document.createElement('div');line.className='sy-eng';line.innerHTML='<i></i><span></span><button class="sy-pre" hidden>sounds ▾</button><button class="sy-all">engines</button>';
+  if(engs)engs.after(line);
+  const pre=line.querySelector('.sy-pre'),opts=document.getElementById('engOpts');
+  pre.onclick=e=>{e.stopPropagation();const on=card.classList.toggle('sy-po');if(on){const r=line.getBoundingClientRect(),c=card.getBoundingClientRect();card.style.setProperty('--po-top',(r.bottom-c.top+4)+'px')}};
+  if(opts)opts.addEventListener('click',e=>{if(e.target.closest('.eopt'))setTimeout(()=>card.classList.remove('sy-po'),120)});
+  document.addEventListener('pointerdown',e=>{if(card.classList.contains('sy-po')&&!e.target.closest('#engOpts,.sy-pre'))card.classList.remove('sy-po')},true);
+  line.querySelector('.sy-all').onclick=e=>{e.stopPropagation();const o=document.getElementById('rsOpen');if(o)o.click()};
   const x=document.createElement('div');x.className='sy-x';x.innerHTML=`<div class="ed-sec">sound</div><div class="ed-k" data-s="snd" style="--n:5"></div>
     <div class="ed-sec">fx</div><div class="ed-fx2"><div class="ed-k" data-s="fx" style="--n:2"></div><div class="ed-row"></div></div>`;
   (card.querySelector('.syn-in')||card).appendChild(x);
@@ -17619,7 +17641,7 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
     [['drive','drive'],['filt','filter']].forEach(([k,l])=>{const [a,b]=FXR[k];knobs.push(knob(fx,{label:l,min:a,max:b,def:0,fmt:v=>k==='filt'?(Math.abs(v)<.03?'off':(v<0?'LP':'HP')+Math.round(Math.abs(v)*100)):(v<.005?'off':pct(v)),get:()=>at(()=>dlGet(k)),set:v=>at(()=>dlSet(k,v))}))});
     knobs.forEach(k=>k.style.setProperty('--kc',t.hex));insKey=''}
   function paint(){const i=TI(),t=TRACKS[i];if(!t)return;if(built!==i)build();
-    const en=(document.getElementById('synName')||{}).textContent||'';line.querySelector('span').textContent=en.toLowerCase()||t.name.toLowerCase();
+    const en=(document.getElementById('synName')||{}).textContent||'';{const g=document.getElementById('engGen'),has=!!(opts&&opts.children.length&&g&&getComputedStyle(g).display!=='none');pre.hidden=!has;if(!has)card.classList.remove('sy-po');const on=opts&&opts.querySelector('.eopt.on');pre.textContent=(on?on.textContent+' ':'sounds ')+'▾'}line.querySelector('span').textContent=en.toLowerCase()||t.name.toLowerCase();
     knobs.forEach(k=>{if(!k.classList.contains('active'))k.refresh()});
     const r=window.__rk;if(!r)return;const tg='c:'+t.id,A=r.arrOf(tg),key=i+'|'+JSON.stringify(A.map(e=>[e.id,e.t,e.on]));if(key===insKey)return;insKey=key;
     const row=x.querySelector('.ed-row');row.innerHTML='';A.slice(0,3).forEach(e=>{const b=document.createElement('button');const d=r.DEFS[e.t];b.textContent=(d?d.n:e.t).toLowerCase();if(e.on)b.className='on';b.onclick=ev=>{ev.stopPropagation();r.openWin(false,e.id,tg)};row.appendChild(b)});

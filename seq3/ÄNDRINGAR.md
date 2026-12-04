@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-12-04 · SEQ.3 v397 (iPad test): synth module: the engines' panel is smaller (name, picture and the attack/decay/sustain/release/tone… tiles in a tight five-column grid with small values); the sounds (presets) are no longer in the panel but in their own list that opens from the "<sound> ▾" button and closes when you pick one.
 - 2026-12-04 · SEQ.3 v396 (iPad test): every full screen fills the whole screen under the top menu (the menu always stays). New mixer button in the top bar beside the master deck's dots: opens the mixer in full screen (from any other full screen too), a second press closes it.
 - 2026-12-04 · SEQ.3 v395 (iPad test): knobs tidied: the synth editor's knobs (and the other big ones) lose the black cap and pointer and use the same BLONDA ring as the studio (thin track, rounded arc, yellow while turning, value in BLONDA Linje); the small rings fit their value better and glow faintly while held.
 - 2026-12-04 · SEQ.3 v394 (iPad test): the synth module is simpler when small: the row of every engine and the extra "synth" button are gone (a line shows the track and engine, with "engines + presets"), and under the engine's picture there are SOUND (level, tone, pan, echo, space) and FX (drive, filter, insert effects) laid out like the drum editor. Full screen (⤢) opens the synth editor with everything directly.
