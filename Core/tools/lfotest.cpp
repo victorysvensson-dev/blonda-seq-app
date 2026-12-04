@@ -25,6 +25,7 @@ static double highs(const std::vector<float>& y, size_t a, size_t b) { const dou
     for (size_t i = 0; i < b && i < y.size(); ++i) { lp = lp * k + y[i] * (1 - k); const double h = y[i] - lp; if (i >= a) { e += h * h; ++n; } } return 10 * std::log10(e / std::max<size_t>(1, n) + 1e-20); }
 static double diff(const std::vector<float>& a, const std::vector<float>& b) { double e = 0; for (size_t i = 0; i < a.size() && i < b.size(); ++i) e += (double)(a[i] - b[i]) * (a[i] - b[i]); return std::sqrt(e / std::max<size_t>(1, a.size())); }
 // the spread (max − min, dB) of the highs in 1/16 s windows over the held part of the note
+static double spreadVs(const std::vector<float>& y, const std::vector<float>& r) { double lo = 1e9, hi = -1e9; for (int w = 0; w < 24; ++w) { const size_t a = 24000 + w * 3000; const double h = highs(y, a, a + 3000) - highs(r, a, a + 3000); lo = std::min(lo, h); hi = std::max(hi, h); } return hi - lo; }
 static double spread(const std::vector<float>& y) { double lo = 1e9, hi = -1e9; for (int w = 0; w < 24; ++w) { const size_t a = 24000 + w * 3000; const double h = highs(y, a, a + 3000); lo = std::min(lo, h); hi = std::max(hi, h); } return hi - lo; }
 int main(int argc, char** argv) {
     std::ifstream f(argc > 1 ? argv[1] : "../../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
@@ -44,6 +45,16 @@ int main(int argc, char** argv) {
     const double dR = diff(y0, yR); std::printf("     lfo on resonance: difference %.5f\n", dR);
     expect(dR > 1e-3, "an LFO on resonance changes the sound");
     expect(diff(y0, render(with(R"({"rows":[{"src":"l1","dst":"cut","amt":0}]})"), secs)) < 1e-9, "an amount of 0 changes nothing");
+    // (v399) FM and Super: an LFO on their "bright" (the lowpass) moves inside the note too
+    for (const char* eng : {"fm", "super"}) {
+        V Q; blonda::json::parse(base, Q); Q.at("inst").at("bass") = V::string_(eng); if (eng[0] == 'f') { Q.at("roll").at((size_t)0).at("bass").arr[0].at("n") = V::number(69); Q.at("roll").at((size_t)1).at("bass").arr[0].at("n") = V::number(69); Q.at("eng").at("fm").at("index") = V::number(1); Q.at("eng").at("fm").at("decay") = V::number(1); Q.at("eng").at("fm").at("bright") = V::number(.15); }   // FM: a bright tone that stays (its index falls fast otherwise, and there is little for the lowpass to take)
+        const std::string b2 = blonda::json::dump(Q);
+        auto w2 = [&](const std::string& mods) { V Z; blonda::json::parse(b2, Z); V m; blonda::json::parse(mods, m); if (Z.at("mods").type != V::Object) Z.at("mods") = V::object(); Z.at("mods").at(eng) = m; return blonda::json::dump(Z); };
+        const auto a0 = render(b2, secs), a1 = render(w2(R"({"l1":{"rate":4,"shape":0},"rows":[{"src":"l1","dst":"bright","amt":0.6}]})"), secs);
+        const double s1 = spreadVs(a1, a0); std::printf("     %s: lfo on bright, highs against no modulation move %.1f dB within the note\n", eng, s1);
+        expect(s1 > 4, eng[0] == 'f' ? "FM: an LFO on bright moves inside the note" : "Super: an LFO on bright moves inside the note");
+        expect(diff(a0, render(w2(R"({"rows":[]})"), secs)) < 1e-9, "no rows: exactly as before");
+    }
     std::puts(fails ? "LFOTEST FAIL" : "LFOTEST OK");
     return fails ? 1 : 0;
 }

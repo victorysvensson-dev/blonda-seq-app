@@ -98,6 +98,7 @@ function subVoice(id,t,v,p,out,note,len){const E=S.eng.sub,fr=hz(note-12+p.tune)
   if(E.click>0){const n=noiseSrc(t,.02),nf=ctx.createBiquadFilter(),ng=ctx.createGain();nf.type='highpass';nf.frequency.value=1800;env(ng,t,.001,v*E.click*.3,.012);n.connect(nf);nf.connect(ng);ng.connect(out)}}
 function fmVoice(t,v,p,out,note,len,vc){const E=S.eng.fm,r=FM_R[Math.round(E.ratio)]||2,dec=.2+E.decay*2.5,rel=.05+E.rel*1.5,te=t+Math.max(.05,len*(.6+p.decay*4));
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=(1200+E.bright*12000)*(.6+p.tone*.8);lp.Q.value=.3;lp.connect(out);
+  liveReg({fs:[lp],cc:()=>1200*Math.log2((1200+E.bright*12000)*(.6+p.tone*.8)),qs:[],end:te+rel+.3});   /* (v399) bright / tone (and their modulation) bend a sounding note */
   vc.forEach((iv,k)=>{const fr=hz(note+iv+p.tune),c=ctx.createOscillator(),m=ctx.createOscillator(),mg=ctx.createGain(),g=ctx.createGain(),I=E.index*10*fr*(.6+v*.4),end=te+rel+.25;
     c.frequency.value=fr;m.frequency.value=fr*r;glideOsc(c.frequency,fr,t);glideOsc(m.frequency,fr*r,t);mg.gain.setValueAtTime(I,t);mg.gain.setTargetAtTime(I*.12,t,dec/2.5);m.connect(mg);mg.connect(c.frequency);
     if(E.bell>0){const b=ctx.createOscillator(),bg=ctx.createGain();b.frequency.value=fr*14;bg.gain.setValueAtTime(fr*E.bell*6,t);bg.gain.setTargetAtTime(0,t,.04);b.connect(bg);bg.connect(c.frequency);b.start(t);b.stop(t+.4)}
@@ -119,6 +120,7 @@ function superVoice(t,v,p,out,note,len,vc){const E=S.eng.super,att=.01+E.attack*
   const lp=ctx.createBiquadFilter(),hs=ctx.createBiquadFilter(),g=ctx.createGain(),lvl=v*.62/Math.sqrt(vc.length);
   lp.type='lowpass';lp.Q.value=.6;lp.frequency.value=(400+E.bright*7000)*(.6+p.tone*.8);hs.type='highshelf';hs.frequency.value=6000;hs.gain.value=E.air*12;
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+att);g.gain.setTargetAtTime(lvl*.8,t+att,.3);g.gain.setTargetAtTime(.0001,te,rel/4);
+  liveReg({fs:[lp],cc:()=>1200*Math.log2((400+E.bright*7000)*(.6+p.tone*.8)),qs:[],end});   /* (v399) as FM */
   lp.connect(hs);hs.connect(g);g.connect(out);const LV={g,os:[]};RINGV.add(LV);setTimeout(()=>RINGV.delete(LV),Math.max(0,(end-ctx.currentTime)*1000+200));
   /* the unison saws on the same position share one level and one pan across the chord: same sound, a third of the nodes */const ogs={};
   vc.forEach(iv=>{const fr=hz(note+iv+p.tune);[-1,-.66,-.33,0,.33,.66,1].forEach(dd=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=fr;glideOsc(o.frequency,fr,t);

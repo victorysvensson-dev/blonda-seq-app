@@ -14,7 +14,7 @@ static const WaveId MG_W12[6] = {W_MG_TRI, W_MG_SHARK, W_MG_SAW, W_MG_SQ, W_MG_W
 static const WaveId MG_W3[6] = {W_MG_TRI, W_MG_SHARK, W_MG_RSAW, W_MG_SAW, W_MG_SQ, W_MG_WIDE};
 static WaveId builtinWave(int w) { return w == 0 ? W_SINE : w == 1 ? W_SQUARE : w == 3 ? W_TRI : W_SAW; }
 
-enum LiveKind { L_ANALOG, L_ACID, L_SH101, L_MINI };
+enum LiveKind { L_ANALOG, L_ACID, L_SH101, L_MINI, L_FM, L_SUPER };   // (v399) FM and Super: their lowpass (bright) follows too
 
 void MelodicTrack::prepare(float sampleRate, bool isBassTrack) {
     sr_ = sampleRate; bass_ = isBassTrack; now_ = 0; rng_.seed(isBassTrack ? 0xBA55u : 0x1EADu);
@@ -68,6 +68,21 @@ float MelodicTrack::liveCents(const Live& L) const {
         case L_ACID: return 1200.f * std::log2(acidHz(E.acid.cut) * (.6f + tone * .8f));
         case L_SH101: return 1200.f * (9.8f * E.sh101.cut + std::log2(.6f + tone * .8f));
         case L_MINI: return 1200.f * (9.6f * E.mini.cut + std::log2(.6f + tone * .8f));
+        case L_FM: return 1200.f * std::log2((1200.f + E.fm.bright * 12000.f) * (.6f + tone * .8f));
+        case L_SUPER: return 1200.f * std::log2((400.f + E.super_.bright * 7000.f) * (.6f + tone * .8f));
+    }
+    return 0;
+}
+// (v399) the same with the cutoff-like knob (cut / bright) set to x
+float MelodicTrack::liveCentsAt(const Live& L, float x) const {
+    const float tone = sound.tone;
+    switch (L.kind) {
+        case L_ANALOG: return 8786.f * x + 1200.f * std::log2(.55f + tone * .9f);
+        case L_ACID: return 1200.f * std::log2(acidHz(x) * (.6f + tone * .8f));
+        case L_SH101: return 1200.f * (9.8f * x + std::log2(.6f + tone * .8f));
+        case L_MINI: return 1200.f * (9.6f * x + std::log2(.6f + tone * .8f));
+        case L_FM: return 1200.f * std::log2((1200.f + x * 12000.f) * (.6f + tone * .8f));
+        case L_SUPER: return 1200.f * std::log2((400.f + x * 7000.f) * (.6f + tone * .8f));
     }
     return 0;
 }
@@ -82,8 +97,9 @@ float MelodicTrack::liveQ(const Live& L) const {
     return 1;
 }
 // (v398) the knob values and how many cents one unit of cutoff is, per engine (liveCents is linear in the cutoff)
-float MelodicTrack::liveCut(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->cut; case L_ACID: return E.acid.cut; case L_SH101: return E.sh101.cut; case L_MINI: return E.mini.cut; } return 0; }
-float MelodicTrack::liveSlope(const Live& L) const { switch (L.kind) { case L_ANALOG: return 8786.f; case L_ACID: return 1200.f * 9.6f; case L_SH101: return 1200.f * 9.8f; case L_MINI: return 1200.f * 9.6f; } return 0; }
+float MelodicTrack::liveCut(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->cut; case L_ACID: return E.acid.cut; case L_SH101: return E.sh101.cut; case L_MINI: return E.mini.cut; case L_FM: return E.fm.bright; case L_SUPER: return E.super_.bright; } return 0; }
+static inline const char* liveCutKey(int kind) { return kind == L_FM || kind == L_SUPER ? "bright" : "cut"; }
+static inline const char* liveResKey(int kind) { return kind == L_MINI ? "emph" : (kind == L_FM || kind == L_SUPER ? "" : "res"); }
 float MelodicTrack::liveRes(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->res; case L_ACID: return E.acid.res; case L_SH101: return E.sh101.res; case L_MINI: return E.mini.emph; } return 0; }
 float MelodicTrack::liveQAt(const Live& L, float r) const {
     const EngineParams& E = *params;
@@ -109,9 +125,9 @@ void MelodicTrack::updateLive() {
         // (v398) modulation on the engine's cutoff / resonance moves inside the note (as the page: the knob + the rows now, held in 0..range)
         float rq = -1;
         if (L.md && mod) {
-            const double T = now_ + .03; float mx = 0; const float s = modSum("cut", T, L, &mx);
-            if (mx > 0) { const float b = liveCut(L); d += liveSlope(L) * ((clampf(b + s, 0.f, mx) - b) - L.off0); }
-            float rx = 0; const float sr = modSum(L.kind == L_MINI ? "emph" : "res", T, L, &rx);
+            const double T = now_ + .03; float mx = 0; const float s = modSum(liveCutKey(L.kind), T, L, &mx);
+            if (mx > 0) { const float b = liveCut(L); d += liveCentsAt(L, clampf(b + s, 0.f, mx)) - liveCentsAt(L, b) - L.off0; }
+            const char* rk = liveResKey(L.kind); float rx = 0; const float sr = *rk ? modSum(rk, T, L, &rx) : 0.f;
             if (rx > 0) rq = liveQAt(L, clampf(liveRes(L) + sr, 0.f, rx));
         }
         if (std::fabs(d - L.lc) > 1.5f) { L.lc = d; for (int k = 0; k < L.nf; ++k) g_[i].setLiveDetune(L.f[k], clampf(d, -9600.f, 9600.f)); }
@@ -218,6 +234,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const FMP& E = EP.fm; const float r = FM_R[std::min(6, std::max(0, (int)std::lround(E.ratio)))], dec = .2f + E.decay * 2.5f, rel = .05f + E.rel * 1.5f;
         const double te = t + std::max(.05f, len * (.6f + p.decay * 4));
         const int lp = G.biquad(BQ_LP, (1200 + E.bright * 12000) * (.6f + p.tone * .8f), .3f); G.toOut(lp);
+        LV.kind = L_FM; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v399) bright / tone bend a sounding note (web liveReg)
         const double end = te + rel + .25;
         for (int k = 0; k < nvc; ++k) {
             const float fr = hz(note + vc[k] + p.tune), I = E.index * 10 * fr * (.6f + v * .4f);
@@ -256,6 +273,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const SuperP& E = EP.super_; const float att = .01f + E.attack * 1.5f, rel = (.1f + E.release * 3) * (.45f + p.decay * .7f);   // as the page today
         const double te = t + std::max(att + .05f, len * (.92f + p.decay * .12f)), end = te + rel + .3;
         const int lp = G.biquad(BQ_LP, (400 + E.bright * 7000) * (.6f + p.tone * .8f), .6f), hs = G.biquad(BQ_HS, 6000, 1, E.air * 12), g = G.gain(1);
+        LV.kind = L_SUPER; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v399) as FM
         const float lvl = v * .62f / std::sqrt((float)nvc);
         Param& pg = G.param(g, P0); pg.setValueAtTime(.0001f, t); pg.linearRampToValueAtTime(lvl, t + att); pg.setTargetAtTime(lvl * .8f, t + att, .3f); pg.setTargetAtTime(.0001f, te, rel / 4);
         G.connect(lp, hs); G.connect(hs, g); G.toOut(g);
@@ -562,8 +580,8 @@ void MelodicTrack::modBuild(float v, int note, float len, const int* iv, int n, 
     mcur_ = nullptr; params = p0; analog = a0; mv_[lastGraph_].on = false;
     if (changed) { Live& LV = live_[lastGraph_]; if (LV.kind >= 0) { LV.c0 = liveCents(LV); LV.q0 = liveQ(LV); LV.lc = 0; LV.lq = 0; } }   // knob follow: from the knob as it is, so it doesn't undo the modulation
     { Live& LV = live_[lastGraph_]; LV.md = false;
-      if (LV.kind >= 0) { LV.mt0 = t; LV.ml = nlen; LV.mv = v; LV.mr = rnd; float mx = 0, rx = 0; const float s = modSum("cut", t, LV, &mx); modSum(LV.kind == L_MINI ? "emph" : "res", t, LV, &rx);
-        if (mx > 0 || rx > 0) { LV.md = true; const float b = liveCut(LV); LV.off0 = mx > 0 ? clampf(b + s, 0.f, mx) - b : 0; if (rx > 0) LV.lq = -1; } } }
+      if (LV.kind >= 0) { LV.mt0 = t; LV.ml = nlen; LV.mv = v; LV.mr = rnd; float mx = 0, rx = 0; const float s = modSum(liveCutKey(LV.kind), t, LV, &mx); const char* rk = liveResKey(LV.kind); if (*rk) modSum(rk, t, LV, &rx);
+        if (mx > 0 || rx > 0) { LV.md = true; const float b = liveCut(LV); LV.off0 = mx > 0 ? liveCentsAt(LV, clampf(b + s, 0.f, mx)) - liveCentsAt(LV, b) : 0; if (rx > 0) LV.lq = -1; } } }
     if (!M.xOn) return;
     ModVoice& V = mv_[lastGraph_]; V = ModVoice{}; V.on = true; V.t0 = t; V.dur = dur; V.end = t + dur + 1.5;   // the page disconnects the chain 1.5 s after
     V.n = std::max(2, (int)std::ceil(dur * 100)); if (V.n > 1201) V.n = 1201;

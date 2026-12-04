@@ -23,6 +23,9 @@
 .rk b{font:500 12px/1.1 var(--f-mono);letter-spacing:.02em;color:#E8E6DC}.rk b sup{font-size:7.5px}
 .rk small{font-size:9px;letter-spacing:.04em;color:rgba(232,230,220,.45)}
 .rk.drop{background:rgba(255,255,255,.06)}
+.rs-src .rs-nl{margin-left:auto;margin-right:8px}.rs-src .rs-nl+.rs-hint{margin-left:0}
+.rk .mvl{fill:none;stroke-width:5;stroke-linecap:round;opacity:.9}
+.rk circle.live{stroke:#141517;stroke-width:1.5}
 .rs-cable{position:fixed;inset:0;width:100vw;height:100vh;z-index:9998;pointer-events:none;overflow:visible}
 .rs-cable line{stroke:currentColor;stroke-width:2;stroke-dasharray:5 4;opacity:.85}.rs-cable circle{fill:currentColor}
 body.rs-dragging #rs [data-mk]:not([data-mk*="."]),body.rs-dragging #rs [data-mk^="x."],body.rs-dragging #rs .rs-eng [data-k]{outline:1px dashed color-mix(in srgb,var(--dc,#fff) 45%,transparent);outline-offset:-3px;border-radius:8px}
@@ -113,7 +116,10 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       if(opt.noMod)return;const rows=modOf(e).rows.filter(r=>r.dst===q.k&&r.amt);mds.innerHTML=rows.map((r,i)=>{const rr=30+i*3.2,a2=ang(v+r.amt*mx);return `<path class="md" d="${arcP(rr,a,a2)}" stroke="${MOD_SC[r.src]}"/>`}).join('');
       badge.innerHTML=rows.map(r=>`<i style="background:${MOD_SC[r.src]}"></i>`).join('');el._rows=rows};
     el.live=()=>{if(!el._rows||!el._rows.length||!ctx){live.style.display='none';return}const M=modOf(e),T=ctx.currentTime,n={t0:RS.lastT||T,len:.5,vel:.8,rnd:RS.lastR||0};let s=0;el._rows.forEach(r=>s+=r.amt*modSrc(M,r.src,T,n));
-      const v=(opt.get?opt.get():rsGet(e,q.k))+s*mx,a=ang(v)*Math.PI/180;live.style.display='';live.setAttribute('cx',(Math.sin(a)*26).toFixed(2));live.setAttribute('cy',(-Math.cos(a)*26).toFixed(2))};
+      const v0=(opt.get?opt.get():rsGet(e,q.k)),v=v0+s*mx,a=ang(v)*Math.PI/180;live.style.display='';live.setAttribute('cx',(Math.sin(a)*26).toFixed(2));live.setAttribute('cy',(-Math.cos(a)*26).toFixed(2));
+      /* (v399) the movement shown: an arc in the source's colour from the knob to where the modulation has it right now */
+      let mv=el._mv;if(!mv){mv=el._mv=document.createElementNS('http://www.w3.org/2000/svg','path');mv.setAttribute('class','mvl');live.before(mv)}
+      const c=MOD_SC[el._rows[0].src]||'#F2C318',A=ang(v0),B=ang(v);live.style.fill=c;live.setAttribute('r','4.2');mv.style.stroke=c;mv.setAttribute('d',Math.abs(B-A)<.5?'':arcP(26,Math.min(A,B),Math.max(A,B)))};
     let y0=0,v0=0,lt=0,mode=null,row=null;
     el.addEventListener('pointerdown',ev=>{ev.preventDefault();el.setPointerCapture(ev.pointerId);y0=ev.clientY;const n=performance.now();
       if(RS.arm&&!opt.noMod){mode='amt';const M=modOf(e);row=M.rows.find(r=>r.src===RS.arm&&r.dst===q.k);if(!row){row={src:RS.arm,dst:q.k,amt:0};M.rows.push(row)}v0=row.amt;paintMat()}
@@ -160,7 +166,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       else if(k==='stp')body=`<div class="rs-steps" data-steps>${M.stp.v.map(v=>`<i style="height:${Math.max(3,v*100)}%"></i>`).join('')}</div>${stepper('takt',MOD_RATES[M.stp.rate][1],'stp.rate',MOD_RATES.map(r=>r[1]))}<div class="rs-mini" data-sg></div>`;
       else if(k==='rnd')body=`<canvas data-cv="rnd"></canvas><p class="rs-note">Ett nytt värde för varje ton – gör att ingen ton låter exakt som den förra.</p>`;
       else body=`<canvas data-cv="vel"></canvas><p class="rs-note">Hur hårt tonen spelas (anslaget i mönstret eller på klaviaturen).</p>`;
-      return `<div class="rs-src${RS.arm===k?' armed':''}" data-src="${k}" style="--c:${c}"><div class="rs-sh"><span class="rs-grab" data-grab="${k}" title="Dra till en ratt – eller tryck och dra sedan i en ratt"></span><b>${l}</b>${n?`<small>${n} link${n>1?'s':''}</small>`:`<span class="rs-hint" data-grab="${k}" title="Drag the dot to a knob"><i></i>drag</span>`}</div>${body}</div>`}).join('');
+      return `<div class="rs-src${RS.arm===k?' armed':''}" data-src="${k}" style="--c:${c}"><div class="rs-sh"><span class="rs-grab" data-grab="${k}" title="Dra till en ratt – eller tryck och dra sedan i en ratt"></span><b>${l}</b>${n?`<small class="rs-nl">${n} link${n>1?'s':''}</small>`:''}<span class="rs-hint" data-grab="${k}" title="Drag to a knob – as many as you like"><i></i>${n?'+ drag':'drag'}</span></div>${body}</div>`}).join('');
     const envBox=modBox.querySelector('[data-env]');[['a','attack',v=>msX(.002+v*v*3)],['d','decay',v=>msX(.01+v*v*3)],['s','sustain',pcF],['r','release',v=>msX(.01+v*v*4)]].forEach(([kk,l,f])=>envBox.appendChild(knob(e,{k:'env.'+kk,l,f},{noMod:1,get:()=>modOf(e).env[kk],set:v=>{modOf(e).env[kk]=v;save()},def:()=>({a:.1,d:.4,s:.5,r:.3})[kk]})));
     const sg=modBox.querySelector('[data-sg]');sg.appendChild(knob(e,{k:'stp.g',l:'glid',f:pcF},{noMod:1,get:()=>modOf(e).stp.glide,set:v=>{modOf(e).stp.glide=Math.max(.001,v);save()},def:()=>.2}));
     modBox.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const k=b.closest('[data-src]').dataset.src;modOf(e)[k].shape=+b.dataset.sh;save();buildMod(e)});

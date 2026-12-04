@@ -97,7 +97,7 @@ private:
     int newGraph(double t);
     void build(float v, int note, float len, const int* iv, int n, double t);
     void updateLive();
-    float liveCut(const Live& L) const; float liveSlope(const Live& L) const; float liveQAt(const Live& L, float res) const; float liveRes(const Live& L) const;
+    float liveCut(const Live& L) const; float liveCentsAt(const Live& L, float x) const; float liveQAt(const Live& L, float res) const; float liveRes(const Live& L) const;
     float modSum(const char* k, double T, const Live& L, float* mx) const;
     float liveCents(const Live& L) const;
     float liveQ(const Live& L) const;
