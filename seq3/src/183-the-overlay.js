@@ -18,7 +18,7 @@
     <div class="dw-main"><div class="dw-col dw-cl"></div><div class="dw-col dw-cr"><div class="dw-tabs"></div><div class="dw-slot"></div></div></div>`;
   document.body.appendChild(D);
   const lanes=D.querySelector('.dw-lanes'),ph=D.querySelector('.dw-ph'),cl=D.querySelector('.dw-cl'),slot=D.querySelector('.dw-slot'),tabs=D.querySelector('.dw-tabs');
-  const RT=[['starter','starter'],['mixer','mixer'],['synth','synth'],['sound','ljud'],['loops','loopar'],['master','master'],['glitch','glitch']];
+  const RT=[['starter','starter'],['mixer','mixer'],['synth','synth'],['editor','editor'],['loops','loopar'],['master','master'],['glitch','glitch']];
   let tab=(()=>{try{return localStorage.getItem('blonda.daw.tab')||'starter'}catch(e){return 'starter'}})();
   tabs.innerHTML=RT.map(([id,l])=>`<button data-tab="${id}">${l}</button>`).join('');
   /* cards move in while the DAW is open and go back to their places after */

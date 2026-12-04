@@ -9,7 +9,7 @@ function swap(a,b){const ma=document.createComment('');a.replaceWith(ma);b.repla
 function saveLayout(){if(typeof fullCard!=='undefined'&&fullCard)return;S.layout={};document.querySelectorAll('.pane').forEach(p=>S.layout[p.dataset.pane]=[...p.querySelectorAll(':scope>.card')].map(c=>c.dataset.card));save()}
 function loadLayout(){if(S.layoutV!==2){S.layout=null;S.layoutV=2;return}if(!S.layout)return;const saved=Object.values(S.layout).flat();const byId={};cards().forEach(c=>byId[c.dataset.card]=c);
   for(const [pn,ids] of Object.entries(S.layout)){const p=document.querySelector(`.pane[data-pane="${pn}"]`);if(p&&Array.isArray(ids))ids.forEach(id=>{if(byId[id])p.appendChild(byId[id])})}
-  const NEWAFTER={synths:'grid',mixer:'master',loops:'grid',glitch:'perform',starter:'loops'};cards().forEach(c=>{const id=c.dataset.card;if(saved.includes(id))return;const ref=byId[NEWAFTER[id]];if(ref)ref.after(c)})}
+  const NEWAFTER={editor:'dunk',synths:'grid',mixer:'master',loops:'grid',glitch:'perform',starter:'loops'};cards().forEach(c=>{const id=c.dataset.card;if(saved.includes(id))return;const ref=byId[NEWAFTER[id]];if(ref)ref.after(c)})}
 const dropLine=$('#dropLine');
 function dropAt(x,y,self){const el=document.elementFromPoint(x,y);if(!el)return null;
   const c=el.closest('.card[data-card]');if(c&&c!==self&&c.closest('.pane')){const r=c.getBoundingClientRect(),after=y>r.top+r.height/2;return {ref:c,after,r}}

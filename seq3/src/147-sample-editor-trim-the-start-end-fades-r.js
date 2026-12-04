@@ -63,7 +63,7 @@ smpVoice=function(id,t,v,p,out,tid){const sm=SMP.get(id);if(!sm||!sm.buf){ensure
   if(fx&&fx.gl){src.playbackRate.setValueAtTime(rate,t);src.playbackRate.exponentialRampToValueAtTime(rate*Math.pow(2,clamp(fx.gl,-24,24)/12),t+Math.max(.03,end))}
   src.connect(lp);lp.connect(hp);hp.connect(g);g.connect(out);src.start(t,Math.max(0,off));src.stop(t+end+.02);
   if(tid==='hat'||tid==='ohat')hatChoke(g,tid==='ohat',t);if(tid==='kick')pump(t);
-  if(SE.open&&SE.tid===tid)SE.play={t,rate,st,en,end,rev:rv}};
+  if(SE.open&&SE.tid===tid)SE.play={t,rate,st,en,end,rev:rv};SE.last={tid,t,rate,st,en,end,rev:rv,D}};
 
 const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
 (()=>{const box=document.createElement('div');box.className='sed';box.id='sed';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Sampeleditor');
