@@ -11,11 +11,13 @@ namespace blonda {
 
 // the effects, in the page's ORDER
 enum FxType : int { FxChorus, FxFlanger, FxPhaser, FxTremolo, FxAutopan, FxVibrato, FxRotary, FxPlate, FxHall, FxRoom, FxSpring, FxShimmer,
-                    FxPingpong, FxTapeecho, FxOverdrive, FxDistortion, FxFuzz, FxAutowah, FxAutofilter, FxRingmod, FxTypes };
+                    FxPingpong, FxTapeecho, FxOverdrive, FxDistortion, FxFuzz, FxAutowah, FxAutofilter, FxRingmod,
+                    FxCalm, FxDyneq, FxDeess, FxClipper, FxTypes };   // (v400) mastering
 // every knob name any effect has (the page's p keys)
 enum FxKey : int { FkRate, FkDepth, FkDelay, FkVoices, FkWidth, FkMix, FkManual, FkFeedback, FkStereo, FkCenter, FkStages, FkSync, FkShape, FkSpeed,
                    FkDrive, FkDecay, FkPredelay, FkSize, FkDamp, FkTone, FkMod, FkLowcut, FkEarly, FkTension, FkDrip, FkShimmer, FkTime, FkWow,
-                   FkLevel, FkSens, FkFreq, FkRange, FkReso, FkMode, FkType, FkDrift, FkKeys };
+                   FkLevel, FkSens, FkFreq, FkRange, FkReso, FkMode, FkType, FkDrift,
+                   FkSharp, FkDelta, FkThresh, FkF1, FkF2, FkF3, FkG1, FkG2, FkG3, FkCeiling, FkSoft, FkKeys };
 
 int fxTypeOf(const std::string& t);          // -1 if unknown
 int fxKeyOf(const std::string& k);           // -1 if unknown

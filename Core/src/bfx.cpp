@@ -11,13 +11,15 @@ namespace {
 constexpr double kPi = 3.14159265358979323846, TAU = 2 * kPi;
 
 const char* kTypeNames[FxTypes] = {"chorus", "flanger", "phaser", "tremolo", "autopan", "vibrato", "rotary", "plate", "hall", "room", "spring", "shimmer",
-                                   "pingpong", "tapeecho", "overdrive", "distortion", "fuzz", "autowah", "autofilter", "ringmod"};
+                                   "pingpong", "tapeecho", "overdrive", "distortion", "fuzz", "autowah", "autofilter", "ringmod",
+                                   "calm", "dyneq", "deess", "clipper"};
 const char* kKeyNames[FkKeys] = {"rate", "depth", "delay", "voices", "width", "mix", "manual", "feedback", "stereo", "center", "stages", "sync", "shape", "speed",
                                  "drive", "decay", "predelay", "size", "damp", "tone", "mod", "lowcut", "early", "tension", "drip", "shimmer", "time", "wow",
-                                 "level", "sens", "freq", "range", "reso", "mode", "type", "drift"};
+                                 "level", "sens", "freq", "range", "reso", "mode", "type", "drift",
+                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft"};
 // the page's DEFS: knob, default, discrete (opts / int)
 struct KD { int k; float d; bool disc; };
-struct TD { int n; KD ps[8]; };
+struct TD { int n; KD ps[12]; };
 const TD kDefs[FxTypes] = {
     {6, {{FkRate, .6f, 0}, {FkDepth, .4f, 0}, {FkDelay, 12, 0}, {FkVoices, 3, 1}, {FkWidth, .8f, 0}, {FkMix, .5f, 0}}},
     {6, {{FkRate, .25f, 0}, {FkDepth, .7f, 0}, {FkManual, 1, 0}, {FkFeedback, .55f, 0}, {FkStereo, 90, 1}, {FkMix, .5f, 0}}},
@@ -39,6 +41,10 @@ const TD kDefs[FxTypes] = {
     {7, {{FkSens, .5f, 0}, {FkFreq, 300, 0}, {FkRange, 4, 0}, {FkReso, 4, 0}, {FkMode, 1, 1}, {FkDecay, .15f, 0}, {FkMix, 1, 0}}},
     {8, {{FkRate, 1, 0}, {FkSync, 0, 1}, {FkFreq, 800, 0}, {FkDepth, .6f, 0}, {FkReso, 2, 0}, {FkType, 0, 1}, {FkStereo, 0, 0}, {FkMix, 1, 0}}},
     {3, {{FkFreq, 220, 0}, {FkDrift, .2f, 0}, {FkMix, .5f, 0}}},
+    {5, {{FkDepth, .5f, 0}, {FkSharp, .5f, 0}, {FkSpeed, .5f, 0}, {FkDelta, 0, 1}, {FkMix, 1, 0}}},                                       // calm
+    {9, {{FkF1, 120, 0}, {FkG1, -3, 0}, {FkF2, 900, 0}, {FkG2, 0, 0}, {FkF3, 4500, 0}, {FkG3, -4, 0}, {FkThresh, -30, 0}, {FkSpeed, .5f, 0}, {FkMix, 1, 0}}},   // dynamic eq
+    {5, {{FkFreq, 6500, 0}, {FkThresh, -32, 0}, {FkRange, 8, 0}, {FkDelta, 0, 1}, {FkMix, 1, 0}}},                                      // de-esser
+    {4, {{FkDrive, 3, 0}, {FkCeiling, -1, 0}, {FkSoft, .5f, 0}, {FkMix, 1, 0}}},                                                        // clipper
 };
 const KD* kdOf(int t, int k) { if (t < 0 || t >= FxTypes) return nullptr; for (int i = 0; i < kDefs[t].n; ++i) if (kDefs[t].ps[i].k == k) return &kDefs[t].ps[i]; return nullptr; }
 
@@ -137,9 +143,14 @@ struct Fx::Impl {
     // stompbox
     Smooth sDry, sWet, sDrv, sLvl, sBlg, sTone; double cPre[5], cMid[5], cDc[5], cTone[5], cBl[5], zPre[2][2] = {}, zMid[2][2] = {}, zDc[2][2] = {}, zTone[2][2] = {}, zBl[2][2] = {};
     double lastTone = -1; float curve[4096]; HBUp upA[2], upB[2]; HB hbA[2], hbB[2]; std::vector<float> lat; int li = 0;
+    // (v400) calm / dynamic eq / de-esser: a detector and two apply filters per band (the page keeps e, g and G in Float32Arrays)
+    SVF dv[16], bL[16], bR[16]; float de[16] = {}, dg[16] = {}, dG[16] = {};
+    static double svfG(double f, double sr) { return std::tan(kPi * std::min(std::max(f, 10.0), sr * .45) / sr); }
+    void dynTimes(double& at, double& rl, double& gs) const { at = 1 - std::exp(-1 / (SR * (.0015 + (1 - c[FkSpeed]) * .01))); rl = 1 - std::exp(-1 / (SR * (.02 + (1 - c[FkSpeed]) * .2))); gs = 1 - std::exp(-1 / (SR * .004)); }
 
     void init() {   // the page's init(): everything back to its start (delay lines were sized at construction)
         for (auto& d : dl) d.clear(); ph = ph2 = 0; f2[0] = f2[1] = 0; lp2[0] = lp2[1] = hp2[0] = hp2[1] = 0; std::memset(xp, 0, sizeof xp); std::memset(yp, 0, sizeof yp); fb2[0] = fb2[1] = 0;
+        for (int b = 0; b < 16; ++b) { dv[b] = bL[b] = bR[b] = SVF{}; de[b] = 0; dg[b] = 1; dG[b] = (float)svfG(300 * std::pow(40.0, b / 15.0), SR); }
         sv[0] = sv[1] = SVF{}; env = 0; lp = 0; fh = .8; fd = .7; dh.clear(); dd.clear(); w1 = w2 = 0; hi2[0] = hi2[1] = 0;
         switch (type) {
             case FxPingpong: t = SR * .25; break;
@@ -219,6 +230,28 @@ struct Fx::Impl {
                 const double hl = dh.rd((1.2 + .6 * std::sin(h + wd)) * msr) * (.68 + .32 * (.5 + .5 * std::cos(h + wd))), hr = dh.rd((1.2 + .6 * std::sin(h - wd)) * msr) * (.68 + .32 * (.5 + .5 * std::cos(h - wd)));
                 const double ll = dd.rd((1 + .2 * std::sin(d + wd)) * msr) * (.8 + .2 * std::cos(d + wd)), lr = dd.rd((1 + .2 * std::sin(d - wd)) * msr) * (.8 + .2 * std::cos(d - wd));
                 oL[i] = (float)((hl + ll) * .5); oR[i] = (float)((hr + lr) * .5); } break; }
+        case FxCalm: { const double k = 1 / (1.5 + c[FkSharp] * 6), gmin = std::pow(10.0, -c[FkDepth] * 12 / 20); double at, rl, gs; dynTimes(at, rl, gs); const bool dl = c[FkDelta] > .5;
+            for (int i = 0; i < n; ++i) { const double xl = iL[i], xr = iR[i], m = (xl + xr) * .5;
+                for (int b = 0; b < 16; ++b) { dv[b].run(m, dG[b], k); const double a = std::fabs(dv[b].bp * k), e = de[b]; de[b] = (float)(e + (a > e ? at : rl) * (a - e)); }
+                double yl = xl, yr = xr;
+                for (int b = 0; b < 16; ++b) { double s = 0; int q = 0; for (int j = b - 2; j <= b + 2; ++j) { if (j == b || j < 0 || j > 15) continue; s += de[j]; ++q; }
+                    const double ov = de[b] / (s / q + 1e-7), tg = ov > 1.25 ? std::max(gmin, 1.25 / ov) : 1; dg[b] = (float)(dg[b] + gs * (tg - dg[b]));
+                    const double cut = 1 - dg[b]; bL[b].run(xl, dG[b], k); bR[b].run(xr, dG[b], k); yl -= cut * bL[b].bp * k; yr -= cut * bR[b].bp * k; }
+                if (dl) { oL[i] = (float)(xl - yl); oR[i] = (float)(xr - yr); } else { oL[i] = (float)yl; oR[i] = (float)yr; } } break; }
+        case FxDyneq: { const double k = 1 / 1.4, F[3] = {c[FkF1], c[FkF2], c[FkF3]}, Rg[3] = {c[FkG1], c[FkG2], c[FkG3]}; float G[3]; for (int b = 0; b < 3; ++b) G[b] = (float)svfG(F[b], SR);
+            double at, rl, gs; dynTimes(at, rl, gs); const double th = c[FkThresh];
+            for (int i = 0; i < n; ++i) { const double xl = iL[i], xr = iR[i], m = (xl + xr) * .5; double yl = xl, yr = xr;
+                for (int b = 0; b < 3; ++b) { dv[b].run(m, G[b], k); const double a = std::fabs(dv[b].bp * k), e = de[b]; de[b] = (float)(e + (a > e ? at : rl) * (a - e));
+                    const double ov = std::max(0.0, 20 * std::log10(de[b] + 1e-9) - th), tg = std::pow(10.0, Rg[b] * std::min(1.0, ov / 12) / 20); dg[b] = (float)(dg[b] + gs * (tg - dg[b]));
+                    const double d = dg[b] - 1; bL[b].run(xl, G[b], k); bR[b].run(xr, G[b], k); yl += d * bL[b].bp * k; yr += d * bR[b].bp * k; }
+                oL[i] = (float)yl; oR[i] = (float)yr; } break; }
+        case FxDeess: { const double k = 1 / 1.5, G = svfG(c[FkFreq], SR), at = 1 - std::exp(-1 / (SR * .0008)), rl = 1 - std::exp(-1 / (SR * .06)), gs = 1 - std::exp(-1 / (SR * .002)); const bool dl = c[FkDelta] > .5;
+            for (int i = 0; i < n; ++i) { const double xl = iL[i], xr = iR[i]; dv[0].run((xl + xr) * .5, G, k); const double a = std::fabs(dv[0].bp * k), e = de[0]; de[0] = (float)(e + (a > e ? at : rl) * (a - e));
+                const double ov = std::max(0.0, 20 * std::log10(de[0] + 1e-9) - c[FkThresh]), tg = std::pow(10.0, -std::min(c[FkRange], ov * .8) / 20); dg[0] = (float)(dg[0] + gs * (tg - dg[0]));
+                bL[0].run(xl, G, k); bR[0].run(xr, G, k); const double bl = bL[0].bp * k, br = bR[0].bp * k;
+                if (dl) { oL[i] = (float)bl; oR[i] = (float)br; } else { const double d = dg[0] - 1; oL[i] = (float)(xl + d * bl); oR[i] = (float)(xr + d * br); } } break; }
+        case FxClipper: { const double d = std::pow(10.0, c[FkDrive] / 20), cl = std::pow(10.0, c[FkCeiling] / 20), s = c[FkSoft];
+            for (int i = 0; i < n; ++i) for (int ch = 0; ch < 2; ++ch) { const double u = (ch ? iR[i] : iL[i]) * d / cl, h = u > 1 ? 1 : u < -1 ? -1 : u, y = cl * ((1 - s) * h + s * std::tanh(u)); (ch ? oR : oL)[i] = (float)y; } break; }
         case FxRingmod: {
             for (int i = 0; i < n; ++i) { ph2 += .13 / SR; if (ph2 >= 1) ph2 -= 1; const double f = c[FkFreq] * (1 + c[FkDrift] * .15 * std::sin(TAU * ph2)); ph += f / SR; if (ph >= 1) ph -= 1;
                 const double m = std::sin(TAU * ph); oL[i] = (float)(iL[i] * m); oR[i] = (float)(iR[i] * m); } break; }

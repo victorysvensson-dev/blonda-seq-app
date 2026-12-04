@@ -6,7 +6,7 @@
 (()=>{const fxBox=document.querySelector('.card.master .m2-fx'),grid=fxBox&&fxBox.querySelector('.ptiles');if(!fxBox||!grid)return;
   const SYNC_LFO=['off','1/4','1/8','1/8t','1/16'],SYNC_DLY=['off','1/16','1/8t','1/8','1/8d','1/4t','1/4','1/4d','1/2'];
   const P=(k,l,min,max,def,o)=>Object.assign({k,l,min,max,def},o||{});
-  const CAT={mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},flt:{n:'filter',c:'#EED27A'}};
+  const CAT={mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},flt:{n:'filter',c:'#EED27A'},mst:{n:'mastering',c:'#F2C318'}};
   const MIX=(d)=>P('mix','mix',0,1,d,{u:'%'});
   const DEFS={
     chorus:{n:'Chorus',cat:'mod',ps:[P('rate','rate',.05,5,.6,{log:1,u:'Hz'}),P('depth','depth',0,1,.4,{u:'%'}),P('delay','delay',5,30,12,{u:'ms'}),P('voices','voices',1,4,3,{int:1}),P('width','width',0,1,.8,{u:'%'}),MIX(.5)]},
@@ -28,8 +28,14 @@
     fuzz:{n:'Fuzz',cat:'drv',nat:1,ps:[P('drive','drive',0,1,.6,{u:'%'}),P('tone','tone',0,1,.45,{u:'%'}),P('level','level',0,1,.5,{u:'%'}),MIX(1)]},
     autowah:{n:'Auto wah',cat:'flt',ps:[P('sens','sens',0,1,.5,{u:'%'}),P('freq','freq',100,1500,300,{log:1,u:'Hz'}),P('range','range',1,6,4,{u:'oct'}),P('reso','reso',.7,12,4,{log:1}),P('mode','mode',0,1,1,{opts:['lp','bp']}),P('decay','decay',.03,.6,.15,{log:1,u:'s'}),MIX(1)]},
     autofilter:{n:'Auto filter',cat:'flt',ps:[P('rate','rate',.05,10,1,{log:1,u:'Hz'}),P('sync','sync',0,4,0,{opts:SYNC_LFO}),P('freq','freq',60,8000,800,{log:1,u:'Hz'}),P('depth','depth',0,1,.6,{u:'%'}),P('reso','reso',.5,10,2,{log:1}),P('type','type',0,2,0,{opts:['lp','bp','hp']}),P('stereo','stereo',0,1,0,{u:'%'}),MIX(1)]},
-    ringmod:{n:'Ring mod',cat:'flt',ps:[P('freq','freq',20,3000,220,{log:1,u:'Hz'}),P('drift','drift',0,1,.2,{u:'%'}),MIX(.5)]}};
-  const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','autowah','autofilter','ringmod'];
+    ringmod:{n:'Ring mod',cat:'flt',ps:[P('freq','freq',20,3000,220,{log:1,u:'Hz'}),P('drift','drift',0,1,.2,{u:'%'}),MIX(.5)]},
+    /* (v400) mastering */
+    calm:{n:'Calm',cat:'mst',ps:[P('depth','depth',0,1,.5,{u:'%'}),P('sharp','sharp',0,1,.5,{u:'%'}),P('speed','speed',0,1,.5,{u:'%'}),P('delta','delta',0,1,0,{opts:['off','on']}),MIX(1)]},
+    dyneq:{n:'Dynamic EQ',cat:'mst',ps:[P('f1','low',40,400,120,{log:1,u:'Hz'}),P('g1','low range',-12,12,-3,{u:'dB'}),P('f2','mid',200,4000,900,{log:1,u:'Hz'}),P('g2','mid range',-12,12,0,{u:'dB'}),
+      P('f3','high',2000,16000,4500,{log:1,u:'Hz'}),P('g3','high range',-12,12,-4,{u:'dB'}),P('thresh','threshold',-60,0,-30,{u:'dB'}),P('speed','speed',0,1,.5,{u:'%'}),MIX(1)]},
+    deess:{n:'De-esser',cat:'mst',ps:[P('freq','freq',3000,12000,6500,{log:1,u:'Hz'}),P('thresh','threshold',-60,0,-32,{u:'dB'}),P('range','range',0,18,8,{u:'dB'}),P('delta','listen',0,1,0,{opts:['off','on']}),MIX(1)]},
+    clipper:{n:'Clipper',cat:'mst',ps:[P('drive','drive',0,18,3,{u:'dB'}),P('ceiling','ceiling',-6,0,-1,{u:'dB'}),P('soft','soft',0,1,.5,{u:'%'}),MIX(1)]}};
+  const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
   const MAX=8;
   const R=()=>{if(!Array.isArray(S.master.rack))S.master.rack=[];return S.master.rack};
   const defP=t=>{const o={};DEFS[t].ps.forEach(q=>o[q.k]=q.def);return o};
