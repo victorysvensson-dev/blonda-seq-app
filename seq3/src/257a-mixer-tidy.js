@@ -10,15 +10,19 @@
   const st=document.createElement('style');st.textContent=`
 .card.mixer .mx-wrap{-webkit-mask-image:none!important;mask-image:none!important;padding-right:0!important;margin-right:0}
 .card.mixer .mx>.ms.master{right:0;margin-left:8px}
-.card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:-10px 0 0 #121215,-18px 0 14px -6px rgba(0,0,0,.55)}
-body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-slot,.daw .dw-cl) .card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:inset 1px 0 0 var(--dk-line,#333),-10px 0 0 var(--dk-solid,#121215),-20px 0 14px -6px rgba(0,0,0,.5)!important}
+.card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:-16px 0 0 #121215,-24px 0 14px -6px rgba(0,0,0,.55)}
+body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-slot,.daw .dw-cl) .card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:inset 1px 0 0 var(--dk-line,#333),-16px 0 0 var(--dk-solid,#121215),-26px 0 14px -6px rgba(0,0,0,.5)!important}
 .card.mixer.sx-off .mx>.ms.sx:not(.sx-all){display:none}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span{font-size:0}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span::after{content:"starter";font-size:9.5px}
-.fullhost .card.mixer .mx>.ms{min-width:48px}
+.fullhost .card.mixer .mx>.ms{min-width:54px}
+.fullhost .card.mixer .mx{gap:4px}
+.fullhost .card.mixer .mx>.ms{display:flex;flex-direction:column;gap:5px}
+.fullhost .card.mixer .mx>.ms>.fxz{flex:1 1 0;min-height:39px;overflow:hidden}
+.fullhost .card.mixer .mx>.ms:not(:has(>.fxz)){justify-content:flex-end}
+.fullhost .card.mixer .mx>.ms>.fd{flex:none;min-height:0;height:calc(clamp(180px,calc(100vh - 660px),560px) / var(--mxz,1))}
 .fullhost .card.mixer .mx>.ms-sep{flex:0 0 12px}
 .card.mixer .mx{zoom:var(--mxz,1)}
-.fullhost .card.mixer .ms .fd{min-height:calc(clamp(200px,calc(100vh - 560px),560px) / var(--mxz,1))}
 .card.mixer .mxz{min-width:44px;font-variant-numeric:tabular-nums}
 .fullhost .card.mixer .ms .mlab{font-size:9px;letter-spacing:0;padding:5px 1px;text-overflow:clip}
 .card.mixer.sx-off .mx>.ms.sx-all .mlab{font-size:0}

@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v389</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v390</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11493,7 +11493,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v389</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v390</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13275,6 +13275,8 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
     tgEl.addEventListener('click',ev=>{const b=ev.target.closest('button[data-tg]');if(!b)return;curT=b.dataset.tg;libOpen=!arrOf(curT).length;paintWin(true)});
     lib.innerHTML=Object.keys(CAT).map(c=>`<div class="rk-cat" style="--cc:${CAT[c].c}"><b>${CAT[c].n}</b>${ORDER.filter(t=>DEFS[t].cat===c).map(t=>`<button data-t="${t}">${DEFS[t].n}</button>`).join('')}</div>`).join('');
     lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const A2=arrOf(curT);if(A2.length>=MAX){toast('Max '+MAX+' effekter');return}initAudio();const t=b.dataset.t,e={id:uid(),t,on:1,p:defP(t)};A2.push(e);libOpen=false;changed(e,true,curT);paintWin(true);toast(DEFS[t].n+' · '+tgName(curT))})}
+  /* (v390) the mixer's insert slots and their knobs use the rack directly */
+  window.__rk={arrOf,DEFS,CAT,changed,fmt,openWin:(...a)=>openWin(...a)};
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
     if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id)].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
@@ -17350,6 +17352,46 @@ body.look-studio .duo .d-om i.hot::after{background:radial-gradient(circle,#E9C5
 body.look-studio .duo .d-hint,body.look-studio .duo .d-foot{font-family:var(--f-mono,monospace)}`;
   document.head.appendChild(st);
 })();
+/* ================= (v390) the mixer: insert effects up top, glitch at the bottom =================
+   - every channel's insert effects sit right under its knobs: in full screen one slot per effect (its name, lit when on) and
+     a "+ fx", as many as there is room for; in the small card one button ("fx" / "fx 2"). A tap opens the channel's effects window.
+   - at the bottom (where fx was): "glitch": lit = the channel goes through the glitch engine; tap to keep it out (S.gxEx,
+     the same switch as in the glitch card; the native engine follows it). The Starter's total strip and the loops bus have it too. */
+(()=>{if(typeof mxEl==='undefined'||!mxEl)return;
+  const st=document.createElement('style');st.textContent=`
+.mixer .ms .fxb{display:none!important}
+.mixer .ms .fxz{display:flex;flex-direction:column;min-height:0}
+.mixer .ms .fxs{display:flex;flex-direction:column;gap:3px;margin:2px 3px 0}
+.mixer .ms .fxs button,.mixer .ms .gxb{font:500 8.5px var(--f-mono)!important;letter-spacing:.03em;height:17px;flex:none;padding:0 2px!important;border:0;border-radius:var(--dk-r2,3px);background:transparent;color:inherit;
+  box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.14));opacity:.55;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mixer .ms .fxs button.has{opacity:.9}.mixer .ms .fxs button.on{background:#ECEAE3;color:#111211;box-shadow:none;opacity:1}
+.mixer .ms .fxs button.e2{display:none}
+.fullhost .mixer .ms .fxs button.e2{display:block}.fullhost .mixer .ms .fxs button.e2.x{display:none}
+.mixer .ms .gxb{margin:2px 3px 0}.mixer .ms .gxb.on{opacity:.9;color:var(--tc,#ECEAE3);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc,#fff) 55%,transparent)}
+.mixer .ms .gxb.off{text-decoration:line-through;opacity:.35}
+.mixer .ms .gxb.sp,.mixer .ms .fxs.sp{visibility:hidden;pointer-events:none}
+.mixer .ms .mlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;document.head.appendChild(st);
+  const RK=()=>window.__rk;
+  const short=e=>{const d=RK()&&RK().DEFS[e.t];return (d?d.n:e.t).toLowerCase()};
+  const tgOf=el=>{const i=+el.dataset.ti;return Number.isFinite(i)&&TRACKS[i]?'c:'+TRACKS[i].id:null};
+  const gxIdOf=el=>{if(el.dataset.ti!=null&&TRACKS[+el.dataset.ti])return TRACKS[+el.dataset.ti].id;if(el.matches('.sx-all'))return '@stx';if(el.matches('.bus')&&el.dataset.b==='lp')return '@lp';return null};
+  function ensure(el){
+    const tg=tgOf(el),before=el.querySelector(':scope>.fd');if(!before)return;
+    if(!el.querySelector(':scope>.fxz')){const z=document.createElement('div');z.className='fxz';const s=document.createElement('div');s.className='fxs'+(tg?'':' sp');
+      for(let k=0;k<4;k++){const b=document.createElement('button');b.className=k?'e2':'';b.textContent='fx';
+        if(tg){b.title='Insert effects';b.onclick=ev=>{ev.stopPropagation();const r=RK();if(!r)return;const e=r.arrOf(tg)[k];r.openWin(false,e?e.id:null,tg)}}else{b.tabIndex=-1;b.setAttribute('aria-hidden','true')}s.appendChild(b)}
+      z.appendChild(s);el.insertBefore(z,before)}
+    if(!el.querySelector(':scope>.gxb')){const id=gxIdOf(el),b=document.createElement(id?'button':'span');b.className='gxb'+(id?'':' sp');b.textContent='glitch';
+      if(id)b.onclick=ev=>{ev.stopPropagation();const E=gxEx();if(E[id])delete E[id];else E[id]=1;try{initAudio();gxrApply()}catch(_){globalThis.__el&&globalThis.__el(_)}save();paint();window.gxrPaint&&window.gxrPaint()};
+      el.insertBefore(b,el.querySelector(':scope>.mlab')||null)}}
+  function paint(){const r=RK(),E=gxEx();
+    mxEl.querySelectorAll(':scope>.ms').forEach(el=>{ensure(el);const tg=tgOf(el);
+      const g=el.querySelector(':scope>.gxb:not(.sp)');if(g){const id=gxIdOf(el),out=!!E[id];g.classList.toggle('on',!out);g.classList.toggle('off',out);g.title=out?'Kept out of glitch · tap to let it through':'Goes through glitch · tap to keep it out'}
+      if(!tg||!r)return;const A2=r.arrOf(tg),full=!!el.closest('.fullhost');
+      el.querySelectorAll(':scope>.fxz>.fxs>button').forEach((b,k)=>{let txt,has,on;if(k===0&&!full){txt=A2.length?'fx '+A2.length:'fx';has=A2.length>0;on=A2.some(x=>x.on)}else{const e=A2[k];txt=e?short(e):(k===A2.length?'+ fx':'fx');has=!!e;on=!!(e&&e.on)}
+        if(b.textContent!==txt)b.textContent=txt;b.classList.toggle('has',has);b.classList.toggle('on',on);b.classList.toggle('x',k>0&&k>A2.length)})})}
+  setInterval(paint,400);paint();window.__mxFxPaint=paint;
+  {const _b=buildMixer;buildMixer=function(){const r=_b.apply(this,arguments);try{paint()}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;
@@ -17393,15 +17435,19 @@ window.__seq={S,play,stop,applyAll,GX,nudgeStep,setLook,SMP,SE,Aref:()=>A,openEx
   const st=document.createElement('style');st.textContent=`
 .card.mixer .mx-wrap{-webkit-mask-image:none!important;mask-image:none!important;padding-right:0!important;margin-right:0}
 .card.mixer .mx>.ms.master{right:0;margin-left:8px}
-.card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:-10px 0 0 #121215,-18px 0 14px -6px rgba(0,0,0,.55)}
-body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-slot,.daw .dw-cl) .card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:inset 1px 0 0 var(--dk-line,#333),-10px 0 0 var(--dk-solid,#121215),-20px 0 14px -6px rgba(0,0,0,.5)!important}
+.card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:-16px 0 0 #121215,-24px 0 14px -6px rgba(0,0,0,.55)}
+body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-slot,.daw .dw-cl) .card.mixer .mx-wrap.ovf .mx>.ms.master{box-shadow:inset 1px 0 0 var(--dk-line,#333),-16px 0 0 var(--dk-solid,#121215),-26px 0 14px -6px rgba(0,0,0,.5)!important}
 .card.mixer.sx-off .mx>.ms.sx:not(.sx-all){display:none}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span{font-size:0}
 .card.mixer.sx-off .mx>.ms.sx-all .nm span::after{content:"starter";font-size:9.5px}
-.fullhost .card.mixer .mx>.ms{min-width:48px}
+.fullhost .card.mixer .mx>.ms{min-width:54px}
+.fullhost .card.mixer .mx{gap:4px}
+.fullhost .card.mixer .mx>.ms{display:flex;flex-direction:column;gap:5px}
+.fullhost .card.mixer .mx>.ms>.fxz{flex:1 1 0;min-height:39px;overflow:hidden}
+.fullhost .card.mixer .mx>.ms:not(:has(>.fxz)){justify-content:flex-end}
+.fullhost .card.mixer .mx>.ms>.fd{flex:none;min-height:0;height:calc(clamp(180px,calc(100vh - 660px),560px) / var(--mxz,1))}
 .fullhost .card.mixer .mx>.ms-sep{flex:0 0 12px}
 .card.mixer .mx{zoom:var(--mxz,1)}
-.fullhost .card.mixer .ms .fd{min-height:calc(clamp(200px,calc(100vh - 560px),560px) / var(--mxz,1))}
 .card.mixer .mxz{min-width:44px;font-variant-numeric:tabular-nums}
 .fullhost .card.mixer .ms .mlab{font-size:9px;letter-spacing:0;padding:5px 1px;text-overflow:clip}
 .card.mixer.sx-off .mx>.ms.sx-all .mlab{font-size:0}
