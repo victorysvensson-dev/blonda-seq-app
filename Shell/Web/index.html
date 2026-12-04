@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v395</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v396</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3196,6 +3196,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
     <div class="clock"><span id="clock" data-dh="42"></span><small id="pos">01·1</small></div>
     <div class="bar16" id="bar16"></div>
     <div class="tr-r">
+      <button class="kbtn" id="mxBtn" aria-label="Mixer" title="Mixer"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16" stroke-width="1.6"/><rect x="3.6" y="12.5" width="4.8" height="3.2" rx=".8" fill="currentColor" stroke="none"/><rect x="9.6" y="6.5" width="4.8" height="3.2" rx=".8" fill="currentColor" stroke="none"/><rect x="15.6" y="14.5" width="4.8" height="3.2" rx=".8" fill="currentColor" stroke="none"/></svg></button>
       <button class="kbtn" id="kbBtn" aria-label="Klaviatur" title="Klaviatur (K)"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2.6" stroke-width="2"/><path d="M5.95 4.5h2.6v7.6h-2.6zM10.7 4.5h2.6v7.6h-2.6zM15.45 4.5h2.6v7.6h-2.6z" fill="currentColor" stroke="none"/><path d="M7.25 12v7M12 12v7M16.75 12v7" stroke-width="1.6"/></svg></button>
       <button class="rec" id="recBtn" aria-label="Spela in"><i></i></button>
       <button class="play" id="playBtn" aria-label="Spela"><svg id="playIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
@@ -11497,7 +11498,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v395</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v396</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17639,7 +17640,16 @@ body .rk b sup{font:500 8px var(--f-mono)!important;opacity:.55;margin-left:1px}
 body .rk small{font:500 9px var(--f-mono)!important;letter-spacing:.06em!important;opacity:.55}
 body .knob .kv{font-size:9.5px!important;letter-spacing:-.04em!important}
 body .knob .face{transition:filter .15s}
-body .knob:active .face{filter:drop-shadow(0 0 6px rgba(242,195,24,.35))}`;document.head.appendChild(st)})();
+body .knob:active .face{filter:drop-shadow(0 0 6px rgba(242,195,24,.35))}
+/* (v396) every full screen fills the whole screen under the top menu (the menu stays) */
+#fullHost{padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important}
+#fullHost>.card{width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;border-radius:0!important;border-left:0!important;border-right:0!important;border-bottom:0!important}
+#mxBtn.on{color:#F2C318}`;document.head.appendChild(st);
+  /* (v396) the mixer button beside the master deck's: opens the mixer in full screen, a second press closes it */
+  const b=document.getElementById('mxBtn');if(!b)return;
+  b.onclick=e=>{e.stopPropagation();const fh=document.getElementById('fullHost'),inFull=fh&&fh.querySelector('.card.mixer');const c=document.querySelector('.card.mixer');if(!c)return;const f=c.querySelector('.cfull');if(inFull){if(f)f.click();return}
+    const other=fh&&fh.classList.contains('show')&&fh.querySelector('.card .cfull');if(other)other.click();setTimeout(()=>{const f2=document.querySelector('.card.mixer .cfull');if(f2)f2.click()},other?60:0)};
+  setInterval(()=>{const fh=document.getElementById('fullHost');b.classList.toggle('on',!!(fh&&fh.querySelector('.card.mixer')))},300)})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;
