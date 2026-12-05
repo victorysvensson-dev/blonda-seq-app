@@ -68,6 +68,20 @@ int main(int argc, char** argv) {
         expect(calmMin < -0.3f && dyLo < -0.5f, "calm and the dynamic EQ report what they cut");
         expect(clipMax > 3.f, "the clipper reports how far over the ceiling it is driven");
     }
+    {   // (v415) a drum step's pitch (web st.pt, the piano roll on a drum): +12 plays the kick an octave up
+        auto kickOnly = [&](float pt) { V Q; blonda::json::parse(base, Q); V& pats = Q.at("pats");
+            for (auto& pt0 : pats.arr) for (auto& row : pt0.arr) for (auto& c : row.arr) if (c.type == V::Object) { c.at("v") = V::number(0); c.erase("pt"); }
+            for (int q : {0, 8}) { V& c = pats.arr[0].arr[0].arr[q]; c.at("v") = V::number(1); if (pt) c.at("pt") = V::number(pt); }
+            if (Q.at("roll").type == V::Array) for (auto& r : Q.at("roll").arr) if (r.type == V::Object) for (auto& kv : r.obj) kv.second = V::array();
+            if (Q.at("stx").type == V::Object) Q.at("stx").at("on") = V::number(0);
+            if (Q.at("loops").type == V::Array) for (auto& L : Q.at("loops").arr) if (L.type == V::Object) L.at("on") = V::number(0);
+            Q.at("song") = V::number(0); Q.at("pat") = V::number(0); if (Q.at("dk").type == V::Object) Q.at("dk").erase("kick");
+            return blonda::json::dump(Q); };
+        auto tuned = [&](float t) { V Q; blonda::json::parse(kickOnly(0), Q); Q.at("params").at("kick").at("tune") = V::number(t); return blonda::json::dump(Q); };
+        const auto y0 = render(kickOnly(0), 1), y1 = render(kickOnly(12), 1), yT = render(tuned(12), 1);
+        std::printf("     drum step pitch: +12 on the step vs tune +12 on the track: rms diff %.2g, vs as it is %.2g\n", diff(y1, yT), diff(y1, y0));
+        expect(diff(y1, yT) < 1e-6 && diff(y1, y0) > 1e-3, "a drum step's pitch (+12) plays like the track tuned +12 (as the web adds it to tune)");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }

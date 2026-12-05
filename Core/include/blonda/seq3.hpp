@@ -34,7 +34,7 @@ inline int melK(int t) { return t <= 9 ? t - 6 : t - 16; }
 inline int melT(int k) { return k < 4 ? 6 + k : 16 + k; }
 enum TrackId { T_KICK, T_SNARE, T_CLAP, T_HAT, T_OHAT, T_PERC, T_BASS, T_KEYS, T_LEAD, T_PAD };
 
-struct Cell { int v = 0, n = 0, r = 1; float p = 1.f, vel = -1.f, o = 0.f; int c = -1; };   // o: nudge, share of a step (-0.5 early … +0.5 late); c: chop slice (-1 = the step's own number)
+struct Cell { int v = 0, n = 0, r = 1; float p = 1.f, vel = -1.f, o = 0.f; int c = -1; float pt = 0.f; };   // (v415) pt: a drum step's pitch in semitones (web st.pt: the tracker's pitch, the piano roll on a drum)   // o: nudge, share of a step (-0.5 early … +0.5 late); c: chop slice (-1 = the step's own number)
 struct RollNote { float s = 0, l = 1; int n = 60; float v = .72f; int id = -1, g = -1; };
 struct TrackParams { float level = .5f, tune = 0, decay = .4f, tone = .5f, pan = 0, echo = 0, space = 0; };
 struct TrackFX { float drive = 0, filt = 0, reso = 0, crush = 0, comp = 0, pump = 0; };
@@ -330,7 +330,7 @@ public:
 
 private:
     Glitch glitch_;
-    MidiOutEv mout_[256]; int outN_ = 0; bool liveCall_ = false; int liveKey_ = -1; double tapeRate_ = 1;   // (v386) half time   // (v383) the live pad note being started (hold mode)
+    MidiOutEv mout_[256]; int outN_ = 0; bool liveCall_ = false; int liveKey_ = -1; float stepPt_ = 0; double tapeRate_ = 1;   // (v386) half time   // (v383) the live pad note being started (hold mode)
     void outPush(const MidiOutEv& e) { if (outN_ < 256) mout_[outN_++] = e; }
     double nowT_ = 0;   // start of the block being scheduled (nudged steps never land before it)
     struct Ev { long long f; int track; float vel; int note; float ls; int glide; };   // f = absolute frame

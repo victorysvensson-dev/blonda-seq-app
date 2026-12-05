@@ -8,7 +8,22 @@ const rSel=new Set(),rPtr=new Map(),rPress=new Map();
 const SNAPS=[[1,'1/16'],[.5,'1/32'],[.25,'1/64']],LENS=[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2'],[16,'1 takt']];
 const rSnap=()=>SNAPS[rSnapI][0],rLen=()=>LENS[rLenI][0];
 const inScale=n=>[0,2,3,5,7,8,10].includes(((n-9)%12+12)%12),isBlack=n=>[1,3,6,8,10].includes(n%12);
-const RN=()=>S.roll[S.pat][TRACKS[rT].id];
+/* (v415) a drum in the piano roll: its steps are notes (one step long). C4 is the sound as it is; up or down pitches it
+   (the step's pitch, pt, semitones), or on a chopped drum picks the part (C4 = part 1, C#4 = part 2 …, the step's c).
+   Connected to: the steps' pt and c, which the pattern, the tracker, the sequencer and the app's engine already play;
+   nothing new is saved (the notes are made from the steps each time). */
+const isDrumR=()=>!!(TRACKS[rT]&&!TRACKS[rT].mel);
+let DR=[],DRk='';
+const drSig=()=>{const id=TRACKS[rT].id,C=typeof chopOf==='function'?chopOf(id):null;return S.pat+'|'+rT+'|'+(C?C.cuts.length:0)+'|'+S.pats[S.pat][rT].map(c=>c.v?c.v+':'+(c.c??'')+':'+(c.pt||0):'0').join(',')};
+function drNotes(){const k=drSig();if(k===DRk)return DR;DRk=k;const id=TRACKS[rT].id,C=typeof chopOf==='function'?chopOf(id):null,n=C?C.cuts.length:0;
+  DR=S.pats[S.pat][rT].map((c,q)=>c.v?{s:q,l:1,n:60+(n?(((c.c!=null?c.c:q)%n)+n)%n:(c.pt||0)),v:c.v===2?1:.72,id:nid()}:null).filter(Boolean);return DR}
+function drSync(){const id=TRACKS[rT].id,C=typeof chopOf==='function'?chopOf(id):null,n=C?C.cuts.length:0,row=S.pats[S.pat][rT];
+  for(let q=0;q<16;q++){const ns=DR.filter(x=>Math.floor(x.s+1e-6)===q);if(!ns.length){if(row[q].v)clrStep(row[q]);continue}
+    const nt=ns.reduce((a,b)=>b.v>a.v?b:a);ns.forEach(x=>{x.s=q;x.l=1});row[q].v=nt.v>=.95?2:1;const val=nt.n-60;
+    if(n){const c=Math.max(0,Math.min(n-1,val));if(c===q%n)delete row[q].c;else row[q].c=c;delete row[q].pt}
+    else{const pt=Math.max(-24,Math.min(24,val));if(pt)row[q].pt=pt;else delete row[q].pt}}
+  for(let i=DR.length-1;i>=0;i--){const x=DR[i];if(DR.findIndex(y=>Math.floor(y.s+1e-6)===Math.floor(x.s+1e-6))!==i)DR.splice(i,1)}DRk=drSig()}
+const RN=()=>isDrumR()?drNotes():S.roll[S.pat][TRACKS[rT].id];
 function rGeom(){const w=rCv.clientWidth,h=rCv.clientHeight,gw=Math.max(1,w-KW);return {w,h,gw,sw:gw/16*rZoom,rows:HI-LO+1}}
 function rClamp(){const g=rGeom();rSX=clamp(rSX,0,Math.max(0,g.sw*16-g.gw));rSY=clamp(rSY,0,Math.max(0,g.rows*rRowH-g.h))}
 function rCenter(){const ns=RN().map(n=>n.n);if(!ns.length)ns.push(firstNote(rT));const mid=(Math.min(...ns)+Math.max(...ns))/2,g=rGeom();rSY=(HI-mid+.5)*rRowH-g.h/2;rClamp()}
@@ -16,19 +31,20 @@ const rX=s=>KW+s*rGeom().sw-rSX,rY=n=>(HI-n)*rRowH-rSY;
 const posS=x=>(x-KW+rSX)/rGeom().sw,posN=y=>HI-Math.floor((y+rSY)/rRowH);
 const scaleFix=n=>(!rScale||inScale(n))?n:(inScale(n+1)?n+1:n-1);
 function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,1,w/2,h/2));   /* (v348) the BLONDA look: square notes (a 1 px softening at most) */c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-function commitRoll(){RN().sort((a,b)=>a.s-b.s||a.n-b.n);syncCells(S.pat,rT);renderCells();save();rInfo()}
+function commitRoll(){RN().sort((a,b)=>a.s-b.s||a.n-b.n);if(isDrumR())drSync();else syncCells(S.pat,rT);renderCells();save();rInfo()}
 function rInfo(){const id=TRACKS[rT].id,e=S.inst[id]||'analog';$('#rollName').textContent=TRACKS[rT].name;
-  $('#rollInfo').textContent='mönster '+'ABCD'[S.pat]+' · '+RN().length+' toner · '+ENG[e].name.toLowerCase()+(rSel.size?' · '+rSel.size+' markerade':'')+(rDrag&&/resize/.test(rDrag.type)&&rDrag.nt?' · längd '+(Math.round(rDrag.nt.l*1000)/1000).toString().replace('.',',')+' steg':'')}
-function rAud(n,v){if(!prevOn())return;initAudio();ctx.resume();trigger(rT,ctx.currentTime+.005,v||.8,n,Math.max(1,Math.min(4,rLen())))}
+  $('#rollInfo').textContent='mönster '+'ABCD'[S.pat]+' · '+RN().length+' toner · '+(isDrumR()?(typeof chopOf==='function'&&chopOf(id)?'chop · C4 = part 1':'drum · C4 = as it is'):ENG[e].name.toLowerCase())+(rSel.size?' · '+rSel.size+' markerade':'')+(rDrag&&/resize/.test(rDrag.type)&&rDrag.nt?' · längd '+(Math.round(rDrag.nt.l*1000)/1000).toString().replace('.',',')+' steg':'')}
+function rAud(n,v){if(!prevOn())return;initAudio();ctx.resume();if(isDrumR()){const id=TRACKS[rT].id,C=typeof chopOf==='function'?chopOf(id):null;if(C){chopHit(rT,Math.max(0,Math.min(C.cuts.length-1,n-60)));return}const o=SFX;SFX={pt:Math.max(-24,Math.min(24,n-60))};try{trigger(rT,ctx.currentTime+.005,v||.8,n,1)}finally{SFX=o}return}trigger(rT,ctx.currentTime+.005,v||.8,n,Math.max(1,Math.min(4,rLen())))}
 function rUI(){roll.style.setProperty('--rc',TRACKS[rT].hex);
   [...$('#rollTrk').children].forEach(b=>b.classList.toggle('on',+b.dataset.t===rT));
   $('#rSnap').textContent='snap '+SNAPS[rSnapI][1];$('#rLen').textContent='längd '+LENS[rLenI][1];
   $('#rScale').classList.toggle('on',rScale);$('#rGlT').textContent=TRACKS[rT]&&S.inst[TRACKS[rT].id]==='acid'?'glide: acid slide tid':'glide '+Math.round((S.glideT||.07)*1000)+' ms';$('#rGhost').classList.toggle('on',rGhost);
   const id=TRACKS[rT].id,ch=$('#rChord');ch.hidden=!(id==='keys'||id==='pad');ch.classList.toggle('on',!!(S.chord&&S.chord[id]!==0));
   document.querySelectorAll('#rollTool button').forEach(b=>b.classList.toggle('on',b.dataset.m===rMode));rInfo()}
-MEL.forEach(ti=>{const t=TRACKS[ti],b=document.createElement('button');b.className='rtk';b.dataset.t=ti;b.dataset.ti=ti;regTC(b,t,'--c');b.innerHTML=`<i></i>${t.name.toLowerCase()}`;
-  b.onclick=()=>{if(rT===ti)return;rT=ti;rSel.clear();select(ti);rCenter();rUI();rAud(firstNote(ti),.8)};$('#rollTrk').appendChild(b)});
-function openRoll(ti){rT=TRACKS[ti]&&TRACKS[ti].mel?ti:(TRACKS[S.sel].mel?S.sel:8);rSel.clear();rOpen=true;roll.classList.add('open');roll.setAttribute('aria-hidden','false');rUI();requestAnimationFrame(()=>{rCenter()})}
+function rTrkList(){const box=$('#rollTrk');box.innerHTML='';const D=(window.trkDrums?window.trkDrums():[]);[...MEL,...D].forEach(ti=>{const t=TRACKS[ti],b=document.createElement('button');b.className='rtk';b.dataset.t=ti;b.dataset.ti=ti;regTC(b,t,'--c');b.innerHTML=`<i></i>${t.name.toLowerCase()}`;
+  if(!t.mel)b.classList.add('rtk-d');b.onclick=()=>{if(rT===ti)return;rT=ti;rSel.clear();DRk='';select(ti);rCenter();rUI();rAud(t.mel?firstNote(ti):60,.8)};box.appendChild(b)})}
+rTrkList();
+function openRoll(ti){rTrkList();rT=TRACKS[ti]?ti:(TRACKS[S.sel]?S.sel:8);DRk='';rSel.clear();rOpen=true;roll.classList.add('open');roll.setAttribute('aria-hidden','false');rUI();requestAnimationFrame(()=>{rCenter()})}
 function closeRoll(){rOpen=false;roll.classList.remove('open');roll.setAttribute('aria-hidden','true');rDrag=null;requestAnimationFrame(()=>{synIn.style.setProperty('--rx','0deg');synIn.style.setProperty('--ry','0deg');synCard.style.display='none';void synCard.offsetWidth;synCard.style.display='';refreshInst()})}
 window.openRoll=openRoll;window.closeRoll=closeRoll;window.rollIsOpen=()=>rOpen;
 $('#actRoll').onclick=()=>openRoll(S.sel);$('#synRoll').onclick=e=>{e.stopPropagation();openRoll(synT)};$('#rollClose').onclick=closeRoll;

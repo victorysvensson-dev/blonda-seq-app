@@ -300,7 +300,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     for (int pi = 0; pi < kPatterns; ++pi) {
         for (int ti = 0; ti < kTracks; ++ti) for (int s = 0; s < kSteps; ++s) {
             const json::Value& c = S["pats"][pi][ti][s]; Cell& x = cells[pi][ti][s];
-            x.v = (int)c["v"].numOr(0); x.n = (int)c["n"].numOr(0); x.r = (int)c["r"].numOr(1); x.p = (float)c["p"].numOr(1); x.vel = (float)c["vel"].numOr(-1); x.o = std::max(-.5f, std::min(.5f, (float)c["o"].numOr(0))); x.c = (int)c["c"].numOr(-1);
+            x.v = (int)c["v"].numOr(0); x.n = (int)c["n"].numOr(0); x.r = (int)c["r"].numOr(1); x.p = (float)c["p"].numOr(1); x.vel = (float)c["vel"].numOr(-1); x.o = std::max(-.5f, std::min(.5f, (float)c["o"].numOr(0))); x.c = (int)c["c"].numOr(-1); x.pt = std::max(-24.f, std::min(24.f, (float)c["pt"].numOr(0)));
         }
         for (int k = 0; k < kMel; ++k) {
             const json::Value& R = S["roll"][pi][kMelIds[k]]; roll[pi][k].clear(); std::map<std::string, int> ids;
@@ -397,6 +397,7 @@ std::string Project::toJSON(const std::string& base) const {
             if (x.vel >= 0) c.at("vel") = V::number(x.vel); else c.erase("vel");
             if (x.o != 0) c.at("o") = V::number(x.o); else c.erase("o");
             if (x.c >= 0) c.at("c") = V::number(x.c); else c.erase("c");
+            if (x.pt != 0) c.at("pt") = V::number(x.pt); else c.erase("pt");
         }
         for (int k = 0; k < kMel; ++k) {
             const auto& R = roll[pi][k]; V arr = V::array();
@@ -692,7 +693,7 @@ void Seq3::startSample(int i, long long f, float vel, int slice) {
     if (R.n > 0) { const int k = ((slice % R.n) + R.n) % R.n; st = R.cuts[k] * D; en = (k + 1 < R.n ? R.cuts[k + 1] : 1.f) * D; }
     else { st = R.st * D; en = R.en * D; }
     en = std::max(en, st + 2);
-    const double rate = std::pow(2.0, p.tune / 12.0);
+    const double rate = std::pow(2.0, (p.tune + stepPt_) / 12.0);
     v->rate = R.rev ? -rate : rate; v->stPos = st; v->enPos = en; v->pos = R.rev ? en - 1 : st;
     const double len = (en - st) / (double)sr_ / rate;
     v->len = p.decay >= .97f ? len : std::min(len, .025 + std::pow((double)p.decay, 1.7) * 2.6);
@@ -863,7 +864,7 @@ void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide)
     if (isDrumT(i)) {   // drums are built at schedule time (like the web), so a later closed hat can choke a scheduled open hat
         if (i == T_KICK && isMuted(i)) return;
         if (isDunk(i)) {   // DUNK: the channel named in S.dk ('dk:<channel>') plays into this track's strip
-            const TrackParams& tp = P_.params[i]; dunk_.trigger(dunkCh(i), (int)std::max(0LL, f - frame_), vel, dunk::TrackMod{tp.tune, tp.decay, tp.tone}, i);
+            const TrackParams& tp = P_.params[i]; dunk_.trigger(dunkCh(i), (int)std::max(0LL, f - frame_), vel, dunk::TrackMod{tp.tune + stepPt_, tp.decay, tp.tone}, i);
             if (i == T_KICK) pump((double)f / sr_);
             return;
         }
@@ -872,7 +873,8 @@ void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide)
             for (auto& v : svox_) if (v.active && !v.choked && v.start < f && v.track >= 0 && v.track < kTracks && P_.ck[v.track]) { v.choked = true; v.chokeAt = f; }
             for (int j = 0; j < kTracks; ++j) if (P_.ck[j] && isDrumT(j) && !dsmp_[j] && !isDunk(j)) drums_[j].chokeAllAt(f);
         }
-        if (dsmp_[i]) startSample(i, f, vel, note >= 1000 ? note - 1000 : 0); else drums_[i].triggerAt(vel, f);
+        if (dsmp_[i]) startSample(i, f, vel, note >= 1000 ? note - 1000 : 0);
+        else { const float t0 = drums_[i].params.tune; drums_[i].params.tune = t0 + stepPt_; drums_[i].triggerAt(vel, f); drums_[i].params.tune = t0; }
         if (i == T_KICK) pump((double)f / sr_);
         return;
     }
@@ -952,10 +954,12 @@ void Seq3::scheduleStep(long long) {
             const float vel = st.vel >= 0 ? st.vel : (st.v == 2 ? 1.f : .72f); const int rr = st.r > 0 ? st.r : 1;
             const double tn = std::max(nowT_, t + st.o * sd);   // nudged steps: early or late by a share of a step
             const int nn = isDrumT(i) ? 1000 + (st.c >= 0 ? st.c : q) : st.n;   // drums: which chop slice (the step's own number unless it picked one)
+            stepPt_ = isDrumT(i) ? st.pt : 0.f;   // (v415) web SFX.pt: the step's pitch goes on the drum's tune
             for (int r = 0; r < rr; ++r) trigger(i, (long long)std::llround((tn + r * sd / rr) * sr_), vel * (r ? .8f : 1.f), nn, 1, -1);
             // DUNK fills (Microtonic): a roll of FillRate hits inside the step
             if (isDunk(i) && P_.dunkFillRate > 0 && pat < kPatterns) { const int c = dunkCh(i); if (c >= 0 && c < 8 && P_.dunkFill[pat][c][q]) { const double gap = sd / std::max(1.f, P_.dunkFillRate); float v = vel;
                 for (int k = 1; k * gap < sd - 1e-4; ++k) { v *= .8f; trigger(i, (long long)std::llround((tn + k * gap) * sr_), v, nn, 1, -1); } } }
+            stepPt_ = 0;
         }
     }
     if (P_.orb.any || P_.orb.fe > 0 || P_.orb.fh) {   // Orbit (web orbStep / orbHits): each ring on the 16ths, step = global step mod its length, swing on the odd global steps
