@@ -136,12 +136,12 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* --- engine area --- */
   function buildEng(e){undock();engBox.innerHTML='';{const o=rsObj(e),d=e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass):DEFS.eng[e];if(o&&d)for(const k in d)if(o[k]==null)o[k]=JSON.parse(JSON.stringify(d[k]))}
     if(RS_CLONE[e]){const c=document.querySelector('.card[data-clone="'+e+'"]');if(c){dockMark=document.createComment('rs');c.before(dockMark);engBox.appendChild(c);docked=c;c.classList.remove('cl-off')}}
-    else{const D=ENG[e]||{};(RS_SEC[e]||[['ljud',rsParams(e).map(q=>q.k)]]).forEach(([t,keys])=>{const s=document.createElement('section');s.className='rs-sec';s.innerHTML=`<h5>${t}</h5><div class="rs-row"></div>`;const row=s.querySelector('.rs-row');
+    else{const D=ENG[e]||{};(RS_SEC[e]||[[e==='enkel'?'shape':'ljud',rsParams(e).map(q=>q.k)]]).forEach(([t,keys])=>{const s=document.createElement('section');s.className='rs-sec';s.innerHTML=`<h5>${t}</h5><div class="rs-row"></div>`;const row=s.querySelector('.rs-row');
       keys.forEach(k=>{if(k[0]==='@'){const kk=k.slice(1),o=e==='analog'&&kk==='wave'?{ch:RS_WAVE}:(D.opts||[]).find(o=>o.k===kk);if(o)row.appendChild(choice(e,kk,{wave:'våg',slide:'slide',duty:'puls',oct:'oktav',arpm:'arpeggio',shape:'wob-form',pre:'förval'}[kk]||kk,o.ch))}
         else{const q=rsQ(e,k);if(q&&typeof rsGet(e,k)==='number')row.appendChild(knob(e,q))}});engBox.appendChild(s)})}
     /* (v272) Starter: which of the Starter's sounds the track plays */
     if(e==='enkel'&&window.ENK){const s=document.createElement('section'),c=ENK.get(RS.id),mk=(v,l)=>`<button data-ek="${v}" class="${v===c?'on':''}">${l}</button>`;s.className='rs-sec rs-ek';
-      s.innerHTML=`<h5>sound</h5><div class="rs-ch"><small>poly</small><div class="opts">${ENK.poly().map(v=>mk(v,v)).join('')}</div></div><div class="rs-ch"><small>sub</small><div class="opts">${ENK.subs().map(v=>mk(v,v.replace(/^s:/,''))).join('')}</div></div>`;
+      s.innerHTML=`<h5>starter sound</h5><div class="rs-ch"><small>poly</small><div class="opts">${ENK.poly().map(v=>mk(v,v)).join('')}</div></div><div class="rs-ch"><small>sub</small><div class="opts">${ENK.subs().map(v=>mk(v,v.replace(/^s:/,''))).join('')}</div></div>`;
       s.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{pushHist();ENK.set(RS.id,b.dataset.ek);try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}save();build();prevNote()});engBox.prepend(s)}
     /* (v250) Sample+: the sound itself – its sample drawn, and the picker */
     if(e==='msx'&&window.TEX){const I=TEX.instruments.get((S.ms||{})[RS.id]),L=TEX.list(),s=document.createElement('section');s.className='rs-sec rs-msx';

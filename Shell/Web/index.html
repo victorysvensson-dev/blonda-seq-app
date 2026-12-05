@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v412</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v413</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -9107,7 +9107,7 @@ function stxLaneOf(l){return {g:1,pan:0}}
   S.eng.enkel=Object.assign({},DEFS.eng.enkel,S.eng.enkel||{});
   const pc=v=>[String(Math.round(v*100)),'%'];
   /* (v272) named Starter (it plays the Starter's sounds), with a real ADSR: the middle of each knob is the sound as it was */
-  const ef=v=>Math.abs(v-.5)<.004?['sound','']:[(v>.5?'+':'')+Math.round((v-.5)*200),'%'];
+  const ef=v=>Math.abs(v-.5)<.004?['0','%']:[(v>.5?'+':'')+Math.round((v-.5)*200),'%'];
   ENG.enkel={name:'Simple',tag:'the starter synth · adsr',dot:'#F07AB0',ps:[{k:'a',l:'attack',f:ef},{k:'d',l:'decay',f:ef},{k:'s',l:'sustain',f:ef},{k:'r',l:'release',f:ef},{k:'ton',l:'tone',f:pc},{k:'drv',l:'drive',f:pc},{k:'br',l:'width',f:pc},{k:'tejp',l:'tape',f:pc},{k:'eko',l:'echo',f:pc}],opts:[]};
   try{window.__roleSet&&0}catch(e){globalThis.__el&&globalThis.__el(e)}
   ENG.smp={name:'Sampler',tag:'starterns röst och ljud',ps:[],opts:[]};DEFS.eng.smp={};if(!S.eng.smp)S.eng.smp={};
@@ -10715,12 +10715,12 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* --- engine area --- */
   function buildEng(e){undock();engBox.innerHTML='';{const o=rsObj(e),d=e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass):DEFS.eng[e];if(o&&d)for(const k in d)if(o[k]==null)o[k]=JSON.parse(JSON.stringify(d[k]))}
     if(RS_CLONE[e]){const c=document.querySelector('.card[data-clone="'+e+'"]');if(c){dockMark=document.createComment('rs');c.before(dockMark);engBox.appendChild(c);docked=c;c.classList.remove('cl-off')}}
-    else{const D=ENG[e]||{};(RS_SEC[e]||[['ljud',rsParams(e).map(q=>q.k)]]).forEach(([t,keys])=>{const s=document.createElement('section');s.className='rs-sec';s.innerHTML=`<h5>${t}</h5><div class="rs-row"></div>`;const row=s.querySelector('.rs-row');
+    else{const D=ENG[e]||{};(RS_SEC[e]||[[e==='enkel'?'shape':'ljud',rsParams(e).map(q=>q.k)]]).forEach(([t,keys])=>{const s=document.createElement('section');s.className='rs-sec';s.innerHTML=`<h5>${t}</h5><div class="rs-row"></div>`;const row=s.querySelector('.rs-row');
       keys.forEach(k=>{if(k[0]==='@'){const kk=k.slice(1),o=e==='analog'&&kk==='wave'?{ch:RS_WAVE}:(D.opts||[]).find(o=>o.k===kk);if(o)row.appendChild(choice(e,kk,{wave:'våg',slide:'slide',duty:'puls',oct:'oktav',arpm:'arpeggio',shape:'wob-form',pre:'förval'}[kk]||kk,o.ch))}
         else{const q=rsQ(e,k);if(q&&typeof rsGet(e,k)==='number')row.appendChild(knob(e,q))}});engBox.appendChild(s)})}
     /* (v272) Starter: which of the Starter's sounds the track plays */
     if(e==='enkel'&&window.ENK){const s=document.createElement('section'),c=ENK.get(RS.id),mk=(v,l)=>`<button data-ek="${v}" class="${v===c?'on':''}">${l}</button>`;s.className='rs-sec rs-ek';
-      s.innerHTML=`<h5>sound</h5><div class="rs-ch"><small>poly</small><div class="opts">${ENK.poly().map(v=>mk(v,v)).join('')}</div></div><div class="rs-ch"><small>sub</small><div class="opts">${ENK.subs().map(v=>mk(v,v.replace(/^s:/,''))).join('')}</div></div>`;
+      s.innerHTML=`<h5>starter sound</h5><div class="rs-ch"><small>poly</small><div class="opts">${ENK.poly().map(v=>mk(v,v)).join('')}</div></div><div class="rs-ch"><small>sub</small><div class="opts">${ENK.subs().map(v=>mk(v,v.replace(/^s:/,''))).join('')}</div></div>`;
       s.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{pushHist();ENK.set(RS.id,b.dataset.ek);try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}save();build();prevNote()});engBox.prepend(s)}
     /* (v250) Sample+: the sound itself – its sample drawn, and the picker */
     if(e==='msx'&&window.TEX){const I=TEX.instruments.get((S.ms||{})[RS.id]),L=TEX.list(),s=document.createElement('section');s.className='rs-sec rs-msx';
@@ -11540,7 +11540,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v412</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v413</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -18038,6 +18038,55 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
   /* the buttons: next to chop in the sample editor */
   {const c=document.getElementById('sedChop');if(c){const b=document.createElement('button');b.className='sed-b';b.id='sedListen';b.title='Record sounds from the microphone, each one becomes a part';b.textContent='● rec';c.after(b);
     b.onclick=()=>{if(typeof SE!=='undefined'&&SE.i!=null)open(SE.i)}}}
+})();
+/* ================= (v413) The synth editor, tidied. One clear top per engine (its colour, its big name, and its own live
+   picture from the old sound module), nothing twice, and the end of every engine in one row: voice · out · mix.
+   - Bris, SH-101 and Moog: their front panels lose their own card title, track buttons ("play on") and preset arrows –
+     the editor's top already has the tracks, PRESET and save sound.
+   - out (the engine's own filter / drive / pan / level, which can be modulated) stays; mix keeps tone, echo, space and the
+     insert effects (level, pan, drive and filter of the channel are in the mixer).
+   - Simple: "starter sound" (which sound) and "shape" (its envelope and tone, 0 % = as the sound is). ================= */
+(()=>{const R=document.getElementById('rs');if(!R)return;
+  const st=document.createElement('style');st.textContent=`
+#rs .rs-top .rs-name,#rs .rs-top .rs-tag{display:none!important}
+#rs .rs-hero{position:relative;flex:none!important;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:18px;align-items:stretch;height:132px;margin:0 0 12px;padding:16px 18px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--ac,#F2C418) 22%,transparent),color-mix(in srgb,var(--ac,#F2C418) 4%,transparent) 55%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac,#F2C418) 30%,transparent)}
+#rs .rs-hero .rh-l{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+#rs .rs-hero .rh-k{display:flex;align-items:center;gap:8px;font:500 9.5px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+#rs .rs-hero .rh-k i{width:9px;height:9px;border-radius:50%;background:var(--ac,#F2C418);box-shadow:0 0 12px var(--ac,#F2C418)}
+#rs .rs-hero .rh-n{font:400 40px/1 var(--f-linje,'BLONDA Linje'),var(--f-mono);color:#F5F5F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rs .rs-hero .rh-t{font:500 10px var(--f-mono);letter-spacing:.04em;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rs .rs-hero .rh-c{position:relative;min-width:0;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.18)}
+#rs .rs-hero .rh-c canvas{position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none!important;display:block}
+#rs .rs-hero .rh-c canvas[data-off]{display:none}
+#rs .rs-eng>.card>.cap,#rs .rs-eng .br-play,#rs .rs-eng .cl-play,#rs .rs-eng .br-nav,#rs .rs-eng .br-cats,#rs .rs-eng .cl-nav,#rs .rs-eng .cl-head{display:none!important}
+#rs .rs-eng>.card{box-shadow:none!important;background:none!important;border:0!important;padding-top:0!important}
+#rs .rs-eng .rs-vm{flex:0 1 230px!important;min-width:200px}
+#rs .rs-eng .rs-vm .rs-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#rs .rs-eng .rs-x-sec{flex:1 1 360px!important}
+#rs .rs-eng .rs-chan{flex:1 1 360px!important}
+#rs .rs-chan .knob[aria-label="level"],#rs .rs-chan .knob[aria-label="pan"],#rs .rs-chan .knob[aria-label="drive"],#rs .rs-chan .knob[aria-label="filter"]{display:none!important}
+#rs .rs-chan .sy-x .ed-sec{display:none!important}
+#rs .rs-chan .sy-x .ed-k>.knob{box-shadow:none!important}
+#rs .rs-eng .rs-vm .rs-ch>small{display:none!important}
+#rs .rs-chan .sy-x .ed-k[data-s="snd"]{--n:3!important}
+#rs .rs-chan .sy-x .ed-fx2{display:block!important;margin-top:10px}
+#rs .rs-chan .sy-x .ed-fx2 .ed-k[data-s="fx"]{display:none!important}
+#rs .rs-chan .sy-x .ed-row{box-shadow:none!important;padding-left:0!important;min-height:0!important}`;document.head.appendChild(st);
+  const hero=document.createElement('div');hero.className='rs-hero';hero.innerHTML='<div class="rh-l"><div class="rh-k"><i></i><span class="rh-trk"></span></div><div class="rh-n"></div><div class="rh-t"></div></div><div class="rh-c"></div>';
+  const main=R.querySelector('.rs-main');if(main)main.parentNode.insertBefore(hero,main);
+  const cvBox=hero.querySelector('.rh-c'),eCv=document.getElementById('engCv'),sCv=document.getElementById('synCv'),homes=[];
+  const take=c=>{if(!c||c.parentNode===cvBox)return;homes.push([c,c.parentNode,c.nextSibling]);cvBox.appendChild(c)};
+  const give=()=>{while(homes.length){const [c,p,n]=homes.pop();try{p.insertBefore(c,n&&n.parentNode===p?n:null)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
+  const cur=()=>{const b=R.querySelector('.rs-trk button.on'),j=b?+b.dataset.j:-1,t=TRACKS[j];return t?{t,e:S.inst[t.id]||'analog'}:null};
+  const H={vm:'voice',x:'out',ch:'mix'};
+  function paint(){if(!document.body.classList.contains('rs-on'))return;const c=cur();if(!c)return;const D=ENG[c.e]||{};
+    hero.querySelector('.rh-n').textContent=c.e==='analog'?'Analog':(D.name||c.e);hero.querySelector('.rh-t').textContent=(D.tag||'').toLowerCase();hero.querySelector('.rh-trk').textContent=c.t.name.toLowerCase();
+    take(eCv);take(sCv);const an=c.e==='analog';if(eCv)eCv.toggleAttribute('data-off',an);if(sCv)sCv.toggleAttribute('data-off',!an);
+    const h=(q,v)=>{const x=R.querySelector(q);if(x&&x.textContent!==v)x.textContent=v};h('.rs-vm>h5',H.vm);h('.rs-x-sec>h5',H.x);h('.rs-chan>h5',H.ch)}
+  try{new MutationObserver(()=>{if(document.body.classList.contains('rs-on'))paint();else give()}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{const eng=R.querySelector('.rs-eng');if(eng)new MutationObserver(()=>paint()).observe(eng,{childList:true})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{const tr=R.querySelector('.rs-trk');if(tr)new MutationObserver(()=>paint()).observe(tr,{subtree:true,attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

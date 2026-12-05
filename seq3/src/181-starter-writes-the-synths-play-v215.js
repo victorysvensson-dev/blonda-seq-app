@@ -24,7 +24,7 @@ function stxLaneOf(l){return {g:1,pan:0}}
   S.eng.enkel=Object.assign({},DEFS.eng.enkel,S.eng.enkel||{});
   const pc=v=>[String(Math.round(v*100)),'%'];
   /* (v272) named Starter (it plays the Starter's sounds), with a real ADSR: the middle of each knob is the sound as it was */
-  const ef=v=>Math.abs(v-.5)<.004?['sound','']:[(v>.5?'+':'')+Math.round((v-.5)*200),'%'];
+  const ef=v=>Math.abs(v-.5)<.004?['0','%']:[(v>.5?'+':'')+Math.round((v-.5)*200),'%'];
   ENG.enkel={name:'Simple',tag:'the starter synth · adsr',dot:'#F07AB0',ps:[{k:'a',l:'attack',f:ef},{k:'d',l:'decay',f:ef},{k:'s',l:'sustain',f:ef},{k:'r',l:'release',f:ef},{k:'ton',l:'tone',f:pc},{k:'drv',l:'drive',f:pc},{k:'br',l:'width',f:pc},{k:'tejp',l:'tape',f:pc},{k:'eko',l:'echo',f:pc}],opts:[]};
   try{window.__roleSet&&0}catch(e){globalThis.__el&&globalThis.__el(e)}
   ENG.smp={name:'Sampler',tag:'starterns röst och ljud',ps:[],opts:[]};DEFS.eng.smp={};if(!S.eng.smp)S.eng.smp={};
