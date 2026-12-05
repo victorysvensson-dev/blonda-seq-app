@@ -279,6 +279,7 @@
 256t-mastering-tidy.js
 256u-studio-header.js
 256v-synth-one-screen.js
+256w-listen-chop.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-error-log-view.js

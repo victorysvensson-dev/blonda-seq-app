@@ -13,6 +13,8 @@
 body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-card="knobs"]{display:none!important}
 .edcard .ed{display:flex;flex-direction:column;gap:0;padding:0 2px 4px}
 .edcard .ed-hd{display:flex;align-items:center;gap:8px;height:22px;font:500 9.5px var(--f-mono);letter-spacing:.04em}
+.ed-lc{margin-left:4px;font:500 9.5px var(--f-mono);height:22px;padding:0 9px;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ed-lc:hover{box-shadow:inset 0 0 0 1px #E5484D}
 .edcard .ed-hd .ed-tag{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .edcard .ed-hd .ed-len{margin-left:auto;opacity:.45;white-space:nowrap}
 .edcard .ed-hd .ed-led{width:6px;height:6px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(var(--dk-ink,236,234,227),.35)}
@@ -45,7 +47,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
 .edcard .ed-empty{font:500 10px var(--f-mono);opacity:.5;padding:4px 0}
 .fullhost .edcard .ed-full .ed-sec:first-of-type{margin-top:6px}`;document.head.appendChild(st);
   try{if(localStorage.getItem('seq3-edclassic')==='1')document.body.classList.add('ed-classic')}catch(e){globalThis.__el&&globalThis.__el(e)}
-  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span></div>
+  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span><button class="ed-lc" title="Record sounds from the microphone into a chop on this drum">● rec chop</button></div>
     <div class="ed-wave"><canvas></canvas></div>
     <div class="ed-small"><div class="ed-sec">sound</div><div class="ed-k" data-set="small" style="--n:6"></div>
       <div class="ed-sec">fx</div><div class="ed-fx2"><div class="ed-k" data-set="smallfx" style="--n:2"></div><div class="ed-row" data-ins="small"></div></div></div>
@@ -55,6 +57,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
       <div class="ed-sec">insert effects</div><div class="ed-row" data-ins="full"></div>
       <div class="ed-sec">modules</div><div class="ed-row"><button class="ed-cl">show the old sound + fx modules</button></div></div>`;
   const cv=body.querySelector('.ed-wave canvas'),tag=body.querySelector('.ed-tag'),lenEl=body.querySelector('.ed-len'),led=body.querySelector('.ed-led'),holder=body.querySelector('.ed-sed');
+  body.querySelector('.ed-lc').onclick=e=>{e.stopPropagation();if(window.__listenChop)__listenChop(dsel())};
   const pct=v=>String(Math.round(v*100));
   const SND={level:['level',pct],decay:['decay',v=>{const s=.025+Math.pow(v,1.7)*2.6;return v>=.97?'full':(s<1?String(Math.round(s*1000)):s.toFixed(1)+'s')}],tune:['tune',v=>{const r=Math.round(v);return (r>0?'+':'')+r}],
     tone:['tone',v=>Math.abs(v-.5)<.01?'0':(v<.5?'−':'+')+Math.round(Math.abs(v-.5)*200)],pan:['pan',v=>Math.abs(v)<.02?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*50)],echo:['echo',pct],space:['space',pct]};

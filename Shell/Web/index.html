@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v410</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v411</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11538,7 +11538,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v410</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v411</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15033,7 +15033,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   setInterval(()=>{if(!rec)return;const m=body.querySelector('.tx-meter i');if(m)m.style.width=Math.min(100,Math.round(Math.sqrt(rec.lvl)*100))+'%'},80);
 
   async function saveMeta(id){const I=INS.get(id);if(I)try{await dbDo('readwrite',st=>st.put(I.meta))}catch(e){globalThis.__el&&globalThis.__el(e)}}
-  window.TEX={importRec,pickImport,autoLoopIns,saveMeta,assign,use,play,draw,list,keepEnv,repaint:()=>paint(),_rec:()=>rec&&{frames:rec.frames,lvl:rec.lvl,peak:rec.peak,state:rec.nat?"app":rec.ac.state,sr:rec.sr,chunks:rec.chunks.length},tracks:()=>TRK(),route,profiles:PROF,profOf,scan:()=>devs,store,instruments:INS,exportXY,exportOP1,exportOP1Drum,_zip:zip,_aiff:aiff,_wav:wav16,refresh};
+  window.TEX={recApi:{start:recStart,stop:recStop,grab:grabB,drop:dropBefore},importRec,pickImport,autoLoopIns,saveMeta,assign,use,play,draw,list,keepEnv,repaint:()=>paint(),_rec:()=>rec&&{frames:rec.frames,lvl:rec.lvl,peak:rec.peak,state:rec.nat?"app":rec.ac.state,sr:rec.sr,chunks:rec.chunks.length},tracks:()=>TRK(),route,profiles:PROF,profOf,scan:()=>devs,store,instruments:INS,exportXY,exportOP1,exportOP1Drum,_zip:zip,_aiff:aiff,_wav:wav16,refresh};
   const css=document.createElement('style');css.textContent=`
 .card.sampler .tx{display:flex;flex-direction:column;gap:10px;font-family:var(--f-mono);font-size:11px;color:var(--fg)}
 .tx-tabs{display:flex;gap:4px;flex-wrap:wrap}
@@ -17492,6 +17492,8 @@ body.look-studio .duo .d-hint,body.look-studio .duo .d-foot{font-family:var(--f-
 body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-card="knobs"]{display:none!important}
 .edcard .ed{display:flex;flex-direction:column;gap:0;padding:0 2px 4px}
 .edcard .ed-hd{display:flex;align-items:center;gap:8px;height:22px;font:500 9.5px var(--f-mono);letter-spacing:.04em}
+.ed-lc{margin-left:4px;font:500 9.5px var(--f-mono);height:22px;padding:0 9px;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ed-lc:hover{box-shadow:inset 0 0 0 1px #E5484D}
 .edcard .ed-hd .ed-tag{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .edcard .ed-hd .ed-len{margin-left:auto;opacity:.45;white-space:nowrap}
 .edcard .ed-hd .ed-led{width:6px;height:6px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(var(--dk-ink,236,234,227),.35)}
@@ -17524,7 +17526,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
 .edcard .ed-empty{font:500 10px var(--f-mono);opacity:.5;padding:4px 0}
 .fullhost .edcard .ed-full .ed-sec:first-of-type{margin-top:6px}`;document.head.appendChild(st);
   try{if(localStorage.getItem('seq3-edclassic')==='1')document.body.classList.add('ed-classic')}catch(e){globalThis.__el&&globalThis.__el(e)}
-  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span></div>
+  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span><button class="ed-lc" title="Record sounds from the microphone into a chop on this drum">● rec chop</button></div>
     <div class="ed-wave"><canvas></canvas></div>
     <div class="ed-small"><div class="ed-sec">sound</div><div class="ed-k" data-set="small" style="--n:6"></div>
       <div class="ed-sec">fx</div><div class="ed-fx2"><div class="ed-k" data-set="smallfx" style="--n:2"></div><div class="ed-row" data-ins="small"></div></div></div>
@@ -17534,6 +17536,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
       <div class="ed-sec">insert effects</div><div class="ed-row" data-ins="full"></div>
       <div class="ed-sec">modules</div><div class="ed-row"><button class="ed-cl">show the old sound + fx modules</button></div></div>`;
   const cv=body.querySelector('.ed-wave canvas'),tag=body.querySelector('.ed-tag'),lenEl=body.querySelector('.ed-len'),led=body.querySelector('.ed-led'),holder=body.querySelector('.ed-sed');
+  body.querySelector('.ed-lc').onclick=e=>{e.stopPropagation();if(window.__listenChop)__listenChop(dsel())};
   const pct=v=>String(Math.round(v*100));
   const SND={level:['level',pct],decay:['decay',v=>{const s=.025+Math.pow(v,1.7)*2.6;return v>=.97?'full':(s<1?String(Math.round(s*1000)):s.toFixed(1)+'s')}],tune:['tune',v=>{const r=Math.round(v);return (r>0?'+':'')+r}],
     tone:['tone',v=>Math.abs(v-.5)<.01?'0':(v<.5?'−':'+')+Math.round(Math.abs(v-.5)*200)],pan:['pan',v=>Math.abs(v)<.02?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*50)],echo:['echo',pct],space:['space',pct]};
@@ -17958,6 +17961,77 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
   try{if(eng)new MutationObserver(()=>place()).observe(eng,{childList:true})}catch(e){globalThis.__el&&globalThis.__el(e)}
   /* the synth card never opens in full screen on its own: the editor opens instead (on the track that was chosen) */
   const _sf=setFull;setFull=function(c){if(c&&c===card&&!c.closest('.fullhost')&&window.rsOpen){if(document.body.classList.contains('rs-on')&&window.rsClose)rsClose();rsOpen();return}return _sf.apply(this,arguments)};
+})();
+/* ================= (v411) rec · listen: a drum records itself into a chop. SEQ.3 listens to the microphone (or the app's audio
+   input); every sound loud enough is recorded until it goes quiet and becomes the next part of one sample, chopped at each
+   sound, on the drum you are on. Start it from the editor module (● rec) or the sample editor (● rec next to chop).
+   The sensitivity sets how loud a sound must be; it stops by itself after 8 or 16 parts, or when you press "use". ================= */
+(()=>{const st=document.createElement('style');st.textContent=`
+.lc-ov{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1200;width:min(560px,calc(100vw - 24px));background:#151615;color:#ECEAE3;
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),0 20px 60px rgba(0,0,0,.6);border-radius:12px;padding:14px 16px 14px;font:500 11px var(--f-mono,ui-monospace,monospace)}
+.lc-ov[hidden]{display:none}
+.lc-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}.lc-hd b{font-weight:500;letter-spacing:.04em}.lc-hd i{width:9px;height:9px;border-radius:50%;background:#E5484D;opacity:.35}
+.lc-ov.lc-on .lc-hd i{opacity:1;animation:lcb 1s infinite}@keyframes lcb{50%{opacity:.35}}
+.lc-st{margin-left:auto;opacity:.6}
+.lc-m{position:relative;height:30px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;cursor:pointer;touch-action:none}
+.lc-m s{position:absolute;left:0;top:0;bottom:0;width:0;background:#7FD3E8;text-decoration:none}.lc-ov.lc-cap .lc-m s{background:#F2C418}
+.lc-m u{position:absolute;top:0;bottom:0;width:2px;background:#E5484D;text-decoration:none}
+.lc-m em{position:absolute;right:6px;top:8px;font-style:normal;font-size:9px;opacity:.55;pointer-events:none}
+.lc-parts{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin:10px 0}
+.lc-parts span{height:22px;border-radius:3px;background:rgba(255,255,255,.06)}.lc-parts span.got{background:#F2C418}.lc-parts span.off{opacity:.25}
+.lc-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lc-row .sp{flex:1}
+.lc-row button{font:inherit;height:30px;padding:0 12px;border:0;border-radius:4px;background:transparent;color:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);cursor:pointer}
+.lc-row button.on{background:#ECEAE3;color:#111211;box-shadow:none}.lc-row button.go{background:#F2C418;color:#111211;box-shadow:none}.lc-row button:disabled{opacity:.35}
+.lc-hint{opacity:.5;font-size:9.5px;margin-top:8px}`;document.head.appendChild(st);
+  const ov=document.createElement('div');ov.className='lc-ov';ov.hidden=true;ov.innerHTML=`<div class="lc-hd"><i></i><b class="lc-t">listen</b><span class="lc-st"></span></div>
+    <div class="lc-m" title="Drag to set how loud a sound must be"><s></s><u></u><em></em></div><div class="lc-parts"></div>
+    <div class="lc-row"><button data-n="8">8 parts</button><button data-n="16">16 parts</button><span class="sp"></span><button data-a="x">cancel</button><button class="go" data-a="ok">use</button></div>
+    <div class="lc-hint">make a sound: every sound over the red line becomes the next part · drag in the meter to move the line</div>`;
+  document.body.appendChild(ov);
+  const $o=q=>ov.querySelector(q);let L=null;
+  const dbX=db=>(db+60)/60;   /* the meter: −60 … 0 dB */
+  const pref=()=>{try{return JSON.parse(localStorage.getItem('blonda.listen')||'{}')}catch(e){return {}}};
+  const keep=o=>{try{localStorage.setItem('blonda.listen',JSON.stringify(Object.assign(pref(),o)))}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  function paint(){if(!L)return;$o('.lc-t').textContent='listen · '+TRACKS[L.i].name.toLowerCase();ov.classList.toggle('lc-on',L.state==='rec');ov.classList.toggle('lc-cap',!!L.cap);
+    $o('.lc-st').textContent=L.state==='wait'?'starting …':L.state==='rec'?(L.cap?'recording …':'listening'):L.msg||'';
+    $o('.lc-m u').style.left=(dbX(L.db)*100)+'%';$o('.lc-m em').textContent=Math.round(L.db)+' dB';
+    $o('.lc-parts').innerHTML=Array.from({length:16},(_,k)=>`<span class="${k<L.parts.length?'got':''}${k>=L.max?' off':''}"></span>`).join('');
+    ov.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===L.max));$o('[data-a="ok"]').disabled=!L.parts.length}
+  async function open(i){const t=TRACKS[i];if(!t||t.mel){toast('Choose a drum track first');return}
+    const api=window.TEX&&TEX.recApi;if(!api){toast('Recording is not available here');return}if(L)await finish(false);
+    const P=pref();L={i,state:'wait',db:P.db??-36,max:P.max||16,parts:[],cap:null,pos:0,R:null,lvl:0,msg:''};ov.hidden=false;paint();
+    try{if(window.BLONDA_NATIVE&&BLONDA_NATIVE.audioIn){BLONDA_NATIVE.audioIn.open();await new Promise(r=>setTimeout(r,400))}
+      L.R=await api.start(null);L.pos=L.R.frames;L.state='rec';paint();loop()}
+    catch(e){if(L){L.state='err';L.msg=String(e&&e.message||e||'no input');paint()}toast('Listen: '+(e&&e.message||'no input'))}}
+  function loop(){if(!L||L.state!=='rec')return;const api=TEX.recApi,R=L.R,sr=R.sr||48000,B=256,thr=Math.pow(10,L.db/20),pre=Math.round(.008*sr),hold=Math.round(.14*sr),mx=Math.round(2.5*sr);
+    while(L.pos+B<=R.frames){const [a,b]=api.grab(R,L.pos,L.pos+B);let pk=0;for(let k=0;k<B;k++){const v=Math.max(Math.abs(a[k]),Math.abs(b[k]));if(v>pk)pk=v}L.lvl=Math.max(pk,L.lvl*.96);
+      if(!L.cap){if(pk>thr)L.cap={s:Math.max(R.base||0,L.pos-pre),q:0}}
+      else{L.cap.q=pk<thr*.3?L.cap.q+B:0;const len=L.pos+B-L.cap.s;
+        if(L.cap.q>=hold||len>=mx){const e=L.pos+B-Math.max(0,L.cap.q-Math.round(.05*sr));const [pa,pb]=api.grab(R,L.cap.s,e);L.parts.push([pa,pb]);L.cap=null;
+          if(L.parts.length>=L.max){L.pos+=B;finish(true);return}}}
+      L.pos+=B}
+    api.drop(R,(L.cap?L.cap.s:L.pos)-Math.round(.2*sr));
+    const m=$o('.lc-m s');if(m)m.style.width=Math.max(0,Math.min(100,dbX(20*Math.log10(Math.max(1e-5,L.lvl)))*100))+'%';paint();setTimeout(loop,40)}
+  async function finish(use){if(!L)return;const S0=L;L=null;S0.state='done';try{await TEX.recApi.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.BLONDA_NATIVE&&BLONDA_NATIVE.audioIn)BLONDA_NATIVE.audioIn.close()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    ov.hidden=true;if(!use||!S0.parts.length)return;
+    try{initAudio();const sr=S0.R.sr||48000,gap=Math.round(.02*sr),fd=Math.round(.004*sr);let N=0;S0.parts.forEach(p=>N+=p[0].length+gap);
+      const buf=ctx.createBuffer(2,N,sr),c0=buf.getChannelData(0),c1=buf.getChannelData(1),cuts=[];let o=0;
+      S0.parts.forEach(([a,b])=>{cuts.push(o/N);const n=a.length;for(let k=0;k<n;k++){const f=Math.min(1,k/fd,(n-1-k)/fd);c0[o+k]=a[k]*f;c1[o+k]=b[k]*f}o+=n+gap});
+      const wav=TEX._wav(buf),ab=wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength),{pk,max}=peaksOf(buf),t=TRACKS[S0.i];
+      const sm={id:uidS(),name:'listen · '+t.name.toLowerCase()+' '+new Date().toTimeString().slice(0,5),kind:'hit',bars:0,bpm:0,dur:buf.duration,pk,norm:Math.min(4,.89/(max||1)),mime:'audio/wav',asset:null,t:Date.now(),buf,size:ab.byteLength};
+      SMP.set(sm.id,sm);try{await idbPut(Object.assign(smpRec(sm),{data:ab}))}catch(e){globalThis.__el&&globalThis.__el(e)}try{cloudPushSample(sm,ab,true)}catch(e){globalThis.__el&&globalThis.__el(e)}
+      assignHit(sm,S0.i);S.chop[t.id]={sid:sm.id,cuts};save();try{renderLib()}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}
+      toast(t.name.toLowerCase()+' · '+cuts.length+' parts recorded into a chop')}
+    catch(e){globalThis.__el&&globalThis.__el(e);toast('Listen: could not make the sample')}}
+  ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!L)return;if(b.dataset.n){L.max=+b.dataset.n;keep({max:L.max});if(L.parts.length>=L.max)finish(true);else paint();return}
+    if(b.dataset.a==='x')finish(false);else if(b.dataset.a==='ok')finish(true)});
+  {const m=$o('.lc-m');const set=e=>{if(!L)return;const r=m.getBoundingClientRect();L.db=Math.max(-60,Math.min(-3,((e.clientX-r.left)/r.width)*60-60));keep({db:L.db});paint()};
+    m.addEventListener('pointerdown',e=>{try{m.setPointerCapture(e.pointerId)}catch(_){}set(e);const mv=ev=>set(ev),up=()=>{m.removeEventListener('pointermove',mv);m.removeEventListener('pointerup',up)};m.addEventListener('pointermove',mv);m.addEventListener('pointerup',up)})}
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&L){finish(false)}});
+  window.__listenChop=open;window.__listen={state:()=>L&&{state:L.state,parts:L.parts.length,db:L.db,max:L.max},finish};
+  /* the buttons: next to chop in the sample editor */
+  {const c=document.getElementById('sedChop');if(c){const b=document.createElement('button');b.className='sed-b';b.id='sedListen';b.title='Record sounds from the microphone, each one becomes a part';b.textContent='● rec';c.after(b);
+    b.onclick=()=>{if(typeof SE!=='undefined'&&SE.i!=null)open(SE.i)}}}
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
