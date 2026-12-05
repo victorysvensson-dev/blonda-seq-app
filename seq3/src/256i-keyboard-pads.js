@@ -58,12 +58,12 @@
   function paint(){if(!kb.classList.contains('kbpads')&&!kb.hidden){const kk=keys.getBoundingClientRect().height;if(kk>40)keysH=kk}const on=!!K().pads;kb.classList.toggle('kbpads',on);sw.classList.toggle('on',on);if(!on){box.innerHTML='';return}
     const ci=src(),ch=chopped(),w=box.clientWidth||kb.clientWidth||800;
     let tb=`<button data-src="drums" class="${ci<0?'on':''}" style="--c:#F2C418"><i></i><span>drums</span></button>`;
-    ch.forEach(i=>{tb+=`<button data-src="${TRACKS[i].id}" class="${ci===i?'on':''}" style="--c:${trkCol?trkCol(i):'#888'}"><i></i><span>chop · ${esc(TRACKS[i].name.toLowerCase())}</span></button>`});
+    ch.forEach(i=>{tb+=`<button data-src="${TRACKS[i].id}" class="${ci===i?'on':''}" style="--c:${trkCol?trkCol(i):'#888'}"><i></i><span>chop · ${esc(lbl(i))}</span></button>`});
     if(!ch.length)tb+='<span class="kbp-hint">no chops yet</span>';
     tabs.innerHTML=tb;kitBar.querySelector('.kk-n').textContent=(window.__kits&&__kits.name())||'kit';let h='';   /* (v377) rec and play live in the top menu, which stays in view */
     let pads=[];
-    if(ci<0)pads=(typeof trkDrums==='function'?trkDrums():[]).map(i=>({i,name:TRACKS[i].name.toLowerCase(),col:trkCol?trkCol(i):'',sub:''}));
-    else{const C=chopOf(TRACKS[ci].id);pads=C.cuts.map((_,k)=>({i:ci,k,name:String(k+1),col:trkCol?trkCol(ci):'',sub:TRACKS[ci].name.toLowerCase()}))}
+    if(ci<0)pads=(typeof trkDrums==='function'?trkDrums():[]).map(i=>({i,name:lbl(i),col:trkCol?trkCol(i):'',sub:''}));
+    else{const C=chopOf(TRACKS[ci].id);pads=C.cuts.map((_,k)=>({i:ci,k,name:String(k+1),col:trkCol?trkCol(ci):'',sub:lbl(ci)}))}
     const cols=w>=760?8:4,rows=Math.ceil(pads.length/cols)||1,H=Math.max(80,(keysH||Math.min(innerHeight*.3,200))-30),ph=Math.max(40,Math.floor((H-(rows-1)*3)/rows));
     h+=pads.length?`<div class="kbp-g" style="--c:${cols};--h:${ph}px">`+pads.map((p,n)=>`<button class="kbp-p" data-n="${n}" style="--tc:${p.col};grid-row:${rows-Math.floor(n/cols)};grid-column:${n%cols+1}"><b>${esc(p.name)}</b>${p.k==null?'<i></i>':''}<small>${esc(p.sub)}</small></button>`).join('')+'</div>'
       :'<div class="kbp-none">no drum tracks</div>';
@@ -71,11 +71,22 @@
     tabs.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{K().padsrc=b.dataset.src;save();paint()});
     kitBar.onclick=e=>{const b=e.target.closest('button');if(!b||!window.__kits)return;if(b.dataset.d)__kits.step(+b.dataset.d);else if(b.dataset.a==='rnd')__kits.random();else if(b.dataset.a==='save')__kits.saveAsk(b);paint()};
     box.querySelectorAll('.kbp-p').forEach(el=>{const p=pads[+el.dataset.n];
-      el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}try{if(p.k!=null){chopHit(p.i,p.k);el._held=1}else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
+      el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}try{if(aOn()){el._arp=1;aDown(p)}else if(p.k!=null){chopHit(p.i,p.k);el._held=1}else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
         el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)});
       /* (v383) hold mode: letting go stops the part */
-      const up=()=>{if(el._held){el._held=0;chopRelease(p.i,p.k)}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)})}
+      const up=()=>{if(el._arp){el._arp=0;aUp(p)}if(el._held){el._held=0;chopRelease(p.i,p.k)}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)})}
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  /* (v418) names: a track is named after what it plays (its sample), as the pattern's rows – never a fixed name like shaker */
+  const lbl=i=>(typeof trkLabel==='function'?trkLabel(i,16):TRACKS[i].name).replace(/^✂ /,'').toLowerCase();
+  /* (v418) the keyboard's arp plays the held pads: the rate and direction from the bar, in time with the pattern */
+  const ARPD={'1/8':2,'1/16':1,'1/32':.5,'1/16T':2/3};let aHeld=[],aT=0,aNext=0,aIx=0;
+  const aOn=()=>{try{const a=window.__kb&&__kb.arp();return a&&a.r!=='av'?a:null}catch(e){return null}};
+  function aHit(p,t){window.__padArpN=(window.__padArpN||0)+1;try{initAudio();if(p.k!=null){CHOPK=p.k;CHOPT.set(p.i,{t,k:p.k});try{trigger(p.i,t,.85,60)}finally{CHOPK=null}}else trigger(p.i,t,.85,typeof firstNote==='function'?firstNote(p.i):60)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  function aTick(){const a=aOn();if(!aHeld.length||!a){clearInterval(aT);aT=0;return}const sd=stepDur()*(ARPD[a.r]||1);
+    while(aNext<ctx.currentTime+.1){const L=aHeld.length;let p;if(a.dir==='ner')p=aHeld[L-1-(aIx%L)];else if(a.dir==='slump')p=aHeld[Math.floor(Math.random()*L)];
+      else if(a.dir==='upp-ner'){const per=Math.max(1,2*L-2),k=aIx%per;p=aHeld[k<L?k:per-k]}else p=aHeld[aIx%L];aHit(p,aNext);aIx++;aNext+=sd}}
+  function aDown(p){aHeld.push(p);if(aT)return;initAudio();ctx.resume();const a=aOn(),sd=stepDur()*(ARPD[a.r]||1),now=ctx.currentTime+.01;aNext=playing?startT+Math.ceil((now-startT)/sd)*sd:now;aIx=0;aT=setInterval(aTick,20);aTick()}
+  function aUp(p){const k=aHeld.indexOf(p);if(k>=0)aHeld.splice(k,1)}
   sw.onclick=()=>{K().pads=K().pads?0:1;save();paint();toast(K().pads?'Pads · tap to play, rec writes into the pattern':'Piano')};
   /* follow: a new chop, a track added, rec/play pressed elsewhere, the keyboard opened, the window resized */
   let sig='';setInterval(()=>{if(kb.hidden||!K().pads)return;const s=[chopped().join(','),(typeof trkDrums==='function'?trkDrums().length:0),src()].join('|');if(s!==sig){sig=s;paint()}},400);

@@ -28,7 +28,7 @@
   const dbX=db=>(db+60)/60;   /* the meter: −60 … 0 dB */
   const pref=()=>{try{return JSON.parse(localStorage.getItem('blonda.listen')||'{}')}catch(e){return {}}};
   const keep=o=>{try{localStorage.setItem('blonda.listen',JSON.stringify(Object.assign(pref(),o)))}catch(e){globalThis.__el&&globalThis.__el(e)}};
-  function paint(){if(!L)return;$o('.lc-t').textContent='listen · '+TRACKS[L.i].name.toLowerCase();ov.classList.toggle('lc-on',L.state==='rec');ov.classList.toggle('lc-cap',!!L.cap);
+  function paint(){if(!L)return;$o('.lc-t').textContent='listen · track '+(typeof trkNo==='function'?trkNo(L.i):L.i+1);ov.classList.toggle('lc-on',L.state==='rec');ov.classList.toggle('lc-cap',!!L.cap);
     $o('.lc-st').textContent=L.state==='wait'?'starting …':L.state==='rec'?(L.cap?'recording …':'listening'):L.msg||'';
     $o('.lc-m u').style.left=(dbX(L.db)*100)+'%';$o('.lc-m em').textContent=Math.round(L.db)+' dB';
     $o('.lc-parts').innerHTML=Array.from({length:16},(_,k)=>`<span class="${k<L.parts.length?'got':''}${k>=L.max?' off':''}"></span>`).join('');
@@ -54,10 +54,10 @@
       const buf=ctx.createBuffer(2,N,sr),c0=buf.getChannelData(0),c1=buf.getChannelData(1),cuts=[];let o=0;
       S0.parts.forEach(([a,b])=>{cuts.push(o/N);const n=a.length;for(let k=0;k<n;k++){const f=Math.min(1,k/fd,(n-1-k)/fd);c0[o+k]=a[k]*f;c1[o+k]=b[k]*f}o+=n+gap});
       const wav=TEX._wav(buf),ab=wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength),{pk,max}=peaksOf(buf),t=TRACKS[S0.i];
-      const sm={id:uidS(),name:'listen · '+t.name.toLowerCase()+' '+new Date().toTimeString().slice(0,5),kind:'hit',bars:0,bpm:0,dur:buf.duration,pk,norm:Math.min(4,.89/(max||1)),mime:'audio/wav',asset:null,t:Date.now(),buf,size:ab.byteLength};
+      const sm={id:uidS(),name:'rec '+new Date().toTimeString().slice(0,5),kind:'hit',bars:0,bpm:0,dur:buf.duration,pk,norm:Math.min(4,.89/(max||1)),mime:'audio/wav',asset:null,t:Date.now(),buf,size:ab.byteLength};
       SMP.set(sm.id,sm);try{await idbPut(Object.assign(smpRec(sm),{data:ab}))}catch(e){globalThis.__el&&globalThis.__el(e)}try{cloudPushSample(sm,ab,true)}catch(e){globalThis.__el&&globalThis.__el(e)}
       assignHit(sm,S0.i);S.chop[t.id]={sid:sm.id,cuts};save();try{renderLib()}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}
-      toast(t.name.toLowerCase()+' · '+cuts.length+' parts recorded into a chop')}
+      toast(cuts.length+' parts recorded into a chop')}
     catch(e){globalThis.__el&&globalThis.__el(e);toast('Listen: could not make the sample')}}
   ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!L)return;if(b.dataset.n){L.max=+b.dataset.n;keep({max:L.max});if(L.parts.length>=L.max)finish(true);else paint();return}
     if(b.dataset.a==='x')finish(false);else if(b.dataset.a==='ok')finish(true)});
