@@ -632,7 +632,9 @@ void Seq3::setPerform(bool on, float f, float fx) {
 }
 
 void Seq3::repeat(int mode, int div) {
-    if (mode == 10) { tapeRate_ = div ? .5 : 1.; return; }   // (v386) half time on / off (web 199: tapeRate), sent on the beat-repeat channel
+    if (mode == 10) { tapeRate_ = div ? .5 : 1.; return; }
+    // (v401) another project: every performance state goes and the glitch / repeat buffers are emptied, so nothing of the old song can come back
+    if (mode == 11) { rpPh_ = 0; rpDry_.target = 1; rpWet_.target = 0; tapeRate_ = 1.; heldPads_ = false; glitch_.reset(); for (auto& a : rpBuf_) for (auto& b : a) std::fill(b.begin(), b.end(), 0.f); return; }   // (v386) half time on / off (web 199: tapeRate), sent on the beat-repeat channel
     static const double kBeats[9] = {2, 1, .5, 1. / 3, .25, 1. / 6, .125, 1. / 12, .0625};
     if (mode == 0) { if (rpPh_) { rpPh_ = 0; rpDry_.target = 1; rpWet_.target = 0; } return; }
     div = std::max(0, std::min(8, div));

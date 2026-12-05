@@ -40,7 +40,12 @@ libWrite();$('#projName').textContent=curP().name.toLowerCase();
 /* (v362) the starting point is the state once the whole page has set itself up (the saved copy can lack fields that newer
    code adds when it loads); changes left unsaved when the app was closed are remembered by a flag */
 addEventListener('load',()=>setTimeout(()=>{if(pjBase!=null)return;pjBase=pjCmp(pjData());try{pjForce=localStorage.getItem(UNK)===CUR}catch(e){globalThis.__el&&globalThis.__el(e)}pjPaint()},0));
-function loadProject(p,data){if(playing)stop();const d=JSON.parse(JSON.stringify(data||p.data));
+function loadProject(p,data){if(playing)stop();
+  /* (v401) another project: held glitch pads, beat repeat, half time and the native engine's glitch / repeat buffers all let go,
+     so nothing of the old song can be played back (it came back stuttering when ● started the new one) */
+  try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{globalThis.__liveNat&&globalThis.__liveNat.rpt(0,0);window.__natHalf&&window.__natHalf(0);window.__natPerfReset&&window.__natPerfReset()}catch(e){globalThis.__el&&globalThis.__el(e)}
+const d=JSON.parse(JSON.stringify(data||p.data));
   PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});

@@ -38,5 +38,5 @@ function updXy(){const f=xyVals.f,fx=xyVals.fx,set=(id,t)=>{const e=document.get
   set('xtF',f===0?'av':(f<0?'lp ':'hp ')+Math.round(Math.abs(f)*100));set('xtFx',Math.round(fx*100)+' %');
   set('xtE',Math.round(Math.min(1,S.master.echo+fx*.45)*100)+' %');set('xtS',Math.round(Math.min(1,S.master.space+fx*.55)*100)+' %');
   set('xtB',S.bpm+' bpm');set('xtT',playing?'takt '+String(bar+1).padStart(2,'0'):'stopp');
-  set('dnF',String(Math.round(Math.abs(f)*100)));set('dnFu',f===0?'av':(f<0?'lp':'hp'));set('dnX',String(Math.round(fx*100)));set('devAct',xyOn?'aktiv':playing?'spelar':'redo')}
+  set('dnF',String(Math.round(Math.abs(f)*100)));set('dnFu',f===0?'off':(f<0?'lp':'hp'));set('dnX',String(Math.round(fx*100)));set('devAct',xyOn?'active':playing?'playing':'ready')}
 

@@ -95,18 +95,18 @@
   /* ---------- tiles next to the classic four ---------- */
   const ICON={mod:'<path d="M2 9c2-5 4-5 6 0s4 5 6 0"/>',verb:'<path d="M3 14a6 6 0 0 1 12 0M5.6 14a3.4 3.4 0 0 1 6.8 0"/>',dly:'<circle cx="5" cy="9" r="3"/><circle cx="10.5" cy="9" r="2"/><circle cx="14.5" cy="9" r="1.2"/>',drv:'<path d="M2 12h3l2-6 3 8 2-5h4"/>',flt:'<path d="M2 6h7c3 0 4 2 5 6l2 2"/>'};
   const sel={};let tiles=new Map();
-  const addTile=document.createElement('div');addTile.className='ptile rk-add';addTile.innerHTML='<div class="rk-plus">+</div><div class="nm">effekt</div>';addTile.title='Lägg till en effekt';
+  const addTile=document.createElement('div');addTile.className='ptile rk-add';addTile.innerHTML='<div class="rk-plus">+</div><div class="nm">effect</div>';addTile.title='Add an effect';
   addTile.onclick=()=>openWin(true);
   function paintTiles(){const rack=R();
     for(const [id,t] of tiles)if(!rack.find(e=>e.id===id)){t.remove();tiles.delete(id)}
     rack.forEach(e=>{let t=tiles.get(e.id);const d=DEFS[e.t];if(!t){t=document.createElement('div');t.className='ptile rk';tiles.set(e.id,t);
         t.innerHTML=`<div class="ptl-h"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4">${ICON[d.cat]}</svg><div class="nm">${d.n}<br>${CAT[d.cat].n[0].toUpperCase()+CAT[d.cat].n.slice(1)}</div></div>
-          <button class="pedit" aria-label="Byt parameter"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9.5 2.5l2 2L5 11H3V9z"/></svg></button>
-          <div class="pfoot"><div><div class="pcap"></div><div class="pnum" title="Dra upp/ner"><span></span><sup></sup></div></div><button class="pact"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5.2l2 2 4-4.4"/></svg><span>active</span></button></div>`;
+          <button class="pedit" aria-label="Change parameter"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9.5 2.5l2 2L5 11H3V9z"/></svg></button>
+          <div class="pfoot"><div><div class="pcap"></div><div class="pnum" title="Drag up / down"><span></span><sup></sup></div></div><button class="pact"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5.2l2 2 4-4.4"/></svg><span>active</span></button></div>`;
         t.style.setProperty('--pc',CAT[d.cat].c);
         t.querySelector('.pedit').onclick=ev=>{ev.stopPropagation();const ps=visPs(e);sel[e.id]=((sel[e.id]||0)+1)%ps.length;paintTiles()};
-        t.querySelector('.pact').onclick=ev=>{ev.stopPropagation();initAudio();e.on=e.on?0:1;changed(e);toast(d.n+(e.on?' aktiv':' bypass'))};
-        t.querySelector('.ptl-h').ondblclick=()=>openWin(false,e.id);t.querySelector('.ptl-h').title='Dubbelklick: alla rattar';
+        t.querySelector('.pact').onclick=ev=>{ev.stopPropagation();initAudio();e.on=e.on?0:1;changed(e);toast(d.n+(e.on?' active':' bypass'))};
+        t.querySelector('.ptl-h').ondblclick=()=>openWin(false,e.id);t.querySelector('.ptl-h').title='Double-click: every knob';
         const num=t.querySelector('.pnum');let y0=0,u0=0,dn=false;
         num.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();const ps=visPs(e),q=ps[(sel[e.id]||0)%ps.length];dn=true;y0=ev.clientY;u0=toN(q,e.p[q.k]);try{num.setPointerCapture(ev.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}});
         num.addEventListener('pointermove',ev=>{if(!dn)return;const ps=visPs(e),q=ps[(sel[e.id]||0)%ps.length];e.p[q.k]=fromN(q,u0+(y0-ev.clientY)*(ev.shiftKey?.25:1)/(q.opts?40:200));sendP(e);paintTiles()});
@@ -124,26 +124,30 @@
     pane.innerHTML='<div class="rk-tg"></div><div class="rk-chain"></div><div class="rk-lib" hidden></div>';chainEl=pane.querySelector('.rk-chain');lib=pane.querySelector('.rk-lib');tgEl=pane.querySelector('.rk-tg');
     tgEl.addEventListener('click',ev=>{const b=ev.target.closest('button[data-tg]');if(!b)return;curT=b.dataset.tg;libOpen=!arrOf(curT).length;paintWin(true)});
     lib.innerHTML=Object.keys(CAT).map(c=>`<div class="rk-cat" style="--cc:${CAT[c].c}"><b>${CAT[c].n}</b>${ORDER.filter(t=>DEFS[t].cat===c).map(t=>`<button data-t="${t}">${DEFS[t].n}</button>`).join('')}</div>`).join('');
-    lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const A2=arrOf(curT);if(A2.length>=MAX){toast('Max '+MAX+' effekter');return}initAudio();const t=b.dataset.t,e={id:uid(),t,on:1,p:defP(t)};A2.push(e);libOpen=false;changed(e,true,curT);paintWin(true);toast(DEFS[t].n+' · '+tgName(curT))})}
+    lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const A2=arrOf(curT);if(A2.length>=MAX){toast('Max '+MAX+' effects');return}initAudio();const t=b.dataset.t,e={id:uid(),t,on:1,p:defP(t)};A2.push(e);libOpen=false;changed(e,true,curT);paintWin(true);toast(DEFS[t].n+' · '+tgName(curT))})}
   /* (v390) the mixer's insert slots and their knobs use the rack directly */
   window.__rk={arrOf,DEFS,CAT,changed,fmt,openWin:(...a)=>openWin(...a)};
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
     if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id)].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
     if(full){chainEl.innerHTML='';rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
-        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Flytta vänster">◀</button><button class="rk-b" data-a="r" title="Flytta höger">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
+        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');
-        d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;const k=__dknob(kb,{light:q.k==='mix',label:q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(pane.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync')paintWin(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
+        d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;
+          /* (v401) an off / on choice (delta, listen) is a button, not a knob */
+          if(q.opts&&q.opts.length===2&&q.opts[0]==='off'){const b=document.createElement('button');b.className='rk-tgl'+(e.p[q.k]?' on':'');b.textContent=q.l;b.title=q.k==='delta'?'Hear only what it takes away':'Hear only the band';b.onclick=()=>{e.p[q.k]=e.p[q.k]?0:1;b.classList.toggle('on',!!e.p[q.k]);changed(e,false,tg)};kb.appendChild(b);return}
+          const k=__dknob(kb,{light:q.k==='mix',label:q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(pane.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync')paintWin(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
         card.querySelector('.rk-on').onclick=()=>{e.on=e.on?0:1;changed(e,false,tg);paintWin()};
         card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='x'){r.splice(j,1);changed(null,true,tg);paintWin(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);paintWin(true)});
+        if(window.__rkView)try{window.__rkView(card,e,tg,()=>changed(e,false,tg))}catch(err){globalThis.__el&&globalThis.__el(err)}
         chainEl.appendChild(card)});
-      const add=document.createElement('button');add.className='rk-addc';add.innerHTML='<b>+</b><span>lägg till effekt</span>';add.hidden=rack.length>=MAX;add.onclick=()=>{libOpen=!libOpen;paintWin()};chainEl.appendChild(add);
-      if(!rack.length){const em=document.createElement('div');em.className='rk-empty';em.textContent=(tg==='m'?'Master':tgName(tg))+' · inga effekter än · välj en nedan';chainEl.prepend(em)}}
+      const add=document.createElement('button');add.className='rk-addc';add.innerHTML='<b>+</b><span>add effect</span>';add.hidden=rack.length>=MAX;add.onclick=()=>{libOpen=!libOpen;paintWin()};chainEl.appendChild(add);
+      if(!rack.length){const em=document.createElement('div');em.className='rk-empty';em.textContent=(tg==='m'?'Master':tgName(tg))+' · no effects yet · pick one below';chainEl.prepend(em)}}
     chainEl.querySelectorAll('.rk-card').forEach(card=>{const e=rack.find(x=>x.id===card.dataset.id);if(!e)return;card.classList.toggle('off',!e.on);const b=card.querySelector('.rk-on');b.textContent=e.on?'on':'bypass';b.classList.toggle('on',!!e.on)});
     lib.hidden=!libOpen}
   function paint(){paintTiles();paintWin();paintStrips()}
   /* the mixer: an fx button on every channel strip (how many inserts it has; lit when it has any) */
-  function addStripBtns(){if(typeof MXS==='undefined')return;TRACKS.forEach((t,i)=>{const X=MXS[i];if(!X||!X.el||X.el.querySelector('.fxb'))return;const b=document.createElement('button');b.className='fxb';b.title='Insert-effekter på '+t.name.toLowerCase();
+  function addStripBtns(){if(typeof MXS==='undefined')return;TRACKS.forEach((t,i)=>{const X=MXS[i];if(!X||!X.el||X.el.querySelector('.fxb'))return;const b=document.createElement('button');b.className='fxb';b.title='Insert effects on '+t.name.toLowerCase();
       b.onclick=ev=>{ev.stopPropagation();openWin(false,null,'c:'+t.id)};const lab=X.el.querySelector('.mlab');X.el.insertBefore(b,lab||null)});
     /* the other strips (Starter, buses, master) get an empty space of the same height, so every fader lines up */
     setTimeout(()=>mxEl.querySelectorAll('.ms').forEach(el=>{if(el.querySelector('.fxb'))return;const sp=document.createElement('span');sp.className='fxb fxb-sp';sp.setAttribute('aria-hidden','true');el.insertBefore(sp,el.querySelector('.mlab')||null)}),0);paintStrips()}

@@ -44,7 +44,7 @@ function miniFrame(){const mins=document.querySelectorAll('.card.min');if(!mins.
     if(c.dataset.card==='synth'){const t=TRACKS[synT],e=S.inst[t.id]||'analog',h=hitT.get(synT);m.led.style.setProperty('--c',ENG[e].dot||t.hex);m.led.classList.toggle('on',!!(h&&ct>=h.t&&ct-h.t<.11));
       const tx=ENG[e].name.toLowerCase();if(m.t.textContent!==tx)m.t.textContent=tx;m.sq.forEach((q,s)=>{q.style.setProperty('--d',pat[synT][s].v?1:0);q.classList.toggle('ph',s===ph)})}
     if(c.dataset.card==='song')m.sq.forEach((q,k)=>{q.style.setProperty('--d',S.chain[k]>=0?.6:0);q.classList.toggle('ph',!!S.song&&playing&&k===chainIdx)});
-    if(c.dataset.card==='perform'){const tx=xyVals.f===0&&xyVals.fx===0?'redo':'live';if(m.t.textContent!==tx)m.t.textContent=tx;m.bars[0].style.width=Math.abs(xyVals.f)*100+'%';m.bars[1].style.width=xyVals.fx*100+'%'}
+    if(c.dataset.card==='perform'){const tx=xyVals.f===0&&xyVals.fx===0?'ready':'live';if(m.t.textContent!==tx)m.t.textContent=tx;m.bars[0].style.width=Math.abs(xyVals.f)*100+'%';m.bars[1].style.width=xyVals.fx*100+'%'}
     if(m.ll)m.ll.forEach((l,k)=>{const a=loopAt[k];l.classList.toggle('on',!!(a&&playing&&S.loops[k].on&&ct>=a.t&&((ct-a.t)%(240/S.bpm))<.12));l.style.opacity=S.loops[k].sid?'':'.08'});
     if(m.pl)m.pl.forEach(([k,l])=>l.classList.toggle('on',!!S.fx[k].on))})}
 /* minimise + fullscreen per card */

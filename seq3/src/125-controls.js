@@ -1,6 +1,6 @@
 /* ---------------- controls ---------------- */
 $('#playBtn').onclick=play;
-$('#recBtn').onclick=()=>{recording=!recording;document.body.classList.toggle('recording',recording);$('#recHint').textContent=recording?'● REC':'';toast(recording?'Inspelning: spela på pads eller klaviaturen · vrid på en ratt så spelas rörelsen in':'Inspelning av');if(recording&&!playing)play()};
+$('#recBtn').onclick=()=>{recording=!recording;document.body.classList.toggle('recording',recording);$('#recHint').textContent=recording?'● REC':'';toast(recording?'Recording: play the pads or keys · turn a knob to record the move':'Recording off');if(recording&&!playing)play()};
 document.querySelectorAll('.pat').forEach(b=>b.onclick=()=>{const p=+b.dataset.p;if(playing&&p!==S.pat){queued=p;toast('Byter till '+'ABCD'[p]+' vid nästa takt')}else{S.pat=p;queued=-1}renderAll();save()});
 $('#copyPat').onclick=()=>{pushHist();const to=(S.pat+1)%4;S.pats[to]=JSON.parse(JSON.stringify(S.pats[S.pat]));S.roll[to]=JSON.parse(JSON.stringify(S.roll[S.pat]));toast('ABCD'[S.pat]+' kopierat till '+'ABCD'[to]);save()};
 $('#palBtn').onclick=()=>applyWorld((S.world+1)%WORLDS.length);
