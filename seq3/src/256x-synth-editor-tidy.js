@@ -47,3 +47,6 @@
   try{const eng=R.querySelector('.rs-eng');if(eng)new MutationObserver(()=>paint()).observe(eng,{childList:true})}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{const tr=R.querySelector('.rs-trk');if(tr)new MutationObserver(()=>paint()).observe(tr,{subtree:true,attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
 })();
+/* (v416) Voices (Stämmor) is hidden while it is off – the code stays; a project that has it on still shows the card */
+(()=>{const st=document.createElement('style');st.textContent='.card[data-card="stammor"].stm-hid{display:none!important}';document.head.appendChild(st);
+  const c=document.querySelector('.card[data-card="stammor"]');if(!c)return;const p=()=>{const on=!!(S.stm&&S.stm.on);c.classList.toggle('stm-hid',!on)};p();setInterval(p,800)})();

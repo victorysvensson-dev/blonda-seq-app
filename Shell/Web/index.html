@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v415</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v416</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6844,7 +6844,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     <span class="sed-ct" id="sedCt"></span></div>
   <div class="sed-pads" id="sedPads" hidden></div>
   <div class="sed-bar sed-ckb" id="sedCk"><span class="sed-cl">choke</span>
-    <button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="on" title="Spåren med choke på stryper varandra">på</button>
+    <button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="1" title="Choke group 1: the tracks in the same group cut each other">1</button><button class="sed-b tog" data-ck="2" title="Choke group 2">2</button><button class="sed-b tog" data-ck="3" title="Choke group 3">3</button><button class="sed-b tog" data-ck="4" title="Choke group 4">4</button>
     <span class="sed-ckh" id="sedCkH"></span></div>
   <div class="sed-bar sed-sl">
     <label>gain <input type="range" id="sedGain" min="-12" max="12" step="0.5"><em id="sedGainV"></em></label>
@@ -6895,7 +6895,9 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     if(CC){const n=CC.cuts.length;$('#sedRead').innerHTML=`<span><b>${n}</b> del${n>1?'ar':''}</span><span>tryck i en del = lyssna · dra i en siffra = flytta snittet · dubbeltryck = nytt snitt / ta bort</span>`;$('#sedCt').textContent=n+' / 16';chopPadsPaint(CC)}
     else $('#sedRead').innerHTML=`<span>start <b>${ms(st)}</b></span><span>slut <b>${ms(en)}</b></span><span>längd <b>${ms(en-st)}</b></span><span>fade in <b>${Math.round(e.fi||0)} ms</b></span><span>fade ut <b>${Math.round(e.fo||0)} ms</b></span>`;
     $('#sedGainV').textContent=(e.g>0?'+':'')+(+e.g||0).toFixed(1)+' dB';$('#sedRev').classList.toggle('on',!!e.rev);$('#sedChop').classList.toggle('on',!!CC);{const hb=$('#sedHold');if(hb){const on=!!(S.chopHold&&S.chopHold[SE.tid]);hb.classList.toggle('on',on);hb.setAttribute('aria-pressed',on?'true':'false')}}{const hn=W.querySelector('.sed-hint'),ht=CC?''/* (v363) chopped: the line under the wave says it (it came out half Swedish here) */:'dra i <b>start</b> och <b>slut</b> · trianglarna högst upp är <b>fade</b> · nyp eller scrolla för att zooma · tryck i vågen för att lyssna därifrån';if(hn._t!==ht){hn._t=ht;hn.innerHTML=ht;W.classList.remove('used')}}$('#sedCBar').hidden=!CC;$('#sedPads').hidden=!CC;$('#sedSnap').classList.toggle('on',snap)}
-  const loop=()=>{if(!SE.open)return;draw();{const k=SE.tid+(S.ck?JSON.stringify(S.ck):'');if(k!==SE.ckK){SE.ckK=k;SE.ckPaint&&SE.ckPaint()}}SE.raf=requestAnimationFrame(loop)};
+  /* (v416) the track got another sample while the editor is open (rec · listen, the library): show the new one, whole */
+  const follow=()=>{try{const dm=S.dk[SE.tid]||'',sm=dm.startsWith('smp:')?SMP.get(dm.slice(4)):null;if(sm&&sm!==SE.sm&&sm.buf){SE.sm=sm;SE.v0=0;SE.v1=sm.buf.duration;seOnsets(sm)}}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const loop=()=>{if(!SE.open)return;follow();draw();{const k=SE.tid+(S.ck?JSON.stringify(S.ck):'');if(k!==SE.ckK){SE.ckK=k;SE.ckPaint&&SE.ckPaint()}}SE.raf=requestAnimationFrame(loop)};
   function zoomAt(f,tc){const d=D(),span=clamp((SE.v1-SE.v0)*f,Math.min(d,.004),d);let a=tc-(tc-SE.v0)*span/(SE.v1-SE.v0);a=clamp(a,0,d-span);SE.v0=a;SE.v1=a+span}
   function set(k,v){const e=E(),d=D();if(k==='st'){let t=clamp(v,0,e.en*d-.002);if(snap)t=seZero(SE.sm,t);e.st=t/d}else if(k==='en'){let t=clamp(v,e.st*d+.002,d);if(snap)t=seZero(SE.sm,t);e.en=t/d}
     else if(k==='fi')e.fi=Math.round(clamp(v*1000,0,(e.en-e.st)*d*1000*.9));else if(k==='fo')e.fo=Math.round(clamp(v*1000,0,(e.en-e.st)*d*1000*.9))}
@@ -6962,7 +6964,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
   $('#sedCPat').onclick=()=>chopToPattern(SE.i);
   $('#sedMute').onclick=()=>{const i=SE.i;S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save();$('#sedMute').classList.toggle('on',!!S.mute[i])};
   /* choke: a new hit cuts what is still ringing – on the same track (själv) or on every track in the same group */
-  const ckPaint=()=>{const m=S.ck&&S.ck[SE.tid]?'on':'';document.querySelectorAll('#sedCk [data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));
+  const ckPaint=()=>{const m=String(window.ckG?ckG(SE.tid)||'':'');document.querySelectorAll('#sedCk [data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));
     $('#sedCkH').textContent=window.ckHint?ckHint(SE.tid):''};
   SE.ckPaint=ckPaint;
   document.querySelectorAll('#sedCk [data-ck]').forEach(b=>b.onclick=()=>{window.ckSet?ckSet(SE.tid,b.dataset.ck):0;ckPaint()});
@@ -11556,7 +11558,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v415</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v416</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13699,28 +13701,31 @@ try{const sc=schedule,L={n:0,late:0,low:0,min:1};schedule=function(){try{const t
 const CKV=[];
 /* (v383) hold mode for chop (piece 147 chopHit/chopRelease): a live pad hit gets its own level stage too, so letting go of the pad can fade it */
 let HOLDING=null;const HOLDG={};
-function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const m=!!(S.ck&&S.ck[tr.id]),h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
+/* (v416) choke groups, as on a drum machine (Maschine): S.ck[id] is the group, '1'…'4' ('on' from before = group 1). A hit cuts
+   what still rings on the tracks of its own group – also the other parts of a chopped track. */
+function ckG(tid){const v=S.ck&&S.ck[tid];return !v?0:v==='on'?1:Math.max(0,Math.min(4,+v||0))}window.ckG=ckG;
+function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const cg=ckG(tr.id),m=cg>0,h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
   if(m)for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
-    if(v.cut||v.t>=t)continue;if(!(S.ck&&S.ck[TRACKS[v.i].id]))continue;
+    if(v.cut||v.t>=t)continue;if(ckG(TRACKS[v.i].id)!==cg)continue;
     try{const G=v.g.gain;G.cancelAndHoldAtTime(t);G.setValueAtTime(1,t);G.linearRampToValueAtTime(0,t+.006)}catch(e){globalThis.__el&&globalThis.__el(e)}/* this stage only ever holds 1, so the fade starts exactly at t */v.cut=1}
   const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
 (()=>{
-  const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m)S.ck[tid]='on';else delete S.ck[tid];save();ckPaintAll()};
-  const ckHint=tid=>{if(!(S.ck&&S.ck[tid]))return 'varje slag klingar ut';
-    const mates=TRACKS.map((tr,i)=>[tr,i]).filter(([tr,i])=>!tr.mel&&S.ck[tr.id]&&(!window.trkOn||trkOn(i))).map(([tr,i])=>typeof trkLabel==='function'?trkLabel(i,16).replace(/^✂ /,'').toLowerCase():tr.name.toLowerCase());   /* (v378) the same names as the pattern's rows (a track that plays a sample is named after it) */return mates.length>1?'stryper varandra: '+mates.join(' · '):'ett nytt slag stryper det förra · slå på fler spår så stryper de varandra'};
+  const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m&&m!=='0')S.ck[tid]=m==='on'?'1':String(m);else delete S.ck[tid];save();ckPaintAll()};
+  const ckHint=tid=>{if(!ckG(tid))return 'varje slag klingar ut';const g=ckG(tid);
+    const mates=TRACKS.map((tr,i)=>[tr,i]).filter(([tr,i])=>!tr.mel&&ckG(tr.id)===g&&(!window.trkOn||trkOn(i))).map(([tr,i])=>typeof trkLabel==='function'?trkLabel(i,16).replace(/^✂ /,'').toLowerCase():tr.name.toLowerCase());   /* (v378) the same names as the pattern's rows (a track that plays a sample is named after it) */return mates.length>1?'group '+g+' · cut each other: '+mates.join(' · '):'group '+g+' · a new hit cuts the last · put more tracks in group '+g+' to cut each other'};
   window.ckHint=ckHint;window.ckSet=ckSet;
   window.__ck={set:ckSet,hint:ckHint};
   /* the row in the sound box */
   const row=document.createElement('div');row.className='sed-bar sed-ckb ded-ck';row.id='dedCk';
-  row.innerHTML='<span class="sed-cl">choke</span><button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="on" title="Spåren med choke på stryper varandra">på</button><span class="sed-ckh"></span>';
+  row.innerHTML='<span class="sed-cl">choke</span><button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="1" title="Choke group 1: the tracks in the same group cut each other">1</button><button class="sed-b tog" data-ck="2" title="Choke group 2">2</button><button class="sed-b tog" data-ck="3" title="Choke group 3">3</button><button class="sed-b tog" data-ck="4" title="Choke group 4">4</button><span class="sed-ckh"></span>';
   const box=document.getElementById('ded'),kn=document.getElementById('dedKnobs');
   if(box&&kn){kn.insertAdjacentElement('afterend',row)}
   const dedTid=()=>{const d=document.getElementById('dedDot'),n=d&&d.dataset.ti!=null?+d.dataset.ti:-1,tr=TRACKS[n];return tr&&!tr.mel?tr.id:''};
-  function dedPaint(){const tid=dedTid();row.hidden=!tid;if(!tid)return;const m=S.ck&&S.ck[tid]?'on':'';row.querySelectorAll('[data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));row.querySelector('.sed-ckh').textContent=ckHint(tid)}
+  function dedPaint(){const tid=dedTid();row.hidden=!tid;if(!tid)return;const m=String(ckG(tid)||'');row.querySelectorAll('[data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));row.querySelector('.sed-ckh').textContent=ckHint(tid)}
   row.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const tid=dedTid();if(tid)ckSet(tid,b.dataset.ck)});
   if(box){new MutationObserver(()=>{if(!box.hidden)dedPaint()}).observe(box,{attributes:true,attributeFilter:['hidden']});const d=document.getElementById('dedDot');if(d)new MutationObserver(dedPaint).observe(d,{childList:true,characterData:true,subtree:true})}
   /* the mark in the pattern grid */
-  const markOf=k=>{const tr=TRACKS[k];return tr&&!tr.mel&&S.ck&&S.ck[tr.id]?'1':''};
+  const markOf=k=>{const tr=TRACKS[k];return tr&&!tr.mel&&ckG(tr.id)?String(ckG(tr.id)):''};
   const mark=(b,want)=>{if((b.dataset.ck||'')!==want){if(want)b.dataset.ck=want;else delete b.dataset.ck}};
   function gridPaint(){
     /* pattern grid: one .row per track, in track order */
@@ -18114,6 +18119,9 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
   try{const eng=R.querySelector('.rs-eng');if(eng)new MutationObserver(()=>paint()).observe(eng,{childList:true})}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{const tr=R.querySelector('.rs-trk');if(tr)new MutationObserver(()=>paint()).observe(tr,{subtree:true,attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
 })();
+/* (v416) Voices (Stämmor) is hidden while it is off – the code stays; a project that has it on still shows the card */
+(()=>{const st=document.createElement('style');st.textContent='.card[data-card="stammor"].stm-hid{display:none!important}';document.head.appendChild(st);
+  const c=document.querySelector('.card[data-card="stammor"]');if(!c)return;const p=()=>{const on=!!(S.stm&&S.stm.on);c.classList.toggle('stm-hid',!on)};p();setInterval(p,800)})();
 /* ================= (v414) Kits. A kit is the sound of every drum track (its sample or model, its knobs, its sample edit and
    chop). Save the drums you have as a kit (keyboard pads · save kit, or kits ▾ in the pattern module) and step through your
    kits with ‹ › in the keyboard pads; kits are kept in the app, so every project can use them.

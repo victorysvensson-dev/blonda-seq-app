@@ -82,6 +82,21 @@ int main(int argc, char** argv) {
         std::printf("     drum step pitch: +12 on the step vs tune +12 on the track: rms diff %.2g, vs as it is %.2g\n", diff(y1, yT), diff(y1, y0));
         expect(diff(y1, yT) < 1e-6 && diff(y1, y0) > 1e-3, "a drum step's pitch (+12) plays like the track tuned +12 (as the web adds it to tune)");
     }
+    {   // (v416) choke groups (web S.ck[id] '1'…'4'): a hit cuts what rings only in its own group
+        auto two = [&](const char* gk, const char* gc) { V Q; blonda::json::parse(base, Q); V& pats = Q.at("pats");
+            for (auto& pt0 : pats.arr) for (auto& row : pt0.arr) for (auto& c : row.arr) if (c.type == V::Object) c.at("v") = V::number(0);
+            pats.arr[0].arr[0].arr[0].at("v") = V::number(1); pats.arr[0].arr[2].arr[2].at("v") = V::number(1);   // kick on 1, clap on 3
+            if (Q.at("roll").type == V::Array) for (auto& r : Q.at("roll").arr) if (r.type == V::Object) for (auto& kv : r.obj) kv.second = V::array();
+            if (Q.at("stx").type == V::Object) Q.at("stx").at("on") = V::number(0);
+            if (Q.at("loops").type == V::Array) for (auto& L : Q.at("loops").arr) if (L.type == V::Object) L.at("on") = V::number(0);
+            Q.at("song") = V::number(0); Q.at("pat") = V::number(0); Q.at("params").at("kick").at("decay") = V::number(1);
+            V ck = V::object(); if (*gk) ck.at("kick") = V::string_(gk); if (*gc) ck.at("clap") = V::string_(gc); Q.at("ck") = ck; return blonda::json::dump(Q); };
+        const auto yN = render(two("", ""), 1), yD = render(two("1", "2"), 1), yS = render(two("2", "2"), 1), yO = render(two("on", "1"), 1);
+        std::printf("     choke groups: different groups vs none %.2g, same group vs none %.2g, 'on' + 1 vs same group %.2g\n", diff(yD, yN), diff(yS, yN), diff(yO, yS));
+        expect(diff(yD, yN) < 1e-6, "tracks in different choke groups do not cut each other");
+        expect(diff(yS, yN) > 1e-3, "tracks in the same choke group cut each other");
+        expect(diff(yO, yS) < 1e-6, "an old project's 'on' is choke group 1");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }

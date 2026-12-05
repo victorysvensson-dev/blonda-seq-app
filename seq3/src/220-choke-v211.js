@@ -7,28 +7,31 @@
 const CKV=[];
 /* (v383) hold mode for chop (piece 147 chopHit/chopRelease): a live pad hit gets its own level stage too, so letting go of the pad can fade it */
 let HOLDING=null;const HOLDG={};
-function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const m=!!(S.ck&&S.ck[tr.id]),h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
+/* (v416) choke groups, as on a drum machine (Maschine): S.ck[id] is the group, '1'…'4' ('on' from before = group 1). A hit cuts
+   what still rings on the tracks of its own group – also the other parts of a chopped track. */
+function ckG(tid){const v=S.ck&&S.ck[tid];return !v?0:v==='on'?1:Math.max(0,Math.min(4,+v||0))}window.ckG=ckG;
+function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const cg=ckG(tr.id),m=cg>0,h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
   if(m)for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
-    if(v.cut||v.t>=t)continue;if(!(S.ck&&S.ck[TRACKS[v.i].id]))continue;
+    if(v.cut||v.t>=t)continue;if(ckG(TRACKS[v.i].id)!==cg)continue;
     try{const G=v.g.gain;G.cancelAndHoldAtTime(t);G.setValueAtTime(1,t);G.linearRampToValueAtTime(0,t+.006)}catch(e){globalThis.__el&&globalThis.__el(e)}/* this stage only ever holds 1, so the fade starts exactly at t */v.cut=1}
   const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
 (()=>{
-  const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m)S.ck[tid]='on';else delete S.ck[tid];save();ckPaintAll()};
-  const ckHint=tid=>{if(!(S.ck&&S.ck[tid]))return 'varje slag klingar ut';
-    const mates=TRACKS.map((tr,i)=>[tr,i]).filter(([tr,i])=>!tr.mel&&S.ck[tr.id]&&(!window.trkOn||trkOn(i))).map(([tr,i])=>typeof trkLabel==='function'?trkLabel(i,16).replace(/^✂ /,'').toLowerCase():tr.name.toLowerCase());   /* (v378) the same names as the pattern's rows (a track that plays a sample is named after it) */return mates.length>1?'stryper varandra: '+mates.join(' · '):'ett nytt slag stryper det förra · slå på fler spår så stryper de varandra'};
+  const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m&&m!=='0')S.ck[tid]=m==='on'?'1':String(m);else delete S.ck[tid];save();ckPaintAll()};
+  const ckHint=tid=>{if(!ckG(tid))return 'varje slag klingar ut';const g=ckG(tid);
+    const mates=TRACKS.map((tr,i)=>[tr,i]).filter(([tr,i])=>!tr.mel&&ckG(tr.id)===g&&(!window.trkOn||trkOn(i))).map(([tr,i])=>typeof trkLabel==='function'?trkLabel(i,16).replace(/^✂ /,'').toLowerCase():tr.name.toLowerCase());   /* (v378) the same names as the pattern's rows (a track that plays a sample is named after it) */return mates.length>1?'group '+g+' · cut each other: '+mates.join(' · '):'group '+g+' · a new hit cuts the last · put more tracks in group '+g+' to cut each other'};
   window.ckHint=ckHint;window.ckSet=ckSet;
   window.__ck={set:ckSet,hint:ckHint};
   /* the row in the sound box */
   const row=document.createElement('div');row.className='sed-bar sed-ckb ded-ck';row.id='dedCk';
-  row.innerHTML='<span class="sed-cl">choke</span><button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="on" title="Spåren med choke på stryper varandra">på</button><span class="sed-ckh"></span>';
+  row.innerHTML='<span class="sed-cl">choke</span><button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="1" title="Choke group 1: the tracks in the same group cut each other">1</button><button class="sed-b tog" data-ck="2" title="Choke group 2">2</button><button class="sed-b tog" data-ck="3" title="Choke group 3">3</button><button class="sed-b tog" data-ck="4" title="Choke group 4">4</button><span class="sed-ckh"></span>';
   const box=document.getElementById('ded'),kn=document.getElementById('dedKnobs');
   if(box&&kn){kn.insertAdjacentElement('afterend',row)}
   const dedTid=()=>{const d=document.getElementById('dedDot'),n=d&&d.dataset.ti!=null?+d.dataset.ti:-1,tr=TRACKS[n];return tr&&!tr.mel?tr.id:''};
-  function dedPaint(){const tid=dedTid();row.hidden=!tid;if(!tid)return;const m=S.ck&&S.ck[tid]?'on':'';row.querySelectorAll('[data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));row.querySelector('.sed-ckh').textContent=ckHint(tid)}
+  function dedPaint(){const tid=dedTid();row.hidden=!tid;if(!tid)return;const m=String(ckG(tid)||'');row.querySelectorAll('[data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));row.querySelector('.sed-ckh').textContent=ckHint(tid)}
   row.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const tid=dedTid();if(tid)ckSet(tid,b.dataset.ck)});
   if(box){new MutationObserver(()=>{if(!box.hidden)dedPaint()}).observe(box,{attributes:true,attributeFilter:['hidden']});const d=document.getElementById('dedDot');if(d)new MutationObserver(dedPaint).observe(d,{childList:true,characterData:true,subtree:true})}
   /* the mark in the pattern grid */
-  const markOf=k=>{const tr=TRACKS[k];return tr&&!tr.mel&&S.ck&&S.ck[tr.id]?'1':''};
+  const markOf=k=>{const tr=TRACKS[k];return tr&&!tr.mel&&ckG(tr.id)?String(ckG(tr.id)):''};
   const mark=(b,want)=>{if((b.dataset.ck||'')!==want){if(want)b.dataset.ck=want;else delete b.dataset.ck}};
   function gridPaint(){
     /* pattern grid: one .row per track, in track order */

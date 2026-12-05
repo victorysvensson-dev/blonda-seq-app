@@ -100,7 +100,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     <span class="sed-ct" id="sedCt"></span></div>
   <div class="sed-pads" id="sedPads" hidden></div>
   <div class="sed-bar sed-ckb" id="sedCk"><span class="sed-cl">choke</span>
-    <button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="on" title="Spåren med choke på stryper varandra">på</button>
+    <button class="sed-b tog" data-ck="">av</button><button class="sed-b tog" data-ck="1" title="Choke group 1: the tracks in the same group cut each other">1</button><button class="sed-b tog" data-ck="2" title="Choke group 2">2</button><button class="sed-b tog" data-ck="3" title="Choke group 3">3</button><button class="sed-b tog" data-ck="4" title="Choke group 4">4</button>
     <span class="sed-ckh" id="sedCkH"></span></div>
   <div class="sed-bar sed-sl">
     <label>gain <input type="range" id="sedGain" min="-12" max="12" step="0.5"><em id="sedGainV"></em></label>
@@ -151,7 +151,9 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     if(CC){const n=CC.cuts.length;$('#sedRead').innerHTML=`<span><b>${n}</b> del${n>1?'ar':''}</span><span>tryck i en del = lyssna · dra i en siffra = flytta snittet · dubbeltryck = nytt snitt / ta bort</span>`;$('#sedCt').textContent=n+' / 16';chopPadsPaint(CC)}
     else $('#sedRead').innerHTML=`<span>start <b>${ms(st)}</b></span><span>slut <b>${ms(en)}</b></span><span>längd <b>${ms(en-st)}</b></span><span>fade in <b>${Math.round(e.fi||0)} ms</b></span><span>fade ut <b>${Math.round(e.fo||0)} ms</b></span>`;
     $('#sedGainV').textContent=(e.g>0?'+':'')+(+e.g||0).toFixed(1)+' dB';$('#sedRev').classList.toggle('on',!!e.rev);$('#sedChop').classList.toggle('on',!!CC);{const hb=$('#sedHold');if(hb){const on=!!(S.chopHold&&S.chopHold[SE.tid]);hb.classList.toggle('on',on);hb.setAttribute('aria-pressed',on?'true':'false')}}{const hn=W.querySelector('.sed-hint'),ht=CC?''/* (v363) chopped: the line under the wave says it (it came out half Swedish here) */:'dra i <b>start</b> och <b>slut</b> · trianglarna högst upp är <b>fade</b> · nyp eller scrolla för att zooma · tryck i vågen för att lyssna därifrån';if(hn._t!==ht){hn._t=ht;hn.innerHTML=ht;W.classList.remove('used')}}$('#sedCBar').hidden=!CC;$('#sedPads').hidden=!CC;$('#sedSnap').classList.toggle('on',snap)}
-  const loop=()=>{if(!SE.open)return;draw();{const k=SE.tid+(S.ck?JSON.stringify(S.ck):'');if(k!==SE.ckK){SE.ckK=k;SE.ckPaint&&SE.ckPaint()}}SE.raf=requestAnimationFrame(loop)};
+  /* (v416) the track got another sample while the editor is open (rec · listen, the library): show the new one, whole */
+  const follow=()=>{try{const dm=S.dk[SE.tid]||'',sm=dm.startsWith('smp:')?SMP.get(dm.slice(4)):null;if(sm&&sm!==SE.sm&&sm.buf){SE.sm=sm;SE.v0=0;SE.v1=sm.buf.duration;seOnsets(sm)}}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const loop=()=>{if(!SE.open)return;follow();draw();{const k=SE.tid+(S.ck?JSON.stringify(S.ck):'');if(k!==SE.ckK){SE.ckK=k;SE.ckPaint&&SE.ckPaint()}}SE.raf=requestAnimationFrame(loop)};
   function zoomAt(f,tc){const d=D(),span=clamp((SE.v1-SE.v0)*f,Math.min(d,.004),d);let a=tc-(tc-SE.v0)*span/(SE.v1-SE.v0);a=clamp(a,0,d-span);SE.v0=a;SE.v1=a+span}
   function set(k,v){const e=E(),d=D();if(k==='st'){let t=clamp(v,0,e.en*d-.002);if(snap)t=seZero(SE.sm,t);e.st=t/d}else if(k==='en'){let t=clamp(v,e.st*d+.002,d);if(snap)t=seZero(SE.sm,t);e.en=t/d}
     else if(k==='fi')e.fi=Math.round(clamp(v*1000,0,(e.en-e.st)*d*1000*.9));else if(k==='fo')e.fo=Math.round(clamp(v*1000,0,(e.en-e.st)*d*1000*.9))}
@@ -218,7 +220,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
   $('#sedCPat').onclick=()=>chopToPattern(SE.i);
   $('#sedMute').onclick=()=>{const i=SE.i;S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save();$('#sedMute').classList.toggle('on',!!S.mute[i])};
   /* choke: a new hit cuts what is still ringing – on the same track (själv) or on every track in the same group */
-  const ckPaint=()=>{const m=S.ck&&S.ck[SE.tid]?'on':'';document.querySelectorAll('#sedCk [data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));
+  const ckPaint=()=>{const m=String(window.ckG?ckG(SE.tid)||'':'');document.querySelectorAll('#sedCk [data-ck]').forEach(b=>b.classList.toggle('on',b.dataset.ck===m));
     $('#sedCkH').textContent=window.ckHint?ckHint(SE.tid):''};
   SE.ckPaint=ckPaint;
   document.querySelectorAll('#sedCk [data-ck]').forEach(b=>b.onclick=()=>{window.ckSet?ckSet(SE.tid,b.dataset.ck):0;ckPaint()});

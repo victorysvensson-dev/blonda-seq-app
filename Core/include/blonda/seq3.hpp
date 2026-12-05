@@ -105,7 +105,8 @@ struct Project {
     std::array<std::vector<GfxBlock>, kPatterns> gfx;   // BLONDA GLITCH: auto chance per step, which effects auto may pick (bits 0..6)
     std::array<SampleEdit, kTracks> se; std::array<ChopMap, kTracks> chop;
     std::array<bool, kTracks> stxSolo{};   // (v377) web 104 stxSoloOpen: the synth tracks a solo on the Starter (or a layer) keeps open
-    std::array<bool, kTracks> ck{};   // (v377) choke (web 220, S.ck): a hit on a choking drum track cuts what still rings on every choking drum track, itself included
+    std::array<int8_t, kTracks> ck{};   // (v416) the choke group 1–4 (0 = none); web S.ck[id] '1'…'4' ('on' = 1)
+      // (v377) choke (web 220, S.ck): a hit on a choking drum track cuts what still rings on every choking drum track, itself included
     std::unordered_map<std::string, SampleMeta> smpMeta;   // _smpMeta, sent by the page with the project (app only; not saved)
     Cell cells[kPatterns][kTracks][kSteps];
     std::vector<RollNote> roll[kPatterns][kMel];

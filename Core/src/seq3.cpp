@@ -252,7 +252,9 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     chordKeys = (int)S["chord"]["keys"].numOr(1); chordPad = (int)S["chord"]["pad"].numOr(1);
     for (int i = 0; i < kTracks; ++i) kit[i] = isDrumT(i) ? S["dk"][kTrackIds[i]].strOr(S["dk"].has(kTrackIds[i]) ? "" : drumDefaultKit(i)) : std::string();
     for (int i = 0; i < kTracks; ++i) stxSolo[i] = S["_stxSolo"][i].numOr(0) != 0;   // (v377) web 104
-    for (int i = 0; i < kTracks; ++i) ck[i] = isDrumT(i) && S["ck"][kTrackIds[i]].type == json::Value::String && !S["ck"][kTrackIds[i]].strOr("").empty();   // (v377) web 220: S.ck[id] = 'on'
+    for (int i = 0; i < kTracks; ++i) { ck[i] = 0; const json::Value& c = S["ck"][kTrackIds[i]]; if (!isDrumT(i)) continue;   // (v416) web 220 ckG: 'on' = group 1, '1'…'4'
+        const std::string g = c.type == json::Value::String ? c.strOr("") : c.type == json::Value::Number ? std::to_string((int)c.numOr(0)) : std::string();
+        if (g == "on") ck[i] = 1; else if (!g.empty()) { const int n = std::atoi(g.c_str()); ck[i] = (int8_t)(n >= 1 && n <= 4 ? n : 0); } }
     for (int i = 0; i < kTracks; ++i) { if (!isDrumT(i)) continue;   // sample editor + chop (web: S.se, S.chop)
         const json::Value& e = S["se"][kTrackIds[i]]; SampleEdit& o = se[i]; o = SampleEdit{};
         if (e.type == json::Value::Object) { o.st = (float)e["st"].numOr(0); o.en = (float)e["en"].numOr(1); o.fi = (float)e["fi"].numOr(0); o.fo = (float)e["fo"].numOr(0);
@@ -870,8 +872,8 @@ void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide)
         }
         if (i == T_HAT) for (auto& v : svox_) if (v.active && v.track == T_OHAT && !v.choked) { v.choked = true; v.chokeAt = f; }   // web hatChoke
         if (P_.ck[i]) {   // (v377) web 220 ckOut: the new hit cuts what still rings on the choking drum tracks (a chopped track's parts cut each other)
-            for (auto& v : svox_) if (v.active && !v.choked && v.start < f && v.track >= 0 && v.track < kTracks && P_.ck[v.track]) { v.choked = true; v.chokeAt = f; }
-            for (int j = 0; j < kTracks; ++j) if (P_.ck[j] && isDrumT(j) && !dsmp_[j] && !isDunk(j)) drums_[j].chokeAllAt(f);
+            for (auto& v : svox_) if (v.active && !v.choked && v.start < f && v.track >= 0 && v.track < kTracks && P_.ck[v.track] == P_.ck[i]) { v.choked = true; v.chokeAt = f; }
+            for (int j = 0; j < kTracks; ++j) if (P_.ck[j] == P_.ck[i] && isDrumT(j) && !dsmp_[j] && !isDunk(j)) drums_[j].chokeAllAt(f);
         }
         if (dsmp_[i]) startSample(i, f, vel, note >= 1000 ? note - 1000 : 0);
         else { const float t0 = drums_[i].params.tune; drums_[i].params.tune = t0 + stepPt_; drums_[i].triggerAt(vel, f); drums_[i].params.tune = t0; }
