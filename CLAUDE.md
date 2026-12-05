@@ -10,3 +10,4 @@
 
 - SEQ.3's code lives split in `seq3/src/` (see `seq3/README.md`). Change the pieces there and build with `python3 tools/build_seq3.py`; never edit `Shell/Web/index.html` by hand. One chat (the SEQ.3 chat) owns SEQ.3. The hidden error log opens by holding the version number.
 - Every new SEQ.3 version adds a line to `seq3/ÄNDRINGAR.md` (date · version · what changed) in the same commit. What the C++ engine (native audio) plays and lacks is tracked in `seq3/NATIVE.md`: update it whenever something is ported, or a web change affects the sound.
+- Think a new feature through before building it (Victory's rule): check what it connects to and what it changes downstream – other modules and views, the native C++ engine (`seq3/NATIVE.md`), saved projects and undo, the iPad and Mac layouts – and write that down in the piece's header comment. Many new things have needed several rounds of fixes afterwards; check these before, not after.

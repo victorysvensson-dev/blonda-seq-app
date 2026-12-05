@@ -10,7 +10,12 @@
 
 .kbp{display:none;padding:0 0 10px;box-sizing:border-box}
 .kbp-g{gap:3px!important}
-.kbp-src{display:none;gap:4px;padding:0 0 6px;flex-wrap:wrap;align-items:center}#kb.kbpads .kbp-src{display:flex}
+#kb.kbpads .kb-trk:not(.kbp-trk),#kb:not(.kbpads) .kbp-trk,#kb.kbpads .kx{display:none!important}
+.kbp-kit{display:none;align-items:center;gap:8px;margin:0 0 10px;height:58px;box-shadow:inset 0 0 0 1px #2A2B2D;background:#141516;padding:0 8px 0 0}#kb.kbpads .kbp-kit{display:flex}
+.kbp-kit .kk-a{width:34px;height:100%;border:0;background:#1C1D1F;color:#F5F5F2;font-size:16px;cursor:pointer}
+.kbp-kit .kk-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:0 6px}.kbp-kit small{font:500 9px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.5}
+.kbp-kit b{font:500 14px var(--f-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbp-kit .kk-b{font:500 10.5px var(--f-mono);height:30px;padding:0 12px;border:0;background:transparent;color:#F5F5F2;box-shadow:inset 0 0 0 1px #373738;cursor:pointer;white-space:nowrap}
 .kbp-src button{font:500 10px var(--f-mono);height:24px;padding:0 10px;border:0;border-radius:4px;background:transparent;color:#F5F5F2;box-shadow:inset 0 0 0 1px #373738;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .kbp-src button i{width:6px;height:6px;border-radius:50%;background:var(--c,#888)}.kbp-src button.on{background:#E8E6DC;color:#141516;box-shadow:none}
 .kbp-p b{position:absolute;left:9px;bottom:7px;right:9px}.kbp-p small{display:none}
@@ -39,7 +44,11 @@
   const box=document.createElement('div');box.className='kbp';box.id='kbPadsBox';keys.after(box);
   /* (v409) the pads keep the keyboard's look: the source sits where the track tabs are (drums, chop · <track>), and the pads take
      the place and height of the piano and its sound strip */
-  const tabs=document.createElement('div');tabs.className='kbp-src';box.before(tabs);let keysH=0;
+  /* (v414) in pads: the drums / chops take the place of the synth tracks on the left, and the kit (with save) the place of the
+     sound and its presets; everything else in the bar stays. Pads count like a drum machine: 1–8 in the bottom row, 9–16 above */
+  const tabs=document.createElement('div');tabs.className='kb-trk kbp-trk';bar.insertBefore(tabs,bar.firstChild);let keysH=0;
+  const kitBar=document.createElement('div');kitBar.className='kbp-kit';kitBar.innerHTML='<button class="kk-a" data-d="-1">‹</button><div class="kk-m"><small>kit · drums</small><b class="kk-n">kit</b></div><button class="kk-a" data-d="1">›</button><button class="kk-b" data-a="rnd">random kit</button><button class="kk-b" data-a="save">save kit</button>';
+  {const kx=kb.querySelector('.kx');if(kx)kx.after(kitBar);else box.before(kitBar)}
 
   const K=()=>{if(!S.kb||typeof S.kb!=='object')S.kb={};return S.kb};
   const chopped=()=>(typeof trkDrums==='function'?trkDrums():[]).filter(i=>{const C=typeof chopOf==='function'&&chopOf(TRACKS[i].id);return C&&C.cuts&&C.cuts.length});
@@ -50,16 +59,17 @@
     const ci=src(),ch=chopped(),w=box.clientWidth||kb.clientWidth||800;
     let tb=`<button data-src="drums" class="${ci<0?'on':''}" style="--c:#F2C418"><i></i><span>drums</span></button>`;
     ch.forEach(i=>{tb+=`<button data-src="${TRACKS[i].id}" class="${ci===i?'on':''}" style="--c:${trkCol?trkCol(i):'#888'}"><i></i><span>chop · ${esc(TRACKS[i].name.toLowerCase())}</span></button>`});
-    if(!ch.length)tb+='<span class="kbp-hint">chop a drum sample in its editor to play the parts here</span>';
-    tabs.innerHTML=tb;let h='';   /* (v377) rec and play live in the top menu, which stays in view */
+    if(!ch.length)tb+='<span class="kbp-hint">no chops yet</span>';
+    tabs.innerHTML=tb;kitBar.querySelector('.kk-n').textContent=(window.__kits&&__kits.name())||'kit';let h='';   /* (v377) rec and play live in the top menu, which stays in view */
     let pads=[];
     if(ci<0)pads=(typeof trkDrums==='function'?trkDrums():[]).map(i=>({i,name:TRACKS[i].name.toLowerCase(),col:trkCol?trkCol(i):'',sub:''}));
     else{const C=chopOf(TRACKS[ci].id);pads=C.cuts.map((_,k)=>({i:ci,k,name:String(k+1),col:trkCol?trkCol(ci):'',sub:TRACKS[ci].name.toLowerCase()}))}
     const cols=w>=760?8:4,rows=Math.ceil(pads.length/cols)||1,H=Math.max(80,(keysH||Math.min(innerHeight*.3,200))-30),ph=Math.max(40,Math.floor((H-(rows-1)*3)/rows));
-    h+=pads.length?`<div class="kbp-g" style="--c:${cols};--h:${ph}px">`+pads.map((p,n)=>`<button class="kbp-p" data-n="${n}" style="--tc:${p.col}"><b>${esc(p.name)}</b>${p.k==null?'<i></i>':''}<small>${esc(p.sub)}</small></button>`).join('')+'</div>'
+    h+=pads.length?`<div class="kbp-g" style="--c:${cols};--h:${ph}px">`+pads.map((p,n)=>`<button class="kbp-p" data-n="${n}" style="--tc:${p.col};grid-row:${rows-Math.floor(n/cols)};grid-column:${n%cols+1}"><b>${esc(p.name)}</b>${p.k==null?'<i></i>':''}<small>${esc(p.sub)}</small></button>`).join('')+'</div>'
       :'<div class="kbp-none">no drum tracks</div>';
     box.innerHTML=h;
     tabs.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{K().padsrc=b.dataset.src;save();paint()});
+    kitBar.onclick=e=>{const b=e.target.closest('button');if(!b||!window.__kits)return;if(b.dataset.d)__kits.step(+b.dataset.d);else if(b.dataset.a==='rnd')__kits.random();else if(b.dataset.a==='save')__kits.saveAsk(b);paint()};
     box.querySelectorAll('.kbp-p').forEach(el=>{const p=pads[+el.dataset.n];
       el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}try{if(p.k!=null){chopHit(p.i,p.k);el._held=1}else hitPad(p.i,.9)}catch(x){globalThis.__el&&globalThis.__el(x)}
         el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)});
