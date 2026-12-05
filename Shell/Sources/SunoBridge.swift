@@ -422,7 +422,13 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         let (tmp, r) = try await http.download(for: req)
         let h = r as? HTTPURLResponse, code = h?.statusCode ?? 0
         note("stream \(clip.prefix(8)) → \(code) \(h?.value(forHTTPHeaderField: "Content-Type") ?? "")")
-        guard (200..<300).contains(code) else { throw Fail("Suno did not let the app play it (\(code))") }
+        guard (200..<300).contains(code) else {
+            /* (v421) Suno's refusals carry a reason (no_permission, plan_required …): show it, so we know why */
+            var why = ""
+            if let d = try? Data(contentsOf: tmp), d.count < 20000, let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                why = [j["reason"], j["code"], j["error"], j["message"], j["detail"]].compactMap { $0 as? String }.joined(separator: " · ") }
+            note("stream refused \(code) \(why)")
+            throw Fail("Suno did not let the app play it (\(code)\(why.isEmpty ? "" : " · " + why))") }
         let mime = h?.value(forHTTPHeaderField: "Content-Type") ?? ""
         let ext = mime.contains("wav") ? "wav" : mime.contains("mp4") || mime.contains("m4a") ? "m4a" : "mp3"
         let dir = BundleScheme.importRoot.appendingPathComponent("suno-listen", isDirectory: true)
