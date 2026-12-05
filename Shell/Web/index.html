@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v406</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v407</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -10671,7 +10671,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* (v272) all eight synth tracks, and the one chosen last (synT) – also when it was chosen in a front panel */
   const SYT=()=>TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel&&S.inst[TRACKS[i].id]!=null);
   const cur=()=>{const Y=SYT(),i=Y.includes(synT)?synT:Y.includes(S.sel)?S.sel:6;RS.id=TRACKS[i].id;RS.e=S.inst[RS.id]||'analog';return RS.e};
-  const prevNote=()=>{try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,i===6?45:57,4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const prevNote=()=>{try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,defN(TRACKS[i].id),4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   /* --- knob --- */
   const A0=-135,A1=135,arcP=(r,a0,a1)=>{const p=a=>[Math.sin(a*Math.PI/180)*r,-Math.cos(a*Math.PI/180)*r];if(Math.abs(a1-a0)<.5)a1=a0+.5;const [x0,y0]=p(Math.min(a0,a1)),[x1,y1]=p(Math.max(a0,a1));return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1-a0)>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
@@ -11529,7 +11529,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v406</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v407</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17709,7 +17709,7 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
     const r=window.__rk;if(!r)return;const tg='c:'+t.id,A=r.arrOf(tg),key=i+'|'+JSON.stringify(A.map(e=>[e.id,e.t,e.on]));if(key===insKey)return;insKey=key;
     const row=x.querySelector('.ed-row');row.innerHTML='';A.slice(0,3).forEach(e=>{const b=document.createElement('button');const d=r.DEFS[e.t];b.textContent=(d?d.n:e.t).toLowerCase();if(e.on)b.className='on';b.onclick=ev=>{ev.stopPropagation();r.openWin(false,e.id,tg)};row.appendChild(b)});
     const add=document.createElement('button');add.textContent=A.length>3?'+'+(A.length-3)+' · fx':'+ fx';add.onclick=ev=>{ev.stopPropagation();r.openWin(!A.length,null,tg)};row.appendChild(add)}
-  setInterval(()=>{if(card.offsetParent||card.closest('.fullhost'))paint()},300);paint()})();
+  setInterval(()=>{if(card.offsetParent||card.closest('.fullhost')||x.closest('#rs'))paint()},300);paint()})();
 /* ================= (v395) the knobs, tidied: one BLONDA ring everywhere =================
    The synth editor's knobs (and the other big ones made the same way, .rk) lose the black cap and pointer and become the
    same ring as the rest of the studio: a thin track, the value as a rounded arc (yellow while you turn it) and the value
@@ -17896,6 +17896,44 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
     L.querySelector('.dwl-ver').style.fontStyle='normal';L.querySelector('em').style.fontStyle='normal'}
   try{logo()}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{new MutationObserver(()=>{if(!D.hidden)try{logo()}catch(e){globalThis.__el&&globalThis.__el(e)}}).observe(D,{attributes:true,attributeFilter:['hidden']})}catch(e){globalThis.__el&&globalThis.__el(e)}
+})();
+/* ================= (v407) One synth screen. Opening a synth (tap a synth track, double-tap its card, ⤢) goes straight to the
+   synth editor with everything: engines, presets, every knob, modulation – and now also the track's channel at the end of the
+   editor (level, tone, pan, echo, space, drive, filter and the insert effects), which before were only on the small card that
+   opened first. The small synth card stays as it is in the main view. ================= */
+(()=>{const st=document.createElement('style');st.textContent=`
+#rs .rs-chan{flex:1 1 100%!important}
+#rs .rs-chan .sy-x .ed-sec:first-child{margin-top:4px}
+#rs .rs-chan .knob{display:flex!important;flex-direction:column;align-items:center;gap:0}
+#rs .rs-chan .knob .face{width:52px!important;height:52px!important;border-radius:50%!important;box-shadow:none!important;border:0!important;margin:4px 0 6px!important;
+  background:conic-gradient(from 225deg,rgb(236,234,227) calc(var(--v,0)*270deg),rgba(236,234,227,.16) 0 270deg,transparent 0)!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px))}
+#rs .rs-chan .knob .face::before,#rs .rs-chan .knob .face::after,#rs .rs-chan .knob .mark{display:none!important}
+#rs .rs-chan .knob .kv{order:1;font:15px/16.5px "BLONDA Linje","BLONDA Mono",monospace!important;color:rgb(236,234,227)!important;opacity:1!important;margin:0!important}
+#rs .rs-chan .knob .kl{order:2;font:500 9px "BLONDA Mono",ui-monospace,monospace!important;opacity:.5;margin:2px 0 0!important;text-transform:none!important}
+#rs .rs-chan .knob::before,#rs .rs-chan .knob::after{display:none!important}
+#rs .rs-chan .sy-x{padding:0 2px 4px}
+#rs .rs-chan .sy-x .ed-sec{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font:500 9px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--dk-ink,236,234,227),.5)}
+#rs .rs-chan .sy-x .ed-sec::after{content:"";flex:1;height:1px;background:var(--dk-line,rgba(255,255,255,.12))}
+#rs .rs-chan .sy-x .ed-sec b{font-weight:500;color:rgba(var(--dk-ink,236,234,227),.85);letter-spacing:.06em;text-transform:none}
+#rs .rs-chan .sy-x .ed-k{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));justify-items:center;align-items:start}
+#rs .rs-chan .sy-x .ed-k>.knob{width:100%;padding:2px 0}
+#rs .rs-chan .sy-x .ed-k>.knob+.knob{box-shadow:inset 1px 0 0 var(--dk-line,rgba(255,255,255,.08))}
+#rs .rs-chan .sy-x .ed-fx2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}
+#rs .rs-chan .sy-x .ed-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:12px;min-height:56px;align-content:center;box-shadow:inset 1px 0 0 var(--dk-line,rgba(255,255,255,.08))}
+#rs .rs-chan .sy-x .ed-row button{font:500 10px var(--f-mono);height:26px;padding:0 10px;border:0;border-radius:var(--dk-r2,4px);background:transparent;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.16));opacity:.75}
+#rs .rs-chan .sy-x .ed-row button.on{background:#ECEAE3;color:#111211;box-shadow:none;opacity:1}
+`;document.head.appendChild(st);
+  const R=document.getElementById('rs'),card=document.querySelector('.card[data-card="synth"]');if(!R||!card)return;
+  const X=card.querySelector('.sy-x');if(!X)return;const home=X.parentNode;
+  const sec=document.createElement('section');sec.className='rs-sec rs-chan';sec.innerHTML='<h5>channel · sound · fx</h5>';
+  const eng=R.querySelector('.rs-eng');
+  const place=()=>{if(!document.body.classList.contains('rs-on'))return;if(X.parentNode!==sec)sec.appendChild(X);if(eng&&eng.lastElementChild!==sec)eng.appendChild(sec)};
+  const back=()=>{if(X.parentNode!==home)home.appendChild(X);if(sec.parentNode)sec.remove()};
+  try{new MutationObserver(()=>{document.body.classList.contains('rs-on')?place():back()}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{if(eng)new MutationObserver(()=>place()).observe(eng,{childList:true})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  /* the synth card never opens in full screen on its own: the editor opens instead (on the track that was chosen) */
+  const _sf=setFull;setFull=function(c){if(c&&c===card&&!c.closest('.fullhost')&&window.rsOpen){if(document.body.classList.contains('rs-on')&&window.rsClose)rsClose();rsOpen();return}return _sf.apply(this,arguments)};
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

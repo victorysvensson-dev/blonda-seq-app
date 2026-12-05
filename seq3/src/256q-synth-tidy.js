@@ -66,4 +66,4 @@
     const r=window.__rk;if(!r)return;const tg='c:'+t.id,A=r.arrOf(tg),key=i+'|'+JSON.stringify(A.map(e=>[e.id,e.t,e.on]));if(key===insKey)return;insKey=key;
     const row=x.querySelector('.ed-row');row.innerHTML='';A.slice(0,3).forEach(e=>{const b=document.createElement('button');const d=r.DEFS[e.t];b.textContent=(d?d.n:e.t).toLowerCase();if(e.on)b.className='on';b.onclick=ev=>{ev.stopPropagation();r.openWin(false,e.id,tg)};row.appendChild(b)});
     const add=document.createElement('button');add.textContent=A.length>3?'+'+(A.length-3)+' · fx':'+ fx';add.onclick=ev=>{ev.stopPropagation();r.openWin(!A.length,null,tg)};row.appendChild(add)}
-  setInterval(()=>{if(card.offsetParent||card.closest('.fullhost'))paint()},300);paint()})();
+  setInterval(()=>{if(card.offsetParent||card.closest('.fullhost')||x.closest('#rs'))paint()},300);paint()})();

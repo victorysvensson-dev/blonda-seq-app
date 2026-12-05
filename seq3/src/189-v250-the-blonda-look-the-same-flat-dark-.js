@@ -103,7 +103,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* (v272) all eight synth tracks, and the one chosen last (synT) – also when it was chosen in a front panel */
   const SYT=()=>TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel&&S.inst[TRACKS[i].id]!=null);
   const cur=()=>{const Y=SYT(),i=Y.includes(synT)?synT:Y.includes(S.sel)?S.sel:6;RS.id=TRACKS[i].id;RS.e=S.inst[RS.id]||'analog';return RS.e};
-  const prevNote=()=>{try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,i===6?45:57,4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const prevNote=()=>{try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,defN(TRACKS[i].id),4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   /* --- knob --- */
   const A0=-135,A1=135,arcP=(r,a0,a1)=>{const p=a=>[Math.sin(a*Math.PI/180)*r,-Math.cos(a*Math.PI/180)*r];if(Math.abs(a1-a0)<.5)a1=a0+.5;const [x0,y0]=p(Math.min(a0,a1)),[x1,y1]=p(Math.max(a0,a1));return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1-a0)>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
