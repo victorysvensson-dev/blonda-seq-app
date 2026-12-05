@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v401</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v402</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11522,7 +11522,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v401</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v402</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17776,6 +17776,49 @@ html:has(#fullHost>.card),html:has(#fullHost>.card) body{overscroll-behavior:non
       g.beginPath();for(let x=0;x<=w;x+=d){const t=x/w*3.2-1.6,u=t*dr/cl,hh=u>1?1:u<-1?-1:u,y=cl*((1-s)*hh+s*Math.tanh(u));x?g.lineTo(x,Y(y)):g.moveTo(x,Y(y))}g.strokeStyle=acc;g.lineWidth=2*d;g.stroke();
       g.beginPath();g.moveTo(X(-1.6),Y(-1.6));g.lineTo(X(1.6),Y(1.6));g.strokeStyle='rgba(232,230,224,.18)';g.setLineDash([4*d,4*d]);g.lineWidth=d;g.stroke();g.setLineDash([])}}
   (function loop(){requestAnimationFrame(loop);if(!views.size)return;spec();views.forEach(draw)})()})();
+/* ================= (v402) mix · mastering with more air, and the analysis fills its full screen =================
+   - the mastering chain: more room between and inside the modules; in full screen the multiband picture is taller.
+   - analysis in full screen: under the spectrum, loudness and stereo come a vectorscope (left/right as a picture: a line up = mono,
+     wide = stereo, sideways = out of phase), three band meters (low < 200 Hz, mid, high > 4 kHz, with peak hold) and a spectrogram
+     (the last seconds of the spectrum scrolling, bright = loud). ================= */
+(()=>{
+  const st=document.createElement('style');st.textContent=`
+.card.master .m2-chain{gap:14px!important}
+.card.master .m2-tile{padding:14px 16px 16px!important}
+.card.master .m2-tile .m2-th2{margin-bottom:10px!important}
+.card.master .m2-tile .m2-tk{margin-top:12px!important;row-gap:12px!important}
+.card.master .m2-tile.eq .pq-box{margin:4px 0 6px}
+.fullhost .card.master .m2-tile .mb-cv{height:110px!important}
+.fullhost .card.master .m2-lanes{gap:14px!important}
+.an-x{display:none}
+.fullhost .card.ana .an-x{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:14px;margin-top:14px}
+.fullhost .card.ana .an-x>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fullhost .card.ana .an-x canvas{width:100%;height:clamp(150px,24vh,260px);border-radius:4px;background:rgba(0,0,0,.25)}
+.fullhost .card.ana .an-sp{height:clamp(180px,26vh,320px)!important}`;document.head.appendChild(st);
+  const card=document.querySelector('.card[data-card="plugins"]'),box=card&&card.querySelector('.an2');if(!box)return;
+  const x=document.createElement('div');x.className='an-x';
+  x.innerHTML=`<div><div class="an-h"><span>vectorscope</span><small>up = mono · wide = stereo</small></div><canvas class="ax-vs"></canvas></div>
+    <div><div class="an-h"><span>bands</span><small>low · mid · high · peak hold</small></div><canvas class="ax-bd"></canvas></div>
+    <div><div class="an-h"><span>spectrogram</span><small>last seconds · bright = loud</small></div><canvas class="ax-sg"></canvas></div>`;
+  box.appendChild(x);const vs=x.querySelector('.ax-vs'),bd=x.querySelector('.ax-bd'),sg=x.querySelector('.ax-sg');
+  const size=cv=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(w<4||h<4)return null;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return [cv.getContext('2d'),w,h,d]};
+  let tL=null,tR=null,fb=null,hold=[-90,-90,-90],holdT=[0,0,0];
+  (function loop(){requestAnimationFrame(loop);if(!card.closest('.fullhost')||typeof A==='undefined'||!A.an||!ctx)return;
+    if(A.anL&&A.anR){if(!tL||tL.length!==A.anL.fftSize){tL=new Float32Array(A.anL.fftSize);tR=new Float32Array(A.anR.fftSize)}A.anL.getFloatTimeDomainData(tL);A.anR.getFloatTimeDomainData(tR)}
+    if(!fb||fb.length!==A.an.frequencyBinCount)fb=new Float32Array(A.an.frequencyBinCount);A.an.getFloatFrequencyData(fb);
+    const ink=getComputedStyle(card).color||'#ECEAE3';
+    /* vectorscope: mid up, side across */
+    let s=size(vs);if(s&&tL){const [g,w,h,d]=s;g.fillStyle='rgba(14,15,16,.35)';g.fillRect(0,0,w,h);g.strokeStyle='rgba(236,234,227,.12)';g.lineWidth=d;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(w/2-h/2,h);g.lineTo(w/2+h/2,0);g.moveTo(w/2+h/2,h);g.lineTo(w/2-h/2,0);g.stroke();
+      g.fillStyle='rgba(242,195,24,.55)';const sc=h*.42;for(let i=0;i<tL.length;i+=2){const m=(tL[i]+tR[i])*.7071,sd=(tR[i]-tL[i])*.7071;g.fillRect(w/2+sd*sc,h/2-m*sc,1.4*d,1.4*d)}}
+    /* bands: low / mid / high RMS from the spectrum, peak hold 1.5 s */
+    s=size(bd);if(s){const [g,w,h,d]=s;g.clearRect(0,0,w,h);const ny=ctx.sampleRate/2,N=fb.length,band=(a,b)=>{let e=0,n=0;for(let i=Math.max(1,Math.floor(a/ny*N));i<=Math.min(N-1,Math.ceil(b/ny*N));i++){e+=Math.pow(10,fb[i]/10);n++}return 10*Math.log10(e+1e-12)};
+      const v=[band(20,200),band(200,4000),band(4000,20000)],L=['low','mid','high'],now=performance.now(),bw=w/3;
+      for(let k=0;k<3;k++){const db=Math.max(-90,Math.min(0,v[k]));if(db>hold[k]||now-holdT[k]>1500){hold[k]=db;holdT[k]=now}const y=h-20*d-(db+90)/90*(h-34*d),x0=k*bw+bw*.25,ww=bw*.5;
+        g.fillStyle='rgba(236,234,227,.06)';g.fillRect(x0,10*d,ww,h-30*d);g.fillStyle=k===0?'#E9C54A':k===1?'rgba(236,234,227,.85)':'#7FD3E8';g.fillRect(x0,y,ww,h-20*d-y);
+        const hy=h-20*d-(hold[k]+90)/90*(h-34*d);g.fillStyle='#FF5A46';g.fillRect(x0,hy,ww,2*d);g.fillStyle='rgba(236,234,227,.6)';g.font=(9*d)+'px ui-monospace,monospace';g.textAlign='center';g.fillText(L[k]+' '+Math.round(db),x0+ww/2,h-6*d)}}
+    /* spectrogram: one column per frame scrolling left, log frequency up */
+    s=size(sg);if(s){const [g,w,h,d]=s;g.drawImage(sg,-2*d,0);const ny=ctx.sampleRate/2,N=fb.length;for(let y=0;y<h;y+=d){const f=20*Math.pow(1000,1-y/h),i=Math.max(1,Math.min(N-1,Math.round(f/ny*N))),v=Math.max(0,Math.min(1,(fb[i]+100)/80));
+        g.fillStyle=v<.02?'#0E0F10':'rgba('+Math.round(40+v*202)+','+Math.round(40+v*155)+','+Math.round(30+v*-6+v*v*0)+','+(0.25+v*.75).toFixed(2)+')';g.fillRect(w-2*d,y,2*d,d)}}})()})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;
