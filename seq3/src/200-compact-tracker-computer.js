@@ -33,5 +33,5 @@ function trkPaint(force){if(!trkVis())return;const pat=S.pats[S.pat],P=stx(),g=h
   const row=gb>=0&&(gb>>4)===TRK.bar?gb&15:-1;if(row!==TRK.row){const o=trkBox.children[TRK.row];if(o)o.classList.remove('pl');const n=trkBox.children[row];if(n)n.classList.add('pl');TRK.row=row}}
 /* click a drum cell = on/off, shift- or right-click = accent */
 trkBox.addEventListener('pointerdown',e=>{const c=e.target.closest('.dc');if(!c)return;e.preventDefault();const i=+c.dataset.i,st=+c.dataset.s,cell=S.pats[S.pat][i][st];if(!cell)return;
-  push();const acc=e.shiftKey||e.button===2;cell.v=acc?(cell.v===2?1:2):(cell.v?0:1);if(cell.v&&cell.n==null)cell.n=57;initAudio();ctx.resume();commit();trkPaint(true)});
+  push();const acc=e.shiftKey||e.button===2;cell.v=acc?(cell.v===2?1:2):(cell.v?0:1);if(cell.v&&cell.n==null)cell.n=defN((TRACKS[i]||{}).id);initAudio();ctx.resume();commit();trkPaint(true)});
 trkBox.addEventListener('contextmenu',e=>{if(e.target.closest('.dc,.sc'))e.preventDefault()});

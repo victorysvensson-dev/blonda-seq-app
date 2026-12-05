@@ -84,7 +84,9 @@ const SCALE=[];(()=>{const st=[0,2,3,5,7,8,10];for(let o=1;o<7;o++)for(const s o
 let SCALE_ON=(()=>{try{return localStorage.getItem('blonda.scale')==='1'}catch(e){return false}})();const CHROM=[];for(let m=33;m<=81;m++)CHROM.push(m);const NSET=()=>SCALE_ON?SCALE:CHROM;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nname=m=>NN[m%12]+(Math.floor(m/12)-1);
-function emptyPat(){return TRACKS.map(t=>Array.from({length:16},()=>({v:0,n:t.id==='bass'?45:t.id==='lead'?69:57})))}
+/* (v406) an empty step plays C: bass C3 (48), lead C5 (72), the others C4 (60) (before A, and a new project kept the demo's melody in its empty steps) */
+const defN=id=>id==='bass'?48:id==='lead'?72:60;
+function emptyPat(){return TRACKS.map(t=>Array.from({length:16},()=>({v:0,n:defN(t.id)})))}
 function fromStr(pat,ti,str,notes){[...str].forEach((ch,i)=>{pat[ti][i].v=ch==='x'?1:ch==='X'?2:0;if(notes&&notes[i])pat[ti][i].n=notes[i]})}
 function demo(){
   const A=emptyPat(),B=emptyPat(),C=emptyPat(),D=emptyPat();

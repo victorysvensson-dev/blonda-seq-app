@@ -31,7 +31,7 @@ function bindSteps(container,getTrack,isGrid){
     if(mode==='vol'){if(NG&&NG.el)NG.el.classList.remove('voling');if(window.__volTip)__volTip(null);if(st)preview(ti,st)}mode=null};
   container.addEventListener('pointerup',end);container.addEventListener('pointercancel',end)}
 bindSteps(gridEl,el=>+el.dataset.i,true);bindSteps(bigEl,()=>S.sel,false);
-const firstNote=i=>(S.pats[S.pat][i].find(x=>x.v)||{n:({bass:45,lead:69})[TRACKS[i].id]||57}).n;
+const firstNote=i=>(S.pats[S.pat][i].find(x=>x.v)||{n:defN(TRACKS[i].id)}).n;
 function preview(i,st){if(!prevOn())return;ctx.resume();trigger(i,ctx.currentTime+.01,.8,st.n)}
 function audition(i,force){if(!force&&!prevOn())return;initAudio();ctx.resume();trigger(i,ctx.currentTime+.01,.85,firstNote(i))}
 function hitPad(i,vel){

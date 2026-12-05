@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v405</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v406</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3518,7 +3518,9 @@ const SCALE=[];(()=>{const st=[0,2,3,5,7,8,10];for(let o=1;o<7;o++)for(const s o
 let SCALE_ON=(()=>{try{return localStorage.getItem('blonda.scale')==='1'}catch(e){return false}})();const CHROM=[];for(let m=33;m<=81;m++)CHROM.push(m);const NSET=()=>SCALE_ON?SCALE:CHROM;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nname=m=>NN[m%12]+(Math.floor(m/12)-1);
-function emptyPat(){return TRACKS.map(t=>Array.from({length:16},()=>({v:0,n:t.id==='bass'?45:t.id==='lead'?69:57})))}
+/* (v406) an empty step plays C: bass C3 (48), lead C5 (72), the others C4 (60) (before A, and a new project kept the demo's melody in its empty steps) */
+const defN=id=>id==='bass'?48:id==='lead'?72:60;
+function emptyPat(){return TRACKS.map(t=>Array.from({length:16},()=>({v:0,n:defN(t.id)})))}
 function fromStr(pat,ti,str,notes){[...str].forEach((ch,i)=>{pat[ti][i].v=ch==='x'?1:ch==='X'?2:0;if(notes&&notes[i])pat[ti][i].n=notes[i]})}
 function demo(){
   const A=emptyPat(),B=emptyPat(),C=emptyPat(),D=emptyPat();
@@ -4371,7 +4373,7 @@ function bindSteps(container,getTrack,isGrid){
     if(mode==='vol'){if(NG&&NG.el)NG.el.classList.remove('voling');if(window.__volTip)__volTip(null);if(st)preview(ti,st)}mode=null};
   container.addEventListener('pointerup',end);container.addEventListener('pointercancel',end)}
 bindSteps(gridEl,el=>+el.dataset.i,true);bindSteps(bigEl,()=>S.sel,false);
-const firstNote=i=>(S.pats[S.pat][i].find(x=>x.v)||{n:({bass:45,lead:69})[TRACKS[i].id]||57}).n;
+const firstNote=i=>(S.pats[S.pat][i].find(x=>x.v)||{n:defN(TRACKS[i].id)}).n;
 function preview(i,st){if(!prevOn())return;ctx.resume();trigger(i,ctx.currentTime+.01,.8,st.n)}
 function audition(i,force){if(!force&&!prevOn())return;initAudio();ctx.resume();trigger(i,ctx.currentTime+.01,.85,firstNote(i))}
 function hitPad(i,vel){
@@ -5389,7 +5391,7 @@ const d=JSON.parse(JSON.stringify(data||p.data));
    every module is reset (Orbit/DUNK kit and its animation, Starter, loops, samples on tracks, chop, fx, motions, modulation,
    the idea memories …). Only your own saved presets (userPre, rsPre) carry over, as they belong to you, not to a project. */
 function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
-  PKEYS.forEach(k=>{if(KEEP.has(k)){if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]))}else d[k]=S_DEF[k]!==undefined?JSON.parse(JSON.stringify(S_DEF[k])):null});d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(c=>({v:0,n:c.n}))));
+  PKEYS.forEach(k=>{if(KEEP.has(k)){if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]))}else d[k]=S_DEF[k]!==undefined?JSON.parse(JSON.stringify(S_DEF[k])):null});d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(()=>({v:0,n:defN((TRACKS[ti]||{}).id)}))));
   d.roll=d.pats.map(()=>{const o={};TRACKS.forEach(t=>{if(t.mel)o[t.id]=[]});return o});d.chain=[0,0,0,0,0,0,0,0];d.song=0;d.pat=0;
   d.duoMem=[null,null,null,null];   /* (v403) the idea memories, empty (null broke the idea screen) */
   d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */d.orb=null;/* (v348) and an empty Orbit */
@@ -7479,7 +7481,7 @@ TRACKS.forEach(t=>{if(!t.kind)return;const k=t.kind,hat=k==='hat';
 TRACKS.forEach(t=>{if(!t.mel||VOICE[t.id])return;const id=t.id;VOIC[id]=[0];VOICE[id]=function(tt,v,p,out,_,note,len){melVoice(id,tt,v,p,out,note,len)}});
 
 /* empty step row for a track (the note a fresh synth row starts on) */
-const trkRow0=i=>{const id=TRACKS[i].id;return Array.from({length:16},()=>({v:0,n:id==='bass'?45:id==='lead'?69:57}))};
+const trkRow0=i=>{const id=TRACKS[i].id;return Array.from({length:16},()=>({v:0,n:defN(id)}))};
 /* makes the project complete for all 24 tracks (older projects, a fresh start) */
 function trkFix(){const c=trkCfg();
   if(Array.isArray(S.pats))S.pats.forEach(pt=>{if(!Array.isArray(pt))return;while(pt.length<TRACKS.length)pt.push(trkRow0(pt.length));for(let i=0;i<pt.length;i++)if(!Array.isArray(pt[i]))pt[i]=trkRow0(i)});
@@ -7795,7 +7797,7 @@ const STX_AR={'1/4':4,'1/8':2,'1/8T':4/3,'1/16':1,'1/16T':2/3,'1/32':.5},STX_ARL
 const STX_ADEF={on:0,rate:'1/16',mode:'upp',oct:1,gate:.55,fill:0};
 const STX_DEF=()=>({on:0,root:9,mode:'moll',prog:0,custom:null,rn:'puls',rh:null,arp:'melodi',seed:7,lay:{ack:1,klo:1,sub:1,luft:0},
   k:Object.fromEntries(STX_K.map(([k,,v])=>[k,v])),fx:{1:1,3:1,4:1,6:1,8:1,9:1},ls:JSON.parse(JSON.stringify(STX_LDEF)),
-  src:'starter',fol:{on:1,bass:'rot',keys:'ackord',lead:'skala',pad:'ackord'},mel:{dens:.5,reg:1},g:{sving:0,lat:.25,human:.2},ed:{klo:{},ack:{},sub:{},luft:{}},
+  src:'starter',fol:{on:0,bass:'rot',keys:'ackord',lead:'skala',pad:'ackord'},mel:{dens:.5,reg:1},g:{sving:0,lat:.25,human:.2},ed:{klo:{},ack:{},sub:{},luft:{}},
   pat:null,vc:'tät',subLo:33,pre:-1,form:'allt',smp:[{id:STX_FABSMP[0],on:0,mode:'klipp',amt:.4,lv:.6,oct:0,fx:.5},{id:STX_FABSMP[1],on:0,mode:'ett',amt:.35,lv:.55,oct:0,fx:.4}]});
 /* form (v136): the Starter doesn't have to start with everything. 16 bars, each says which layers play in it:
    s = sub · k = topp · a = ackord · l = luft · v = röst/ljud. The layer's own on/off still decides; the form only holds it back.
@@ -11527,7 +11529,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v405</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v406</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11931,7 +11933,7 @@ function trkPaint(force){if(!trkVis())return;const pat=S.pats[S.pat],P=stx(),g=h
   const row=gb>=0&&(gb>>4)===TRK.bar?gb&15:-1;if(row!==TRK.row){const o=trkBox.children[TRK.row];if(o)o.classList.remove('pl');const n=trkBox.children[row];if(n)n.classList.add('pl');TRK.row=row}}
 /* click a drum cell = on/off, shift- or right-click = accent */
 trkBox.addEventListener('pointerdown',e=>{const c=e.target.closest('.dc');if(!c)return;e.preventDefault();const i=+c.dataset.i,st=+c.dataset.s,cell=S.pats[S.pat][i][st];if(!cell)return;
-  push();const acc=e.shiftKey||e.button===2;cell.v=acc?(cell.v===2?1:2):(cell.v?0:1);if(cell.v&&cell.n==null)cell.n=57;initAudio();ctx.resume();commit();trkPaint(true)});
+  push();const acc=e.shiftKey||e.button===2;cell.v=acc?(cell.v===2?1:2):(cell.v?0:1);if(cell.v&&cell.n==null)cell.n=defN((TRACKS[i]||{}).id);initAudio();ctx.resume();commit();trkPaint(true)});
 trkBox.addEventListener('contextmenu',e=>{if(e.target.closest('.dc,.sc'))e.preventDefault()});
 /* ---------- editing the Starter in the tracker ----------
    chord: pick another chord for that chord's part of the bar (from the chords that suit the key) — it becomes your own progression;

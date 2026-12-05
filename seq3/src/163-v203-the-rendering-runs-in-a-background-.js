@@ -41,7 +41,7 @@ const STX_AR={'1/4':4,'1/8':2,'1/8T':4/3,'1/16':1,'1/16T':2/3,'1/32':.5},STX_ARL
 const STX_ADEF={on:0,rate:'1/16',mode:'upp',oct:1,gate:.55,fill:0};
 const STX_DEF=()=>({on:0,root:9,mode:'moll',prog:0,custom:null,rn:'puls',rh:null,arp:'melodi',seed:7,lay:{ack:1,klo:1,sub:1,luft:0},
   k:Object.fromEntries(STX_K.map(([k,,v])=>[k,v])),fx:{1:1,3:1,4:1,6:1,8:1,9:1},ls:JSON.parse(JSON.stringify(STX_LDEF)),
-  src:'starter',fol:{on:1,bass:'rot',keys:'ackord',lead:'skala',pad:'ackord'},mel:{dens:.5,reg:1},g:{sving:0,lat:.25,human:.2},ed:{klo:{},ack:{},sub:{},luft:{}},
+  src:'starter',fol:{on:0,bass:'rot',keys:'ackord',lead:'skala',pad:'ackord'},mel:{dens:.5,reg:1},g:{sving:0,lat:.25,human:.2},ed:{klo:{},ack:{},sub:{},luft:{}},
   pat:null,vc:'tät',subLo:33,pre:-1,form:'allt',smp:[{id:STX_FABSMP[0],on:0,mode:'klipp',amt:.4,lv:.6,oct:0,fx:.5},{id:STX_FABSMP[1],on:0,mode:'ett',amt:.35,lv:.55,oct:0,fx:.4}]});
 /* form (v136): the Starter doesn't have to start with everything. 16 bars, each says which layers play in it:
    s = sub · k = topp · a = ackord · l = luft · v = röst/ljud. The layer's own on/off still decides; the form only holds it back.

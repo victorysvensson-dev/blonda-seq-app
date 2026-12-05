@@ -57,7 +57,7 @@ const d=JSON.parse(JSON.stringify(data||p.data));
    every module is reset (Orbit/DUNK kit and its animation, Starter, loops, samples on tracks, chop, fx, motions, modulation,
    the idea memories …). Only your own saved presets (userPre, rsPre) carry over, as they belong to you, not to a project. */
 function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
-  PKEYS.forEach(k=>{if(KEEP.has(k)){if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]))}else d[k]=S_DEF[k]!==undefined?JSON.parse(JSON.stringify(S_DEF[k])):null});d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(c=>({v:0,n:c.n}))));
+  PKEYS.forEach(k=>{if(KEEP.has(k)){if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]))}else d[k]=S_DEF[k]!==undefined?JSON.parse(JSON.stringify(S_DEF[k])):null});d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(()=>({v:0,n:defN((TRACKS[ti]||{}).id)}))));
   d.roll=d.pats.map(()=>{const o={};TRACKS.forEach(t=>{if(t.mel)o[t.id]=[]});return o});d.chain=[0,0,0,0,0,0,0,0];d.song=0;d.pat=0;
   d.duoMem=[null,null,null,null];   /* (v403) the idea memories, empty (null broke the idea screen) */
   d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */d.orb=null;/* (v348) and an empty Orbit */

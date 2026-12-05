@@ -9,7 +9,7 @@ TRACKS.forEach(t=>{if(!t.kind)return;const k=t.kind,hat=k==='hat';
 TRACKS.forEach(t=>{if(!t.mel||VOICE[t.id])return;const id=t.id;VOIC[id]=[0];VOICE[id]=function(tt,v,p,out,_,note,len){melVoice(id,tt,v,p,out,note,len)}});
 
 /* empty step row for a track (the note a fresh synth row starts on) */
-const trkRow0=i=>{const id=TRACKS[i].id;return Array.from({length:16},()=>({v:0,n:id==='bass'?45:id==='lead'?69:57}))};
+const trkRow0=i=>{const id=TRACKS[i].id;return Array.from({length:16},()=>({v:0,n:defN(id)}))};
 /* makes the project complete for all 24 tracks (older projects, a fresh start) */
 function trkFix(){const c=trkCfg();
   if(Array.isArray(S.pats))S.pats.forEach(pt=>{if(!Array.isArray(pt))return;while(pt.length<TRACKS.length)pt.push(trkRow0(pt.length));for(let i=0;i<pt.length;i++)if(!Array.isArray(pt[i]))pt[i]=trkRow0(i)});
