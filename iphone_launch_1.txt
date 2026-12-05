@@ -1,0 +1,3 @@
+se.blonda.seq3: 12043
+launch exit 0
+12043	0	UIKitApplication:se.blonda.seq3[7bcc][rb-legacy]

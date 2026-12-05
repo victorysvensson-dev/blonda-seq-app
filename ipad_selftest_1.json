@@ -1,0 +1,113 @@
+{
+  "audio" : {
+    "sr" : 48000,
+    "state" : "suspended",
+    "worklet" : true,
+    "workletOk" : true
+  },
+  "audioInApi" : true,
+  "body" : "look-studio topbar",
+  "errors" : [
+
+  ],
+  "exportBytes" : 1296562,
+  "height" : 1376,
+  "idb" : true,
+  "idbMs" : 896,
+  "importPipe" : [
+    "b-kick-context.wav:92104",
+    "b-kick-cross.wav:37576"
+  ],
+  "lang" : "en",
+  "lastStep" : "report",
+  "ls" : true,
+  "lsPrev" : null,
+  "midiApi" : true,
+  "midiIn" : [
+    144,
+    60,
+    100
+  ],
+  "midiIns" : [
+    "BLONDA SEQ3 (virtual)",
+    "BLONDA TEST"
+  ],
+  "midiMs" : 0,
+  "midiNative" : [
+    "client ok after 2023 ms (try 1)"
+  ],
+  "midiOutReceived" : [
+    [
+      144,
+      64,
+      90
+    ],
+    [
+      128,
+      64,
+      0
+    ]
+  ],
+  "midiOuts" : [
+    "BLONDA SEQ3 (virtual)",
+    "BLONDA TEST"
+  ],
+  "midiOutSent" : true,
+  "nativeAudio" : {
+    "export" : true,
+    "exportMs" : 1324,
+    "meterPeak" : 0.78879999999999995,
+    "pad" : 0.1583372632219778,
+    "padRose" : true,
+    "play" : 0.77543359994888306,
+    "playing" : true,
+    "st" : {
+      "et" : 0.24533333333333332,
+      "load" : 0.10116359972699568,
+      "on" : true,
+      "peak" : 0,
+      "playing" : false,
+      "restarts" : 0,
+      "sr" : 48000,
+      "stage" : "project loaded",
+      "step" : -1,
+      "want" : ""
+    }
+  },
+  "noZoom" : true,
+  "origin" : "blonda:\/\/seq3",
+  "packDecoded" : true,
+  "packItems" : 233,
+  "pageAudio" : {
+    "base" : 3,
+    "out" : 0,
+    "sr" : 48000,
+    "state" : "running"
+  },
+  "pageAudioAfterRec" : "running",
+  "platform" : "ipad",
+  "project" : true,
+  "recBlock" : [
+    1,
+    -0.5
+  ],
+  "recLive" : {
+    "err" : "",
+    "frames" : 52800,
+    "ok" : true,
+    "sr" : 48000
+  },
+  "save" : true,
+  "saveBytes" : 17,
+  "secure" : true,
+  "started" : true,
+  "syncPill" : "local",
+  "system" : "iPadOS 18.5",
+  "title" : "BLONDA SEQ.3 Glass",
+  "ver" : "v411",
+  "webCrashes" : [
+
+  ],
+  "width" : 1032,
+  "wkVia" : "data"
+}
