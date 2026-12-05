@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-12-05 · SEQ.3 v419 (iPad test): a loop's volume moves while it plays in the app's own engine too (before it only changed at the loop's next start, so you had to stop and start); it glides there in 20 ms like the web.
 - 2026-12-05 · SEQ.3 v418 (iPad test): the keyboard's arp plays the pads: hold one or more pads and they repeat at the arp's rate and direction, in time with the pattern (drums and chop parts, also in the app's engine). Chop tabs, pads, the piano roll and rec · listen name a track after what it plays (its sample, as the pattern's rows) – no fixed names like shaker, bell or conga; a recording is called 'rec <time>'.
 - 2026-12-05 · SEQ.3 v417 (iPad test): a drum sample plays one shot (the part to its end) or adsr – chosen in the sample editor's chop bar instead of 'hold'. With adsr: attack, decay, sustain and release knobs; a held pad sustains until let go, a step lets go after one step. The app's own engine plays the same.
 - 2026-12-05 · SEQ.3 v416 (iPad test): choke groups like a drum machine: choke off or group 1–4 (sound box and sample editor); a hit cuts only what rings in its own group, also the other parts of a chopped track (an old project's choke 'on' is group 1). The sample editor follows a new sample on its track (after rec · listen it showed the old one, zoomed). Voices (Stämmor) is hidden while it is off; the code stays.

@@ -507,6 +507,8 @@ void Seq3::adopt(Project& np) {
     const int pat = P_.pat; std::swap(P_, np);
     if (playing_) { const int want = P_.pat; P_.pat = pat; if (!P_.song && want != pat && want >= 0 && want < kPatterns) queued_ = want; }   // a new pattern starts on the next bar
     for (int k = 0; k < kMel; ++k) for (int q = 0; q < bris::kNumParams; ++q) if (np.motor[k].vals[q] != P_.motor[k].vals[q]) mot_[k].setParam(q, P_.motor[k].vals[q]);
+    // (v419) a loop's level moved while it plays (web 118: the playing loop glides to it), not only at its next start
+    for (auto& L : lvox_) if (L.active && L.slot >= 0 && L.slot < 4 && !L.killing && P_.loops[L.slot].vol != np.loops[L.slot].vol) L.lt = P_.loops[L.slot].vol * loopRt_[L.slot].norm * .8f;
     applyParams();
 }
 
@@ -663,7 +665,7 @@ void Seq3::setLoop(int k, const SampleData* smp, float srcBpm, int bars, float n
 void Seq3::setLoopOn(int k, bool on) { if (k < 0 || k >= 4) return; P_.loops[k].on = on; if (!on) killLoops(k); }
 void Seq3::setLoopVol(int k, float v) {
     if (k < 0 || k >= 4) return; P_.loops[k].vol = std::max(0.f, std::min(1.f, v));
-    for (auto& L : lvox_) if (L.active && L.slot == k && !L.killing) L.lv = P_.loops[k].vol * loopRt_[k].norm * .8f;
+    for (auto& L : lvox_) if (L.active && L.slot == k && !L.killing) L.lt = P_.loops[k].vol * loopRt_[k].norm * .8f;
 }
 void Seq3::setDrumSample(int i, const SampleData* smp, float norm) {
     if (!isDrumT(i)) return;
@@ -804,7 +806,7 @@ void Seq3::runBus(BusRt& B, int n) {
 }
 
 void Seq3::renderLoops(long long b0, int n) {
-    const float kc = std::exp(-1.f / (.01f * sr_)), up = .004f * sr_, dn = .008f * sr_;
+    const float kc = std::exp(-1.f / (.01f * sr_)), up = .004f * sr_, dn = .008f * sr_, kl = 1.f - std::exp(-1.f / (.02f * sr_));
     for (auto& v : lvox_) {
         if (!v.active) continue; const SampleData& S = *v.s;
         for (int x = 0; x < n; ++x) {
@@ -813,6 +815,7 @@ void Seq3::renderLoops(long long b0, int n) {
             float env = 1; const float a = (float)(f - v.start), b = (float)(v.end - f);
             if (a < up) env = a / up; if (b < dn) env = std::min(env, b / dn);
             if (v.killing) { v.g = v.g == 0 ? 1 : v.g * kc; if (v.g < 1e-4f) { v.active = false; break; } env *= v.g; }
+            if (v.lt >= 0) v.lv += (v.lt - v.lv) * kl;
             if (v.pos < S.frames - 1) {
                 const float gg = env * v.lv;
                 const float a = hermiteAt(S.L.data(), S.frames, v.pos) * gg, b = hermiteAt(S.R.data(), S.frames, v.pos) * gg;

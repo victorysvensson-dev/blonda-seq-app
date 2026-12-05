@@ -52,6 +52,12 @@ int main(int argc, char** argv) {
     expect(pre < .002 && post > .05, "loop starts on the downbeat");
     // volume and off
     h->setLoopVol(0, .2f); const auto q = run(800); double pk = 0; for (size_t i = 4000; i < q.size(); ++i) pk = std::max(pk, (double)std::abs(q[i]));
+    {   // (v419) the level of a playing loop moved through a project update (the page sends the whole project): heard at once
+        blonda::json::Value P; blonda::json::parse(h->toJSON(), P); P.at("loops").arr[0].at("vol") = blonda::json::Value::number(1.0); std::string er;
+        h->update(blonda::json::dump(P), &er); const auto q2 = run(400); double pk3 = 0; for (size_t i = 8000; i < q2.size(); ++i) pk3 = std::max(pk3, (double)std::abs(q2[i]));
+        std::printf("     vol .2 -> 1 while playing (project update): peak %.4f -> %.4f\n", pk, pk3);
+        expect(pk3 > pk * 3, "a playing loop follows its new level from a project update (no stop and start)");        h->setLoopVol(0, .2f); run(100);   // back to .2 for the checks below
+    }
     h->setLoopOn(0, false); const auto off = run(400); double pk2 = 0; for (size_t i = 12000; i < off.size(); ++i) pk2 = std::max(pk2, (double)std::abs(off[i]));
     std::printf("     vol .2 peak %.4f, off peak %.5f\n", pk, pk2);
     expect(pk > .01 && pk < .2 && pk2 < 1e-4, "loop volume and off");

@@ -41,7 +41,7 @@ struct SampleVoice {
 // A loop: repitched so N bars fill N bars at the current tempo, 4 ms fade in, 8 ms fade out (web: loopsBar).
 struct LoopVoice {
     const SampleData* s = nullptr; int slot = -1; bool active = false;
-    long long start = 0, end = 0; double pos = 0, rate = 1; float lv = 0, g = 0; bool killing = false;
+    long long start = 0, end = 0; double pos = 0, rate = 1; float lv = 0, g = 0; bool killing = false; float lt = -1;   // (v419) lt: the level it glides to (web setTargetAtTime .02 s), -1 = none
 };
 
 } // namespace blonda
