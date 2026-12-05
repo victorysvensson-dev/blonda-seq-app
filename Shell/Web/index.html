@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v419</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v420</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -5380,7 +5380,7 @@ function loadProject(p,data){if(playing)stop();
   try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{globalThis.__liveNat&&globalThis.__liveNat.rpt(0,0);window.__natHalf&&window.__natHalf(0);window.__natPerfReset&&window.__natPerfReset()}catch(e){globalThis.__el&&globalThis.__el(e)}
 const d=JSON.parse(JSON.stringify(data||p.data));
-  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
+  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
@@ -11563,7 +11563,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v419</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v420</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -18191,6 +18191,21 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
   w.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;e.stopPropagation();pushHist();if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const t=id();
     if(b.dataset.m==='adsr'){S.chopHold[t]=1;env()}else delete S.chopHold[t];save();paint();toast(b.dataset.m==='adsr'?'adsr · the part follows the envelope, held pads and steps let go':'one shot · the part plays to its end')};
   setInterval(()=>{if(typeof SE!=='undefined'&&SE.open)paint()},300);
+})();
+/* ================= (v420) The studio's clips follow what you make. When a track gets its first notes in pattern A–D and the
+   clip grid has nothing in that place (scene 1–4 = pattern A–D), the clip appears there, so the studio and the tracker show
+   what a new project has (before, a new project's grid stayed empty). It only reacts to a track going from empty to having
+   notes: a clip you removed stays removed, and opening a project changes nothing.
+   Connected to: S.clips (saved, undo), the clip grid and the tracker read it; the app's engine plays clips only while
+   clips are on, so the sound of a pattern is not changed. ================= */
+(()=>{let prev=null,pk=null;
+  const snap=()=>{const o=[];for(let r=0;r<4&&r<(S.pats||[]).length;r++){o[r]=TRACKS.map((_,i)=>clHas(r,i))}return o};
+  function tick(){try{if(!S.pats)return;if(pk!==S.pats||!prev){pk=S.pats;prev=snap();return}   /* another project: start from what it has */
+    const now=snap(),C=clp();let ch=false;
+    for(let r=0;r<now.length;r++)for(let i=0;i<TRACKS.length;i++){if(now[r][i]&&!(prev[r]&&prev[r][i])&&C.sc[r]&&C.sc[r].c[i]===-1){C.sc[r].c[i]=r;ch=true}}
+    prev=now;if(ch)save()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  window.__clipsFollowReset=()=>{try{pk=S.pats;prev=snap()}catch(e){prev=null}};   /* called when a project is opened: its own content counts as there from the start */
+  setInterval(tick,500);
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
