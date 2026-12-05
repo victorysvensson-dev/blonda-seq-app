@@ -3,7 +3,7 @@ const roll=$('#roll'),rCv=$('#rollCv'),rVel=$('#rollVel');
 const MEL=TRACKS.map((t,i)=>t.mel?i:-1).filter(i=>i>=0),LO=24,HI=96,KW=46;
 let rShift=false,rClip=[];const nid=()=>Math.random().toString(36).slice(2,9);
 function glideTime(id){return (S.inst[id]==='acid')?.02+S.eng.acid.st*.28:(S.glideT||.07)}
-let rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=true,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
+let rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=SCALE_ON,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
 const rSel=new Set(),rPtr=new Map(),rPress=new Map();
 const SNAPS=[[1,'1/16'],[.5,'1/32'],[.25,'1/64']],LENS=[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2'],[16,'1 takt']];
 const rSnap=()=>SNAPS[rSnapI][0],rLen=()=>LENS[rLenI][0];
@@ -106,7 +106,7 @@ const target=()=>rSel.size?[...rSel]:RN();
 document.querySelectorAll('#rollTool button').forEach(b=>b.onclick=()=>{rMode=b.dataset.m;rUI()});
 $('#rSnap').onclick=()=>{rSnapI=(rSnapI+1)%SNAPS.length;rUI()};
 $('#rLen').onclick=()=>{rLenI=(rLenI+1)%LENS.length;rUI()};
-$('#rScale').onclick=()=>{rScale=!rScale;rUI()};$('#rGhost').onclick=()=>{rGhost=!rGhost;rUI()};
+$('#rScale').onclick=()=>{rScale=SCALE_ON=!rScale;try{localStorage.setItem('blonda.scale',rScale?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}rUI();toast(rScale?'Scale A minor · on':'Scale · off')};$('#rGhost').onclick=()=>{rGhost=!rGhost;rUI()};
 $('#rChord').onclick=()=>{const id=TRACKS[rT].id;S.chord[id]=S.chord[id]===0?1:0;rUI();save();rAud(firstNote(rT),.8);toast(S.chord[id]?'Auto-ackord på':'Auto-ackord av · rita egna ackord')};
 $('#rQuant').onclick=()=>{pushHist();const sn=rSnap();target().forEach(n=>{n.s=clamp(Math.round(n.s/sn)*sn,0,16-sn);n.l=clamp(Math.max(sn,Math.round(n.l/sn)*sn),sn,16-n.s)});commitRoll();toast('Kvantiserat till '+SNAPS[rSnapI][1])};
 const tr=d=>()=>{pushHist();target().forEach(n=>n.n=clamp(n.n+d,LO,HI));commitRoll();const f=target()[0];if(f)rAud(f.n,f.v)};

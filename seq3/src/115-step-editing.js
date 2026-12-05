@@ -4,8 +4,8 @@ function bindSteps(container,getTrack,isGrid){
   container.addEventListener('contextmenu',e=>{const el=e.target.closest('.cell,.bs');if(!el)return;e.preventDefault();pushHist();openStepInsp(getTrack(el),+el.dataset.s,el)});
   container.addEventListener('pointerdown',e=>{if(e.button===2)return;const el=e.target.closest('.cell,.bs');if(!el)return;e.preventDefault();initAudio();pushHist();
     ti=getTrack(el);const s=+el.dataset.s;st=S.pats[S.pat][ti][s];const prev={...st},cellEl=el;moved=false;startY=e.clientY;container.setPointerCapture(e.pointerId);touched=new Set([ti+':'+s]);
-    if(st.v&&isGrid){mode='pend';NG={x0:e.clientX,s0:s,s:s,o0:st.o||0,el:cellEl,pitch:cellEl.getBoundingClientRect().width+parseFloat(getComputedStyle(cellEl.parentElement).columnGap)||3};startN=Math.max(0,SCALE.indexOf(st.n))}
-    else if(TRACKS[ti].mel&&st.v){mode='note';startN=Math.max(0,SCALE.indexOf(st.n))}
+    if(st.v&&isGrid){mode='pend';NG={x0:e.clientX,s0:s,s:s,o0:st.o||0,el:cellEl,pitch:cellEl.getBoundingClientRect().width+parseFloat(getComputedStyle(cellEl.parentElement).columnGap)||3};startN=Math.max(0,NSET().indexOf(st.n))}
+    else if(TRACKS[ti].mel&&st.v){mode='note';startN=Math.max(0,NSET().indexOf(st.n))}
     else{mode='paint';paintVal=st.v?0:1;if(paintVal){st.v=1;delete st.vel;delete st.o}else clrStep(st);if(paintVal)preview(ti,st);renderCells();save()}
     clearTimeout(lp);lp=setTimeout(()=>{if(!moved&&st){Object.assign(st,prev);if(!st.v)st.v=1;renderCells();save();openStepInsp(ti,s,cellEl)}mode=null},430)});
   container.addEventListener('pointermove',e=>{if(!mode)return;
@@ -22,7 +22,7 @@ function bindSteps(container,getTrack,isGrid){
       const s2=nudgeStep(ti,NG.s,want-kk);if(s2!==NG.s){NG.el.classList.remove('nudging');NG.s=s2;NG.el=cellEls[ti][s2];NG.el.classList.add('nudging');st=S.pats[S.pat][ti][s2]}
       renderCells();save();return}
     if(mode==='note'){const dy=startY-e.clientY;if(Math.abs(dy)>6){moved=true;clearTimeout(lp)}
-      if(moved){const ni=clamp(startN+Math.round(dy/14),0,SCALE.length-1);if(SCALE[ni]!==st.n){st.n=SCALE[ni];preview(ti,st);renderCells();save()}}return}
+      if(moved){const NS=NSET(),ni=clamp(startN+Math.round(dy/14),0,NS.length-1);if(NS[ni]!==st.n){st.n=NS[ni];preview(ti,st);renderCells();save()}}return}
     const el=document.elementFromPoint(e.clientX,e.clientY);const c=el&&el.closest('.cell,.bs');if(!c||!container.contains(c))return;
     const t2=getTrack(c),s2=+c.dataset.s,key=t2+':'+s2;if(touched.has(key)||(isGrid&&t2!==ti))return;
     touched.add(key);moved=true;clearTimeout(lp);const c2=S.pats[S.pat][t2][s2];if(paintVal){if(!c2.v){c2.v=1;delete c2.vel;delete c2.o}}else clrStep(c2);renderCells();save()});

@@ -80,6 +80,8 @@ const DEF_P={
  syn8:{level:.4,tune:0,decay:.4,tone:.4,pan:0,echo:.1,space:.08},
 };
 const SCALE=[];(()=>{const st=[0,2,3,5,7,8,10];for(let o=1;o<7;o++)for(const s of st){const m=9+12*o+s;if(m>=33&&m<=81)SCALE.push(m)}})();
+/* (v405) the scale lock (A minor) when you place or drag synth notes by hand is off unless you turn it on (piano roll · scale); the choice is remembered */
+let SCALE_ON=(()=>{try{return localStorage.getItem('blonda.scale')==='1'}catch(e){return false}})();const CHROM=[];for(let m=33;m<=81;m++)CHROM.push(m);const NSET=()=>SCALE_ON?SCALE:CHROM;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nname=m=>NN[m%12]+(Math.floor(m/12)-1);
 function emptyPat(){return TRACKS.map(t=>Array.from({length:16},()=>({v:0,n:t.id==='bass'?45:t.id==='lead'?69:57})))}

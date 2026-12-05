@@ -169,7 +169,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         let args: [Any] = [type, key, code, f.contains(.shift), f.contains(.alternate), f.contains(.control), f.contains(.command)]
         guard let data = try? JSONSerialization.data(withJSONObject: args), let json = String(data: data, encoding: .utf8) else { return false }
         web.evaluateJavaScript("""
-            ((a)=>{const el=(document.activeElement&&document.activeElement!==document.documentElement)?document.activeElement:document.body;
+            ((a)=>{if(a[0]==='keydown'&&window.__undoTouch)window.__undoTouch();const el=(document.activeElement&&document.activeElement!==document.documentElement)?document.activeElement:document.body;
             el.dispatchEvent(new KeyboardEvent(a[0],{key:a[1],code:a[2],shiftKey:a[3],altKey:a[4],ctrlKey:a[5],metaKey:a[6],bubbles:true,cancelable:true,composed:true}))})(\(json))
             """, completionHandler: nil)
         Diagnostics.log("forwarded \(type) \(code) to the page")

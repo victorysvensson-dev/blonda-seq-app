@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v404</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v405</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3284,7 +3284,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
     <button class="rchip glide" id="rGlide">glide →</button><button class="rchip" id="rUnglide">ta bort glide</button><button class="rchip" id="rGlT">glide 70 ms</button>
     <button class="rchip" id="rSnap">snap 1/16</button>
     <button class="rchip" id="rLen">längd 1/16</button>
-    <button class="rchip on" id="rScale">skala</button>
+    <button class="rchip" id="rScale" title="Keep hand-placed synth notes in A minor">skala</button>
     <button class="rchip on" id="rGhost">spöknoter</button>
     <button class="rchip" id="rChord">auto-ackord</button>
     <button class="rchip" id="rQuant">kvantisera</button>
@@ -3514,6 +3514,8 @@ const DEF_P={
  syn8:{level:.4,tune:0,decay:.4,tone:.4,pan:0,echo:.1,space:.08},
 };
 const SCALE=[];(()=>{const st=[0,2,3,5,7,8,10];for(let o=1;o<7;o++)for(const s of st){const m=9+12*o+s;if(m>=33&&m<=81)SCALE.push(m)}})();
+/* (v405) the scale lock (A minor) when you place or drag synth notes by hand is off unless you turn it on (piano roll · scale); the choice is remembered */
+let SCALE_ON=(()=>{try{return localStorage.getItem('blonda.scale')==='1'}catch(e){return false}})();const CHROM=[];for(let m=33;m<=81;m++)CHROM.push(m);const NSET=()=>SCALE_ON?SCALE:CHROM;
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nname=m=>NN[m%12]+(Math.floor(m/12)-1);
 function emptyPat(){return TRACKS.map(t=>Array.from({length:16},()=>({v:0,n:t.id==='bass'?45:t.id==='lead'?69:57})))}
@@ -4342,8 +4344,8 @@ function bindSteps(container,getTrack,isGrid){
   container.addEventListener('contextmenu',e=>{const el=e.target.closest('.cell,.bs');if(!el)return;e.preventDefault();pushHist();openStepInsp(getTrack(el),+el.dataset.s,el)});
   container.addEventListener('pointerdown',e=>{if(e.button===2)return;const el=e.target.closest('.cell,.bs');if(!el)return;e.preventDefault();initAudio();pushHist();
     ti=getTrack(el);const s=+el.dataset.s;st=S.pats[S.pat][ti][s];const prev={...st},cellEl=el;moved=false;startY=e.clientY;container.setPointerCapture(e.pointerId);touched=new Set([ti+':'+s]);
-    if(st.v&&isGrid){mode='pend';NG={x0:e.clientX,s0:s,s:s,o0:st.o||0,el:cellEl,pitch:cellEl.getBoundingClientRect().width+parseFloat(getComputedStyle(cellEl.parentElement).columnGap)||3};startN=Math.max(0,SCALE.indexOf(st.n))}
-    else if(TRACKS[ti].mel&&st.v){mode='note';startN=Math.max(0,SCALE.indexOf(st.n))}
+    if(st.v&&isGrid){mode='pend';NG={x0:e.clientX,s0:s,s:s,o0:st.o||0,el:cellEl,pitch:cellEl.getBoundingClientRect().width+parseFloat(getComputedStyle(cellEl.parentElement).columnGap)||3};startN=Math.max(0,NSET().indexOf(st.n))}
+    else if(TRACKS[ti].mel&&st.v){mode='note';startN=Math.max(0,NSET().indexOf(st.n))}
     else{mode='paint';paintVal=st.v?0:1;if(paintVal){st.v=1;delete st.vel;delete st.o}else clrStep(st);if(paintVal)preview(ti,st);renderCells();save()}
     clearTimeout(lp);lp=setTimeout(()=>{if(!moved&&st){Object.assign(st,prev);if(!st.v)st.v=1;renderCells();save();openStepInsp(ti,s,cellEl)}mode=null},430)});
   container.addEventListener('pointermove',e=>{if(!mode)return;
@@ -4360,7 +4362,7 @@ function bindSteps(container,getTrack,isGrid){
       const s2=nudgeStep(ti,NG.s,want-kk);if(s2!==NG.s){NG.el.classList.remove('nudging');NG.s=s2;NG.el=cellEls[ti][s2];NG.el.classList.add('nudging');st=S.pats[S.pat][ti][s2]}
       renderCells();save();return}
     if(mode==='note'){const dy=startY-e.clientY;if(Math.abs(dy)>6){moved=true;clearTimeout(lp)}
-      if(moved){const ni=clamp(startN+Math.round(dy/14),0,SCALE.length-1);if(SCALE[ni]!==st.n){st.n=SCALE[ni];preview(ti,st);renderCells();save()}}return}
+      if(moved){const NS=NSET(),ni=clamp(startN+Math.round(dy/14),0,NS.length-1);if(NS[ni]!==st.n){st.n=NS[ni];preview(ti,st);renderCells();save()}}return}
     const el=document.elementFromPoint(e.clientX,e.clientY);const c=el&&el.closest('.cell,.bs');if(!c||!container.contains(c))return;
     const t2=getTrack(c),s2=+c.dataset.s,key=t2+':'+s2;if(touched.has(key)||(isGrid&&t2!==ti))return;
     touched.add(key);moved=true;clearTimeout(lp);const c2=S.pats[S.pat][t2][s2];if(paintVal){if(!c2.v){c2.v=1;delete c2.vel;delete c2.o}}else clrStep(c2);renderCells();save()});
@@ -5587,7 +5589,7 @@ const roll=$('#roll'),rCv=$('#rollCv'),rVel=$('#rollVel');
 const MEL=TRACKS.map((t,i)=>t.mel?i:-1).filter(i=>i>=0),LO=24,HI=96,KW=46;
 let rShift=false,rClip=[];const nid=()=>Math.random().toString(36).slice(2,9);
 function glideTime(id){return (S.inst[id]==='acid')?.02+S.eng.acid.st*.28:(S.glideT||.07)}
-let rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=true,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
+let rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=SCALE_ON,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
 const rSel=new Set(),rPtr=new Map(),rPress=new Map();
 const SNAPS=[[1,'1/16'],[.5,'1/32'],[.25,'1/64']],LENS=[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2'],[16,'1 takt']];
 const rSnap=()=>SNAPS[rSnapI][0],rLen=()=>LENS[rLenI][0];
@@ -5690,7 +5692,7 @@ const target=()=>rSel.size?[...rSel]:RN();
 document.querySelectorAll('#rollTool button').forEach(b=>b.onclick=()=>{rMode=b.dataset.m;rUI()});
 $('#rSnap').onclick=()=>{rSnapI=(rSnapI+1)%SNAPS.length;rUI()};
 $('#rLen').onclick=()=>{rLenI=(rLenI+1)%LENS.length;rUI()};
-$('#rScale').onclick=()=>{rScale=!rScale;rUI()};$('#rGhost').onclick=()=>{rGhost=!rGhost;rUI()};
+$('#rScale').onclick=()=>{rScale=SCALE_ON=!rScale;try{localStorage.setItem('blonda.scale',rScale?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}rUI();toast(rScale?'Scale A minor · on':'Scale · off')};$('#rGhost').onclick=()=>{rGhost=!rGhost;rUI()};
 $('#rChord').onclick=()=>{const id=TRACKS[rT].id;S.chord[id]=S.chord[id]===0?1:0;rUI();save();rAud(firstNote(rT),.8);toast(S.chord[id]?'Auto-ackord på':'Auto-ackord av · rita egna ackord')};
 $('#rQuant').onclick=()=>{pushHist();const sn=rSnap();target().forEach(n=>{n.s=clamp(Math.round(n.s/sn)*sn,0,16-sn);n.l=clamp(Math.max(sn,Math.round(n.l/sn)*sn),sn,16-n.s)});commitRoll();toast('Kvantiserat till '+SNAPS[rSnapI][1])};
 const tr=d=>()=>{pushHist();target().forEach(n=>n.n=clamp(n.n+d,LO,HI));commitRoll();const f=target()[0];if(f)rAud(f.n,f.v)};
@@ -11525,7 +11527,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v404</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v405</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13990,9 +13992,25 @@ body.mob:not(.mob-land) .top .bpm.swp .bpmv span{font-size:7.5px;letter-spacing:
   let last=take(),U=[],R=[],busy=false,tm=null;const DIFF=[];
   /* only changes that follow something you did (click, key, drag, wheel, MIDI from a controller) become steps; changes the app makes
      on its own (setting itself up, things that move while it plays) just become the new starting point */
-  let act=-1e9;const touch=e=>{if(!e||e.isTrusted)act=performance.now()};['pointerdown','keydown','wheel','input','change'].forEach(ev=>document.addEventListener(ev,touch,{capture:true,passive:true}));
+  /* (v405) A step is everything that changed between one thing you did and the next: the moment you click, press a key, turn the
+     wheel or play a controller, what changed since the last thing you did becomes one step. So a new idea, dice or the Starter that
+     fill in notes a little later stay in one step with the click that started them (before, undo could land half way through
+     them, or take away more than the last thing). After undo / redo, what the app fixes up on its own is not a new step, so redo
+     keeps working until you change something yourself. */
+  let act=-1e9,pend=false,afterU=false,lastIn=0;
+  /* a change that only fills in empty places (a {} that becomes {0:[],1:[]…}) is no step: undo would do nothing you can see */
+  const canon=js=>{try{return JSON.stringify(JSON.parse(js),(k,v)=>{if(v&&typeof v==='object'){const e=Array.isArray(v)?v.length===0:Object.keys(v).length===0;if(e&&k!=='')return undefined}return v})}catch(e){return js}};
+  function commit(){if(busy||!pend)return;let c;try{c=take()}catch(e){return}pend=false;if(c===last)return;if(canon(c)===canon(last)){last=c;return}
+    try{const A=JSON.parse(last),B=JSON.parse(c);DIFF.push(Object.keys(B).filter(k=>JSON.stringify(A[k])!==JSON.stringify(B[k])).join(','));if(DIFF.length>40)DIFF.shift()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    U.push(last);if(U.length>MAX)U.shift();R.length=0;last=c}
+  const input=(burst)=>{const now=performance.now();if(!burst||now-lastIn>600)commit();lastIn=now;act=now;afterU=false};
+  const touch=e=>{if(e&&!e.isTrusted)return;if(!e){input(true);return}if(e.type==='keydown'&&e.repeat){act=performance.now();return}input(e.type==='wheel')};
+  ['pointerdown','keydown','wheel'].forEach(ev=>document.addEventListener(ev,touch,{capture:true,passive:true}));
+  ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.isTrusted)act=performance.now()},{capture:true,passive:true}));
   window.__undoTouch=touch;
-  function check(){tm=null;if(busy)return;let c;try{c=take()}catch(e){return}if(c===last)return;if(performance.now()-act>4000){last=c;return}try{const A=JSON.parse(last),B=JSON.parse(c);DIFF.push(Object.keys(B).filter(k=>JSON.stringify(A[k])!==JSON.stringify(B[k])).join(','));if(DIFF.length>40)DIFF.shift()}catch(e){globalThis.__el&&globalThis.__el(e)}U.push(last);if(U.length>MAX)U.shift();R.length=0;last=c;paintBtns()}
+  function check(){tm=null;if(busy)return;let c;try{c=take()}catch(e){return}if(c===last){pend=false;paintBtns();return}
+    if(afterU||(!pend&&performance.now()-act>4000)){last=c;paintBtns();return}
+    pend=true;paintBtns()}
   const soon=()=>{clearTimeout(tm);tm=setTimeout(check,450)};
   const _save=save;save=function(){const r=_save.apply(this,arguments);if(!busy)soon();return r};
   setInterval(()=>{if(!tm&&!busy)check()},1500);
@@ -14003,8 +14021,8 @@ body.mob:not(.mob-land) .top .bpm.swp .bpmv span{font-size:7.5px;letter-spacing:
       if(loopsCh&&typeof loopsKill==='function'){try{loopsKill();renderLoops();warmSamples()}catch(e){globalThis.__el&&globalThis.__el(e)}}
       if(typeof rSel!=='undefined')rSel.clear();
       refreshSound();renderAll();renderChain();applyMaster();_save()}
-    finally{last=take();busy=false;clearTimeout(tm);tm=null;paintBtns()}}
-  const flush=()=>{if(tm){clearTimeout(tm);check()}};
+    finally{last=take();pend=false;afterU=true;busy=false;clearTimeout(tm);tm=null;paintBtns()}}
+  const flush=()=>{if(tm){clearTimeout(tm);tm=null}check();commit()};
   undo=function(){flush();if(!U.length){toast('Inget att ångra');return}R.push(last);apply(U.pop());toast('Ångrat')};
   redo=function(){flush();if(!R.length){toast('Inget att göra om');return}U.push(last);apply(R.pop());toast('Gjort om')};
   /* buttons in SEQ.3's top bar and in the studio */
@@ -14013,7 +14031,7 @@ body.mob:not(.mob-land) .top .bpm.swp .bpmv span{font-size:7.5px;letter-spacing:
     w.innerHTML='<button data-ux="u" title="Ångra (⌘Z)">↶</button><button data-ux="r" title="Gör om (⇧⌘Z)">↷</button>';
     w.addEventListener('click',e=>{const b=e.target.closest('[data-ux]');if(!b)return;e.stopPropagation();b.dataset.ux==='u'?undo():redo()});
     host.insertBefore(w,before||null);btns.push(w)};
-  function paintBtns(){btns.forEach(w=>{w.querySelector('[data-ux="u"]').disabled=!U.length&&!tm;w.querySelector('[data-ux="r"]').disabled=!R.length})}
+  function paintBtns(){btns.forEach(w=>{w.querySelector('[data-ux="u"]').disabled=!U.length&&!pend&&!tm;w.querySelector('[data-ux="r"]').disabled=!R.length})}
   const hx=document.querySelector('header .hx');if(hx)mk(hx,'ux-top',hx.firstChild);
   const dt=document.querySelector('#daw .dw-top');if(dt)mk(dt,'ux-daw',dt.querySelector('.dw-sp'));
   const st=document.createElement('style');st.textContent=`

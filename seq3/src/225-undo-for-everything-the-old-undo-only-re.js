@@ -8,9 +8,25 @@
   let last=take(),U=[],R=[],busy=false,tm=null;const DIFF=[];
   /* only changes that follow something you did (click, key, drag, wheel, MIDI from a controller) become steps; changes the app makes
      on its own (setting itself up, things that move while it plays) just become the new starting point */
-  let act=-1e9;const touch=e=>{if(!e||e.isTrusted)act=performance.now()};['pointerdown','keydown','wheel','input','change'].forEach(ev=>document.addEventListener(ev,touch,{capture:true,passive:true}));
+  /* (v405) A step is everything that changed between one thing you did and the next: the moment you click, press a key, turn the
+     wheel or play a controller, what changed since the last thing you did becomes one step. So a new idea, dice or the Starter that
+     fill in notes a little later stay in one step with the click that started them (before, undo could land half way through
+     them, or take away more than the last thing). After undo / redo, what the app fixes up on its own is not a new step, so redo
+     keeps working until you change something yourself. */
+  let act=-1e9,pend=false,afterU=false,lastIn=0;
+  /* a change that only fills in empty places (a {} that becomes {0:[],1:[]…}) is no step: undo would do nothing you can see */
+  const canon=js=>{try{return JSON.stringify(JSON.parse(js),(k,v)=>{if(v&&typeof v==='object'){const e=Array.isArray(v)?v.length===0:Object.keys(v).length===0;if(e&&k!=='')return undefined}return v})}catch(e){return js}};
+  function commit(){if(busy||!pend)return;let c;try{c=take()}catch(e){return}pend=false;if(c===last)return;if(canon(c)===canon(last)){last=c;return}
+    try{const A=JSON.parse(last),B=JSON.parse(c);DIFF.push(Object.keys(B).filter(k=>JSON.stringify(A[k])!==JSON.stringify(B[k])).join(','));if(DIFF.length>40)DIFF.shift()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    U.push(last);if(U.length>MAX)U.shift();R.length=0;last=c}
+  const input=(burst)=>{const now=performance.now();if(!burst||now-lastIn>600)commit();lastIn=now;act=now;afterU=false};
+  const touch=e=>{if(e&&!e.isTrusted)return;if(!e){input(true);return}if(e.type==='keydown'&&e.repeat){act=performance.now();return}input(e.type==='wheel')};
+  ['pointerdown','keydown','wheel'].forEach(ev=>document.addEventListener(ev,touch,{capture:true,passive:true}));
+  ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.isTrusted)act=performance.now()},{capture:true,passive:true}));
   window.__undoTouch=touch;
-  function check(){tm=null;if(busy)return;let c;try{c=take()}catch(e){return}if(c===last)return;if(performance.now()-act>4000){last=c;return}try{const A=JSON.parse(last),B=JSON.parse(c);DIFF.push(Object.keys(B).filter(k=>JSON.stringify(A[k])!==JSON.stringify(B[k])).join(','));if(DIFF.length>40)DIFF.shift()}catch(e){globalThis.__el&&globalThis.__el(e)}U.push(last);if(U.length>MAX)U.shift();R.length=0;last=c;paintBtns()}
+  function check(){tm=null;if(busy)return;let c;try{c=take()}catch(e){return}if(c===last){pend=false;paintBtns();return}
+    if(afterU||(!pend&&performance.now()-act>4000)){last=c;paintBtns();return}
+    pend=true;paintBtns()}
   const soon=()=>{clearTimeout(tm);tm=setTimeout(check,450)};
   const _save=save;save=function(){const r=_save.apply(this,arguments);if(!busy)soon();return r};
   setInterval(()=>{if(!tm&&!busy)check()},1500);
@@ -21,8 +37,8 @@
       if(loopsCh&&typeof loopsKill==='function'){try{loopsKill();renderLoops();warmSamples()}catch(e){globalThis.__el&&globalThis.__el(e)}}
       if(typeof rSel!=='undefined')rSel.clear();
       refreshSound();renderAll();renderChain();applyMaster();_save()}
-    finally{last=take();busy=false;clearTimeout(tm);tm=null;paintBtns()}}
-  const flush=()=>{if(tm){clearTimeout(tm);check()}};
+    finally{last=take();pend=false;afterU=true;busy=false;clearTimeout(tm);tm=null;paintBtns()}}
+  const flush=()=>{if(tm){clearTimeout(tm);tm=null}check();commit()};
   undo=function(){flush();if(!U.length){toast('Inget att ångra');return}R.push(last);apply(U.pop());toast('Ångrat')};
   redo=function(){flush();if(!R.length){toast('Inget att göra om');return}U.push(last);apply(R.pop());toast('Gjort om')};
   /* buttons in SEQ.3's top bar and in the studio */
@@ -31,7 +47,7 @@
     w.innerHTML='<button data-ux="u" title="Ångra (⌘Z)">↶</button><button data-ux="r" title="Gör om (⇧⌘Z)">↷</button>';
     w.addEventListener('click',e=>{const b=e.target.closest('[data-ux]');if(!b)return;e.stopPropagation();b.dataset.ux==='u'?undo():redo()});
     host.insertBefore(w,before||null);btns.push(w)};
-  function paintBtns(){btns.forEach(w=>{w.querySelector('[data-ux="u"]').disabled=!U.length&&!tm;w.querySelector('[data-ux="r"]').disabled=!R.length})}
+  function paintBtns(){btns.forEach(w=>{w.querySelector('[data-ux="u"]').disabled=!U.length&&!pend&&!tm;w.querySelector('[data-ux="r"]').disabled=!R.length})}
   const hx=document.querySelector('header .hx');if(hx)mk(hx,'ux-top',hx.firstChild);
   const dt=document.querySelector('#daw .dw-top');if(dt)mk(dt,'ux-daw',dt.querySelector('.dw-sp'));
   const st=document.createElement('style');st.textContent=`
