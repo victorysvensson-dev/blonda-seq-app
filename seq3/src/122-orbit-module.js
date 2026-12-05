@@ -7,7 +7,6 @@ let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.s
     const row=trkRowEl(i);if(row){const e=row.querySelector('.rl .nm');if(e)e.textContent=nm}
     const tg=tagsEl.children[i];if(tg)tg.innerHTML=`<span class="d">${trkNo(i)}</span>${nm}<small>${t.sub}</small>`,tagDots[i]=tg.querySelector('.d');
     const pd=padEls[i];if(pd){pd.querySelector('b').textContent=nm;pd.querySelector('i').textContent=t.sub}
-    const ob=$('#orbTrk')&&($('#orbTrk').querySelector('[data-ti="'+i+'"]')||$('#orbTrk').children[i]);if(ob)ob.innerHTML='<i></i>'+lo;
     if(MXS[i]){const e=MXS[i].el.querySelector('.nm span');if(e)e.textContent=lo}
     document.querySelectorAll(`#synSeg button[data-t="${i}"],.rtk[data-t="${i}"]`).forEach(b=>{if(b.classList.contains('rtk'))b.innerHTML='<i></i>'+lo;else b.textContent=lo})});
   renderSel();if(typeof renderDial==='function')renderDial();if(typeof renderSnd==='function')renderSnd()}

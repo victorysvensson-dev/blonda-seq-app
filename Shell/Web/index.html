@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v403</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v404</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4865,7 +4865,6 @@ let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.s
     const row=trkRowEl(i);if(row){const e=row.querySelector('.rl .nm');if(e)e.textContent=nm}
     const tg=tagsEl.children[i];if(tg)tg.innerHTML=`<span class="d">${trkNo(i)}</span>${nm}<small>${t.sub}</small>`,tagDots[i]=tg.querySelector('.d');
     const pd=padEls[i];if(pd){pd.querySelector('b').textContent=nm;pd.querySelector('i').textContent=t.sub}
-    const ob=$('#orbTrk')&&($('#orbTrk').querySelector('[data-ti="'+i+'"]')||$('#orbTrk').children[i]);if(ob)ob.innerHTML='<i></i>'+lo;
     if(MXS[i]){const e=MXS[i].el.querySelector('.nm span');if(e)e.textContent=lo}
     document.querySelectorAll(`#synSeg button[data-t="${i}"],.rtk[data-t="${i}"]`).forEach(b=>{if(b.classList.contains('rtk'))b.innerHTML='<i></i>'+lo;else b.textContent=lo})});
   renderSel();if(typeof renderDial==='function')renderDial();if(typeof renderSnd==='function')renderSnd()}
@@ -11526,7 +11525,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v403</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v404</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17843,6 +17842,41 @@ html:has(#fullHost>.card),html:has(#fullHost>.card) body{overscroll-behavior:non
     /* spectrogram: one column per frame scrolling left, log frequency up */
     s=size(sg);if(s){const [g,w,h,d]=s;g.drawImage(sg,-2*d,0);const ny=ctx.sampleRate/2,N=fb.length;for(let y=0;y<h;y+=d){const f=20*Math.pow(1000,1-y/h),i=Math.max(1,Math.min(N-1,Math.round(f/ny*N))),v=Math.max(0,Math.min(1,(fb[i]+100)/80));
         g.fillStyle=v<.02?'#0E0F10':'rgba('+Math.round(40+v*202)+','+Math.round(40+v*155)+','+Math.round(30+v*-6+v*v*0)+','+(0.25+v*.75).toFixed(2)+')';g.fillRect(w-2*d,y,2*d,d)}}})()})();
+/* (v404) The studio's top row looks like SEQ.3's own menu row: the logo shows the version and the project, the
+   buttons sit at the same height, undo/redo are bare arrows and the position / tempo read like the swing and bpm
+   fields (thin ring, no fill). The tracker's columns go all the way down even when it shows only one bar. */
+(()=>{
+  const st=document.createElement('style');st.id='studioHdrV404';
+  st.textContent=`
+body .daw .dw-top{height:42px!important;align-items:center!important}
+body .daw .dw-top .dw-logo{display:flex!important;flex-direction:column;justify-content:center;gap:3px;padding:4px 8px 4px 4px;margin-right:4px;font:inherit!important;line-height:1!important}
+body .daw .dw-top .dw-logo b{display:flex;align-items:baseline;white-space:nowrap}
+body .daw .dw-top .dw-logo .dwl-sub{white-space:nowrap}
+body .daw .dw-top .ux{background:none!important;box-shadow:none!important;padding:0!important;gap:2px!important}
+body .daw .dw-top .ux button{width:28px!important;height:28px!important;background:none!important;box-shadow:none!important}
+body .daw .dw-top :is(.dw-pos,.dw-bpm){background:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)!important}
+body .daw .tq-body{min-height:100%}
+body .daw .dw-top>*{flex:none!important;white-space:nowrap!important}
+body .daw .dw-top .dw-sp{flex:1 1 auto!important;min-width:0}
+body .daw .dw-top .dw-len{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1300px){body .daw .dw-top .dw-len{display:none!important}body .daw .dw-top{gap:6px!important}}
+body .daw .dw-tabs{overflow:hidden!important}
+body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-left:6px!important;padding-right:6px!important;overflow:hidden;text-overflow:clip}
+@media (max-width:1300px){body .daw .dw-tabs{gap:3px!important}body .daw .dw-tabs button{padding-left:3px!important;padding-right:3px!important;font-size:10px!important;letter-spacing:0!important}}
+`;
+  document.head.appendChild(st);
+  const D=document.getElementById('daw');if(!D)return;
+  const copy=(from,to)=>{if(!from||!to)return;const c=getComputedStyle(from);['fontFamily','fontSize','fontWeight','letterSpacing','color','textTransform','lineHeight','marginLeft'].forEach(k=>{to.style[k]=c[k]})};
+  function logo(){const L=D.querySelector('.dw-top .dw-logo');if(!L)return;
+    const ver=((document.querySelector('#projBtn .ver')||{}).textContent||'').trim(),pn=((document.getElementById('projName')||{}).textContent||'').trim();
+    if(!L.querySelector('.dwl-ver')){L.innerHTML='<b>BLONDA<small class="dwl-ver"></small></b><span class="dwl-sub">studio · <em class="dwl-pn"></em></span>'}
+    L.querySelector('.dwl-ver').textContent=ver;L.querySelector('.dwl-pn').textContent=pn;
+    copy(document.querySelector('#projBtn b'),L.querySelector('b'));copy(document.querySelector('#projBtn .ver'),L.querySelector('.dwl-ver'));
+    copy(document.querySelector('#projBtn span'),L.querySelector('.dwl-sub'));copy(document.querySelector('#projBtn em'),L.querySelector('em'));
+    L.querySelector('.dwl-ver').style.fontStyle='normal';L.querySelector('em').style.fontStyle='normal'}
+  try{logo()}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{new MutationObserver(()=>{if(!D.hidden)try{logo()}catch(e){globalThis.__el&&globalThis.__el(e)}}).observe(D,{attributes:true,attributeFilter:['hidden']})}catch(e){globalThis.__el&&globalThis.__el(e)}
+})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;

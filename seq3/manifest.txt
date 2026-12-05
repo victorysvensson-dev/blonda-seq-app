@@ -277,6 +277,7 @@
 256r-knob-polish.js
 256s-master-fx-views.js
 256t-mastering-tidy.js
+256u-studio-header.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-error-log-view.js
