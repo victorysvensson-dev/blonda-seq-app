@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-12-05 · SEQ.3 v410 (iPad test): the play line follows the part that really plays. In the sample editor (also in full screen) and in the editor module, a chopped sample shows the line running through the chop that plays, not from the start; with the app's own engine (Mac/iPad) the sample editor now shows the line at all.
 - 2026-12-05 · SEQ.3 v409 (iPad test): the keyboard's pads look like the keyboard: the source (drums, chop · <track>) sits where the track tabs are, and the pads (light, like the keys) take the place and height of the piano. A chopped drum track gets its own tab, its parts are pads; with none, the bar says how to get one.
 - 2026-12-05 · SEQ.3 v408 (iPad test): 'roll the dice' in a synth track's long-press menu rolls only that synth (new notes in the dice's style and chords); the drums and the other synths stay. On a drum track it is still the pattern's drum dice.
 - 2026-12-05 · SEQ.3 v407 (iPad test): one synth screen. Tapping a synth track, double-tapping the synth card or its full-screen button opens the synth editor straight away (engines, presets, every knob, modulation), and the editor now ends with the track's channel: level, tone, pan, echo, space, drive, filter and the insert effects (before only on a first screen in between). The small synth card in the main view is unchanged. The editor's ▶ tone plays C.

@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v409</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v410</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4126,7 +4126,7 @@ function schedule(){SCHED=1;try{while(nextT<ctx.currentTime+(window.__LA||.12)){
         for(const nt of RR){if(!pass||Math.floor(nt.s+1e-6)!==q||tg.has(nt))continue;const f=nt.s-q,tt=Math.max(ctx.currentTime,nextT+(f+swOff(step+f)+(cl.o||0))*sd),chain=[];let cur=nt,end=nt.s+nt.l,guard=0;
           while(cur.g&&guard++<16){const nx=byId.get(cur.g);if(!nx||nx.s<=cur.s)break;chain.push({at:nx.s-nt.s,n:nx.n});end=nx.s+nx.l;cur=nx}
           if(rr>1&&!chain.length){for(let k=0;k<rr;k++)trigger(i,tt+k*sd/rr,nt.v*(k?.82:1),nt.n,nt.l/rr)}else{GL=chain.length?{list:chain,sd:sd,n0:nt.n,gt:glideTime(tr.id)}:null;{const a=step+f,b=a+(end-nt.s);trigger(i,tt,nt.v,nt.n,Math.max(.01,b+swOff(b)-a-swOff(a)))}GL=null}   /* (v381) the note ends where the swing puts its end */actT[i][q]={t:tt,v:nt.v>=.95?2:1}}continue}
-      const st=pat[i][q];if(st.v&&Math.random()<(st.p??1)){const vel=st.vel??(st.v===2?1:.72),rr=st.r||1;const tn=Math.max(ctx.currentTime,t+(st.o||0)*sd);for(let k=0;k<rr;k++){CHOPK=st.c!=null?st.c:q;SFX=st;trigger(i,tn+k*sd/rr,vel*(k?.8:1),st.n);SFX=null;CHOPK=null}actT[i][q]={t:tn,v:st.v}}}
+      const st=pat[i][q];if(st.v&&Math.random()<(st.p??1)){const vel=st.vel??(st.v===2?1:.72),rr=st.r||1;const tn=Math.max(ctx.currentTime,t+(st.o||0)*sd);for(let k=0;k<rr;k++){CHOPK=st.c!=null?st.c:q;CHOPT.set(i,{t:tn+k*sd/rr,k:CHOPK});SFX=st;trigger(i,tn+k*sd/rr,vel*(k?.8:1),st.n);SFX=null;CHOPK=null}actT[i][q]={t:tn,v:st.v}}}
     if(fill){trigger(1,t,.28+.67*(step/15),0);if(step%2)trigger(5,t,.5,0);if(step%4===2)trigger(2,t,.6,0)}
     if(window.orbStep)orbStep(gstep,nextT,sd);   /* (v338) Orbit plays its own rings (piece 233b) */
     if(window.MIDIX)MIDIX.step(nextT,sd);visQ.push({t:nextT,step:ps,bar,g:gstep});beatPump(nextT,step);nextT+=sd;step=(step+1)%16;gstep++;if(step===0)bar++}}finally{SCHED=0}}
@@ -6745,6 +6745,15 @@ function seZero(sm,t){const b=sm.buf,sr=b.sampleRate,d=b.getChannelData(0),i0=Ma
 /* chop: a sample cut into up to 16 slices; a step plays slice st.c (or its own step number), pads play any slice */
 if(!S.chop)S.chop={};
 let CHOPK=null;
+/* (v410) which part of a sample plays when, also when the app's own engine plays it: the sample editor's line and the editor
+   module's line follow the part (a chop) that really plays, not always the start */
+const CHOPT=new Map();
+function seMark(i,t,ck){try{const tr=TRACKS[i];if(!tr||tr.mel)return;const dm=S.dk&&S.dk[tr.id];if(!dm||!dm.startsWith('smp:'))return;const sm=SMP.get(dm.slice(4));if(!sm||!sm.buf)return;
+  const tid=tr.id,E=seGet(tid),D=sm.buf.duration,CC=chopOf(tid),p=S.params[tid];let st,en;
+  if(CC){const n=CC.cuts.length,k=(((ck|0)%n)+n)%n;st=CC.cuts[k]*D;en=Math.max(st+.002,(k+1<n?CC.cuts[k+1]:1)*D);if(SE.open&&SE.tid===tid)SE.lastK={k,t}}
+  else{st=clamp(E.st,0,1)*D;en=Math.max(st+.002,clamp(E.en,0,1)*D)}
+  const rate=Math.pow(2,(p.tune||0)/12),len=(en-st)/rate,end=p.decay>=.97?len:Math.min(len,.025+Math.pow(p.decay,1.7)*2.6),rev=!!E.rev;
+  if(SE.open&&SE.tid===tid)SE.play={t,rate,st,en,end,rev};SE.last={tid,t,rate,st,en,end,rev,D}}catch(e){globalThis.__el&&globalThis.__el(e)}}
 /* (v267) the step being played, while it plays: its sample fx – so = start 0–15 (sixteenths of the sound), rv = reverse,
    pt = pitch in semitones (works on every drum, see trigger0), gl = glide: the pitch slides by gl semitones over the sound */
 let SFX=null;
@@ -6758,7 +6767,7 @@ const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
 function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
   if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
   if(window.__natNoteOff)__natNoteOff(i,1000+k)}
-function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
+function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;CHOPT.set(i,{t:ctx.currentTime+.005,k});if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
   if(recording&&playing){pushHist();const s=((Math.round((ctx.currentTime-startT)/stepDur())%16)+16)%16,cell=S.pats[S.pat][i][s];cell.v=Math.max(cell.v,1);cell.c=k;renderCells();save()}}
 function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);if(!C||!sm||!sm.buf)return;pushHist();const row=S.pats[S.pat][i],n=C.cuts.length,bars=sm.kind==='loop'?(sm.bars||1):0;
   row.forEach(c=>{c.v=0;delete c.c;delete c.r;delete c.p;delete c.vel;delete c.o});
@@ -11529,7 +11538,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v409</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v410</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15887,7 +15896,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   {const _t0=trigger0;trigger0=function(i,t,vel,note,ls){if(!K.on)return _t0.apply(this,arguments);if(!ctx)return;
     /* (v364) a chopped drum: the engine takes the slice as note 1000 + k (the pads always played slice 1, the step's own note was sent) */
     {const tr0=TRACKS[i];if(tr0&&!tr0.mel&&typeof CHOPK!=='undefined'&&CHOPK!=null&&typeof chopOf==='function'){const C=chopOf(tr0.id);if(C){const n=C.cuts.length,k=(((CHOPK|0)%n)+n)%n;note=1000+k;
-      if(typeof SE!=='undefined'&&SE.open&&SE.tid===tr0.id)SE.lastK={k,t:ctx.currentTime}}}}
+      if(typeof SE!=='undefined'&&SE.open&&SE.tid===tr0.id)SE.lastK={k,t:ctx.currentTime}}}
+      if(tr0&&!tr0.mel&&typeof seMark==='function')seMark(i,t,CHOPK)}
     const len=60/S.bpm/4*(ls||1);if(SCHED&&window.MIDIX&&MIDIX.notesOut)MIDIX.note(i,t,vel,note,len);if(!isMuted(i))hitT.set(i,{t,v:vel});
     if(!SCHED)live(i,note,vel,len,t)}}
   /* played live (pads, auditions, the keyboard): straight to the C++ engine; a synth note is let go after its length */
@@ -17571,7 +17581,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
       if(E.fo){const fx=Math.max(xs,xe-(E.fo/1000)/D*w);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=d;g.beginPath();g.moveTo(fx,0);g.lineTo(xe,h);g.stroke()}
       const L=SE.last&&SE.last.tid===t.id&&hit&&Math.abs(SE.last.t-hit.t)<.05?SE.last:null;
       if(L){const el=(now-L.t)*L.rate;if(el>=0&&el<=L.end*L.rate+.01){const tt=L.rev?L.en-el:L.st+el;pos=tt/D}}
-      else if(hit){const rate=Math.pow(2,(P.tune||0)/12),el=(now-hit.t)*rate,st=E.st*D,en=E.en*D,len=P.decay>=.97?en-st:Math.min(en-st,.025+Math.pow(P.decay,1.7)*2.6);if(el>=0&&el<=len)pos=(E.rev?en-el:st+el)/D}}
+      else if(hit){const rate=Math.pow(2,(P.tune||0)/12),el=(now-hit.t)*rate,ck=C&&CHOPT.get(DI),kk=ck&&Math.abs(ck.t-hit.t)<.05?(((ck.k|0)%C.cuts.length)+C.cuts.length)%C.cuts.length:-1,st=kk>=0?C.cuts[kk]*D:E.st*D,en=kk>=0?(kk+1<C.cuts.length?C.cuts[kk+1]:1)*D:E.en*D,len=P.decay>=.97?en-st:Math.min(en-st,.025+Math.pow(P.decay,1.7)*2.6);if(el>=0&&el<=len)pos=(E.rev?en-el:st+el)/D}}
     else{/* a drum without a sample: its shape (level over time from decay; brighter tone = a sharper start) */
       const len=.025+Math.pow(P.decay??.4,1.7)*2.6,span=Math.max(.35,Math.min(3,len*1.25)),k=5/len,atk=.002+(1-(P.tone??.5))*.006;tag.textContent=(t.name||'').toLowerCase()+' · synthesized';lenEl.textContent=(len<1?Math.round(len*1000)+' ms':len.toFixed(1)+' s');
       g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=2){const tt=x/w*span,a=tt<atk?tt/atk:Math.exp(-(tt-atk)*k);g.lineTo(x,h-a*(h-10*d)*(.35+.65*(P.level??.7)))}g.lineTo(w,h);g.closePath();

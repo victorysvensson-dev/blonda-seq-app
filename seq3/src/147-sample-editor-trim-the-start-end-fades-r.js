@@ -17,6 +17,15 @@ function seZero(sm,t){const b=sm.buf,sr=b.sampleRate,d=b.getChannelData(0),i0=Ma
 /* chop: a sample cut into up to 16 slices; a step plays slice st.c (or its own step number), pads play any slice */
 if(!S.chop)S.chop={};
 let CHOPK=null;
+/* (v410) which part of a sample plays when, also when the app's own engine plays it: the sample editor's line and the editor
+   module's line follow the part (a chop) that really plays, not always the start */
+const CHOPT=new Map();
+function seMark(i,t,ck){try{const tr=TRACKS[i];if(!tr||tr.mel)return;const dm=S.dk&&S.dk[tr.id];if(!dm||!dm.startsWith('smp:'))return;const sm=SMP.get(dm.slice(4));if(!sm||!sm.buf)return;
+  const tid=tr.id,E=seGet(tid),D=sm.buf.duration,CC=chopOf(tid),p=S.params[tid];let st,en;
+  if(CC){const n=CC.cuts.length,k=(((ck|0)%n)+n)%n;st=CC.cuts[k]*D;en=Math.max(st+.002,(k+1<n?CC.cuts[k+1]:1)*D);if(SE.open&&SE.tid===tid)SE.lastK={k,t}}
+  else{st=clamp(E.st,0,1)*D;en=Math.max(st+.002,clamp(E.en,0,1)*D)}
+  const rate=Math.pow(2,(p.tune||0)/12),len=(en-st)/rate,end=p.decay>=.97?len:Math.min(len,.025+Math.pow(p.decay,1.7)*2.6),rev=!!E.rev;
+  if(SE.open&&SE.tid===tid)SE.play={t,rate,st,en,end,rev};SE.last={tid,t,rate,st,en,end,rev,D}}catch(e){globalThis.__el&&globalThis.__el(e)}}
 /* (v267) the step being played, while it plays: its sample fx – so = start 0–15 (sixteenths of the sound), rv = reverse,
    pt = pitch in semitones (works on every drum, see trigger0), gl = glide: the pitch slides by gl semitones over the sound */
 let SFX=null;
@@ -30,7 +39,7 @@ const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
 function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
   if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
   if(window.__natNoteOff)__natNoteOff(i,1000+k)}
-function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
+function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;CHOPT.set(i,{t:ctx.currentTime+.005,k});if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
   if(recording&&playing){pushHist();const s=((Math.round((ctx.currentTime-startT)/stepDur())%16)+16)%16,cell=S.pats[S.pat][i][s];cell.v=Math.max(cell.v,1);cell.c=k;renderCells();save()}}
 function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);if(!C||!sm||!sm.buf)return;pushHist();const row=S.pats[S.pat][i],n=C.cuts.length,bars=sm.kind==='loop'?(sm.bars||1):0;
   row.forEach(c=>{c.v=0;delete c.c;delete c.r;delete c.p;delete c.vel;delete c.o});

@@ -102,7 +102,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
       if(E.fo){const fx=Math.max(xs,xe-(E.fo/1000)/D*w);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=d;g.beginPath();g.moveTo(fx,0);g.lineTo(xe,h);g.stroke()}
       const L=SE.last&&SE.last.tid===t.id&&hit&&Math.abs(SE.last.t-hit.t)<.05?SE.last:null;
       if(L){const el=(now-L.t)*L.rate;if(el>=0&&el<=L.end*L.rate+.01){const tt=L.rev?L.en-el:L.st+el;pos=tt/D}}
-      else if(hit){const rate=Math.pow(2,(P.tune||0)/12),el=(now-hit.t)*rate,st=E.st*D,en=E.en*D,len=P.decay>=.97?en-st:Math.min(en-st,.025+Math.pow(P.decay,1.7)*2.6);if(el>=0&&el<=len)pos=(E.rev?en-el:st+el)/D}}
+      else if(hit){const rate=Math.pow(2,(P.tune||0)/12),el=(now-hit.t)*rate,ck=C&&CHOPT.get(DI),kk=ck&&Math.abs(ck.t-hit.t)<.05?(((ck.k|0)%C.cuts.length)+C.cuts.length)%C.cuts.length:-1,st=kk>=0?C.cuts[kk]*D:E.st*D,en=kk>=0?(kk+1<C.cuts.length?C.cuts[kk+1]:1)*D:E.en*D,len=P.decay>=.97?en-st:Math.min(en-st,.025+Math.pow(P.decay,1.7)*2.6);if(el>=0&&el<=len)pos=(E.rev?en-el:st+el)/D}}
     else{/* a drum without a sample: its shape (level over time from decay; brighter tone = a sharper start) */
       const len=.025+Math.pow(P.decay??.4,1.7)*2.6,span=Math.max(.35,Math.min(3,len*1.25)),k=5/len,atk=.002+(1-(P.tone??.5))*.006;tag.textContent=(t.name||'').toLowerCase()+' · synthesized';lenEl.textContent=(len<1?Math.round(len*1000)+' ms':len.toFixed(1)+' s');
       g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=2){const tt=x/w*span,a=tt<atk?tt/atk:Math.exp(-(tt-atk)*k);g.lineTo(x,h-a*(h-10*d)*(.35+.65*(P.level??.7)))}g.lineTo(w,h);g.closePath();

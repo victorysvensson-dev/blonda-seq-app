@@ -120,7 +120,8 @@
   {const _t0=trigger0;trigger0=function(i,t,vel,note,ls){if(!K.on)return _t0.apply(this,arguments);if(!ctx)return;
     /* (v364) a chopped drum: the engine takes the slice as note 1000 + k (the pads always played slice 1, the step's own note was sent) */
     {const tr0=TRACKS[i];if(tr0&&!tr0.mel&&typeof CHOPK!=='undefined'&&CHOPK!=null&&typeof chopOf==='function'){const C=chopOf(tr0.id);if(C){const n=C.cuts.length,k=(((CHOPK|0)%n)+n)%n;note=1000+k;
-      if(typeof SE!=='undefined'&&SE.open&&SE.tid===tr0.id)SE.lastK={k,t:ctx.currentTime}}}}
+      if(typeof SE!=='undefined'&&SE.open&&SE.tid===tr0.id)SE.lastK={k,t:ctx.currentTime}}}
+      if(tr0&&!tr0.mel&&typeof seMark==='function')seMark(i,t,CHOPK)}
     const len=60/S.bpm/4*(ls||1);if(SCHED&&window.MIDIX&&MIDIX.notesOut)MIDIX.note(i,t,vel,note,len);if(!isMuted(i))hitT.set(i,{t,v:vel});
     if(!SCHED)live(i,note,vel,len,t)}}
   /* played live (pads, auditions, the keyboard): straight to the C++ engine; a synth note is let go after its length */
