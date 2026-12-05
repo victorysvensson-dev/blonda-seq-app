@@ -38,7 +38,9 @@ function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
 const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
 function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
   if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
-  if(window.__natNoteOff)__natNoteOff(i,1000+k)}
+  if(window.__natNoteOff)__natNoteOff(i,1000+k);
+  /* (v412) let go of a held part: its line in the editors stops there */
+  try{const tid=TRACKS[i].id,now=ctx?ctx.currentTime:0;[SE.last,SE.play].forEach(P=>{if(P&&(P.tid===tid||P===SE.play&&SE.tid===tid)&&now>=P.t)P.end=Math.min(P.end,(now-P.t)*P.rate/(P.rate||1))})}catch(e){globalThis.__el&&globalThis.__el(e)}}
 function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;CHOPT.set(i,{t:ctx.currentTime+.005,k});if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
   if(recording&&playing){pushHist();const s=((Math.round((ctx.currentTime-startT)/stepDur())%16)+16)%16,cell=S.pats[S.pat][i][s];cell.v=Math.max(cell.v,1);cell.c=k;renderCells();save()}}
 function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);if(!C||!sm||!sm.buf)return;pushHist();const row=S.pats[S.pat][i],n=C.cuts.length,bars=sm.kind==='loop'?(sm.bars||1):0;

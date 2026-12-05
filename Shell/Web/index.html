@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v411</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v412</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6766,7 +6766,9 @@ function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
 const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
 function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
   if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
-  if(window.__natNoteOff)__natNoteOff(i,1000+k)}
+  if(window.__natNoteOff)__natNoteOff(i,1000+k);
+  /* (v412) let go of a held part: its line in the editors stops there */
+  try{const tid=TRACKS[i].id,now=ctx?ctx.currentTime:0;[SE.last,SE.play].forEach(P=>{if(P&&(P.tid===tid||P===SE.play&&SE.tid===tid)&&now>=P.t)P.end=Math.min(P.end,(now-P.t)*P.rate/(P.rate||1))})}catch(e){globalThis.__el&&globalThis.__el(e)}}
 function chopHit(i,k){initAudio();ctx.resume();CHOPK=k;CHOPT.set(i,{t:ctx.currentTime+.005,k});if(chopHoldOn(i))HOLDING={i,key:i+':'+k};try{trigger(i,ctx.currentTime+.005,.9,firstNote(i))}finally{HOLDING=null}CHOPK=null;
   if(recording&&playing){pushHist();const s=((Math.round((ctx.currentTime-startT)/stepDur())%16)+16)%16,cell=S.pats[S.pat][i][s];cell.v=Math.max(cell.v,1);cell.c=k;renderCells();save()}}
 function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);if(!C||!sm||!sm.buf)return;pushHist();const row=S.pats[S.pat][i],n=C.cuts.length,bars=sm.kind==='loop'?(sm.bars||1):0;
@@ -11538,7 +11540,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v411</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v412</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17167,10 +17169,14 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
 (()=>{const kb=$('#kb'),bar=kb&&kb.querySelector('.kb-bar'),keys=$('#kbKeys');if(!kb||!bar||!keys)return;
   const st=document.createElement('style');st.textContent=`
 #kb .kb-t.kbp-sw.on{background:#E8E6DC;color:#141516}
-#kb.kbpads #kbKeys,#kb.kbpads #kc,#kb.kbpads .kx{display:none!important}
-#kb.kbpads .kb-trk:not(.kbp-trk),#kb:not(.kbpads) .kbp-trk,#kb.kbpads .kb-oct,#kb.kbpads #kbChord,#kb.kbpads #kbScale,#kb.kbpads #kbHold,#kb.kbpads #kbY,#kb.kbpads #kbArp,#kb.kbpads #kbArpR{display:none!important}
-.kbp{display:none;padding:0 10px 10px;box-sizing:border-box}
+#kb.kbpads #kbKeys{display:none!important}
+
+.kbp{display:none;padding:0 0 10px;box-sizing:border-box}
 .kbp-g{gap:3px!important}
+.kbp-src{display:none;gap:4px;padding:0 0 6px;flex-wrap:wrap;align-items:center}#kb.kbpads .kbp-src{display:flex}
+.kbp-src button{font:500 10px var(--f-mono);height:24px;padding:0 10px;border:0;border-radius:4px;background:transparent;color:#F5F5F2;box-shadow:inset 0 0 0 1px #373738;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kbp-src button i{width:6px;height:6px;border-radius:50%;background:var(--c,#888)}.kbp-src button.on{background:#E8E6DC;color:#141516;box-shadow:none}
+.kbp-p b{position:absolute;left:9px;bottom:7px;right:9px}.kbp-p small{display:none}
 .kbp-p i{box-shadow:0 0 0 1px rgba(20,21,22,.3)}
 .kbp-hint{font:500 9.5px var(--f-mono);opacity:.5;align-self:center;padding:0 8px;white-space:nowrap}
 #kb.kbpads .kbp{display:block}
@@ -17196,14 +17202,14 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const box=document.createElement('div');box.className='kbp';box.id='kbPadsBox';keys.after(box);
   /* (v409) the pads keep the keyboard's look: the source sits where the track tabs are (drums, chop · <track>), and the pads take
      the place and height of the piano and its sound strip */
-  const tabs=document.createElement('div');tabs.className='kb-trk kbp-trk';bar.insertBefore(tabs,bar.firstChild);let keysH=0;
+  const tabs=document.createElement('div');tabs.className='kbp-src';box.before(tabs);let keysH=0;
 
   const K=()=>{if(!S.kb||typeof S.kb!=='object')S.kb={};return S.kb};
   const chopped=()=>(typeof trkDrums==='function'?trkDrums():[]).filter(i=>{const C=typeof chopOf==='function'&&chopOf(TRACKS[i].id);return C&&C.cuts&&C.cuts.length});
   function src(){const s=K().padsrc;if(s&&s!=='drums'){const i=TRACKS.findIndex(t=>t.id===s);if(i>=0&&chopped().includes(i))return i}return -1}
   const PLAY='<svg viewBox="0 0 10 10"><path d="M2 1v8l7-4z"/></svg>',STOP='<svg viewBox="0 0 10 10"><path d="M2 2h6v6H2z"/></svg>';
 
-  function paint(){if(!kb.classList.contains('kbpads')&&!kb.hidden){const kk=keys.getBoundingClientRect().height,kx=kb.querySelector('.kx'),xh=kx&&kx.offsetParent?kx.getBoundingClientRect().height:0;if(kk>40)keysH=kk+xh}const on=!!K().pads;kb.classList.toggle('kbpads',on);sw.classList.toggle('on',on);if(!on){box.innerHTML='';return}
+  function paint(){if(!kb.classList.contains('kbpads')&&!kb.hidden){const kk=keys.getBoundingClientRect().height;if(kk>40)keysH=kk}const on=!!K().pads;kb.classList.toggle('kbpads',on);sw.classList.toggle('on',on);if(!on){box.innerHTML='';return}
     const ci=src(),ch=chopped(),w=box.clientWidth||kb.clientWidth||800;
     let tb=`<button data-src="drums" class="${ci<0?'on':''}" style="--c:#F2C418"><i></i><span>drums</span></button>`;
     ch.forEach(i=>{tb+=`<button data-src="${TRACKS[i].id}" class="${ci===i?'on':''}" style="--c:${trkCol?trkCol(i):'#888'}"><i></i><span>chop · ${esc(TRACKS[i].name.toLowerCase())}</span></button>`});
@@ -17212,7 +17218,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     let pads=[];
     if(ci<0)pads=(typeof trkDrums==='function'?trkDrums():[]).map(i=>({i,name:TRACKS[i].name.toLowerCase(),col:trkCol?trkCol(i):'',sub:''}));
     else{const C=chopOf(TRACKS[ci].id);pads=C.cuts.map((_,k)=>({i:ci,k,name:String(k+1),col:trkCol?trkCol(ci):'',sub:TRACKS[ci].name.toLowerCase()}))}
-    const cols=w>=760?8:4,rows=Math.ceil(pads.length/cols)||1,H=keysH||Math.min(innerHeight*.34,260),ph=Math.max(40,Math.floor((H-(rows-1)*3)/rows));
+    const cols=w>=760?8:4,rows=Math.ceil(pads.length/cols)||1,H=Math.max(80,(keysH||Math.min(innerHeight*.3,200))-30),ph=Math.max(40,Math.floor((H-(rows-1)*3)/rows));
     h+=pads.length?`<div class="kbp-g" style="--c:${cols};--h:${ph}px">`+pads.map((p,n)=>`<button class="kbp-p" data-n="${n}" style="--tc:${p.col}"><b>${esc(p.name)}</b>${p.k==null?'<i></i>':''}<small>${esc(p.sub)}</small></button>`).join('')+'</div>'
       :'<div class="kbp-none">no drum tracks</div>';
     box.innerHTML=h;
@@ -17582,9 +17588,9 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
       if(C){g.fillStyle='rgba(242,195,24,.8)';C.cuts.forEach(c=>g.fillRect(c*w,0,1*d,h))}
       if(E.fi){const fx=Math.min(xe,xs+(E.fi/1000)/D*w);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=d;g.beginPath();g.moveTo(xs,h);g.lineTo(fx,0);g.stroke()}
       if(E.fo){const fx=Math.max(xs,xe-(E.fo/1000)/D*w);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=d;g.beginPath();g.moveTo(fx,0);g.lineTo(xe,h);g.stroke()}
-      const L=SE.last&&SE.last.tid===t.id&&hit&&Math.abs(SE.last.t-hit.t)<.05?SE.last:null;
+      const L=SE.last&&SE.last.tid===t.id&&hit&&Math.abs(SE.last.t-hit.t)<.05?SE.last:null;let kk=-1;
       if(L){const el=(now-L.t)*L.rate;if(el>=0&&el<=L.end*L.rate+.01){const tt=L.rev?L.en-el:L.st+el;pos=tt/D}}
-      else if(hit){const rate=Math.pow(2,(P.tune||0)/12),el=(now-hit.t)*rate,ck=C&&CHOPT.get(DI),kk=ck&&Math.abs(ck.t-hit.t)<.05?(((ck.k|0)%C.cuts.length)+C.cuts.length)%C.cuts.length:-1,st=kk>=0?C.cuts[kk]*D:E.st*D,en=kk>=0?(kk+1<C.cuts.length?C.cuts[kk+1]:1)*D:E.en*D,len=P.decay>=.97?en-st:Math.min(en-st,.025+Math.pow(P.decay,1.7)*2.6);if(el>=0&&el<=len)pos=(E.rev?en-el:st+el)/D}}
+      else if(hit){const rate=Math.pow(2,(P.tune||0)/12),el=(now-hit.t)*rate,ck=C&&CHOPT.get(DI);kk=ck&&Math.abs(ck.t-hit.t)<.05?(((ck.k|0)%C.cuts.length)+C.cuts.length)%C.cuts.length:-1;const st=kk>=0?C.cuts[kk]*D:E.st*D,en=kk>=0?(kk+1<C.cuts.length?C.cuts[kk+1]:1)*D:E.en*D,len=P.decay>=.97?en-st:Math.min(en-st,.025+Math.pow(P.decay,1.7)*2.6);if(el>=0&&el<=len&&!(C&&kk<0))pos=(E.rev?en-el:st+el)/D}}   /* (v412) a chop we do not know: no line (never the start) */
     else{/* a drum without a sample: its shape (level over time from decay; brighter tone = a sharper start) */
       const len=.025+Math.pow(P.decay??.4,1.7)*2.6,span=Math.max(.35,Math.min(3,len*1.25)),k=5/len,atk=.002+(1-(P.tone??.5))*.006;tag.textContent=(t.name||'').toLowerCase()+' · synthesized';lenEl.textContent=(len<1?Math.round(len*1000)+' ms':len.toFixed(1)+' s');
       g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=2){const tt=x/w*span,a=tt<atk?tt/atk:Math.exp(-(tt-atk)*k);g.lineTo(x,h-a*(h-10*d)*(.35+.65*(P.level??.7)))}g.lineTo(w,h);g.closePath();
