@@ -3,6 +3,13 @@
    menu opens beside the finger with what you most often want to do there, so the modules can stay clean.
    Track: clear it in this pattern, roll the dice, a variation, copy / paste its steps, mute, solo, lock, open its editor or synth.
    Pattern: copy, paste, clear, duplicate to the next pattern. A tap still does what it did; only a held press opens the menu. */
+/* (v408) the dice on a synth track (long press) rolls only that synth: new notes in the dice's style and chords, the drums
+   and the other synths stay as they are (before, it rolled the whole pattern's drums) */
+function diceSynth(i){const t=TRACKS[i];if(!t||!t.mel)return;const pi=S.pat;if(!S.roll[pi])return;pushHist();const d=dState(),G={bass:genBassS,keys:genKeysS,pad:genPadS,lead:genLeadS},src=G[t.id]?t.id:'lead';
+  const keep=JSON.parse(JSON.stringify(S.roll[pi][src]||[])),keepRow=JSON.parse(JSON.stringify(S.pats[pi][TI(src)]));
+  try{G[src](pi,d,4);if(src!==t.id){S.roll[pi][t.id]=JSON.parse(JSON.stringify(S.roll[pi][src]||[]));S.roll[pi][src]=keep;S.pats[pi][TI(src)].splice(0,16,...keepRow);syncCells(pi,i)}}
+  catch(e){globalThis.__el&&globalThis.__el(e)}
+  renderAll();save();toast((t.name||t.id).toLowerCase()+' · new notes')}
 (()=>{
   const st=document.createElement('style');st.textContent=`
 .lpm{position:fixed;z-index:400;min-width:208px;max-width:260px;padding:6px;border-radius:12px;background:#151615;color:#ECEAE3;
@@ -36,7 +43,7 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
     const card=t.mel?'synth':'editor',lockEl=document.querySelector(`.row[data-ti="${i}"] .lock`),locked=!!(S.lock&&S.lock[t.id]);
     open(x,y,{t:nm(i),c:t.hex,s:t.mel?'synth':'drum'},[
       {l:'clear in pattern '+P,k:n+' steps',warn:true,f:()=>{pushHist();row.forEach(clrStep);renderCells();save();toast(nm(i)+' cleared in '+P)}},
-      {l:'roll the dice',k:'track',f:()=>{select(i);$('#actDice').click()}},
+      {l:'roll the dice',k:t.mel?'this synth':'drums',f:()=>{select(i);if(t.mel)diceSynth(i);else $('#actDice').click()}},
       {l:'variation',f:()=>{select(i);$('#actVar').click()}},'-',
       {l:'copy steps',f:()=>{clipTrack={mel:!!t.mel,row:JSON.parse(JSON.stringify(row))};toast(nm(i)+' copied')}},
       ...(clipTrack&&clipTrack.mel===!!t.mel?[{l:'paste steps',f:()=>{pushHist();const src=clipTrack.row;row.forEach((c,s)=>{clrStep(c);if(src[s])Object.assign(c,JSON.parse(JSON.stringify(src[s])))});renderCells();save();toast('pasted on '+nm(i))}}]:[]),'-',
