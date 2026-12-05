@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v416</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v417</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6780,8 +6780,13 @@ function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
   return cuts}
 /* (v383) hold mode (S.chopHold[track id] = 1): a pad plays its part only while it is held; let go = a short fade (one-shot, the default, plays the part to its end) */
 const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
+/* (v417) a drum's two ways to play its sample: one shot (the part plays to its end) or adsr (S.chopHold[id]): attack, decay,
+   sustain while held (a step is held one step), release when let go. S.chopEnv[id] = {a, d, s, r} in seconds / level; the
+   defaults sound like the hold from before (no attack, held, a 12 ms release). The app's engine plays the same. */
+const chopEnvOf=id=>{const e=S.chopEnv&&S.chopEnv[id]||{};const n=(v,d,lo,hi)=>Math.max(lo,Math.min(hi,typeof v==='number'&&isFinite(v)?v:d));return {a:n(e.a,0,0,4),d:n(e.d,0,0,4),s:n(e.s,1,0,1),r:n(e.r,.012,.003,6)}};
+const envAt=(E,x)=>x<=0?0:x<E.a?x/E.a:x<E.a+E.d?1-(1-E.s)*((x-E.a)/E.d):E.s;
 function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
-  if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
+  if(g&&ctx){try{const t=ctx.currentTime,E=chopEnvOf(TRACKS[i].id);g.gain.cancelAndHoldAtTime(t);g.gain.linearRampToValueAtTime(0,t+E.r)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
   if(window.__natNoteOff)__natNoteOff(i,1000+k);
   /* (v412) let go of a held part: its line in the editors stops there */
   try{const tid=TRACKS[i].id,now=ctx?ctx.currentTime:0;[SE.last,SE.play].forEach(P=>{if(P&&(P.tid===tid||P===SE.play&&SE.tid===tid)&&now>=P.t)P.end=Math.min(P.end,(now-P.t)*P.rate/(P.rate||1))})}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -11558,7 +11563,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v416</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v417</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13704,11 +13709,14 @@ let HOLDING=null;const HOLDG={};
 /* (v416) choke groups, as on a drum machine (Maschine): S.ck[id] is the group, '1'…'4' ('on' from before = group 1). A hit cuts
    what still rings on the tracks of its own group – also the other parts of a chopped track. */
 function ckG(tid){const v=S.ck&&S.ck[tid];return !v?0:v==='on'?1:Math.max(0,Math.min(4,+v||0))}window.ckG=ckG;
-function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const cg=ckG(tr.id),m=cg>0,h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
+function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const cg=ckG(tr.id),m=cg>0,h=!!(HOLDING&&HOLDING.i===i),ev=chopHoldOn(i)&&String(S.dk&&S.dk[tr.id]||'').startsWith('smp:');if(!m&&!h&&!ev)return out;const c=ctx,now=c.currentTime;
   if(m)for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
     if(v.cut||v.t>=t)continue;if(ckG(TRACKS[v.i].id)!==cg)continue;
     try{const G=v.g.gain;G.cancelAndHoldAtTime(t);G.setValueAtTime(1,t);G.linearRampToValueAtTime(0,t+.006)}catch(e){globalThis.__el&&globalThis.__el(e)}/* this stage only ever holds 1, so the fade starts exactly at t */v.cut=1}
-  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
+  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);
+  /* (v417) adsr: attack, decay to sustain; a step lets go after one step, a held pad when it is let go (chopRelease) */
+  if(ev){const E=chopEnvOf(tr.id);if(E.a>0){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+E.a)}else g.gain.setValueAtTime(1,t);if(E.d>0)g.gain.linearRampToValueAtTime(E.s,t+E.a+E.d);else g.gain.setValueAtTime(E.s,t+E.a);
+    if(!h){const gt=stepDur(),T=t+gt;g.gain.setValueAtTime(envAt(E,gt),T);g.gain.linearRampToValueAtTime(0,T+E.r)}}if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
 (()=>{
   const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m&&m!=='0')S.ck[tid]=m==='on'?'1':String(m);else delete S.ck[tid];save();ckPaintAll()};
   const ckHint=tid=>{if(!ckG(tid))return 'varje slag klingar ut';const g=ckG(tid);
@@ -18153,6 +18161,25 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
   window.__kits={name:()=>S.kitName||'',list:all,apply,step,random,saveAs,saveAsk,menu};
   /* kits ▾ in the pattern module, next to random kit */
   {const k=document.getElementById('actKit');if(k){const b=document.createElement('button');b.className='chip kit-btn';b.id='actKits';b.title='Your kits: load one, or save the drums you have';b.textContent='kits ▾';b.onclick=e=>{e.stopPropagation();menu(b)};k.after(b)}}
+})();
+/* ================= (v417) one shot | adsr in the sample editor's chop bar (instead of "hold"), with attack, decay, sustain and
+   release when adsr is on. Saved with the project: S.chopHold[id] (adsr on), S.chopEnv[id] = {a, d, s, r}. ================= */
+(()=>{const hb=document.getElementById('sedHold');if(!hb)return;hb.style.display='none';
+  const st=document.createElement('style');st.textContent=`.sed-env{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.sed-env .sed-b.on{background:#ECEAE3!important;color:#111211!important;box-shadow:none!important}
+.sed-envk{display:none;align-items:center;gap:2px;margin-left:6px}.sed-envk.on{display:inline-flex}.sed-envk .knob{transform:scale(.72);margin:-8px -6px}`;document.head.appendChild(st);
+  const w=document.createElement('span');w.className='sed-env';w.innerHTML='<button class="sed-b" data-m="1shot" title="The part plays to its end">one shot</button><button class="sed-b" data-m="adsr" title="Attack, decay, sustain while held (a step is held one step), release when let go">adsr</button>';
+  const k=document.createElement('span');k.className='sed-envk';hb.after(w);w.after(k);
+  const id=()=>typeof SE!=='undefined'?SE.tid:null,on=()=>!!(S.chopHold&&S.chopHold[id()]);
+  const env=()=>{if(!S.chopEnv||typeof S.chopEnv!=='object')S.chopEnv={};const t=id();if(!S.chopEnv[t])S.chopEnv[t]=Object.assign({},chopEnvOf(t));return S.chopEnv[t]};
+  const ms=v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s';
+  let built='';
+  function build(){const t=id();built=t;k.innerHTML='';if(!t)return;const col=(TRACKS.find(x=>x.id===t)||{}).hex||'#F2C418';
+    [['a','attack',0,2,ms],['d','decay',0,2,ms],['s','sustain',0,1,v=>Math.round(v*100)+'%'],['r','release',.003,3,ms]].forEach(([kk,l,mn,mx,f])=>{
+      const kn=knob(k,{label:l,min:mn,max:mx,def:{a:0,d:0,s:1,r:.012}[kk],color:col,fmt:f,get:()=>chopEnvOf(t)[kk],set:v=>{env()[kk]=v;clearTimeout(k._t);k._t=setTimeout(save,250)}});kn.style.setProperty('--kc',col)})}
+  function paint(){const t=id();if(!t)return;if(built!==t)build();const a=on();w.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',(b.dataset.m==='adsr')===a));k.classList.toggle('on',a)}
+  w.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;e.stopPropagation();pushHist();if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const t=id();
+    if(b.dataset.m==='adsr'){S.chopHold[t]=1;env()}else delete S.chopHold[t];save();paint();toast(b.dataset.m==='adsr'?'adsr · the part follows the envelope, held pads and steps let go':'one shot · the part plays to its end')};
+  setInterval(()=>{if(typeof SE!=='undefined'&&SE.open)paint()},300);
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

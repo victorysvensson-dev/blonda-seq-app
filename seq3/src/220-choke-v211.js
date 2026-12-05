@@ -10,11 +10,14 @@ let HOLDING=null;const HOLDG={};
 /* (v416) choke groups, as on a drum machine (Maschine): S.ck[id] is the group, '1'…'4' ('on' from before = group 1). A hit cuts
    what still rings on the tracks of its own group – also the other parts of a chopped track. */
 function ckG(tid){const v=S.ck&&S.ck[tid];return !v?0:v==='on'?1:Math.max(0,Math.min(4,+v||0))}window.ckG=ckG;
-function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const cg=ckG(tr.id),m=cg>0,h=!!(HOLDING&&HOLDING.i===i);if(!m&&!h)return out;const c=ctx,now=c.currentTime;
+function ckOut(i,t,out){const tr=TRACKS[i];if(!tr||tr.mel||!ctx)return out;const cg=ckG(tr.id),m=cg>0,h=!!(HOLDING&&HOLDING.i===i),ev=chopHoldOn(i)&&String(S.dk&&S.dk[tr.id]||'').startsWith('smp:');if(!m&&!h&&!ev)return out;const c=ctx,now=c.currentTime;
   if(m)for(let k=CKV.length-1;k>=0;k--){const v=CKV[k];if(v.c!==c||v.t<now-8){CKV.splice(k,1);continue}
     if(v.cut||v.t>=t)continue;if(ckG(TRACKS[v.i].id)!==cg)continue;
     try{const G=v.g.gain;G.cancelAndHoldAtTime(t);G.setValueAtTime(1,t);G.linearRampToValueAtTime(0,t+.006)}catch(e){globalThis.__el&&globalThis.__el(e)}/* this stage only ever holds 1, so the fade starts exactly at t */v.cut=1}
-  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
+  const g=c.createGain();g.gain.setValueAtTime(1,Math.max(now,t-.001));/* an anchor, so a later cut starts exactly at the cut */g.connect(out);
+  /* (v417) adsr: attack, decay to sustain; a step lets go after one step, a held pad when it is let go (chopRelease) */
+  if(ev){const E=chopEnvOf(tr.id);if(E.a>0){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+E.a)}else g.gain.setValueAtTime(1,t);if(E.d>0)g.gain.linearRampToValueAtTime(E.s,t+E.a+E.d);else g.gain.setValueAtTime(E.s,t+E.a);
+    if(!h){const gt=stepDur(),T=t+gt;g.gain.setValueAtTime(envAt(E,gt),T);g.gain.linearRampToValueAtTime(0,T+E.r)}}if(m){CKV.push({i,t,g,c});if(CKV.length>128)CKV.splice(0,CKV.length-128)}if(h)HOLDG[HOLDING.key]=g;return g}
 (()=>{
   const ckSet=(tid,m)=>{pushHist();if(!S.ck)S.ck={};if(m&&m!=='0')S.ck[tid]=m==='on'?'1':String(m);else delete S.ck[tid];save();ckPaintAll()};
   const ckHint=tid=>{if(!ckG(tid))return 'varje slag klingar ut';const g=ckG(tid);

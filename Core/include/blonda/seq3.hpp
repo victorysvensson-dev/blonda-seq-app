@@ -104,6 +104,8 @@ struct Project {
     struct GfxBlock { int s = 0, fx = 0; float len = 1, sl = .5f; int v = -1; };   // a written glitch (S.gfx[pattern]): step, effect, steps, slice, own value
     std::array<std::vector<GfxBlock>, kPatterns> gfx;   // BLONDA GLITCH: auto chance per step, which effects auto may pick (bits 0..6)
     std::array<SampleEdit, kTracks> se; std::array<ChopMap, kTracks> chop;
+    struct ChopEnv { bool on = false; float a = 0, d = 0, s = 1, r = .012f; };   // (v417) web S.chopHold[id] (adsr on) + S.chopEnv[id]
+    std::array<ChopEnv, kTracks> cenv{};
     std::array<bool, kTracks> stxSolo{};   // (v377) web 104 stxSoloOpen: the synth tracks a solo on the Starter (or a layer) keeps open
     std::array<int8_t, kTracks> ck{};   // (v416) the choke group 1–4 (0 = none); web S.ck[id] '1'…'4' ('on' = 1)
       // (v377) choke (web 220, S.ck): a hit on a choking drum track cuts what still rings on every choking drum track, itself included

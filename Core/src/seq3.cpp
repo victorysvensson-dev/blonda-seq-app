@@ -255,6 +255,10 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     for (int i = 0; i < kTracks; ++i) { ck[i] = 0; const json::Value& c = S["ck"][kTrackIds[i]]; if (!isDrumT(i)) continue;   // (v416) web 220 ckG: 'on' = group 1, '1'…'4'
         const std::string g = c.type == json::Value::String ? c.strOr("") : c.type == json::Value::Number ? std::to_string((int)c.numOr(0)) : std::string();
         if (g == "on") ck[i] = 1; else if (!g.empty()) { const int n = std::atoi(g.c_str()); ck[i] = (int8_t)(n >= 1 && n <= 4 ? n : 0); } }
+    for (int i = 0; i < kTracks; ++i) { cenv[i] = ChopEnv{}; if (!isDrumT(i)) continue;   // (v417) web 147 chopEnvOf: one shot, or adsr with these clamps
+        const json::Value& h = S["chopHold"][kTrackIds[i]]; cenv[i].on = h.type == json::Value::Number ? h.numOr(0) != 0 : h.type == json::Value::Bool ? h.b : (h.type == json::Value::String && !h.strOr("").empty());
+        const json::Value& e = S["chopEnv"][kTrackIds[i]]; auto cl = [](double v, double lo, double hi) { return (float)std::max(lo, std::min(hi, v)); };
+        if (e.type == json::Value::Object) { cenv[i].a = cl(e["a"].numOr(0), 0, 4); cenv[i].d = cl(e["d"].numOr(0), 0, 4); cenv[i].s = cl(e["s"].numOr(1), 0, 1); cenv[i].r = cl(e["r"].numOr(.012), .003, 6); } }
     for (int i = 0; i < kTracks; ++i) { if (!isDrumT(i)) continue;   // sample editor + chop (web: S.se, S.chop)
         const json::Value& e = S["se"][kTrackIds[i]]; SampleEdit& o = se[i]; o = SampleEdit{};
         if (e.type == json::Value::Object) { o.st = (float)e["st"].numOr(0); o.en = (float)e["en"].numOr(1); o.fi = (float)e["fi"].numOr(0); o.fo = (float)e["fo"].numOr(0);
@@ -701,6 +705,7 @@ void Seq3::startSample(int i, long long f, float vel, int slice) {
     v->len = p.decay >= .97f ? len : std::min(len, .025 + std::pow((double)p.decay, 1.7) * 2.6);
     v->fi = std::min(v->len * .9, R.fi / 1000.0 / rate); v->fo = std::min(v->len - v->fi, std::max(R.n > 0 ? .003 : 0.0, R.fo / 1000.0) / rate);
     v->holdEnd = std::max(v->fi, v->len * .55);
+    { const auto& E = P_.cenv[i]; if (E.on) { v->env = true; v->ea = E.a; v->ed = E.d; v->es = E.s; v->er = E.r; v->relAt = liveCall_ ? -1 : f + (long long)std::llround(stepDur() * sr_); } }   // web 220: a step lets go after one step
     v->lv = vel * dnorm_[i] * .95f * std::pow(10.f, R.g / 20.f);
     const float tn = p.tone;
     designBQ(0, tn >= .5f ? 20000.f : 180.f * std::pow(110.f, tn * 2), 1.f, sr_, v->lpc);
@@ -723,6 +728,10 @@ void Seq3::renderSamples(long long b0, int n) {
             if (v.fi > 0 && tau < v.fi) g *= (float)(tau / v.fi);
             if (v.fo > .0005) { const double r = v.len - tau; if (r < v.fo) g *= (float)std::max(0.0, r / v.fo); }
             else if (tau > v.holdEnd) g = v.lv * std::exp(lg * (float)((tau - v.holdEnd) / std::max(1e-4, v.len - v.holdEnd)));
+            if (v.env) {   // (v417) web 220: linear attack, linear decay to sustain, a linear release from where it was
+                auto at = [&](double x) { return x <= 0 ? 0.0 : x < v.ea ? x / v.ea : x < (double)v.ea + v.ed ? 1.0 - (1.0 - v.es) * ((x - v.ea) / std::max(1e-9f, v.ed)) : (double)v.es; };
+                if (v.relAt >= 0 && f >= v.relAt) { const double x0 = (double)(v.relAt - v.start) / sr_, rl = (double)(f - v.relAt) / sr_; if (rl >= v.er) { v.active = false; break; } g *= (float)(at(x0) * (1.0 - rl / v.er)); }
+                else g *= (float)at(tau); }
             if (v.choked && f >= v.chokeAt) { v.chokeG *= chk; g *= v.chokeG; if (v.chokeG < 1e-4f) { v.active = false; break; } }
             float l = hermiteAt(S.L.data(), S.frames, v.pos), r = hermiteAt(S.R.data(), S.frames, v.pos); v.pos += v.rate;
             l = runBQ(v.hpc, &v.z[0][2], runBQ(v.lpc, &v.z[0][0], l)); r = runBQ(v.hpc, &v.z[1][2], runBQ(v.lpc, &v.z[1][0], r));
@@ -1032,7 +1041,7 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
         if (on) { liveCall_ = true; liveKey_ = note >= 1000 ? note : 1000; trigger(track, liveF_ >= 0 ? liveF_ : frame_, vel, liveKey_, 1, -1); liveCall_ = false; liveKey_ = -1; }   // note 1000 + k: chop slice k
         else {   // (v383) hold mode (the page sends a note-off only then): the pad's sound stops when the pad is let go, with a short fade
             const long long fo = liveF_ >= 0 ? liveF_ : frame_; const int key = note >= 1000 ? note : 1000;
-            for (auto& v : svox_) if (v.active && !v.choked && v.track == track && v.liveKey == key && v.start <= fo) { v.choked = true; v.chokeAt = fo; }
+            for (auto& v : svox_) if (v.active && !v.choked && v.track == track && v.liveKey == key && v.start <= fo) { if (v.env) { if (v.relAt < 0) v.relAt = fo; } else { v.choked = true; v.chokeAt = fo; } }
         }
         return; }
     const int k = melK(track);

@@ -31,6 +31,7 @@ struct SampleRegion { float st = 0, en = 1, fi = 0, fo = 0, g = 0; int rev = 0; 
 struct SampleVoice {
     const SampleData* s = nullptr; int track = -1; bool active = false;
     long long start = 0; double pos = 0, rate = 1; double len = 0, holdEnd = 0; float lv = 0;
+    bool env = false; float ea = 0, ed = 0, es = 1, er = .012f; long long relAt = -1;   // (v417) adsr: the envelope, and where it lets go (-1 = held)
     double stPos = 0, enPos = 0, fi = 0, fo = 0;   // the region in frames, fades in seconds (rate < 0: reversed)
     float lpc[5]{}, hpc[5]{}, z[2][4]{};
     bool choked = false; long long chokeAt = 0; float chokeG = 1;

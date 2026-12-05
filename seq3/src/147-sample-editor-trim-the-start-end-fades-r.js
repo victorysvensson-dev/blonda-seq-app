@@ -36,8 +36,13 @@ function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
   return cuts}
 /* (v383) hold mode (S.chopHold[track id] = 1): a pad plays its part only while it is held; let go = a short fade (one-shot, the default, plays the part to its end) */
 const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
+/* (v417) a drum's two ways to play its sample: one shot (the part plays to its end) or adsr (S.chopHold[id]): attack, decay,
+   sustain while held (a step is held one step), release when let go. S.chopEnv[id] = {a, d, s, r} in seconds / level; the
+   defaults sound like the hold from before (no attack, held, a 12 ms release). The app's engine plays the same. */
+const chopEnvOf=id=>{const e=S.chopEnv&&S.chopEnv[id]||{};const n=(v,d,lo,hi)=>Math.max(lo,Math.min(hi,typeof v==='number'&&isFinite(v)?v:d));return {a:n(e.a,0,0,4),d:n(e.d,0,0,4),s:n(e.s,1,0,1),r:n(e.r,.012,.003,6)}};
+const envAt=(E,x)=>x<=0?0:x<E.a?x/E.a:x<E.a+E.d?1-(1-E.s)*((x-E.a)/E.d):E.s;
 function chopRelease(i,k){if(!chopHoldOn(i))return;const key=i+':'+k,g=HOLDG[key];
-  if(g&&ctx){try{const t=ctx.currentTime;g.gain.cancelAndHoldAtTime(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.012)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
+  if(g&&ctx){try{const t=ctx.currentTime,E=chopEnvOf(TRACKS[i].id);g.gain.cancelAndHoldAtTime(t);g.gain.linearRampToValueAtTime(0,t+E.r)}catch(e){globalThis.__el&&globalThis.__el(e)}delete HOLDG[key]}
   if(window.__natNoteOff)__natNoteOff(i,1000+k);
   /* (v412) let go of a held part: its line in the editors stops there */
   try{const tid=TRACKS[i].id,now=ctx?ctx.currentTime:0;[SE.last,SE.play].forEach(P=>{if(P&&(P.tid===tid||P===SE.play&&SE.tid===tid)&&now>=P.t)P.end=Math.min(P.end,(now-P.t)*P.rate/(P.rate||1))})}catch(e){globalThis.__el&&globalThis.__el(e)}}

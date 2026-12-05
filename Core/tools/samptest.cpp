@@ -144,5 +144,29 @@ int main(int argc, char** argv) {
         h->noteOn(0, 60, .9f); run(4); int live = 0; while (h->popMidiOut(e)) live += e.kind == 0; expect(live == 0, "midi out: live pads are not echoed");
     }
     h->shutdown();
+    {   // (v417) adsr on a drum sample (web 220 / S.chopHold + S.chopEnv): a step lets go after one step, then the release
+        auto mk = [&](bool adsr, double att) { blonda::json::Value P; blonda::json::parse(ss.str(), P); using V = blonda::json::Value;
+            for (auto& pt0 : P.at("pats").arr) for (auto& row : pt0.arr) for (auto& c : row.arr) if (c.type == V::Object) c.at("v") = V::number(0);
+            P.at("pats").arr[0].arr[0].arr[0].at("v") = V::number(1); P.at("pat") = V::number(0); P.at("song") = V::number(0); P.at("bpm") = V::number(120);
+            if (P.at("stx").type == V::Object) P.at("stx").at("on") = V::number(0);
+            if (P.at("loops").type == V::Array) for (auto& L : P.at("loops").arr) if (L.type == V::Object) L.at("on") = V::number(0);
+            if (P.at("roll").type == V::Array) for (auto& r : P.at("roll").arr) if (r.type == V::Object) for (auto& kv : r.obj) kv.second = V::array();
+            P.at("params").at("kick").at("decay") = V::number(1);
+            if (adsr) { V h = V::object(); h.at("kick") = V::number(1); P.at("chopHold") = h; V e = V::object(), k = V::object(); k.at("a") = V::number(att); k.at("d") = V::number(0); k.at("s") = V::number(1); k.at("r") = V::number(.05); e.at("kick") = k; P.at("chopEnv") = e; }
+            auto H = std::make_unique<blonda::Host>(); std::string er; H->load(blonda::json::dump(P), &er);
+            std::vector<float> q(48000), w(48000); for (int i = 0; i < 48000; ++i) q[i] = w[i] = (float)(.5 * std::sin(2 * M_PI * 1000 * i / sr));   // 1 s of tone
+            H->addSample("long", q.data(), w.data(), 48000); H->assignDrum(0, "long"); H->bindDrum(0, 1.f); H->setPlaying(true);
+            std::vector<float> y; for (int b = 0; b < 48000 / 128; ++b) { H->render(L, R, 128); y.insert(y.end(), L, L + 128); } return y; };
+        auto rms = [](const std::vector<float>& y, size_t a, size_t b) { double e = 0; for (size_t i = a; i < b && i < y.size(); ++i) e += y[i] * y[i]; return std::sqrt(e / std::max<size_t>(1, b - a)); };
+        const auto off = mk(false, 0), on = mk(true, 0), slow = mk(true, .1);
+        size_t s0 = 0; while (s0 < on.size() && std::fabs(on[s0]) < 1e-3) ++s0;   // the hit's start (the run-up before the first step)
+        const size_t step = 6000, rel = 2400;   // one step at 120 = 125 ms; release 50 ms
+        const double oMid = rms(off, s0 + 1000, s0 + 5000), nMid = rms(on, s0 + 1000, s0 + 5000), oAft = rms(off, s0 + step + rel + 600, s0 + step + rel + 6000), nAft = rms(on, s0 + step + rel + 600, s0 + step + rel + 6000);
+        const double sAtk = rms(slow, s0, s0 + 600), nAtk = rms(on, s0, s0 + 600);
+        std::printf("     adsr: held part %.3f vs one shot %.3f · after release %.4f vs one shot %.3f · first 12 ms with 100 ms attack %.3f vs none %.3f\n", nMid, oMid, nAft, oAft, sAtk, nAtk);
+        expect(std::fabs(nMid - oMid) < oMid * .05, "adsr holds the part like one shot while the step is held");
+        expect(nAft < 1e-3 && oAft > .05, "adsr lets a step go after one step (one shot plays on)");
+        expect(sAtk < nAtk * .3, "the attack fades the part in");
+    }
     std::puts(fails ? "SAMPTEST FAIL" : "SAMPTEST OK"); return fails ? 1 : 0;
 }
