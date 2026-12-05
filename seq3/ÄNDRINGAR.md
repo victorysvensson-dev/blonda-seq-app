@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-12-05 · SEQ.3 v422 (iPad test): Suno · listen opens the song in the Suno app (or suno.com) straight away – Suno does not let apps stream suno.com songs ('play the song at its song_url'), so the red message from trying first is gone.
 - 2026-12-05 · SEQ.3 v421 (iPad test): Suno · listen tries Suno's own stream again (as Suno's API describes it; played in the app, never saved, tap again to stop). If Suno refuses, the card shows Suno's reason and the sound's page opens on suno.com, with a note that the whole sound plays there only when signed in to Suno (signed out, Suno plays a short preview that fades out).
 - 2026-12-05 · SEQ.3 v420 (iPad test): the studio's clips follow what you make: when a track gets its first notes in pattern A–D and that place in the clip grid is empty, the clip appears there (scene 1–4 = pattern A–D), so the studio and the tracker show a new project's drums and synths. A clip you remove stays removed; opening a project changes nothing.
 - 2026-12-05 · SEQ.3 v419 (iPad test): a loop's volume moves while it plays in the app's own engine too (before it only changed at the loop's next start, so you had to stop and start); it glides there in 20 ms like the web.

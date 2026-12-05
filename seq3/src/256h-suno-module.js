@@ -153,13 +153,9 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const LIS={a:null,r:null};
   function listenStop(){if(LIS.a){try{LIS.a.pause()}catch(e){}LIS.a=null}LIS.r=null}
   /* (v375) Suno answered 403 to the app playing its stream: listening opens the sound's own page on suno.com in a sheet */
-  /* (v421) listen: first Suno's own stream (GET /v0/audio/{id}/stream, as Suno's API describes it – played here, never saved);
-     if Suno refuses it, the reason is shown and the sound's page opens on suno.com, where the whole sound plays only when you
-     are signed in to Suno in that browser (signed out, Suno plays a short preview that fades out) */
-  async function listen(r){if(LIS.r===r){listenStop();render();return}listenStop();
-    try{if(!N.suno.stream)throw new Error('update the app');const s=await N.suno.stream(r.id);const a=new Audio(s.u);LIS.a=a;LIS.r=r;a.onended=()=>{if(LIS.a===a){LIS.a=null;LIS.r=null;render()}};await a.play();say('listening · tap again to stop');render();return}
-    catch(e){listenStop();const m=String(e&&e.message||e);say(m+' · opening it on suno.com – sign in to Suno there (or use the Suno app) to hear the whole sound',1)}
-    try{if(N.suno.open)await N.suno.open(r.id)}catch(e){say('could not open it on suno.com: '+(e.message||e),1)}}
+  /* (v422) listen: Suno does not let apps stream suno.com songs ("Play the song at its song_url", their 403), so listening opens
+     the song on suno.com – in the Suno app when it is installed – where it plays whole for the signed-in user */
+  async function listen(r){listenStop();try{if(!N.suno.open)throw new Error('update the app');await N.suno.open(r.id);say('opened in Suno · come back and press get for the one you want')}catch(e){say('could not open it in Suno: '+(e.message||e),1)}}
   /* get: download one made sound (1 Suno download credit), cut it and put it in the library / an empty loop slot */
   async function getOne(r){if(r.busy)return;r.busy=1;r.info='downloading…';render();
     try{let d=null,url=null;
