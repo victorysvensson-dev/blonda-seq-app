@@ -172,7 +172,7 @@ el.querySelectorAll('[data-bpm]').forEach(b=>{let t=0,iv=0;const go=()=>setBpm(S
 /* memories: tap empty = save, tap full = load, hold = save over */
 if(!Array.isArray(S.duoMem))S.duoMem=[null,null,null,null];let memCur=-1;
 el.querySelectorAll('[data-m]').forEach(b=>{const i=+b.dataset.m;let t=0,held=false;
-  b.addEventListener('pointerdown',()=>{held=false;b.classList.add('d-hold');t=setTimeout(()=>{held=true;b.classList.remove('d-hold');S.duoMem[i]={k:snapI(),l:label()};memCur=i;save();paint();toast('Sparat i '+(i+1))},600)});
+  b.addEventListener('pointerdown',()=>{if(!Array.isArray(S.duoMem))S.duoMem=[null,null,null,null];held=false;b.classList.add('d-hold');t=setTimeout(()=>{held=true;b.classList.remove('d-hold');S.duoMem[i]={k:snapI(),l:label()};memCur=i;save();paint();toast('Sparat i '+(i+1))},600)});
   const up=()=>{clearTimeout(t);b.classList.remove('d-hold')};b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);
   b.addEventListener('pointerup',()=>{up();if(held)return;const m=S.duoMem[i];if(!m){S.duoMem[i]={k:snapI(),l:label()};memCur=i;save();paint();toast('Sparat i '+(i+1));return}push();loadI(m.k);memCur=i;paint();toast('Minne '+(i+1))})});
 function sndLbl(P){const e=[...new Set(['sub','ack','luft','klo'].filter(l=>P.lay[l]&&P.ls[l].snd&&P.ls[l].snd.startsWith('e:')).map(l=>STX_ENGN[S.inst[ROLE_TRK[l]]]||P.ls[l].snd.slice(2)))];return e.length?e.join(' + '):stxSndName(P.ls.ack.snd)}
@@ -185,6 +185,7 @@ function paint(){if(!DUO.open)return;const P=stx();
   $d('[data-pl]').textContent=preName(DUO.pre);
   {const y=$d('.d-sty');if(y)y.textContent=typeof DUO.pre==='number'?'i stilen '+preName(DUO.pre):DUO.pre==='fri'?'helt fri slump':'en ny stil varje gång'}
   $d('.t').textContent=S.bpm;{const kb=$d('.d-key2');kb.querySelector('b').textContent=keyLbl();kb.classList.toggle('d-on',!(keyLock.r<0&&keyLock.m==='any'))}{const lk=$d('.d-lk');lk.classList.toggle('d-on',bpmLock);lk.innerHTML=bpmLock?LK_ON:LK_OFF;lk.title=bpmLock?'Tempot är låst – tryck för att öppna':'Tempot är öppet – ny idé väljer tempo · tryck för att låsa'}$d('.d-play').innerHTML=playing?PAUSE:PLAY;
+  if(!Array.isArray(S.duoMem))S.duoMem=[null,null,null,null];   /* (v403) a new project starts without them */
   el.querySelectorAll('[data-m]').forEach((b,i)=>{const m=S.duoMem[i];b.classList.toggle('full',!!m);b.classList.toggle('cur',i===memCur&&!!m);b.querySelector('small').textContent=m?m.l:'tom'});draw();try{trkPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}}
 /* v212: the ring's box size is kept by a ResizeObserver instead of being measured every frame (that forced a layout 60 times a second) */
 const RB={w:0,h:0,ro:null};function ringBox(box){if(!RB.ro&&window.ResizeObserver){RB.ro=new ResizeObserver(es=>{for(const e of es){const r=e.contentRect;RB.w=Math.round(r.width);RB.h=Math.round(r.height)}fitC._k=null;if(DUO.open&&RB.w)requestAnimationFrame(()=>{try{draw()}catch(e){globalThis.__el&&globalThis.__el(e)}})});RB.ro.observe(box)}

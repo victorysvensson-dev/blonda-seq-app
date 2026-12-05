@@ -64,7 +64,7 @@
     tg(n.tone.frequency,(t==='fuzz'?400:700)*Math.pow(t==='fuzz'?20:13,p.tone));
     const on=!!e.on,m=p.mix;tg(n.dry.gain,on?1-m:1);tg(n.wet.gain,on?m:0)}
   function nodeFor(e,tg){let n=NODES.get(e.id);if(n&&n.t===e.t){n.tg=tg;return n}if(n)kill(n);const d=DEFS[e.t];
-    if(d.nat){n=natNode(e)}else{if(!ready)return null;const w=new AudioWorkletNode(ctx,'blonda-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers',processorOptions:{type:d.type||e.t,p:Object.assign({},e.p),byp:e.on?0:1,bpm:S.bpm,disc:disc(e.t)}});n={in:w,out:w,w}}
+    if(d.nat){n=natNode(e)}else{if(!ready)return null;const w=new AudioWorkletNode(ctx,'blonda-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers',processorOptions:{type:d.type||e.t,p:Object.assign({},e.p),byp:e.on?0:1,bpm:S.bpm,disc:disc(e.t)}});n={in:w,out:w,w};const nn=n;w.port.onmessage=ev=>{if(ev.data&&ev.data.m)nn.m=ev.data.m}}
     n.t=e.t;n.tg=tg;NODES.set(e.id,n);return n}
   function kill(n){try{n.in.disconnect()}catch(e){globalThis.__el&&globalThis.__el(e)}try{n.out.disconnect()}catch(e){globalThis.__el&&globalThis.__el(e)}if(n.w)try{n.w.port.postMessage({kill:1})}catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* every rack: the master's (S.master.rack, before the mastering EQ) and one per mixer channel (tfx[id].rack, inside the channel
@@ -83,7 +83,7 @@
   let lastBpm=0;
   {const _m=applyMastering;applyMastering=function(){const r=_m.apply(this,arguments);try{if(ctx&&A.mst&&A.mst.fxIn){if(!NODES.size&&TG().some(t=>arrOf(t).length))rebuild();if(S.bpm!==lastBpm){lastBpm=S.bpm;NODES.forEach(n=>{if(n.w)n.w.port.postMessage({bpm:S.bpm})})}}}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
   /* (v349) for the master fx modulation (256d): the master rack, its definitions, and sending knob values without saving them */
-  window.__mrack={DEFS,list:()=>R(),sendP,send:(e,p)=>{const n=NODES.get(e.id);if(!n)return;if(n.nat){natSet(n,Object.assign({},e,{p}));return}n.w.port.postMessage({p})}};
+  window.__mrack={DEFS,list:()=>R(),sendP,meter:id=>{const n=NODES.get(id);return n&&n.m||null},send:(e,p)=>{const n=NODES.get(e.id);if(!n)return;if(n.nat){natSet(n,Object.assign({},e,{p}));return}n.w.port.postMessage({p})}};
   const changed=(e,struct,tg)=>{tg=tg||'m';if(struct||sk(tg)!==lastS[tg])rebuild(tg);else if(e)sendP(e);save();paint()};
   /* ---------- value formatting / mapping ---------- */
   const fmt=(q,v)=>{if(q.opts)return {n:q.opts[Math.round(v)]||'–',u:''};if(q.u==='%')return {n:String(Math.round(v*100)),u:'%'};

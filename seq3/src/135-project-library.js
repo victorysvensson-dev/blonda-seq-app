@@ -59,10 +59,14 @@ const d=JSON.parse(JSON.stringify(data||p.data));
 function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
   PKEYS.forEach(k=>{if(KEEP.has(k)){if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]))}else d[k]=S_DEF[k]!==undefined?JSON.parse(JSON.stringify(S_DEF[k])):null});d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(c=>({v:0,n:c.n}))));
   d.roll=d.pats.map(()=>{const o={};TRACKS.forEach(t=>{if(t.mel)o[t.id]=[]});return o});d.chain=[0,0,0,0,0,0,0,0];d.song=0;d.pat=0;
+  d.duoMem=[null,null,null,null];   /* (v403) the idea memories, empty (null broke the idea screen) */
   d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */d.orb=null;/* (v348) and an empty Orbit */
   /* (v355) and an empty studio: no clips from the project before, and a song of one part on A (was: the old clip grid and four parts on empty patterns) */
   /* (v355) and a mixer at its start: every channel's fader and pan as a fresh start has them, the buses at their defaults, master at .75 */
   try{const P=JSON.parse(JSON.stringify(d.params||{}));Object.keys(DEF_P).forEach(id=>{const df=DEF_P[id];if(!df)return;P[id]=P[id]||JSON.parse(JSON.stringify(df));if(df.level!=null)P[id].level=df.level;if(df.pan!=null)P[id].pan=df.pan});d.params=P}catch(e){globalThis.__el&&globalThis.__el(e)}
+  /* (v403) the mixer starts level: every channel at the same fader, in the middle, no echo or space, tone flat */
+  if(d.params)for(const id in d.params){const q=d.params[id];if(!q||typeof q!=='object')continue;if('level' in q)q.level=.8;if('pan' in q)q.pan=0;if('echo' in q)q.echo=0;if('space' in q)q.space=0;if('tone' in q)q.tone=.5}
+  d.stx=null;   /* (v403) no Starter until it is asked for (opening idea no longer fills the synths of a new project) */
   d.bus=null;if(d.master)d.master=Object.assign({},d.master,{vol:.75});
   d.clips=null;d.arr={on:0,loop:1,sel:0,secs:[{nm:'intro',p:0,bars:4,m:[],stx:1,lp:1}]};
   /* (v386) and empty loop slots (the loops of the project before stayed) */

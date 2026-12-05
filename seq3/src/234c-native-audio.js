@@ -154,6 +154,8 @@
         if(!t&&A.buses&&typeof BUSES!=='undefined')BUSES.forEach((b,k)=>{const X=A.buses[b.k];if(X&&(an===X.an||s===X.pg))t='b'+k})}
       if(t)an.__tap=t;return t};
     const live=()=>ON()&&NM.d&&performance.now()-NM.t<400;
+    /* (v403) the master rack's first four effects as the engine has them now (for the mastering effects' pictures): [type, 16 values] each */
+    globalThis.__natFxMeter=slot=>{if(!K.on)return null;wantIt(2048);if(!live()||!NM.d.x||NM.d.x.length<12+(slot+1)*17)return null;const o=12+slot*17;return NM.d.x[o]<0?null:NM.d.x.slice(o+1,o+17)};
     const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
       if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
       /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */

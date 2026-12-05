@@ -37,6 +37,8 @@ public:
     void set(const FxEntry& e, double bpm);
     /// in place, n <= 128 (the page's render quantum: knobs glide once per call)
     void process(float* L, float* R, int n);
+    /// (v403) what a mastering effect does right now, for its picture: calm 16 band gains (dB), dynamic eq 3, de-esser 1, clipper [dB over the ceiling]
+    void meter(float* m16) const;
     struct Impl;
 private:
     int type_;

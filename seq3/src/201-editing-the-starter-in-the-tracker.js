@@ -36,7 +36,8 @@ trkBox.addEventListener('wheel',e=>{const c=e.target.closest('.sc.k-st');if(!c)r
 function loop(){if(!DUO.open)return;requestAnimationFrame(loop);try{outDraw()}catch(e){globalThis.__el&&globalThis.__el(e)}const vg=window.__visG?__visG():-1;if(vg>=0){HG=vg}const k=[playing?HG:-1,playing].join('|');if(k!==lastK){lastK=k;trkPaint();draw();$d('.d-play').innerHTML=playing?PAUSE:PLAY}}
 let HG=0;const hG=()=>playing?(window.__visG&&__visG()>=0?__visG():HG):-1;
 function open(){if(DUO.open)return;DUO.open=true;boxMode();if(el.classList.contains('box')&&TRK.on){TRK.on=false;el.classList.remove('trk')}el.hidden=false;initAudio();
-  const P=stx();if(!P.on){P.on=1;try{stxEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}commit()}
+  /* (v403) a project that never used the Starter (a new one) is not filled in just by opening idea: that waits for "new idea" */
+  let fresh=!S.stx||typeof S.stx!=='object';try{if(!fresh&&!S.stx.on)fresh=!(S.roll||[]).some(r=>r&&Object.values(r).some(a=>Array.isArray(a)&&a.length))}catch(e){globalThis.__el&&globalThis.__el(e)}const P=stx();if(!P.on&&!fresh){P.on=1;try{stxEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}commit()}
   try{localStorage.setItem('blonda.duo','1')}catch(e){globalThis.__el&&globalThis.__el(e)}paint();requestAnimationFrame(loop)}
 function close(){if(!DUO.open)return;DUO.open=false;window.__half=0;tapeRate=1;if(window.__natHalf)__natHalf(0);try{if(window.__rpt)__rpt.release()}catch(_){globalThis.__el&&globalThis.__el(_)}el.hidden=true;if(DUO.mel){MELT.forEach((i,k)=>{S.mute[i]=DUO.mel[k]});DUO.mel=null;try{applyAll()}catch(e){globalThis.__el&&globalThis.__el(e)}save()}
   try{localStorage.setItem('blonda.duo','0')}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}}

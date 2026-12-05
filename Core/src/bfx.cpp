@@ -144,7 +144,7 @@ struct Fx::Impl {
     Smooth sDry, sWet, sDrv, sLvl, sBlg, sTone; double cPre[5], cMid[5], cDc[5], cTone[5], cBl[5], zPre[2][2] = {}, zMid[2][2] = {}, zDc[2][2] = {}, zTone[2][2] = {}, zBl[2][2] = {};
     double lastTone = -1; float curve[4096]; HBUp upA[2], upB[2]; HB hbA[2], hbB[2]; std::vector<float> lat; int li = 0;
     // (v400) calm / dynamic eq / de-esser: a detector and two apply filters per band (the page keeps e, g and G in Float32Arrays)
-    SVF dv[16], bL[16], bR[16]; float de[16] = {}, dg[16] = {}, dG[16] = {};
+    SVF dv[16], bL[16], bR[16]; float de[16] = {}, dg[16] = {}, dG[16] = {}; float clipPk = 0;
     static double svfG(double f, double sr) { return std::tan(kPi * std::min(std::max(f, 10.0), sr * .45) / sr); }
     void dynTimes(double& at, double& rl, double& gs) const { at = 1 - std::exp(-1 / (SR * (.0015 + (1 - c[FkSpeed]) * .01))); rl = 1 - std::exp(-1 / (SR * (.02 + (1 - c[FkSpeed]) * .2))); gs = 1 - std::exp(-1 / (SR * .004)); }
 
@@ -251,7 +251,7 @@ struct Fx::Impl {
                 bL[0].run(xl, G, k); bR[0].run(xr, G, k); const double bl = bL[0].bp * k, br = bR[0].bp * k;
                 if (dl) { oL[i] = (float)bl; oR[i] = (float)br; } else { const double d = dg[0] - 1; oL[i] = (float)(xl + d * bl); oR[i] = (float)(xr + d * br); } } break; }
         case FxClipper: { const double d = std::pow(10.0, c[FkDrive] / 20), cl = std::pow(10.0, c[FkCeiling] / 20), s = c[FkSoft];
-            for (int i = 0; i < n; ++i) for (int ch = 0; ch < 2; ++ch) { const double u = (ch ? iR[i] : iL[i]) * d / cl, h = u > 1 ? 1 : u < -1 ? -1 : u, y = cl * ((1 - s) * h + s * std::tanh(u)); (ch ? oR : oL)[i] = (float)y; } break; }
+            for (int i = 0; i < n; ++i) for (int ch = 0; ch < 2; ++ch) { const double u = (ch ? iR[i] : iL[i]) * d / cl; if (std::fabs(u) > clipPk) clipPk = (float)std::fabs(u); const double h = u > 1 ? 1 : u < -1 ? -1 : u, y = cl * ((1 - s) * h + s * std::tanh(u)); (ch ? oR : oL)[i] = (float)y; } break; }
         case FxRingmod: {
             for (int i = 0; i < n; ++i) { ph2 += .13 / SR; if (ph2 >= 1) ph2 -= 1; const double f = c[FkFreq] * (1 + c[FkDrift] * .15 * std::sin(TAU * ph2)); ph += f / SR; if (ph >= 1) ph -= 1;
                 const double m = std::sin(TAU * ph); oL[i] = (float)(iL[i] * m); oR[i] = (float)(iR[i] * m); } break; }
@@ -352,6 +352,18 @@ Fx::Fx(int type, double sr, const FxEntry& e, double bpm) : type_(type), m_(new 
     if (type >= FxOverdrive && type <= FxFuzz) { M.stompSet(); M.sDrv.v = M.sDrv.t; M.sLvl.v = M.sLvl.t; M.sBlg.v = M.sBlg.t; M.sTone.v = M.sTone.t; M.sDry.v = M.sDry.t; M.sWet.v = M.sWet.t; }
 }
 Fx::~Fx() { delete m_; }
+
+void Fx::meter(float* m) const {   // read on another thread: plain floats, a picture may be one block old
+    Impl& M = *m_; for (int i = 0; i < 16; ++i) m[i] = 0;
+    auto db = [](float g) { return 20.f * std::log10(std::max(1e-6f, g)); };
+    switch (type_) {
+        case FxCalm: for (int b = 0; b < 16; ++b) m[b] = M.byp ? 0 : db(M.dg[b]); break;
+        case FxDyneq: for (int b = 0; b < 3; ++b) m[b] = M.byp ? 0 : db(M.dg[b]); break;
+        case FxDeess: m[0] = M.byp ? 0 : db(M.dg[0]); break;
+        case FxClipper: { const float p = M.clipPk; M.clipPk = 0; m[0] = M.byp ? -60.f : std::max(-60.f, 20.f * std::log10(std::max(1e-6f, p)));   /* peak against the ceiling: > 0 = clipping */ break; }
+        default: break;
+    }
+}
 
 void Fx::set(const FxEntry& e, double bpm) {
     Impl& M = *m_;

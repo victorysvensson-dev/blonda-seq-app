@@ -55,6 +55,19 @@ int main(int argc, char** argv) {
         const double a0 = highs(y, 24000, 96000), a1 = highs(y, 110000, 190000); std::printf("     knob: highs before %.1f dB, after the filter knob %.1f dB\n", a0, a1);
         expect(a1 < a0 - 10, "a knob sent live (Host::knob) moves the engine at once");
     }
+    {   // (v403) the mastering effects' pictures: the engine reports what calm, dynamic EQ and the clipper do right now
+        const std::string mr = R"([{"id":"c1","t":"calm","on":1,"p":{"depth":1,"sharp":0.8,"speed":0.5,"delta":0,"mix":1}},{"id":"d1","t":"dyneq","on":1,"p":{"f1":120,"g1":-8,"f2":900,"g2":4,"f3":4500,"g3":-8,"thresh":-50,"speed":0.5,"mix":1}},{"id":"k1","t":"clipper","on":1,"p":{"drive":18,"ceiling":-6,"soft":0.5,"mix":1}}])";
+        auto h = std::make_unique<blonda::Host>(); h->sampleRate = 48000; std::string err; h->load(with(R"({"rows":[]})", mr), &err); h->setPlaying(true);
+        float L[128], R[128], x[blonda::kExtraMeters]; float calmMin = 0, dyLo = 0, clipMax = -99;
+        for (int b = 0; b < 48000 * 4 / 128; ++b) { h->render(L, R, 128); if (b % 12 == 11) { h->extraMeters(x);
+            if ((int)x[12] == (int)blonda::FxCalm) for (int i = 0; i < 16; ++i) calmMin = std::min(calmMin, x[13 + i]);
+            if ((int)x[29] == (int)blonda::FxDyneq) dyLo = std::min(dyLo, x[30]);
+            if ((int)x[46] == (int)blonda::FxClipper) clipMax = std::max(clipMax, x[47]); } }
+        std::printf("     meters: calm %.2f dB, dyneq low %.2f dB, clipper peak %.2f dB over, slot 4 type %d\n", calmMin, dyLo, clipMax, (int)x[63]);
+        expect((int)x[12] == (int)blonda::FxCalm && (int)x[29] == (int)blonda::FxDyneq && (int)x[46] == (int)blonda::FxClipper && (int)x[63] == -1, "the master rack's effects are reported in order");
+        expect(calmMin < -0.3f && dyLo < -0.5f, "calm and the dynamic EQ report what they cut");
+        expect(clipMax > 3.f, "the clipper reports how far over the ceiling it is driven");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }

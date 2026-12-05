@@ -50,7 +50,7 @@ struct MasterParams { float filter = 0, echo = .38f, space = .4f, drive = .12f, 
 struct PumpParams { int src = 0; int rate = 4; float shape = -1, rel = -1, amt = 0; };   // src 0 = follow kick, 1 = beat (every `rate` 16ths); shape/rel -1 = classic (web null); amt: loopar (synth uses master.pump)
 struct BusParams { float lv = 1, filter = 0, drive = 0, glue = 0; int mute = 0, solo = 0; PumpParams pump; };
 constexpr int kBuses = 4;
-constexpr int kExtraMeters = 12;   // Seq3::extraMeters: see there
+constexpr int kExtraMeters = 12 + 4 * 17;   // Seq3::extraMeters: see there (v403: + the master rack's first four effects, type then 16 values)
 static const char* const kBusIds[kBuses] = {"dr", "sy", "lp", "or"};
 struct FxParams { bool echoOn = true; float echoFb = .38f, echoTime = .75f; bool spaceOn = true; float spaceSize = 2.6f; bool tapeOn = true; float tapeColor = .75f;
                   bool crushOn = false; float crushBits = 6, crushMix = .4f; };
@@ -455,7 +455,8 @@ private:
     public: void extraMeters(float* x) const { x[0] = stxPo_; x[1] = std::sqrt(std::max(0.f, stxMo_)); x[2] = stmPo_; x[3] = std::sqrt(std::max(0.f, stmMo_));
         auto db = [](float g) { return -std::fabs(20.f * std::log10(std::max(1e-6f, g))); };
         x[4] = db(comp_.reduction()); x[5] = db(lim_.reduction()); for (int b = 0; b < 3; ++b) x[6 + b] = db(mb_.cp[b].reduction());
-        const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); x[11] = orDuck_.valueAt(t) * penv_[3].at(t); }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain, A.buses.or.pg.gain
+        const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); x[11] = orDuck_.valueAt(t) * penv_[3].at(t);
+        for (int s = 0; s < 4; ++s) { float* o = x + 12 + s * 17; const FxRack* R = rack_[0]; if (R && s < R->n && R->fx[s]) { o[0] = (float)R->fx[s]->type(); R->fx[s]->meter(o + 1); } else { o[0] = -1; for (int i = 1; i < 17; ++i) o[i] = 0; } } }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain, A.buses.or.pg.gain
     private: float stxPo_ = 0, stxMo_ = 0, stmPo_ = 0, stmMo_ = 0;
     void measureAdd(const float* L0, const float* R0, const float* L1, const float* R1, int n, float& pk, float& ms);
     // mastering: EQ shelves/peak, M/S width, loudness gain between the filter and the glue / limiter
