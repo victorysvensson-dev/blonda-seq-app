@@ -1,0 +1,120 @@
+2026-12-06 11:15:07.034 Df BLONDA SEQ[35790:17cf2] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [3FE43E17-9F55-4C71-AA5A-66AFC170F55F] (reporting strategy default)>
+2026-12-06 11:15:07.034 Df BLONDA SEQ[35790:17cf2] [com.apple.network:activity] Set activity <nw_activity 50:1 [ADEACBE0-19D9-441F-82E6-7571F32EF7F1] (reporting strategy default)> as the global parent
+2026-12-06 11:15:07.034 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-06 11:15:07.034 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x60000170a400>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1312 (elapsed = 1), _expireHandler: (null)
+2026-12-06 11:15:07.034 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002102ee0> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x60000170a400>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1312 (elapsed = 1))
+2026-12-06 11:15:07.034 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x600002102ee0> for task identifier: 1
+2026-12-06 11:15:07.035 Df BLONDA SEQ[35790:17cf2] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x8bce0000>
+2026-12-06 11:15:07.036 A  BLONDA SEQ[35790:17cf9] (RunningBoardServices) didChangeInheritances
+2026-12-06 11:15:07.037 Df BLONDA SEQ[35790:17cf2] [com.apple.runningboard:connection] Creating side-channel connection to com.apple.runningboard
+2026-12-06 11:15:07.037 Df BLONDA SEQ[35790:17cf2] [com.apple.xpc:connection] [0x600003d00960] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-06 11:15:07.041 Df BLONDA SEQ[35790:17cf2] [com.apple.runningboard:process] Hit the server for a process handle 19b10a900008bce that resolved to: [app<se.blonda.seq((null))>:35790]
+2026-12-06 11:15:07.041 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-06 11:15:07.042 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:se.blonda.seq-default  persistentID: DB4E0675-154E-4B62-99DB-374BD849204C
+2026-12-06 11:15:07.042 A  BLONDA SEQ[35790:17cf2] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 11:15:07.051 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:EventDeferring] [0x60000290c310] Scene target of event deferring environments did update: scene: 0x10540dac0; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-06 11:15:07.051 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10540dac0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Ase.blonda.seq-default
+2026-12-06 11:15:07.055 A  BLONDA SEQ[35790:17cf2] (GameController) [GCDeviceSession] Activate
+2026-12-06 11:15:07.056 A  BLONDA SEQ[35790:17cf2] (GameControllerFoundation) [HID Event System Client] Notify HID Service Matched
+2026-12-06 11:15:07.057 A  BLONDA SEQ[35790:17cf2] (GameControllerFoundation) [HID Event System Client] Notify HID Service Matched
+2026-12-06 11:15:07.065 A  BLONDA SEQ[35790:17cf2] (GameControllerFoundation) [HID Event System Client] Activate
+2026-12-06 11:15:07.066 Df BLONDA SEQ[35790:17cf2] [com.apple.CoreAnalytics:client] No XPC connection in Simulator
+2026-12-06 11:15:07.067 Df BLONDA SEQ[35790:17cf2] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-06 11:15:07.068 Df BLONDA SEQ[35790:17cf2] [com.apple.xpc:connection] [0x10551f910] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-06 11:15:07.068 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10540dac0> (DB4E0675-154E-4B62-99DB-374BD849204C)
+2026-12-06 11:15:07.069 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:se.blonda.seq-default  persistentID: DB4E0675-154E-4B62-99DB-374BD849204C
+2026-12-06 11:15:07.069 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-06 11:15:07.069 Df BLONDA SEQ[35790:17cf2] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-06 11:15:07.069 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-06 11:15:07.071 A  BLONDA SEQ[35790:17cf2] (GameController) Notify ApplicationDidBecomeActive
+2026-12-06 11:15:07.072 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:se.blonda.seq-default  persistentID: DB4E0675-154E-4B62-99DB-374BD849204C
+2026-12-06 11:15:07.072 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:se.blonda.seq-default  persistentID: DB4E0675-154E-4B62-99DB-374BD849204C
+2026-12-06 11:15:07.074 Df BLONDA SEQ[35790:17cf2] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-06 11:15:07.074 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-06 11:15:07.074 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for: <(null): 0x0; > force: 1
+2026-12-06 11:15:07.076 Df BLONDA SEQ[35790:17cf2] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-06 11:15:07.128 Df BLONDA SEQ[35790:17cf2] [com.apple.network:activity] <nw_activity 50:1 [ADEACBE0-19D9-441F-82E6-7571F32EF7F1] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 1399ms
+2026-12-06 11:15:07.128 Df BLONDA SEQ[35790:17cf2] [com.apple.network:activity] <nw_activity 50:2 [3FE43E17-9F55-4C71-AA5A-66AFC170F55F] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 1398ms
+2026-12-06 11:15:07.128 Df BLONDA SEQ[35790:17cf2] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [ADEACBE0-19D9-441F-82E6-7571F32EF7F1] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-06 11:15:07.128 Df BLONDA SEQ[35790:17cf2] [com.apple.network:activity] Unset the global parent activity
+2026-12-06 11:15:07.303 A  BLONDA SEQ[35790:17cfc] (RunningBoardServices) didChangeInheritances
+2026-12-06 11:15:07.408 A  BLONDA SEQ[35790:17cfe] (RunningBoardServices) didChangeInheritances
+2026-12-06 11:15:08.173 Df BLONDA SEQ[35790:17cf2] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-06 11:15:08.807 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:08.926 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:09.794 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:09.911 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:10.255 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:12.969 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.019 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.235 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.304 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.323 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.443 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.485 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.507 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.783 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.783 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:13.809 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.083 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.105 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.252 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.300 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.334 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.367 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.464 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.528 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.562 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.634 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.662 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.723 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.771 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.796 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.860 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.869 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.914 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:14.947 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:15.471 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:15.474 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:15.666 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:15.720 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:16.095 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:16.139 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:16.162 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:16.589 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:16.591 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:16.847 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:17.328 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:20.619 Df BLONDA SEQ[35790:17cf2] [com.apple.xpc:connection] [0x600003d26df0] activating connection: mach=false listener=false peer=false name=com.apple.MTLCompilerService
+2026-12-06 11:15:20.800 A  BLONDA SEQ[35790:17cf2] (Metal) compiling shader
+2026-12-06 11:15:21.291 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:21.358 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:21.928 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:24.486 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:24.550 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:25.253 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:25.344 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:25.500 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:25.522 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:25.558 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:25.595 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:25.868 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:26.802 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.001 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.104 A  BLONDA SEQ[35790:17cf2] (Metal) compiling shader
+2026-12-06 11:15:27.163 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.195 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.227 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.436 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.436 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.436 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.436 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.472 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.529 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.531 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.677 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.677 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:27.677 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:28.239 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:28.260 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-06 11:15:28.663 E  BLONDA SEQ[35790:17d19] [com.apple.coreaudio:AMCP]  56331          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
