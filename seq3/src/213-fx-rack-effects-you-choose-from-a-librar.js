@@ -12,10 +12,17 @@
      in the page (104) and in C++ so a project the rack cannot take (eight effects already) keeps its sound.
    - new projects start without tape (102 / 135); the sound worlds' tape drive no longer adds tape.
    - other places: 131 tiles, 122 mini panel, 256d targets drop tape / crush; undo and save carry the rack as before. */
+/* (v425) character effects (category 'character'): Tape gets wow, flutter and hiss (added at the end, 0 = the v424 sound), and
+   Lofi (worn: age, a narrow band, wobble, fewer bits, hiss and crackle), Punch (a drum maker: transient punch / sustain, saturation
+   with level kept, a sub tone under the kick, a clipper), Drum Bus (boom, punch, crunch, air, glue) and Grain (pieces of the last
+   seconds at random: size, density, spread, pitch, drift, freeze). Thought through: each is FX.<id> in the worklet (212) and Fx<Id>
+   in C++ (Core bfx.cpp) with the same math and the same random numbers (xorshift), so the app plays what the page plays; they work
+   on the master and in every mixer channel; their knobs can be modulated ('r.' targets); saved projects keep working (a tape saved
+   before v425 has no wow / flutter / hiss and gets 0). Older app versions skip an effect type they do not know. */
 (()=>{const fxBox=document.querySelector('.card.master .m2-fx'),grid=fxBox&&fxBox.querySelector('.ptiles');if(!fxBox||!grid)return;
   const SYNC_LFO=['off','1/4','1/8','1/8t','1/16'],SYNC_DLY=['off','1/16','1/8t','1/8','1/8d','1/4t','1/4','1/4d','1/2'];
   const P=(k,l,min,max,def,o)=>Object.assign({k,l,min,max,def},o||{});
-  const CAT={mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},flt:{n:'filter',c:'#EED27A'},mst:{n:'mastering',c:'#F2C318'}};
+  const CAT={mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},chr:{n:'character',c:'#E88FB8'},flt:{n:'filter',c:'#EED27A'},mst:{n:'mastering',c:'#F2C318'}};
   const MIX=(d)=>P('mix','mix',0,1,d,{u:'%'});
   const DEFS={
     chorus:{n:'Chorus',cat:'mod',ps:[P('rate','rate',.05,5,.6,{log:1,u:'Hz'}),P('depth','depth',0,1,.4,{u:'%'}),P('delay','delay',5,30,12,{u:'ms'}),P('voices','voices',1,4,3,{int:1}),P('width','width',0,1,.8,{u:'%'}),MIX(.5)]},
@@ -34,8 +41,12 @@
     tapeecho:{n:'Tape echo',cat:'dly',ps:[P('sync','time',0,8,6,{opts:SYNC_DLY}),P('time','ms',.03,2.4,.35,{log:1,u:'s',hideIf:p=>p.sync>0}),P('feedback','feedback',0,1.1,.45,{u:'%'}),P('wow','wow',0,1,.3,{u:'%'}),P('tone','tone',500,12000,3500,{log:1,u:'Hz'}),P('drive','drive',0,1,.3,{u:'%'}),MIX(.3)]},
     overdrive:{n:'Overdrive',cat:'drv',nat:1,ps:[P('drive','drive',0,1,.5,{u:'%'}),P('tone','tone',0,1,.5,{u:'%'}),P('level','level',0,1,.5,{u:'%'}),MIX(1)]},
     distortion:{n:'Distortion',cat:'drv',nat:1,ps:[P('drive','drive',0,1,.5,{u:'%'}),P('tone','tone',0,1,.5,{u:'%'}),P('level','level',0,1,.5,{u:'%'}),MIX(1)]},
-    tape:{n:'Tape',cat:'drv',ps:[P('drive','drive',0,1,.3,{u:'%'}),P('tone','tone',0,1,.75,{u:'%'}),MIX(1)]},
-    crush:{n:'Crush',cat:'drv',ps:[P('bits','bits',2,12,5,{int:1,u:'bit'}),P('rate','rate',1,16,3,{int:1,u:'×'}),MIX(.6)]},
+    tape:{n:'Tape',cat:'chr',ps:[P('drive','drive',0,1,.3,{u:'%'}),P('tone','tone',0,1,.75,{u:'%'}),P('wow','wow',0,1,0,{u:'%'}),P('flutter','flutter',0,1,0,{u:'%'}),P('hiss','hiss',0,1,0,{u:'%'}),MIX(1)]},
+    lofi:{n:'Lofi',cat:'chr',ps:[P('noise','noise',0,1,.35,{u:'%'}),P('wobble','wobble',0,1,.3,{u:'%'}),P('tone','tone',0,1,.45,{u:'%'}),P('drive','age',0,1,.25,{u:'%'}),P('bits','bits',4,16,12,{int:1,u:'bit'}),MIX(1)]},
+    punch:{n:'Punch',cat:'chr',ps:[P('punch','punch',0,1,.5,{u:'%'}),P('sustain','sustain',-1,1,0,{u:'%'}),P('drive','saturate',0,1,.2,{u:'%'}),P('sub','sub',0,1,0,{u:'%'}),P('freq','sub tone',30,90,50,{u:'Hz'}),P('clip','clip',0,1,.3,{u:'%'})]},
+    drumbus:{n:'Drum Bus',cat:'chr',ps:[P('boom','boom',0,1,.3,{u:'%'}),P('punch','punch',0,1,.4,{u:'%'}),P('crunch','crunch',0,1,.2,{u:'%'}),P('air','air',0,1,.25,{u:'%'}),P('glue','glue',0,1,.3,{u:'%'}),MIX(1)]},
+    grain:{n:'Grain',cat:'chr',ps:[P('size','size',20,500,120,{log:1,u:'ms'}),P('density','density',2,60,15,{log:1,u:'/s'}),P('spread','spread',0,1,.4,{u:'%'}),P('pitch','pitch',-12,12,0,{int:1,u:'st'}),P('drift','drift',0,1,.1,{u:'%'}),P('freeze','freeze',0,1,0,{opts:['off','on']}),MIX(.5)]},
+    crush:{n:'Crush',cat:'chr',ps:[P('bits','bits',2,12,5,{int:1,u:'bit'}),P('rate','rate',1,16,3,{int:1,u:'×'}),MIX(.6)]},
     fuzz:{n:'Fuzz',cat:'drv',nat:1,ps:[P('drive','drive',0,1,.6,{u:'%'}),P('tone','tone',0,1,.45,{u:'%'}),P('level','level',0,1,.5,{u:'%'}),MIX(1)]},
     autowah:{n:'Auto wah',cat:'flt',ps:[P('sens','sens',0,1,.5,{u:'%'}),P('freq','freq',100,1500,300,{log:1,u:'Hz'}),P('range','range',1,6,4,{u:'oct'}),P('reso','reso',.7,12,4,{log:1}),P('mode','mode',0,1,1,{opts:['lp','bp']}),P('decay','decay',.03,.6,.15,{log:1,u:'s'}),MIX(1)]},
     autofilter:{n:'Auto filter',cat:'flt',ps:[P('rate','rate',.05,10,1,{log:1,u:'Hz'}),P('sync','sync',0,4,0,{opts:SYNC_LFO}),P('freq','freq',60,8000,800,{log:1,u:'Hz'}),P('depth','depth',0,1,.6,{u:'%'}),P('reso','reso',.5,10,2,{log:1}),P('type','type',0,2,0,{opts:['lp','bp','hp']}),P('stereo','stereo',0,1,0,{u:'%'}),MIX(1)]},
@@ -46,7 +57,7 @@
       P('f3','high',2000,16000,4500,{log:1,u:'Hz'}),P('g3','high range',-12,12,-4,{u:'dB'}),P('thresh','threshold',-60,0,-30,{u:'dB'}),P('speed','speed',0,1,.5,{u:'%'}),MIX(1)]},
     deess:{n:'De-esser',cat:'mst',ps:[P('freq','freq',3000,12000,6500,{log:1,u:'Hz'}),P('thresh','threshold',-60,0,-32,{u:'dB'}),P('range','range',0,18,8,{u:'dB'}),P('delta','listen',0,1,0,{opts:['off','on']}),MIX(1)]},
     clipper:{n:'Clipper',cat:'mst',ps:[P('drive','drive',0,18,3,{u:'dB'}),P('ceiling','ceiling',-6,0,-1,{u:'dB'}),P('soft','soft',0,1,.5,{u:'%'}),MIX(1)]}};
-  const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','crush','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
+  const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
   const MAX=8;
   const R=()=>{if(!Array.isArray(S.master.rack))S.master.rack=[];return S.master.rack};
   const defP=t=>{const o={};DEFS[t].ps.forEach(q=>o[q.k]=q.def);return o};
@@ -104,7 +115,7 @@
   const fromN=(q,u)=>{u=Math.max(0,Math.min(1,u));let v=q.log?q.min*Math.pow(q.max/q.min,u):q.min+u*(q.max-q.min);if(q.opts||q.int){v=Math.round(v);if(q.step)v=q.min+Math.round((v-q.min)/q.step)*q.step}return v};
   const visPs=e=>DEFS[e.t].ps.filter(q=>!(q.hideIf&&q.hideIf(e.p)));
   /* ---------- tiles next to the classic four ---------- */
-  const ICON={mod:'<path d="M2 9c2-5 4-5 6 0s4 5 6 0"/>',verb:'<path d="M3 14a6 6 0 0 1 12 0M5.6 14a3.4 3.4 0 0 1 6.8 0"/>',dly:'<circle cx="5" cy="9" r="3"/><circle cx="10.5" cy="9" r="2"/><circle cx="14.5" cy="9" r="1.2"/>',drv:'<path d="M2 12h3l2-6 3 8 2-5h4"/>',flt:'<path d="M2 6h7c3 0 4 2 5 6l2 2"/>'};
+  const ICON={mod:'<path d="M2 9c2-5 4-5 6 0s4 5 6 0"/>',verb:'<path d="M3 14a6 6 0 0 1 12 0M5.6 14a3.4 3.4 0 0 1 6.8 0"/>',dly:'<circle cx="5" cy="9" r="3"/><circle cx="10.5" cy="9" r="2"/><circle cx="14.5" cy="9" r="1.2"/>',drv:'<path d="M2 12h3l2-6 3 8 2-5h4"/>',chr:'<circle cx="4" cy="6" r="1.3"/><circle cx="9" cy="11" r="1.6"/><circle cx="14" cy="7" r="1.1"/><path d="M2 15h14"/>',flt:'<path d="M2 6h7c3 0 4 2 5 6l2 2"/>'};
   const sel={};let tiles=new Map();
   const addTile=document.createElement('div');addTile.className='ptile rk-add';addTile.innerHTML='<div class="rk-plus">+</div><div class="nm">effect</div>';addTile.title='Add an effect';
   addTile.onclick=()=>openWin(true);

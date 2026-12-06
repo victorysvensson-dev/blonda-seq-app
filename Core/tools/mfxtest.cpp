@@ -115,6 +115,18 @@ int main(int argc, char** argv) {
         expect(diff(yX, yB) < 1e-6, "a bypassed crush changes nothing");
         expect(blonda::fxTypeOf("tape") == blonda::FxTape && blonda::fxTypeOf("crush") == blonda::FxCrush && blonda::fxKeyOf("bits") == blonda::FkBits, "tape, crush and bits are known by name");
     }
+    {   // (v425) character effects: each changes the sound in the master rack, by name
+        const auto yB = render(base, secs); double e = 0; for (float v : yB) e += (double)v * v; e = std::sqrt(e / yB.size());
+        const char* fx[] = {R"({"id":"a","t":"tape","on":1,"p":{"drive":0.4,"tone":0.6,"mix":1,"wow":0.8,"flutter":0.6,"hiss":0.3}})",
+                            R"({"id":"b","t":"lofi","on":1,"p":{"noise":0.5,"wobble":0.5,"tone":0.3,"drive":0.4,"bits":8,"mix":1}})",
+                            R"({"id":"c","t":"punch","on":1,"p":{"punch":0.8,"sustain":-0.5,"drive":0.4,"sub":0.8,"freq":50,"clip":0.5}})",
+                            R"({"id":"d","t":"drumbus","on":1,"p":{"boom":0.6,"punch":0.6,"crunch":0.5,"air":0.5,"glue":0.6,"mix":1}})",
+                            R"({"id":"e","t":"grain","on":1,"p":{"size":150,"density":20,"spread":0.5,"pitch":5,"drift":0.3,"freeze":0,"mix":1}})"};
+        const char* nm[] = {"tape (wow, flutter, hiss)", "lofi", "punch", "drum bus", "grain"};
+        for (int i = 0; i < 5; ++i) { const auto y = render(with(R"({"rows":[]})", std::string("[") + fx[i] + "]"), secs); bool fin = true; for (float v : y) if (!std::isfinite(v)) fin = false;
+            expect(fin && diff(y, yB) > e * .1, (std::string("the ") + nm[i] + " rack effect changes the sound, no NaN").c_str()); }
+        expect(blonda::fxTypeOf("lofi") == blonda::FxLofi && blonda::fxTypeOf("grain") == blonda::FxGrain && blonda::fxKeyOf("freeze") == blonda::FkFreeze, "the new effects and knobs are known by name");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }
