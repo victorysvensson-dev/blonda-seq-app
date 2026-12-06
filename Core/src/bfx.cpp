@@ -17,7 +17,7 @@ const char* kTypeNames[FxTypes] = {"chorus", "flanger", "phaser", "tremolo", "au
 const char* kKeyNames[FkKeys] = {"rate", "depth", "delay", "voices", "width", "mix", "manual", "feedback", "stereo", "center", "stages", "sync", "shape", "speed",
                                  "drive", "decay", "predelay", "size", "damp", "tone", "mod", "lowcut", "early", "tension", "drip", "shimmer", "time", "wow",
                                  "level", "sens", "freq", "range", "reso", "mode", "type", "drift",
-                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze"};
+                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze", "age", "bump"};
 // the page's DEFS: knob, default, discrete (opts / int)
 struct KD { int k; float d; bool disc; };
 struct TD { int n; KD ps[12]; };
@@ -46,7 +46,7 @@ const TD kDefs[FxTypes] = {
     {9, {{FkF1, 120, 0}, {FkG1, -3, 0}, {FkF2, 900, 0}, {FkG2, 0, 0}, {FkF3, 4500, 0}, {FkG3, -4, 0}, {FkThresh, -30, 0}, {FkSpeed, .5f, 0}, {FkMix, 1, 0}}},   // dynamic eq
     {5, {{FkFreq, 6500, 0}, {FkThresh, -32, 0}, {FkRange, 8, 0}, {FkDelta, 0, 1}, {FkMix, 1, 0}}},                                      // de-esser
     {4, {{FkDrive, 3, 0}, {FkCeiling, -1, 0}, {FkSoft, .5f, 0}, {FkMix, 1, 0}}},                                                        // clipper
-    {6, {{FkDrive, .3f, 0}, {FkTone, .75f, 0}, {FkMix, 1, 0}, {FkWow, 0, 0}, {FkFlutter, 0, 0}, {FkHiss, 0, 0}}},                       // (v423) tape (v425 wow, flutter, hiss)
+    {10, {{FkDrive, .3f, 0}, {FkTone, .75f, 0}, {FkMix, 1, 0}, {FkWow, 0, 0}, {FkFlutter, 0, 0}, {FkHiss, 0, 0}, {FkRate, .55f, 0}, {FkDrift, 0, 0}, {FkAge, 0, 0}, {FkBump, 0, 0}}},   // (v423) tape (v425 wow, flutter, hiss; v426 wow rate, drift, age, bump)
     {3, {{FkBits, 5, 1}, {FkRate, 3, 1}, {FkMix, .6f, 0}}},                                                                            // (v423) crush
     {6, {{FkNoise, .35f, 0}, {FkWobble, .3f, 0}, {FkTone, .45f, 0}, {FkDrive, .25f, 0}, {FkBits, 12, 1}, {FkMix, 1, 0}}},               // (v425) lofi
     {6, {{FkPunch, .5f, 0}, {FkSustain, 0, 0}, {FkDrive, .2f, 0}, {FkSub, 0, 0}, {FkFreq, 50, 0}, {FkClip, .3f, 0}}},                   // (v425) punch
@@ -158,6 +158,9 @@ struct Fx::Impl {
     double ef = 0, es = 0, lo[2] = {}, lf = 0, lsv = 0, sp = 0; int arm = 1; SVF slx[2], shx[2]; double dcb[2] = {}, ce = 0;
     struct Gr { int on = 0; double pos = 0, r = 1; int N = 1, k = 0; double gl = 1, gr = 1; } gv[24]; double W = 0, cd = 0;
     inline double rng() { uint32_t r = rs; r ^= r << 13; r ^= r >> 17; r ^= r << 5; rs = r; return r / 4294967296.0; }
+    // (v426) tape: head bump, drift (a slow random wander) and dropouts, with their own random numbers (the page's this.r2)
+    double tb[4] = {}; uint32_t rs2 = 55555; int tdc = 0, tdn = 0; double tdt = 0, td1 = 0, td2 = 0, tdg_t = 1, tdg = 1;
+    inline double rng2() { uint32_t r = rs2; r ^= r << 13; r ^= r >> 17; r ^= r << 5; rs2 = r; return r / 4294967296.0; }
     static double svfG(double f, double sr) { return std::tan(kPi * std::min(std::max(f, 10.0), sr * .45) / sr); }
     void dynTimes(double& at, double& rl, double& gs) const { at = 1 - std::exp(-1 / (SR * (.0015 + (1 - c[FkSpeed]) * .01))); rl = 1 - std::exp(-1 / (SR * (.02 + (1 - c[FkSpeed]) * .2))); gs = 1 - std::exp(-1 / (SR * .004)); }
 
@@ -166,7 +169,8 @@ struct Fx::Impl {
         for (int b = 0; b < 16; ++b) { dv[b] = bL[b] = bR[b] = SVF{}; de[b] = 0; dg[b] = 1; dG[b] = (float)svfG(300 * std::pow(40.0, b / 15.0), SR); }
         sv[0] = sv[1] = SVF{}; ts[0] = ts[1] = ts[2] = ts[3] = 0; cn = 0; hl = hr = 0;
         q1 = q2 = 0; rs = type == FxTape ? 22222 : type == FxLofi ? 33333 : 44444; hp1[0] = hp1[1] = 0; ck = ckl = 0; ef = es = 0; lo[0] = lo[1] = 0; lf = lsv = sp = 0; arm = 1;
-        slx[0] = slx[1] = shx[0] = shx[1] = SVF{}; dcb[0] = dcb[1] = 0; ce = 0; for (auto& g : gv) g = Gr{}; W = 0; cd = 0; env = 0; lp = 0; fh = .8; fd = .7; dh.clear(); dd.clear(); w1 = w2 = 0; hi2[0] = hi2[1] = 0;
+        slx[0] = slx[1] = shx[0] = shx[1] = SVF{}; dcb[0] = dcb[1] = 0; ce = 0; for (auto& g : gv) g = Gr{}; W = 0; cd = 0;
+        tb[0] = tb[1] = tb[2] = tb[3] = 0; rs2 = 55555; tdc = tdn = 0; tdt = td1 = td2 = 0; tdg_t = tdg = 1; env = 0; lp = 0; fh = .8; fd = .7; dh.clear(); dd.clear(); w1 = w2 = 0; hi2[0] = hi2[1] = 0;
         switch (type) {
             case FxPingpong: t = SR * .25; break;
             case FxTapeecho: t = SR * .3; break;
@@ -184,7 +188,7 @@ struct Fx::Impl {
             case FxPingpong: dl[0].make(SR * 2.2); dl[1].make(SR * 2.2); break;
             case FxTapeecho: dl[0].make(SR * 2.6); dl[1].make(SR * 2.6); break;
             case FxSpring: dl[0].make(SR * .12); dl[1].make(SR * .12); break;
-            case FxTape: dl[0].make(SR * .02); dl[1].make(SR * .02); break;      // (v425)
+            case FxTape: dl[0].make(SR * .04); dl[1].make(SR * .04); break;      // (v425, v426 room for drift)
             case FxLofi: dl[0].make(SR * .03); dl[1].make(SR * .03); break;
             case FxGrain: dl[0].make(SR * 3.2); dl[1].make(SR * 3.2); break;
             case FxPlate: { const double k = SR / 29761 * 1.5; k1 = SR / 29761; auto R = [&](double v) { return (int)std::lround(v * k); };
@@ -270,14 +274,19 @@ struct Fx::Impl {
                 if (dl) { oL[i] = (float)bl; oR[i] = (float)br; } else { const double d = dg[0] - 1; oL[i] = (float)(xl + d * bl); oR[i] = (float)(xr + d * br); } } break; }
         case FxClipper: { const double d = std::pow(10.0, c[FkDrive] / 20), cl = std::pow(10.0, c[FkCeiling] / 20), s = c[FkSoft];
             for (int i = 0; i < n; ++i) for (int ch = 0; ch < 2; ++ch) { const double u = (ch ? iR[i] : iL[i]) * d / cl; if (std::fabs(u) > clipPk) clipPk = (float)std::fabs(u); const double h = u > 1 ? 1 : u < -1 ? -1 : u, y = cl * ((1 - s) * h + s * std::tanh(u)); (ch ? oR : oL)[i] = (float)y; } break; }
-        case FxTape: {   // (v423, v425 wow / flutter / hiss) as the page's FX.tape
+        case FxTape: {   // (v423, v425 wow / flutter / hiss, v426 wow rate / drift / age / bump) as the page's FX.tape
             const double g = 1 + c[FkDrive] * 7, nm = std::pow(g, -.75), f = std::min(3500 * std::pow(5.5, c[FkTone]), SR * .45), a = 1 - std::exp(-TAU * f / SR);
-            const double dw = c[FkWow] * 3e-3 * SR, df = c[FkFlutter] * .25e-3 * SR, hs = c[FkHiss] * .012;
+            const double dw = c[FkWow] * 3e-3 * SR, df = c[FkFlutter] * .25e-3 * SR, hs = c[FkHiss] * .012, wr = (c[FkRate] > 0 ? c[FkRate] : .55) / SR, dd = c[FkDrift] * 6e-3 * SR, ag = c[FkAge];
+            const double bu = c[FkBump] * 1.4, ab = 1 - std::exp(-TAU * 100 / SR), kd = 1 - std::exp(-TAU * .6 / SR), ka = 1 - std::exp(-1 / (SR * .006));
             for (int i = 0; i < n; ++i) { const double yl = std::tanh(g * iL[i]) * nm, yr = std::tanh(g * iR[i]) * nm;
                 ts[0] += a * (yl - ts[0]); ts[1] += a * (ts[0] - ts[1]); ts[2] += a * (yr - ts[2]); ts[3] += a * (ts[2] - ts[3]);
-                q1 += .55 / SR; if (q1 >= 1) q1 -= 1; q2 += 6.5 / SR; if (q2 >= 1) q2 -= 1;
-                const double d = 3 + dw * (1 + std::sin(TAU * q1)) + df * (1 + std::sin(TAU * q2)); dl[0].push(ts[1]); dl[1].push(ts[3]);
-                const double nl = rng() - .5, nr = rng() - .5; oL[i] = (float)(dl[0].rd(d) + hs * nl); oR[i] = (float)(dl[1].rd(d) + hs * nr); } break; }
+                tb[0] += ab * (ts[1] - tb[0]); tb[1] += ab * (tb[0] - tb[1]); tb[2] += ab * (ts[3] - tb[2]); tb[3] += ab * (tb[2] - tb[3]);
+                q1 += wr; if (q1 >= 1) q1 -= 1; q2 += 6.5 / SR; if (q2 >= 1) q2 -= 1;
+                if (--tdc <= 0) { tdc = rnd(SR / 3); tdt = rng2() * 2 - 1; } td1 += kd * (tdt - td1); td2 += kd * (td1 - td2);
+                if (tdn > 0) { if (--tdn == 0) tdg_t = 1; } else if (rng2() < ag * 1.5 / SR) { tdn = rnd(SR * (.03 + .12 * rng2())); tdg_t = 1 - ag * .8 * (.5 + .5 * rng2()); }
+                tdg += ka * (tdg_t - tdg);
+                const double d = 3 + dw * (1 + std::sin(TAU * q1)) + df * (1 + std::sin(TAU * q2)) + dd * (1 + td2); dl[0].push(ts[1] + bu * tb[1]); dl[1].push(ts[3] + bu * tb[3]);
+                const double nl = rng() - .5, nr = rng() - .5; oL[i] = (float)(dl[0].rd(d) * tdg + hs * nl); oR[i] = (float)(dl[1].rd(d) * tdg + hs * nr); } break; }
         case FxLofi: {   // (v425) as the page's FX.lofi
             const double g = 1 + c[FkDrive] * 6, nm = std::pow(g, -.75), f = std::min(1200 * std::pow(16.0, c[FkTone]), SR * .45), a = 1 - std::exp(-TAU * f / SR), ah = 1 - std::exp(-TAU * 150 / SR);
             const double dw = c[FkWobble] * 4e-3 * SR, df = c[FkWobble] * .3e-3 * SR, st = std::pow(2.0, rnd(c[FkBits]) - 1), hs = c[FkNoise] * .01, cp = c[FkNoise] * 12 / SR, ca = 1 - std::exp(-TAU * 2500 / SR);

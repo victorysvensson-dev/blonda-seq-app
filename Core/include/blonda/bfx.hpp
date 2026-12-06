@@ -20,7 +20,7 @@ enum FxKey : int { FkRate, FkDepth, FkDelay, FkVoices, FkWidth, FkMix, FkManual,
                    FkDrive, FkDecay, FkPredelay, FkSize, FkDamp, FkTone, FkMod, FkLowcut, FkEarly, FkTension, FkDrip, FkShimmer, FkTime, FkWow,
                    FkLevel, FkSens, FkFreq, FkRange, FkReso, FkMode, FkType, FkDrift,
                    FkSharp, FkDelta, FkThresh, FkF1, FkF2, FkF3, FkG1, FkG2, FkG3, FkCeiling, FkSoft, FkBits,
-                   FkFlutter, FkHiss, FkWobble, FkNoise, FkPunch, FkSustain, FkSub, FkClip, FkBoom, FkCrunch, FkAir, FkGlue, FkDensity, FkSpread, FkPitch, FkFreeze, FkKeys };
+                   FkFlutter, FkHiss, FkWobble, FkNoise, FkPunch, FkSustain, FkSub, FkClip, FkBoom, FkCrunch, FkAir, FkGlue, FkDensity, FkSpread, FkPitch, FkFreeze, FkAge, FkBump, FkKeys };
 
 int fxTypeOf(const std::string& t);          // -1 if unknown
 int fxKeyOf(const std::string& k);           // -1 if unknown

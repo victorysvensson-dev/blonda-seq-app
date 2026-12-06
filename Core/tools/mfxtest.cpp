@@ -127,6 +127,15 @@ int main(int argc, char** argv) {
             expect(fin && diff(y, yB) > e * .1, (std::string("the ") + nm[i] + " rack effect changes the sound, no NaN").c_str()); }
         expect(blonda::fxTypeOf("lofi") == blonda::FxLofi && blonda::fxTypeOf("grain") == blonda::FxGrain && blonda::fxKeyOf("freeze") == blonda::FkFreeze, "the new effects and knobs are known by name");
     }
+    {   // (v426) tape: wow rate, drift, age and bump each change it; at their defaults it is the v425 tape
+        const auto tp = [&](const char* extra) { return render(with(R"({"rows":[]})", std::string(R"([{"id":"t","t":"tape","on":1,"p":{"drive":0.4,"tone":0.6,"mix":1,"wow":0.5,"flutter":0.3,"hiss":0)") + extra + "}}]"), secs); };
+        const auto y0 = tp(""), yd = tp(R"(,"rate":0.55,"drift":0,"age":0,"bump":0)"); double e = 0; for (float v : y0) e += (double)v * v; e = std::sqrt(e / y0.size());
+        expect(diff(y0, yd) < 1e-9, "tape: the new knobs at their defaults change nothing");
+        expect(diff(tp(R"(,"rate":2)"), y0) > e * .02, "tape: wow rate changes it");
+        expect(diff(tp(R"(,"drift":1)"), y0) > e * .05, "tape: drift changes it");
+        expect(diff(tp(R"(,"age":1)"), y0) > e * .02, "tape: age (dropouts) changes it");
+        expect(diff(tp(R"(,"bump":1)"), y0) > e * .05, "tape: bump changes it");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }

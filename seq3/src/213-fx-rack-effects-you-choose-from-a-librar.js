@@ -19,6 +19,12 @@
    in C++ (Core bfx.cpp) with the same math and the same random numbers (xorshift), so the app plays what the page plays; they work
    on the master and in every mixer channel; their knobs can be modulated ('r.' targets); saved projects keep working (a tape saved
    before v425 has no wow / flutter / hiss and gets 0). Older app versions skip an effect type they do not know. */
+/* (v426) Tape gets wow rate, drift (a slow random wander), age (dropouts) and bump (head bump), added at the end with defaults that
+   keep the v425 sound. The loops get their own rack: target 'b:lp', saved in S.tfx['@lp'].rack (tfx is in PKEYS, so undo, save and
+   projects carry it). Thought through: in the page it sits between loopBus and loopPost (118), before the loop bus's own
+   filter / drive / pump; the glitch's keep path (186) taps loopPost so loops kept out of the glitch keep their fx; in C++ it is
+   racks[kLoopRack] on bus 2 right after renderLoops (the same place), and the glitch keep copy is the processed sound. The fx
+   window shows a 'loops' tab when loops are loaded or the rack has effects; the loops card has an fx button. */
 (()=>{const fxBox=document.querySelector('.card.master .m2-fx'),grid=fxBox&&fxBox.querySelector('.ptiles');if(!fxBox||!grid)return;
   const SYNC_LFO=['off','1/4','1/8','1/8t','1/16'],SYNC_DLY=['off','1/16','1/8t','1/8','1/8d','1/4t','1/4','1/4d','1/2'];
   const P=(k,l,min,max,def,o)=>Object.assign({k,l,min,max,def},o||{});
@@ -41,7 +47,7 @@
     tapeecho:{n:'Tape echo',cat:'dly',ps:[P('sync','time',0,8,6,{opts:SYNC_DLY}),P('time','ms',.03,2.4,.35,{log:1,u:'s',hideIf:p=>p.sync>0}),P('feedback','feedback',0,1.1,.45,{u:'%'}),P('wow','wow',0,1,.3,{u:'%'}),P('tone','tone',500,12000,3500,{log:1,u:'Hz'}),P('drive','drive',0,1,.3,{u:'%'}),MIX(.3)]},
     overdrive:{n:'Overdrive',cat:'drv',nat:1,ps:[P('drive','drive',0,1,.5,{u:'%'}),P('tone','tone',0,1,.5,{u:'%'}),P('level','level',0,1,.5,{u:'%'}),MIX(1)]},
     distortion:{n:'Distortion',cat:'drv',nat:1,ps:[P('drive','drive',0,1,.5,{u:'%'}),P('tone','tone',0,1,.5,{u:'%'}),P('level','level',0,1,.5,{u:'%'}),MIX(1)]},
-    tape:{n:'Tape',cat:'chr',ps:[P('drive','drive',0,1,.3,{u:'%'}),P('tone','tone',0,1,.75,{u:'%'}),P('wow','wow',0,1,0,{u:'%'}),P('flutter','flutter',0,1,0,{u:'%'}),P('hiss','hiss',0,1,0,{u:'%'}),MIX(1)]},
+    tape:{n:'Tape',cat:'chr',ps:[P('drive','drive',0,1,.3,{u:'%'}),P('tone','tone',0,1,.75,{u:'%'}),P('wow','wow',0,1,0,{u:'%'}),P('flutter','flutter',0,1,0,{u:'%'}),P('hiss','hiss',0,1,0,{u:'%'}),P('rate','wow rate',.1,4,.55,{log:1,u:'Hz'}),P('drift','drift',0,1,0,{u:'%'}),P('age','age',0,1,0,{u:'%'}),P('bump','bump',0,1,0,{u:'%'}),MIX(1)],init:{wow:.3,flutter:.2,hiss:.1,drift:.2,bump:.3}},
     lofi:{n:'Lofi',cat:'chr',ps:[P('noise','noise',0,1,.35,{u:'%'}),P('wobble','wobble',0,1,.3,{u:'%'}),P('tone','tone',0,1,.45,{u:'%'}),P('drive','age',0,1,.25,{u:'%'}),P('bits','bits',4,16,12,{int:1,u:'bit'}),MIX(1)]},
     punch:{n:'Punch',cat:'chr',ps:[P('punch','punch',0,1,.5,{u:'%'}),P('sustain','sustain',-1,1,0,{u:'%'}),P('drive','saturate',0,1,.2,{u:'%'}),P('sub','sub',0,1,0,{u:'%'}),P('freq','sub tone',30,90,50,{u:'Hz'}),P('clip','clip',0,1,.3,{u:'%'})]},
     drumbus:{n:'Drum Bus',cat:'chr',ps:[P('boom','boom',0,1,.3,{u:'%'}),P('punch','punch',0,1,.4,{u:'%'}),P('crunch','crunch',0,1,.2,{u:'%'}),P('air','air',0,1,.25,{u:'%'}),P('glue','glue',0,1,.3,{u:'%'}),MIX(1)]},
@@ -60,7 +66,7 @@
   const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
   const MAX=8;
   const R=()=>{if(!Array.isArray(S.master.rack))S.master.rack=[];return S.master.rack};
-  const defP=t=>{const o={};DEFS[t].ps.forEach(q=>o[q.k]=q.def);return o};
+  const defP=t=>{const o={};DEFS[t].ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,DEFS[t].init||{})};   /* (v426) init: where a new one starts, when that differs from the knob's default (which old saved effects keep) */
   const uid=()=>Math.random().toString(36).slice(2,9);
   const disc=t=>DEFS[t].ps.filter(q=>q.opts||q.int).map(q=>q.k);
   /* ---------- sound ---------- */
@@ -92,9 +98,9 @@
   /* every rack: the master's (S.master.rack, before the mastering EQ) and one per mixer channel (tfx[id].rack, inside the channel
      strip between its make-up gain and its pump / fader, like inserts on a desk). A rack that was never used leaves the wiring
      exactly as it was. */
-  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id)];
-  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
-  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
+  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id),'b:lp'];
+  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg==='b:lp'?'@lp':tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
+  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;if(tg==='b:lp')return [loopOut(),loopPost()];const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
   const sk=tg=>arrOf(tg).map(e=>e.id+e.t).join(','),lastS={};
   function rebuild(tg){if(tg==null){TG().forEach(rebuild);return}const io=ioOf(tg);if(!io)return;loadW();const rack=arrOf(tg),[I,O]=io;
     const ids=new Set(rack.map(e=>e.id));for(const [id,n] of NODES)if(n.tg===tg&&!ids.has(id)){kill(n);NODES.delete(id)}
@@ -141,7 +147,7 @@
     if(want.length!==have.length||want.some((x,i)=>x!==have[i]))want.forEach(x=>grid.appendChild(x))}
   /* ---------- the fx tab in the mastering window ---------- */
   let pane=null,lib=null,chainEl=null,tgEl=null,libOpen=false,curT='m';
-  const tgName=tg=>tg==='m'?'master':(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
+  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
   if(window.__pqOv){pane=__pqOv.addTab('fx','fx',()=>paintWin(true));
     pane.innerHTML='<div class="rk-tg"></div><div class="rk-chain"></div><div class="rk-lib" hidden></div>';chainEl=pane.querySelector('.rk-chain');lib=pane.querySelector('.rk-lib');tgEl=pane.querySelector('.rk-tg');
     tgEl.addEventListener('click',ev=>{const b=ev.target.closest('button[data-tg]');if(!b)return;curT=b.dataset.tg;libOpen=!arrOf(curT).length;paintWin(true)});
@@ -151,7 +157,8 @@
   window.__rk={arrOf,DEFS,CAT,changed,fmt,openWin:(...a)=>openWin(...a)};
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
-    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id)].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
+    const lpOn=(Array.isArray(S.loops)&&S.loops.some(l=>l&&(l.id||l.sid||l.name)))||arrOf('b:lp').length||curT==='b:lp';
+    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[])].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
     if(full){chainEl.innerHTML='';rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
         card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');
@@ -173,7 +180,11 @@
       b.onclick=ev=>{ev.stopPropagation();openWin(false,null,'c:'+t.id)};const lab=X.el.querySelector('.mlab');X.el.insertBefore(b,lab||null)});
     /* the other strips (Starter, buses, master) get an empty space of the same height, so every fader lines up */
     setTimeout(()=>mxEl.querySelectorAll('.ms').forEach(el=>{if(el.querySelector('.fxb'))return;const sp=document.createElement('span');sp.className='fxb fxb-sp';sp.setAttribute('aria-hidden','true');el.insertBefore(sp,el.querySelector('.mlab')||null)}),0);paintStrips()}
-  function paintStrips(){if(typeof MXS==='undefined')return;TRACKS.forEach((t,i)=>{const b=MXS[i]&&MXS[i].el&&MXS[i].el.querySelector('.fxb');if(!b)return;const r=arrOf('c:'+t.id),n=r.length,txt=n?'fx '+n:'fx';if(b.textContent!==txt)b.textContent=txt;b.classList.toggle('has',n>0);b.classList.toggle('act',r.some(e=>e.on))})}
+  /* (v426) the loops card: an fx button for the loops' own rack (target 'b:lp'), lit with how many effects it has */
+  {const f=document.querySelector('.card.loops .lps-f'),lb=f&&f.querySelector('#loopLib');if(f&&!f.querySelector('.lp-fx')){const b=document.createElement('button');b.className='lp-fx';b.textContent='fx';b.title='Effects on the loops';
+    b.onclick=ev=>{ev.stopPropagation();openWin(false,null,'b:lp')};f.insertBefore(b,lb||null)}}
+  function paintLpFx(){const b=document.querySelector('.card.loops .lp-fx');if(!b)return;const n=arrOf('b:lp').length,t=n?'fx '+n:'fx';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',n>0)}
+  function paintStrips(){paintLpFx();if(typeof MXS==='undefined')return;TRACKS.forEach((t,i)=>{const b=MXS[i]&&MXS[i].el&&MXS[i].el.querySelector('.fxb');if(!b)return;const r=arrOf('c:'+t.id),n=r.length,txt=n?'fx '+n:'fx';if(b.textContent!==txt)b.textContent=txt;b.classList.toggle('has',n>0);b.classList.toggle('act',r.some(e=>e.on))})}
   {const _b=buildMixer;buildMixer=function(){_b.apply(this,arguments);addStripBtns()}}addStripBtns();
   /* keep in step: project loads, undo, and the audio starting */
   /* keep in step with project loads and undo. The window's cards are only rebuilt when effects are added, removed or moved;
@@ -211,6 +222,7 @@ body.look-studio .mixer .ms .fxb,.daw .mixer .ms .fxb{border-radius:0;box-shadow
 .rk-k{display:grid!important;grid-template-columns:repeat(4,minmax(52px,1fr));gap:10px 6px}
 .rk-addc{flex:0 0 120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:var(--dk-r2,10px);background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:inherit;cursor:pointer;opacity:.7;font:10px var(--f-mono)}
 .rk-addc b{font:300 28px/1 var(--f-linje,inherit)}.rk-addc:hover{opacity:1}.rk-addc[hidden]{display:none}
+.lps-f .lp-fx{margin-left:auto;margin-right:6px}.lps-f .lp-fx.on{box-shadow:inset 0 0 0 1px currentColor}
 .rk-empty{align-self:center;font:11px var(--f-mono);opacity:.5;padding:0 12px}
 .rk-lib{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.rk-lib[hidden]{display:none}
 .rk-cat{display:flex;flex-direction:column;gap:4px}.rk-cat b{font:600 10px var(--f-mono);letter-spacing:.08em;color:var(--cc);padding:2px 0 4px}

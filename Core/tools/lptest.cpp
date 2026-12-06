@@ -37,5 +37,16 @@ int main(int argc, char** argv) {
     setLoop(up, "lpst:0"); expect(pitch() == 0, "locked, the copy not here yet: plays as before");
     std::vector<float> st((size_t)(n * up)); for (size_t i = 0; i < st.size(); ++i) st[i] = (float)(.4 * std::sin(2 * M_PI * 440 * i / sr));   // the stretched copy: longer, same pitch
     h->addSample("lpst:0", st.data(), st.data(), (int)st.size()); h->rebindSamples(); expect(pitch() == 2, "locked, with the copy: 2 semitones up");
+    {   // (v426) the loops' own fx rack (S.tfx['@lp'].rack): a crush at 3 bits adds the 3rd harmonic to the 440 Hz loop
+        setLoop(0, nullptr); h->setPlaying(false); run(40); h->setPlaying(true); run(200); const auto y0 = run(400);
+        Value rk; blonda::json::parse(R"([{"id":"lc","t":"crush","on":1,"p":{"bits":3,"rate":1,"mix":1}}])", rk);
+        P.at("tfx").at("@lp").at("rack") = rk; h->update(blonda::json::dump(P), &err); run(4);
+        h->setPlaying(false); run(40); h->setPlaying(true); run(200); const auto y1 = run(400);
+        const double h0 = goertzel(y0, 1320, sr), h1 = goertzel(y1, 1320, sr); std::printf("     1320 Hz: without %.5f  with %.5f\n", h0, h1);
+        expect(h1 > h0 * 2.5, "a crush in the loops' rack changes the loop");
+        P.at("tfx").at("@lp").at("rack") = Value::array(); h->update(blonda::json::dump(P), &err); run(4);
+        h->setPlaying(false); run(40); h->setPlaying(true); run(200); const auto y2 = run(400);
+        expect(goertzel(y2, 1320, sr) < h0 * 2 + 1e-5, "an empty loops rack: the loop as it was");
+    }
     std::printf("%s\n", fails ? "FAILED" : "all ok"); return fails ? 1 : 0;
 }

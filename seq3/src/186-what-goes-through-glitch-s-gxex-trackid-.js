@@ -26,7 +26,7 @@ function gxrEnsure(){if(GXR.k)return GXR.k;if(!ctx||!A||!A.ch||!A.ch.length||!A.
   gxMirror(A.rp&&A.rp.dry&&A.rp.dry.gain,rpg.gain);gxMirror(A.pre.gain,pg.gain);
   try{applyMaster()}catch(e){globalThis.__el&&globalThis.__el(e)}
   TRACKS.forEach((t,i)=>{const ch=A.ch[i];if(!ch)return;const g=G(0);(ch.pan||ch.g).connect(g);g.connect(bus[t.mel?'sy':'dr'].in);K.gate[t.id]=g});
-  try{const lb=loopOut(),g=G(0);lb.connect(g);g.connect(bus.lp.in);K.gate['@lp']=g}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{const lb=(loopOut(),loopPost()),g=G(0);lb.connect(g);g.connect(bus.lp.in);K.gate['@lp']=g}catch(e){globalThis.__el&&globalThis.__el(e)}
   if(GX.node)try{pg.connect(GX.node,0,1)}catch(e){globalThis.__el&&globalThis.__el(e)}
   /* the copies follow the real buses: their settings and their pump */
   const swap=fn=>{const rb=A.buses,rd=A.duck;A.buses=bus;A.duck=duck;try{fn()}catch(e){globalThis.__el&&globalThis.__el(e)}finally{A.buses=rb;A.duck=rd}};

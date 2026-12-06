@@ -25,6 +25,7 @@
 namespace blonda {
 
 constexpr int kTracks = 24, kSteps = 16, kPatterns = 4;
+constexpr int kRacks = kTracks + 2, kLoopRack = kTracks + 1;   // FX racks: 0 master, 1 + i channel i, kLoopRack the loops (v426, web 'b:lp')
 // the web layout (v213+): drums 0–5 and 10–19, synths 6–9 and 20–23. Synth arrays use the synth index k (0–7);
 // drum-side arrays are sized kTracks and indexed by the track itself.
 constexpr int kMel = 8;
@@ -98,7 +99,7 @@ struct Project {
     std::array<MotorState, kMel> motor;
     int world = 0;   // web: S.world (colour world, the sound does not change)
     float glitchAmt = 0; int glitchMask = 0x7F;
-    std::array<std::vector<FxEntry>, kTracks + 1> racks;   // FX racks: [0] the master's (S.master.rack), [1 + i] channel i's (S.tfx[id].rack)
+    std::array<std::vector<FxEntry>, kRacks> racks;   // FX racks: [0] the master's (S.master.rack), [1 + i] channel i's (S.tfx[id].rack), [kLoopRack] the loops' (S.tfx['@lp'].rack)
     std::array<bool, kTracks> gxEx{}; bool gxExStx = false, gxExLp = false;   // S.gxEx: sounds kept out of the glitch (a track, '@stx' the Starter, '@lp' the loops)
     std::array<int, 8> glitchPar{-1, -1, -1, -1, -1, -1, -1, -1};   // S.glitch.par[fx]: the chosen value index per effect (-1 none)
     struct GfxBlock { int s = 0, fx = 0; float len = 1, sl = .5f; int v = -1; };   // a written glitch (S.gfx[pattern]): step, effect, steps, slice, own value
@@ -314,7 +315,7 @@ public:
     void clipQueue(const ClipQ& q);
     /// FX racks made off the audio thread (Host): racks[t] non-null replaces target t (0 master, 1 + i channel i); the old ones are
     /// put back into `racks` for the caller to free
-    void swapRacks(std::array<FxRack*, kTracks + 1>& racks);
+    void swapRacks(std::array<FxRack*, kRacks>& racks);
     void render(float* L, float* R, int frames);
     int currentStep() const { return audible_; }   // the step you hear right now (-1 when stopped)
     double timeSec() const { return (double)frame_ / sr_; }
@@ -433,7 +434,7 @@ private:
     std::array<BusRt, 3> kb_; std::vector<float> keepL_, keepR_; bool gxKeep_ = false;
     double brisModT0_ = 0; Noise brisRng_;   // bris modulation (web piece 187): song start for free LFOs / steps, the per-note random value
     bool brisMod(int k, float vel, float len, long long frame, BrisParams& out);   // this note's settings moved by S.mods.bris
-    std::array<FxRack*, kTracks + 1> rack_{};   // the racks playing (owned here, freed by the Host)
+    std::array<FxRack*, kRacks> rack_{};   // the racks playing (owned here, freed by the Host)
     // clips playing: per track pattern (-1 = silent), loops on/off, the queue and the last scene (web CLX)
     std::array<int8_t, kTracks> clipPlay_{}; bool clipLp_ = false, clipStx_ = false, clipActive_ = false; ClipQ clipQ_{}; int clipLast_ = 0;
     bool clipBar();

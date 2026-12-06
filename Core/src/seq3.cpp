@@ -240,6 +240,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             if (e["p"].type == json::Value::Object) for (const auto& kv : e["p"].obj) { const int k = fxKeyOf(kv.first); if (k >= 0 && kv.second.type == json::Value::Number) { f.p[k] = (float)kv.second.num; f.has[k] = true; } }
             out.push_back(f); } };
     rackOf(S["master"]["rack"], racks[0]); for (int i = 0; i < kTracks; ++i) rackOf(S["tfx"][kTrackIds[i]]["rack"], racks[1 + i]);
+    rackOf(S["tfx"]["@lp"]["rack"], racks[kLoopRack]);   // (v426) the loops' rack (web 213 'b:lp')
     gxEx.fill(false); gxExStx = gxExLp = false;
     if (S["gxEx"].type == json::Value::Object) for (const auto& kv : S["gxEx"].obj) { if (!(kv.second.type == json::Value::Number ? kv.second.num != 0 : kv.second.type == json::Value::Bool ? kv.second.b : false)) continue;
         if (kv.first == "@stx") gxExStx = true; else if (kv.first == "@lp") gxExLp = true; else for (int i = 0; i < kTracks; ++i) if (kv.first == kTrackIds[i]) gxEx[i] = true; }
@@ -1100,12 +1101,12 @@ bool Seq3::brisMod(int k, float vel, float len, long long frame, BrisParams& out
         float x = std::max(0.f, std::min(R.max, *f + R.amt * modSrcOf(M, R.src, t, t, nl, vel, rnd, P_.bpm, brisModT0_) * R.max)); if (R.step > 0) x = std::round(x / R.step) * R.step; *f = x; }
     return true;
 }
-void Seq3::swapRacks(std::array<FxRack*, kTracks + 1>& r) {
-    for (int t = 0; t <= kTracks; ++t) if (r[t]) std::swap(rack_[t], r[t]);
+void Seq3::swapRacks(std::array<FxRack*, kRacks>& r) {
+    for (int t = 0; t < kRacks; ++t) if (r[t]) std::swap(rack_[t], r[t]);
     rackParams();
 }
 void Seq3::rackParams() {   // the project's knobs into the racks; a rack whose effects no longer match waits for its new rack
-    for (int t = 0; t <= kTracks; ++t) { FxRack* R = rack_[t]; if (!R) continue; const auto& E = P_.racks[t]; if ((int)E.size() != R->n) continue;
+    for (int t = 0; t < kRacks; ++t) { FxRack* R = rack_[t]; if (!R) continue; const auto& E = P_.racks[t]; if ((int)E.size() != R->n) continue;
         bool same = true; for (int k = 0; k < R->n; ++k) same = same && R->fx[k]->type() == E[k].type; if (!same) continue;
         for (int k = 0; k < R->n; ++k) R->fx[k]->set(E[k], P_.bpm); }
 }
@@ -1216,6 +1217,10 @@ void Seq3::render(float* L, float* R, int frames) {
         else { stxPo_ = 0; stxMo_ *= .9f; }
         for (int x = 0; x < n; ++x) { bus_[3].L[x] += orbL_[x]; bus_[3].R[x] += orbR_[x]; }   // Orbit → its own bus (web v345 A.buses.or.in)
         renderLoops(b0, n);   // web: loopBus -> loopar bus -> dry
+        if (rack_[kLoopRack] && rack_[kLoopRack]->n > 0) {   // (v426) the loops' fx rack, between loopBus and the loop bus (web 118 loopOut -> rack -> loopPost)
+            rack_[kLoopRack]->process(bus_[2].L.data(), bus_[2].R.data(), n);
+            if (gxKeep_ && P_.gxExLp) { std::memcpy(kb_[2].L.data(), bus_[2].L.data(), sizeof(float) * n); std::memcpy(kb_[2].R.data(), bus_[2].R.data(), sizeof(float) * n); }   // the glitch's keep path taps loopPost
+        }
         if (stxWasOn_ && !P_.stx.on) { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)b0 / sr_); } stxWasOn_ = P_.stx.on;   // web: turning the Starter off kills its fx
         if (P_.stx.eng) stxFx_.process(bus_[1].L.data(), bus_[1].R.data(), n, (long long)b0);   // web 181 busFx: filter → dip → the Starter's fx, at the synth bus input
         for (int b = 0; b < kBuses; ++b) processBus(b, n);

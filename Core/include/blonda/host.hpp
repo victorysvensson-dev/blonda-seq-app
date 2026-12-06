@@ -25,7 +25,7 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 class Host {
 public:
     enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud, Knob };
-    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kTracks + 1>* racks = nullptr; Seq3::ClipQ* clip = nullptr; char key[48] = {}; };   // key: Knob (a knob's MIDI-learn key)
+    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kRacks>* racks = nullptr; Seq3::ClipQ* clip = nullptr; char key[48] = {}; };   // key: Knob (a knob's MIDI-learn key)
 
     ~Host() { shutdown(); }
 
@@ -35,7 +35,7 @@ public:
         Project p; if (!p.loadJSON(json, err)) return false;
         base_ = json; hist_.clear(); redo_.clear();   // undo does not reach into another project
         ui = p; auto* e = new Seq3(); e->setWant(&want_); e->prepare(sampleRate); e->load(p);   // allocations happen here, not in audio
-        { rackSig_.fill(std::string()); std::array<FxRack*, kTracks + 1> r{}; buildRacks(p, r); e->swapRacks(r); for (auto* x : r) delete x; }
+        { rackSig_.fill(std::string()); std::array<FxRack*, kRacks> r{}; buildRacks(p, r); e->swapRacks(r); for (auto* x : r) delete x; }
         Cmd c; c.type = Swap; c.engine = e; send(c); bindSig_.clear(); rebindSamples(); return true;
     }
     void togglePlay() { Cmd c; c.type = Play; send(c); }
@@ -45,7 +45,7 @@ public:
         auto* p = new Project(); if (!p->loadJSON(json, err)) { delete p; return false; }
         ui = *p; base_ = json;
         Cmd c; c.type = Update; c.proj = p; send(c);
-        { auto* r = new std::array<FxRack*, kTracks + 1>{}; if (buildRacks(ui, *r)) { Cmd f; f.type = Racks; f.racks = r; send(f); } else delete r; }
+        { auto* r = new std::array<FxRack*, kRacks>{}; if (buildRacks(ui, *r)) { Cmd f; f.type = Racks; f.racks = r; send(f); } else delete r; }
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i)) { Cmd r; r.type = Region; r.a = i; r.reg = regionFor(ui, i); send(r); }
         rebindSamples();
         return true;
@@ -735,10 +735,10 @@ private:
     std::vector<Snap> hist_, redo_;
     void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } delete c.clip; } }
     // FX racks: what each target's rack holds (ids and effects); a target whose list changed gets new effects, made here
-    std::array<std::string, kTracks + 1> rackSig_;
-    bool buildRacks(const Project& p, std::array<FxRack*, kTracks + 1>& out) {
+    std::array<std::string, kRacks> rackSig_;
+    bool buildRacks(const Project& p, std::array<FxRack*, kRacks>& out) {
         bool any = false;
-        for (int t = 0; t <= kTracks; ++t) {
+        for (int t = 0; t < kRacks; ++t) {
             std::string sig; for (const auto& e : p.racks[t]) { sig += e.id; sig += ':'; sig += std::to_string(e.type); sig += ','; }
             if (sig == rackSig_[t]) continue; rackSig_[t] = sig; any = true;
             auto* R = new FxRack(); for (const auto& e : p.racks[t]) if (R->n < 8) R->fx[R->n++] = new blonda::Fx(e.type, sampleRate, e, p.bpm);

@@ -66,8 +66,11 @@ function smpVoice(id,t,v,p,out,tid){const sm=SMP.get(id);if(!sm||!sm.buf){ensure
   if(tid==='hat'||tid==='ohat')hatChoke(g,tid==='ohat',t);if(tid==='kick')pump(t)}
 
 /* tempo-synced loops: repitched so N bars always fill N bars at the current BPM */
-let loopBus=null;
-function loopOut(){if(!loopBus){loopBus=ctx.createGain();loopBus.connect(A.buses?A.buses.lp.in:A.dry)}return loopBus}
+/* (v426) the loops sum in loopBus, go through their fx rack (213, target 'b:lp', S.tfx['@lp'].rack) and leave from loopPost
+   to the loop bus; the glitch's keep path (186) taps loopPost, so loops kept out of the glitch keep their fx */
+let loopBus=null,loopPostN=null;
+function loopPost(){if(!loopPostN){loopPostN=ctx.createGain();loopPostN.connect(A.buses?A.buses.lp.in:A.dry)}return loopPostN}
+function loopOut(){if(!loopBus){loopBus=ctx.createGain();loopBus.connect(loopPost())}return loopBus}
 function loopsBar(t,bar){(S.loops||[]).forEach((L,k)=>{if(!L.sid||!L.on)return;const sm=SMP.get(L.sid);if(!sm||!sm.buf){ensureBuf(sm);return}
   const bars=L.bars||sm.bars||1;if(bar%bars!==0)return;const barD=240/S.bpm,dur=bars*barD,rate=S.bpm/sm.bpm;
   const src=ctx.createBufferSource(),g=ctx.createGain(),lv=L.vol*(sm.norm||1)*.8;{const lb=loopBuf(L,sm);src.buffer=lb?lb[0]:sm.buf;src.playbackRate.value=lb?lb[1]:rate}
