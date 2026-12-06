@@ -1,0 +1,2 @@
+Core/src/stx.cpp:26:13: warning: unused function 'panMono' [-Wunused-function]
+2026-12-06 10:36:15.254 appintentsmetadataprocessor[4290:16520] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
