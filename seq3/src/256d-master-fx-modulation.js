@@ -30,7 +30,7 @@
     A.dRet.gain.setTargetAtTime(X.echo.on?echo:0,t,TC);A.rRet.gain.setTargetAtTime(X.space.on?space*.7:0,t,TC);A.fb.gain.setTargetAtTime(fb,t,TC);
     const dr=X.tape.on?drive:0;if(acc['m.drive']!=null){A.shaper.curve=driveCurve(dr);A.pre.gain.setTargetAtTime((1+dr*.8)*.5/DRV_H,t,TC);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/.5,t,TC)}
     A.tapeLp.frequency.setTargetAtTime(X.tape.on?3500*Math.pow(5.5,color):20000,t,TC);
-    A.crushWet.gain.setTargetAtTime(X.crush.on?cmix:0,t,TC);A.crushDry.gain.setTargetAtTime(X.crush.on?1-cmix*.6:1,t,TC);if(bits!==lastBits){lastBits=bits;A.crush.curve=crushCurve(bits)}
+    A.crushWet.gain.setTargetAtTime(X.crush.on?cmix:0,t,TC);A.crushDry.gain.setTargetAtTime(X.crush.on?1-cmix:1,t,TC);if(bits!==lastBits){lastBits=bits;A.crush.curve=crushCurve(bits)}
     if(acc['m.filter']!=null){A.lp.frequency.setTargetAtTime(f<0?200*Math.pow(100,1+f):20000,t,TC);A.hp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):20,t,TC)}
     const R=window.__mrack;if(R){const by={};for(const k in acc){if(!k.startsWith('r.'))continue;const p=k.split('.');(by[p[1]]=by[p[1]]||{})[p.slice(2).join('.')]=acc[k]}
       R.list().forEach(e=>{const o=by[e.id];if(!o)return;const d=R.DEFS[e.t],p2=Object.assign({},e.p);for(const kk in o){const q=d.ps.find(x=>x.k===kk);if(!q)continue;const tt={lo:q.min,hi:q.max,lg:q.log?1:0,int:q.int?1:0};p2[kk]=fromN(tt,toN(tt,e.p[kk])+o[kk])}R.send(e,p2)})}}

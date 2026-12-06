@@ -586,7 +586,7 @@ void Seq3::masterTargets(const MasterParams& m, const FxParams& X) {
     const float dr = X.tapeOn ? m.drive : 0.f; pre_.setTau(.03f, sr_); pre_.target = (1 + dr * .8f) * .5f / kDriveH; post_.setTau(.03f, sr_); post_.target = kDriveH / (1 + dr * .75f) / .5f;
     mfxDrive_ = m.drive; mfxBits_ = (int)X.crushBits;
     tapeF_.setTau(.05f, sr_); tapeF_.target = X.tapeOn ? 3500.f * std::pow(5.5f, X.tapeColor) : 20000.f;
-    crushWet_.setTau(.03f, sr_); crushWet_.target = X.crushOn ? X.crushMix : 0.f; crushDry_.setTau(.03f, sr_); crushDry_.target = X.crushOn ? 1 - X.crushMix * .6f : 1.f;
+    crushWet_.setTau(.03f, sr_); crushWet_.target = X.crushOn ? X.crushMix : 0.f; crushDry_.setTau(.03f, sr_); crushDry_.target = X.crushOn ? 1 - X.crushMix : 1.f;   // (v423) a true mix, as the page
     fb_.setTau(.05f, sr_); fb_.target = X.echoFb; dRet_.setTau(.03f, sr_); dRet_.target = X.echoOn ? m.echo : 0.f; rRet_.setTau(.03f, sr_); rRet_.target = X.spaceOn ? m.space * .7f : 0.f;
 }
 // (v349) which knob each master fx modulation row moves (web 257d targets): the classic ones, or a knob of the master rack by its id

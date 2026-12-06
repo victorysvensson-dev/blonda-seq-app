@@ -250,12 +250,24 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     const mk=(lab,v)=>{const b=document.createElement('button');b.textContent=lab;b.classList.toggle('on',v===null?c.c==null:c.c===v);b.onclick=()=>{pushHist();if(v===null)delete c.c;else c.c=v;save();renderInsp();chopHit(sins.ti,v===null?sins.s%n:v)};G.appendChild(b)};
     mk('auto',null);for(let k=0;k<n;k++)mk(String(k+1),k)}})();
 /* a track that plays a sample is named after it (pattern rows, pads, mixer); ✂ = chopped */
-function trkLabel(i,mx){mx=mx||12;const t=TRACKS[i],dm=S.dk[t.id]||'';if(!dm.startsWith('smp:'))return t.name;const sm=SMP.get(dm.slice(4));if(!sm)return t.name;
-  let n=String(sm.name||'').replace(/\.(wav|wave|aif|aiff|mp3|m4a|flac|ogg|caf)$/i,'').replace(/[_]+/g,' ').trim()||t.name;if(n.length>mx)n=n.slice(0,mx-1)+'…';return (chopOf(t.id)?'✂ ':'')+n}
-function paintNames(){TRACKS.forEach((t,i)=>{const lab=trkLabel(i),gl=trkLabel(i,99).replace(/^✂ /,'').slice(0,6).trim(),own=lab===t.name,tip=own?t.name:t.name+' · '+lab;
-  const row=gridEl&&trkRowEl(i),nm=row&&row.querySelector('.rl .nm');if(nm&&nm.textContent!==gl){nm.textContent=gl;nm.classList.toggle('smpn',!own);row.querySelector('.rl').title=tip}
+/* (v423) a track is named after what it plays, everywhere: its sample's name, the DUNK (orbit) sound's name, else the drum's own
+   name (t.base). TRACKS[i].name itself is that name (a getter, below), so every list, tab, mixer strip, menu and export follows
+   when the sound changes – no fixed names like conga or clave for a track that plays something else. Synth tracks already follow their instrument (101). */
+const TRK_INSTR=new Set(['conga','cowbell','clave','tom','rim','shaker','tick','snap']);
+function trkLabel(i,mx){mx=mx||12;const t=TRACKS[i],base=t.mel?t.name:(t.base||t.name),dm=(S&&S.dk&&S.dk[t.id])||'';let n='';
+  if(dm.startsWith('smp:')){const sm=SMP.get(dm.slice(4));if(sm)n=String(sm.name||'').replace(/\.(wav|wave|aif|aiff|mp3|m4a|flac|ogg|caf)$/i,'').replace(/[_]+/g,' ').trim()}
+  else if(dm.startsWith('dk:')){try{const c=+dm.slice(3),d=S.dunk;n=d&&Array.isArray(d.p)&&d.p[c]&&typeof d.p[c].name==='string'?d.p[c].name.trim():''}catch(e){n=''}}
+  else{/* a drum model other than the track's own (a Conga track set to cowbell is a Cowbell, a Kick set to 808 a Kick 808) */
+    const own=t.dm||'',L=DKM[t.kind||(t.id==='ohat'?'hat':t.id)]||[];if(dm!==own){const m=L.find(x=>x[0]===dm);if(m){const kb=(t.kind&&(TRACKS.find(o=>o.id===t.kind)||{}).base)||base;
+      n=TRK_INSTR.has(m[0])?m[1]:(m[0]?kb+' '+m[1]:kb);n=n.charAt(0).toUpperCase()+n.slice(1)}}}
+  if(!n)return base;if(n.length>mx)n=n.slice(0,mx-1)+'…';return (dm.startsWith('smp:')&&chopOf(t.id)?'✂ ':'')+n}
+/* 101 already keeps the fixed name in t.base (and gives the synth tracks a getter by their instrument) */
+TRACKS.forEach((t,i)=>{if(t.mel)return;if(!('base' in t))t.base=t.name;Object.defineProperty(t,'name',{configurable:true,enumerable:true,get(){try{return trkLabel(i,40).replace(/^✂ /,'')}catch(e){return t.base}},set(v){t.base=v}})});
+window.__trkName={TRACKS,label:(i,mx)=>trkLabel(i,mx)};
+function paintNames(){TRACKS.forEach((t,i)=>{const B=t.mel?t.name:(t.base||t.name),lab=trkLabel(i),gl=trkLabel(i,16).replace(/^✂ /,''),own=lab===B,tip=own?B:B+' · '+lab;
+  const row=gridEl&&trkRowEl(i),nm=row&&row.querySelector('.rl .nm');if(nm){if(nm.textContent!==gl){nm.textContent=gl;nm.classList.toggle('smpn',!own&&String(S.dk[t.id]||'').startsWith('smp:'))}const rl=row.querySelector('.rl');if(rl.title!==tip)rl.title=tip}
   const p=padEls[i],b=p&&p.querySelector('b');if(b&&b.textContent!==lab.toLowerCase()&&b.textContent!==lab){b.textContent=own?t.name:lab;p.title=tip}
-  const X=MXS[i];if(X){const sp=X.el.querySelector('.nm span'),ml=X.el.querySelector('.mlab'),low=own?t.name.toLowerCase():lab;if(sp&&sp.textContent!==low){sp.textContent=low;X.el.title=tip}if(ml&&ml.textContent!==low)ml.textContent=low}})}
+  const X=MXS[i];if(X){const sp=X.el.querySelector('.nm span'),ml=X.el.querySelector('.mlab'),low=lab.toLowerCase();if(sp&&sp.textContent!==low){sp.textContent=low;X.el.title=tip}if(ml&&ml.textContent!==low)ml.textContent=low}})}
 {const _rc=renderCells;renderCells=function(){const r=_rc.apply(this,arguments);try{paintNames()}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
 {const _ah=assignHit;assignHit=function(){const r=_ah.apply(this,arguments);setTimeout(paintNames,30);return r}}
 setInterval(()=>{try{paintNames()}catch(e){globalThis.__el&&globalThis.__el(e)}},1500);

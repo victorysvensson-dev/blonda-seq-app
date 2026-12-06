@@ -83,7 +83,7 @@ function applyMaster(){if(!ctx)return;const m=S.master,t=ctx.currentTime,f=m.fil
   A.hp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):20,t,.03);
   const X=S.fx,dr=X.tape.on?m.drive:0;A.shaper.curve=driveCurve(dr);/* 6 dB less into the tape stage (the mix peaks above 0 dBFS), made up after it – the compressor and limiter catch the peaks cleanly */A.pre.gain.setTargetAtTime((1+dr*.8)*.5/DRV_H,t,.03);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/.5,t,.03);
   A.tapeLp.frequency.setTargetAtTime(X.tape.on?3500*Math.pow(5.5,X.tape.color):20000,t,.05);A.crush.curve=crushCurve(X.crush.bits);
-  A.crushWet.gain.setTargetAtTime(X.crush.on?X.crush.mix:0,t,.03);A.crushDry.gain.setTargetAtTime(X.crush.on?1-X.crush.mix*.6:1,t,.03);A.fb.gain.setTargetAtTime(X.echo.fb,t,.05);
+  A.crushWet.gain.setTargetAtTime(X.crush.on?X.crush.mix:0,t,.03);A.crushDry.gain.setTargetAtTime(X.crush.on?1-X.crush.mix:1,t,.03)/* (v423) a true mix: at 100 % only the crushed sound */;A.fb.gain.setTargetAtTime(X.echo.fb,t,.05);
   A.dRet.gain.setTargetAtTime(X.echo.on?m.echo:0,t,.03);A.rRet.gain.setTargetAtTime(X.space.on?m.space*.7:0,t,.03);
   A.dl.delayTime.setTargetAtTime(60/S.bpm*X.echo.time,t,.05);A.out.gain.setTargetAtTime(m.vol,t,.03)}
 function applyAll(){TRACKS.forEach((_,i)=>applyTrack(i));applyMaster()}

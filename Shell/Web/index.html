@@ -2996,7 +2996,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v422</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v423</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3745,7 +3745,7 @@ function applyMaster(){if(!ctx)return;const m=S.master,t=ctx.currentTime,f=m.fil
   A.hp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):20,t,.03);
   const X=S.fx,dr=X.tape.on?m.drive:0;A.shaper.curve=driveCurve(dr);/* 6 dB less into the tape stage (the mix peaks above 0 dBFS), made up after it – the compressor and limiter catch the peaks cleanly */A.pre.gain.setTargetAtTime((1+dr*.8)*.5/DRV_H,t,.03);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/.5,t,.03);
   A.tapeLp.frequency.setTargetAtTime(X.tape.on?3500*Math.pow(5.5,X.tape.color):20000,t,.05);A.crush.curve=crushCurve(X.crush.bits);
-  A.crushWet.gain.setTargetAtTime(X.crush.on?X.crush.mix:0,t,.03);A.crushDry.gain.setTargetAtTime(X.crush.on?1-X.crush.mix*.6:1,t,.03);A.fb.gain.setTargetAtTime(X.echo.fb,t,.05);
+  A.crushWet.gain.setTargetAtTime(X.crush.on?X.crush.mix:0,t,.03);A.crushDry.gain.setTargetAtTime(X.crush.on?1-X.crush.mix:1,t,.03)/* (v423) a true mix: at 100 % only the crushed sound */;A.fb.gain.setTargetAtTime(X.echo.fb,t,.05);
   A.dRet.gain.setTargetAtTime(X.echo.on?m.echo:0,t,.03);A.rRet.gain.setTargetAtTime(X.space.on?m.space*.7:0,t,.03);
   A.dl.delayTime.setTargetAtTime(60/S.bpm*X.echo.time,t,.05);A.out.gain.setTargetAtTime(m.vol,t,.03)}
 function applyAll(){TRACKS.forEach((_,i)=>applyTrack(i));applyMaster()}
@@ -5130,14 +5130,14 @@ $('#songBtn').onclick=()=>{S.song=S.song?0:1;songStart=true;renderChain();save()
 /* ---------------- plugins ---------------- */
 let irT=0;function queueIR(){clearTimeout(irT);irT=setTimeout(()=>{if(ctx){const b=makeIR(ctx,S.fx.space.size,2.8);if(!(window.__irSwap&&__irSwap(b)))A.cv.buffer=b}},250)}
 const PLUGS=[
- {id:'echo',name:'Echo',sub:'Delay',c:'#3D6CF5',ic:'<circle cx="5" cy="9" r="3.2"/><circle cx="10.6" cy="9" r="2.2"/><circle cx="14.7" cy="9" r="1.3"/>',
+ {id:'echo',name:'Echo',sub:'Delay',rt:'send',how:'Each track sends to it with its echo knob',c:'#3D6CF5',ic:'<circle cx="5" cy="9" r="3.2"/><circle cx="10.6" cy="9" r="2.2"/><circle cx="14.7" cy="9" r="1.3"/>',
   ps:[{l:'mix',min:0,max:1,u:'%',g:()=>S.master.echo,s:v=>{S.master.echo=v}},{l:'feedback',min:0,max:.85,u:'%',g:()=>S.fx.echo.fb,s:v=>{S.fx.echo.fb=v}},
-      {l:'tid',opts:[.5,.75,1,1.5],names:['1/8','3/16','1/4','3/8'],g:()=>S.fx.echo.time,s:v=>{S.fx.echo.time=v}}]},
- {id:'space',name:'Space',sub:'Reverb',c:'#8E7CFF',ic:'<path d="M3 14a6 6 0 0 1 12 0M5.6 14a3.4 3.4 0 0 1 6.8 0"/><circle cx="9" cy="14" r="1"/>',
-  ps:[{l:'mix',min:0,max:1,u:'%',g:()=>S.master.space,s:v=>{S.master.space=v}},{l:'storlek',min:.6,max:6,u:'s',dec:1,g:()=>S.fx.space.size,s:v=>{S.fx.space.size=v;queueIR()}}]},
- {id:'tape',name:'Tape',sub:'Saturation',c:'#FF6A1A',ic:'<circle cx="5.5" cy="8.5" r="3"/><circle cx="12.5" cy="8.5" r="3"/><path d="M5.5 11.5h7"/>',
-  ps:[{l:'drive',min:0,max:1,u:'%',g:()=>S.master.drive,s:v=>{S.master.drive=v}},{l:'ton',min:0,max:1,u:'%',g:()=>S.fx.tape.color,s:v=>{S.fx.tape.color=v}}]},
- {id:'crush',name:'Crush',sub:'Bitcrusher',c:'#27B26B',ic:'<path d="M3 15h3v-3h3V9h3V6h3"/>',
+      {l:'time',opts:[.5,.75,1,1.5],names:['1/8','3/16','1/4','3/8'],g:()=>S.fx.echo.time,s:v=>{S.fx.echo.time=v}}]},
+ {id:'space',name:'Space',sub:'Reverb',rt:'send',how:'Each track sends to it with its space knob',c:'#8E7CFF',ic:'<path d="M3 14a6 6 0 0 1 12 0M5.6 14a3.4 3.4 0 0 1 6.8 0"/><circle cx="9" cy="14" r="1"/>',
+  ps:[{l:'mix',min:0,max:1,u:'%',g:()=>S.master.space,s:v=>{S.master.space=v}},{l:'size',min:.6,max:6,u:'s',dec:1,g:()=>S.fx.space.size,s:v=>{S.fx.space.size=v;queueIR()}}]},
+ {id:'tape',name:'Tape',sub:'Saturation',rt:'mix',how:'Works on the whole mix',c:'#FF6A1A',ic:'<circle cx="5.5" cy="8.5" r="3"/><circle cx="12.5" cy="8.5" r="3"/><path d="M5.5 11.5h7"/>',
+  ps:[{l:'drive',min:0,max:1,u:'%',g:()=>S.master.drive,s:v=>{S.master.drive=v}},{l:'tone',min:0,max:1,u:'%',g:()=>S.fx.tape.color,s:v=>{S.fx.tape.color=v}}]},
+ {id:'crush',name:'Crush',sub:'Bitcrusher',rt:'mix',how:'Works on the whole mix · a single track gets crush in its own fx',c:'#27B26B',ic:'<path d="M3 15h3v-3h3V9h3V6h3"/>',
   ps:[{l:'bits',min:2,max:12,u:'bit',int:1,g:()=>S.fx.crush.bits,s:v=>{S.fx.crush.bits=v}},{l:'mix',min:0,max:1,u:'%',g:()=>S.fx.crush.mix,s:v=>{S.fx.crush.mix=v}}]},
 ];
 const pIdx={};let pSel='echo';
@@ -5148,19 +5148,21 @@ function renderPlug(pl){if(!pl.el)return;const q=pl.ps[pIdx[pl.id]],f=fmtP(q,q.g
   t.querySelector('.pnum span').textContent=f.n;t.querySelector('.pnum sup').textContent=f.u;
   t.querySelector('.pcap').textContent=q.l+' · '+(pIdx[pl.id]+1)+'/'+pl.ps.length}
 function renderPlugs(){PLUGS.forEach(renderPlug)}
-PLUGS.forEach(pl=>{pIdx[pl.id]=0;const t=document.createElement('div');t.className='ptile';t.style.setProperty('--pc',pl.c);
-  t.innerHTML=`<div class="ptl-h"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4">${pl.ic}</svg><div class="nm">${pl.name}<br>${pl.sub}</div></div>
-  <button class="pedit" aria-label="Byt parameter för ${pl.name}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9.5 2.5l2 2L5 11H3V9z"/></svg></button>
-  <div class="pfoot"><div><div class="pcap"></div><div class="pnum" title="Dra upp/ner"><span></span><sup></sup></div></div>
+PLUGS.forEach(pl=>{pIdx[pl.id]=0;const t=document.createElement('div');t.className='ptile';t.style.setProperty('--pc',pl.c);t.title=pl.how;
+  t.innerHTML=`<div class="ptl-h"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4">${pl.ic}</svg><div class="nm">${pl.name} <span class="prt">· ${pl.rt}</span><br>${pl.sub}</div></div>
+  <button class="pedit" aria-label="Next parameter of ${pl.name}"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9.5 2.5l2 2L5 11H3V9z"/></svg></button>
+  <div class="pfoot"><div><div class="pcap"></div><div class="pnum" title="Drag up / down"><span></span><sup></sup></div></div>
   <button class="pact"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5.2l2 2 4-4.4"/></svg><span>active</span></button></div>`;
   $('#ptiles').appendChild(t);pl.el=t;
   t.addEventListener('pointerdown',()=>selPlug(pl.id));
   t.querySelector('.pedit').onclick=()=>{pIdx[pl.id]=(pIdx[pl.id]+1)%pl.ps.length;renderPlug(pl)};
-  t.querySelector('.pact').onclick=()=>{initAudio();S.fx[pl.id].on=S.fx[pl.id].on?0:1;applyMaster();renderPlug(pl);save();toast(pl.name+(S.fx[pl.id].on?' aktiv':' bypass'))};
+  t.querySelector('.pact').onclick=()=>{initAudio();S.fx[pl.id].on=S.fx[pl.id].on?0:1;applyMaster();renderPlug(pl);save();toast(pl.name+(S.fx[pl.id].on?' on':' bypass'))};
   const num=t.querySelector('.pnum');let y0=0,v0=0;
   num.addEventListener('pointerdown',e=>{e.preventDefault();num.setPointerCapture(e.pointerId);const q=pl.ps[pIdx[pl.id]];y0=e.clientY;v0=q.opts?q.opts.indexOf(q.g()):q.g()});
   num.addEventListener('pointermove',e=>{if(!num.hasPointerCapture(e.pointerId))return;const q=pl.ps[pIdx[pl.id]],dy=y0-e.clientY;
     if(q.opts)q.s(q.opts[clamp(Math.round(v0+dy/30),0,q.opts.length-1)]);else{let v=clamp(v0+dy/160*(q.max-q.min),q.min,q.max);if(q.int)v=Math.round(v);q.s(v)}
+    /* (v423) turning a bypassed effect's value turns it on – a crush set to 3 bits that stays in bypass sounds like it does nothing */
+    if(!S.fx[pl.id].on){S.fx[pl.id].on=1;toast(pl.name+' on')}
     applyMaster();renderPlug(pl);masterKnobs.forEach(k=>k.refresh());save()})});
 selPlug('echo');renderPlugs();
 
@@ -6994,12 +6996,24 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     const mk=(lab,v)=>{const b=document.createElement('button');b.textContent=lab;b.classList.toggle('on',v===null?c.c==null:c.c===v);b.onclick=()=>{pushHist();if(v===null)delete c.c;else c.c=v;save();renderInsp();chopHit(sins.ti,v===null?sins.s%n:v)};G.appendChild(b)};
     mk('auto',null);for(let k=0;k<n;k++)mk(String(k+1),k)}})();
 /* a track that plays a sample is named after it (pattern rows, pads, mixer); ✂ = chopped */
-function trkLabel(i,mx){mx=mx||12;const t=TRACKS[i],dm=S.dk[t.id]||'';if(!dm.startsWith('smp:'))return t.name;const sm=SMP.get(dm.slice(4));if(!sm)return t.name;
-  let n=String(sm.name||'').replace(/\.(wav|wave|aif|aiff|mp3|m4a|flac|ogg|caf)$/i,'').replace(/[_]+/g,' ').trim()||t.name;if(n.length>mx)n=n.slice(0,mx-1)+'…';return (chopOf(t.id)?'✂ ':'')+n}
-function paintNames(){TRACKS.forEach((t,i)=>{const lab=trkLabel(i),gl=trkLabel(i,99).replace(/^✂ /,'').slice(0,6).trim(),own=lab===t.name,tip=own?t.name:t.name+' · '+lab;
-  const row=gridEl&&trkRowEl(i),nm=row&&row.querySelector('.rl .nm');if(nm&&nm.textContent!==gl){nm.textContent=gl;nm.classList.toggle('smpn',!own);row.querySelector('.rl').title=tip}
+/* (v423) a track is named after what it plays, everywhere: its sample's name, the DUNK (orbit) sound's name, else the drum's own
+   name (t.base). TRACKS[i].name itself is that name (a getter, below), so every list, tab, mixer strip, menu and export follows
+   when the sound changes – no fixed names like conga or clave for a track that plays something else. Synth tracks already follow their instrument (101). */
+const TRK_INSTR=new Set(['conga','cowbell','clave','tom','rim','shaker','tick','snap']);
+function trkLabel(i,mx){mx=mx||12;const t=TRACKS[i],base=t.mel?t.name:(t.base||t.name),dm=(S&&S.dk&&S.dk[t.id])||'';let n='';
+  if(dm.startsWith('smp:')){const sm=SMP.get(dm.slice(4));if(sm)n=String(sm.name||'').replace(/\.(wav|wave|aif|aiff|mp3|m4a|flac|ogg|caf)$/i,'').replace(/[_]+/g,' ').trim()}
+  else if(dm.startsWith('dk:')){try{const c=+dm.slice(3),d=S.dunk;n=d&&Array.isArray(d.p)&&d.p[c]&&typeof d.p[c].name==='string'?d.p[c].name.trim():''}catch(e){n=''}}
+  else{/* a drum model other than the track's own (a Conga track set to cowbell is a Cowbell, a Kick set to 808 a Kick 808) */
+    const own=t.dm||'',L=DKM[t.kind||(t.id==='ohat'?'hat':t.id)]||[];if(dm!==own){const m=L.find(x=>x[0]===dm);if(m){const kb=(t.kind&&(TRACKS.find(o=>o.id===t.kind)||{}).base)||base;
+      n=TRK_INSTR.has(m[0])?m[1]:(m[0]?kb+' '+m[1]:kb);n=n.charAt(0).toUpperCase()+n.slice(1)}}}
+  if(!n)return base;if(n.length>mx)n=n.slice(0,mx-1)+'…';return (dm.startsWith('smp:')&&chopOf(t.id)?'✂ ':'')+n}
+/* 101 already keeps the fixed name in t.base (and gives the synth tracks a getter by their instrument) */
+TRACKS.forEach((t,i)=>{if(t.mel)return;if(!('base' in t))t.base=t.name;Object.defineProperty(t,'name',{configurable:true,enumerable:true,get(){try{return trkLabel(i,40).replace(/^✂ /,'')}catch(e){return t.base}},set(v){t.base=v}})});
+window.__trkName={TRACKS,label:(i,mx)=>trkLabel(i,mx)};
+function paintNames(){TRACKS.forEach((t,i)=>{const B=t.mel?t.name:(t.base||t.name),lab=trkLabel(i),gl=trkLabel(i,16).replace(/^✂ /,''),own=lab===B,tip=own?B:B+' · '+lab;
+  const row=gridEl&&trkRowEl(i),nm=row&&row.querySelector('.rl .nm');if(nm){if(nm.textContent!==gl){nm.textContent=gl;nm.classList.toggle('smpn',!own&&String(S.dk[t.id]||'').startsWith('smp:'))}const rl=row.querySelector('.rl');if(rl.title!==tip)rl.title=tip}
   const p=padEls[i],b=p&&p.querySelector('b');if(b&&b.textContent!==lab.toLowerCase()&&b.textContent!==lab){b.textContent=own?t.name:lab;p.title=tip}
-  const X=MXS[i];if(X){const sp=X.el.querySelector('.nm span'),ml=X.el.querySelector('.mlab'),low=own?t.name.toLowerCase():lab;if(sp&&sp.textContent!==low){sp.textContent=low;X.el.title=tip}if(ml&&ml.textContent!==low)ml.textContent=low}})}
+  const X=MXS[i];if(X){const sp=X.el.querySelector('.nm span'),ml=X.el.querySelector('.mlab'),low=lab.toLowerCase();if(sp&&sp.textContent!==low){sp.textContent=low;X.el.title=tip}if(ml&&ml.textContent!==low)ml.textContent=low}})}
 {const _rc=renderCells;renderCells=function(){const r=_rc.apply(this,arguments);try{paintNames()}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
 {const _ah=assignHit;assignHit=function(){const r=_ah.apply(this,arguments);setTimeout(paintNames,30);return r}}
 setInterval(()=>{try{paintNames()}catch(e){globalThis.__el&&globalThis.__el(e)}},1500);
@@ -11563,7 +11577,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v422</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v423</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16698,7 +16712,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=document.getElement
     A.dRet.gain.setTargetAtTime(X.echo.on?echo:0,t,TC);A.rRet.gain.setTargetAtTime(X.space.on?space*.7:0,t,TC);A.fb.gain.setTargetAtTime(fb,t,TC);
     const dr=X.tape.on?drive:0;if(acc['m.drive']!=null){A.shaper.curve=driveCurve(dr);A.pre.gain.setTargetAtTime((1+dr*.8)*.5/DRV_H,t,TC);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/.5,t,TC)}
     A.tapeLp.frequency.setTargetAtTime(X.tape.on?3500*Math.pow(5.5,color):20000,t,TC);
-    A.crushWet.gain.setTargetAtTime(X.crush.on?cmix:0,t,TC);A.crushDry.gain.setTargetAtTime(X.crush.on?1-cmix*.6:1,t,TC);if(bits!==lastBits){lastBits=bits;A.crush.curve=crushCurve(bits)}
+    A.crushWet.gain.setTargetAtTime(X.crush.on?cmix:0,t,TC);A.crushDry.gain.setTargetAtTime(X.crush.on?1-cmix:1,t,TC);if(bits!==lastBits){lastBits=bits;A.crush.curve=crushCurve(bits)}
     if(acc['m.filter']!=null){A.lp.frequency.setTargetAtTime(f<0?200*Math.pow(100,1+f):20000,t,TC);A.hp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):20,t,TC)}
     const R=window.__mrack;if(R){const by={};for(const k in acc){if(!k.startsWith('r.'))continue;const p=k.split('.');(by[p[1]]=by[p[1]]||{})[p.slice(2).join('.')]=acc[k]}
       R.list().forEach(e=>{const o=by[e.id];if(!o)return;const d=R.DEFS[e.t],p2=Object.assign({},e.p);for(const kk in o){const q=d.ps.find(x=>x.k===kk);if(!q)continue;const tt={lo:q.min,hi:q.max,lg:q.log?1:0,int:q.int?1:0};p2[kk]=fromN(tt,toN(tt,e.p[kk])+o[kk])}R.send(e,p2)})}}

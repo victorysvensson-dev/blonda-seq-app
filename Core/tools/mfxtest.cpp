@@ -97,6 +97,13 @@ int main(int argc, char** argv) {
         expect(diff(yS, yN) > 1e-3, "tracks in the same choke group cut each other");
         expect(diff(yO, yS) < 1e-6, "an old project's 'on' is choke group 1");
     }
+    {   // (v423) crush is a true mix: at 100 % the dry sound is gone, so it sounds clearly different from 0 %
+        auto cr = [&](double on, double mix) { V Q; blonda::json::parse(base, Q); V& X = Q.at("fx").at("crush"); X.at("on") = V::number(on); X.at("bits") = V::number(3); X.at("mix") = V::number(mix); return render(blonda::json::dump(Q), secs); };
+        const auto yOff = cr(0, 1), yM0 = cr(1, 0), yM1 = cr(1, 1);
+        double e = 0; for (float v : yOff) e += (double)v * v; e /= yOff.size();
+        expect(diff(yM0, yOff) < 1e-9, "crush at mix 0 is the dry sound");
+        expect(diff(yM1, yOff) > std::sqrt(e) * .3, "crush at mix 100 % (3 bits) changes the sound clearly");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }
