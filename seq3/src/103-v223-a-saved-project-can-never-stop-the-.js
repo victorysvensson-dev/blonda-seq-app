@@ -54,6 +54,18 @@ function stateHeal(){const fixed=[],fin=v=>typeof v==='number'&&isFinite(v),obj=
   if(!obj(S.fx)){if(S.fx!=null)fixed.push('fx');S.fx={}}const FX0={echo:{on:1,fb:.38,time:.75},space:{on:1,size:2.6},tape:{on:1,color:.75},crush:{on:0,bits:6,mix:.4}};
   for(const k in FX0){if(!obj(S.fx[k]))S.fx[k]=cp(FX0[k]);for(const f in FX0[k])if(!fin(S.fx[k][f]))S.fx[k][f]=FX0[k][f]}
   S.fx.space.size=Math.max(.2,Math.min(8,S.fx.space.size));S.fx.echo.time=Math.max(.01,Math.min(4,S.fx.echo.time));S.fx.echo.fb=Math.max(0,Math.min(.95,S.fx.echo.fb));S.fx.crush.bits=Math.max(1,Math.min(16,Math.round(S.fx.crush.bits)));
+  /* (v423) the master's fixed tape and crush became effects you choose in the rack (213): an old project's tape (on, with drive or
+     tone) and crush (on) move into the master rack, first in line where the fixed stages sat, and the fixed stages turn off.
+     Modulation rows on them follow. A full rack (eight) keeps the fixed stage, so nothing is lost. */
+  try{if(!obj(S.master))S.master={};if(!Array.isArray(S.master.rack))S.master.rack=[];const RK=S.master.rack,mv=[],rid=()=>Math.random().toString(36).slice(2,9);
+    const rows=S.mods&&obj(S.mods.mfx)&&Array.isArray(S.mods.mfx.rows)?S.mods.mfx.rows:[];
+    const tapeUsed=S.fx.tape.on&&((+S.master.drive||0)>.001||S.fx.tape.color<.999);
+    if(S.fx.tape.on&&!tapeUsed)S.fx.tape.on=0;
+    if(tapeUsed&&RK.length+mv.length<8){const id=rid();mv.push({id,t:'tape',on:1,p:{drive:Math.max(0,Math.min(1,+S.master.drive||0)),tone:Math.max(0,Math.min(1,S.fx.tape.color)),mix:1}});S.fx.tape.on=0;
+      rows.forEach(r=>{if(r&&r.dst==='m.drive')r.dst='r.'+id+'.drive';else if(r&&r.dst==='f.tape.color')r.dst='r.'+id+'.tone'})}
+    if(S.fx.crush.on&&RK.length+mv.length<8){const id=rid();mv.push({id,t:'crush',on:1,p:{bits:Math.max(2,Math.min(12,S.fx.crush.bits)),rate:1,mix:Math.max(0,Math.min(1,S.fx.crush.mix))}});S.fx.crush.on=0;
+      rows.forEach(r=>{if(r&&r.dst==='f.crush.mix')r.dst='r.'+id+'.mix';else if(r&&r.dst==='f.crush.bits')r.dst='r.'+id+'.bits'})}
+    if(mv.length)RK.unshift(...mv)}catch(e){globalThis.__el&&globalThis.__el(e)}
   /* the Starter's memory of what it wrote */
   if(obj(S.stxw))for(const k of ['h','m','ph'])if(S.stxw[k]!=null&&!obj(S.stxw[k]))S.stxw[k]={};
   for(const k of ['synth','inst','eng'])if(!obj(S[k])){if(S[k]!=null)fixed.push(k);S[k]=cp(DEFS[k])}

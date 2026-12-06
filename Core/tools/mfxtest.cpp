@@ -104,6 +104,17 @@ int main(int argc, char** argv) {
         expect(diff(yM0, yOff) < 1e-9, "crush at mix 0 is the dry sound");
         expect(diff(yM1, yOff) > std::sqrt(e) * .3, "crush at mix 100 % (3 bits) changes the sound clearly");
     }
+    {   // (v423) tape and crush as rack effects (the master's fixed stages moved into the rack): both change the sound, bypassed they do not
+        const auto yB = render(base, secs);
+        const auto yT = render(with(R"({"rows":[]})", R"([{"id":"t1","t":"tape","on":1,"p":{"drive":0.6,"tone":0.3,"mix":1}}])"), secs);
+        const auto yC = render(with(R"({"rows":[]})", R"([{"id":"c1","t":"crush","on":1,"p":{"bits":4,"rate":4,"mix":1}}])"), secs);
+        const auto yX = render(with(R"({"rows":[]})", R"([{"id":"c1","t":"crush","on":0,"p":{"bits":4,"rate":4,"mix":1}}])"), secs);
+        double e = 0; for (float v : yB) e += (double)v * v; e = std::sqrt(e / yB.size());
+        expect(diff(yT, yB) > e * .1, "the tape rack effect changes the sound");
+        expect(diff(yC, yB) > e * .1, "the crush rack effect changes the sound");
+        expect(diff(yX, yB) < 1e-6, "a bypassed crush changes nothing");
+        expect(blonda::fxTypeOf("tape") == blonda::FxTape && blonda::fxTypeOf("crush") == blonda::FxCrush && blonda::fxKeyOf("bits") == blonda::FkBits, "tape, crush and bits are known by name");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }

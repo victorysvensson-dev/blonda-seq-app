@@ -122,7 +122,7 @@ const DEFS={
 let S={bpm:118,pat:0,sel:0,mute:[0,0,0,0,0,0,0,0,0,0],solo:-1,pal:0,world:0,song:0,chain:[0,0,1,1,0,0,2,3],layout:null,
   params:JSON.parse(JSON.stringify(DEF_P)),
   master:{filter:0,echo:.38,space:.4,drive:.12,pump:.4,swing:.12,vol:.75},mixV:2,
-  fx:{echo:{on:1,fb:.38,time:.75},space:{on:1,size:2.6},tape:{on:1,color:.75},crush:{on:0,bits:6,mix:.4}},
+  fx:{echo:{on:1,fb:.38,time:.75},space:{on:1,size:2.6},tape:{on:0,color:.75},crush:{on:0,bits:6,mix:.4}},
   synth:JSON.parse(JSON.stringify(DEFS.synth)),inst:JSON.parse(JSON.stringify(DEFS.inst)),eng:JSON.parse(JSON.stringify(DEFS.eng)),
   pats:demo()};
 const KEY='blonda-seq3-glass';const S_DEF=JSON.parse(JSON.stringify(S));

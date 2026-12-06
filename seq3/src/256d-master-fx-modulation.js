@@ -15,7 +15,7 @@
     {k:'m.space',l:'space · mix',lo:0,hi:1,get:()=>S.master.space},{k:'m.drive',l:'tape · drive',lo:0,hi:1,get:()=>S.master.drive},
     {k:'f.tape.color',l:'tape · tone',lo:0,hi:1,get:()=>S.fx.tape.color},{k:'f.crush.mix',l:'crush · mix',lo:0,hi:1,get:()=>S.fx.crush.mix},
     {k:'f.crush.bits',l:'crush · bits',lo:2,hi:12,int:1,get:()=>S.fx.crush.bits},{k:'m.filter',l:'filter',lo:-1,hi:1,get:()=>S.master.filter}];
-  function targets(){const out=CL.slice(),R=window.__mrack;if(R)R.list().forEach(e=>{const d=R.DEFS[e.t];if(!d)return;d.ps.forEach(q=>{if(q.opts)return;
+  function targets(){const out=CL.filter(c=>!/tape|crush|drive/.test(c.k+c.l)),/* (v423) tape and crush are rack effects now: their knobs come with the rack below */R=window.__mrack;if(R)R.list().forEach(e=>{const d=R.DEFS[e.t];if(!d)return;d.ps.forEach(q=>{if(q.opts)return;
     out.push({k:'r.'+e.id+'.'+q.k,l:d.n.toLowerCase()+' · '+q.l,lo:q.min,hi:q.max,lg:q.log?1:0,int:q.int?1:0,get:()=>e.p[q.k],e,q})})});return out}
   const tOf=k=>targets().find(t=>t.k===k);
   const toN=(t,v)=>t.lg?Math.log(Math.max(1e-9,v)/t.lo)/Math.log(t.hi/t.lo):(v-t.lo)/(t.hi-t.lo);

@@ -6,10 +6,7 @@ const PLUGS=[
       {l:'time',opts:[.5,.75,1,1.5],names:['1/8','3/16','1/4','3/8'],g:()=>S.fx.echo.time,s:v=>{S.fx.echo.time=v}}]},
  {id:'space',name:'Space',sub:'Reverb',rt:'send',how:'Each track sends to it with its space knob',c:'#8E7CFF',ic:'<path d="M3 14a6 6 0 0 1 12 0M5.6 14a3.4 3.4 0 0 1 6.8 0"/><circle cx="9" cy="14" r="1"/>',
   ps:[{l:'mix',min:0,max:1,u:'%',g:()=>S.master.space,s:v=>{S.master.space=v}},{l:'size',min:.6,max:6,u:'s',dec:1,g:()=>S.fx.space.size,s:v=>{S.fx.space.size=v;queueIR()}}]},
- {id:'tape',name:'Tape',sub:'Saturation',rt:'mix',how:'Works on the whole mix',c:'#FF6A1A',ic:'<circle cx="5.5" cy="8.5" r="3"/><circle cx="12.5" cy="8.5" r="3"/><path d="M5.5 11.5h7"/>',
-  ps:[{l:'drive',min:0,max:1,u:'%',g:()=>S.master.drive,s:v=>{S.master.drive=v}},{l:'tone',min:0,max:1,u:'%',g:()=>S.fx.tape.color,s:v=>{S.fx.tape.color=v}}]},
- {id:'crush',name:'Crush',sub:'Bitcrusher',rt:'mix',how:'Works on the whole mix · a single track gets crush in its own fx',c:'#27B26B',ic:'<path d="M3 15h3v-3h3V9h3V6h3"/>',
-  ps:[{l:'bits',min:2,max:12,u:'bit',int:1,g:()=>S.fx.crush.bits,s:v=>{S.fx.crush.bits=v}},{l:'mix',min:0,max:1,u:'%',g:()=>S.fx.crush.mix,s:v=>{S.fx.crush.mix=v}}]},
+/* (v423) tape and crush are effects you choose (+ effect, piece 213); the fixed tiles are the two send effects */
 ];
 const pIdx={};let pSel='echo';
 function fmtP(q,v){if(q.opts)return {n:q.names[q.opts.indexOf(v)]||'–',u:''};if(q.u==='%')return {n:String(Math.round(v*100)),u:'%'};return {n:q.int?String(Math.round(v)):v.toFixed(q.dec||1),u:q.u}}

@@ -27,7 +27,7 @@ function buildMini(c){const cap=capOf(c);if(!cap||c._mini)return;const box=docum
   else if(id==='song'){m.sq=Array.from({length:8},()=>{const q=document.createElement('i');q.className='sq';box.appendChild(q);return q})}
   else if(id==='perform'){m.t=document.createElement('span');m.t.className='txt';box.appendChild(m.t);m.bars=['f','fx'].map(()=>{const b=document.createElement('span');b.className='bar';b.innerHTML='<i></i>';box.appendChild(b);return b.firstChild})}
   else if(id==='loops'){m.ll=[0,1,2,3].map(()=>{const l=document.createElement('i');l.className='led';l.style.setProperty('--c','#6BE28C');box.appendChild(l);return l})}
-  else if(id==='plugins'){m.pl=['echo','space','tape','crush'].map(k=>{const w=document.createElement('span');w.className='pl';w.innerHTML='<i class="led"></i>'+k;box.appendChild(w);const l=w.firstChild;l.style.setProperty('--c','#6BE28C');
+  else if(id==='plugins'){m.pl=['echo','space'].map(k=>{const w=document.createElement('span');w.className='pl';w.innerHTML='<i class="led"></i>'+k;box.appendChild(w);const l=w.firstChild;l.style.setProperty('--c','#6BE28C');
     w.onclick=e=>{e.stopPropagation();initAudio();S.fx[k].on=S.fx[k].on?0:1;applyMaster();renderPlugs();save()};return [k,l]})}
   MINI[id]=m}
 function miniFrame(){const mins=document.querySelectorAll('.card.min');if(!mins.length)return;const ct=ctx?ctx.currentTime:0;
