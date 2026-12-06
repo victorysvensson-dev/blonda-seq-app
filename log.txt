@@ -1,0 +1,40 @@
+2026-12-06 11:01:47.720 Df BLONDA SEQ[15193:ad83] (Foundation) BLONDA-DIAG step=8 playing=1
+2026-12-06 11:01:48.205 Df BLONDA SEQ[15193:ad83] (Foundation) BLONDA-DIAG step=12 playing=1
+2026-12-06 11:01:48.622 Df BLONDA SEQ[15193:ad83] (Foundation) BLONDA-DIAG step=15 playing=1
+2026-12-06 11:01:49.168 Df BLONDA SEQ[15193:ad83] (Foundation) BLONDA-DIAG step=4 playing=1
+2026-12-06 11:01:49.635 Df BLONDA SEQ[15193:ad83] (Foundation) BLONDA-DIAG step=7 playing=1
+2026-12-06 11:01:50.149 Df BLONDA SEQ[15193:ad83] (Foundation) BLONDA-DIAG step=11 playing=1
+2026-12-06 11:01:50.639 Df BLONDA SEQ[15193:ad83] (Foundation) BLONDA-DIAG step=15 playing=1
+2026-12-06 11:01:53.024 Df BLONDA SEQ[15462:b015] [com.apple.launchservices:default] LaunchServices: _LSOpenExtractBackgroundLaunchReasonFromAppleEvent() => false - <private>, err=Error Domain=NSOSStatusErrorDomain Code=-1701 UserInfo={_LSLine=1372, _LSFunction=<private>}
+2026-12-06 11:01:54.364 Df BLONDA SEQ[15462:b015] [com.apple.AppKit:StateRestoration] -[NSApplication(NSPersistentUIRestorationSupport) _restoreWindowWithRestoration:completionHandler:]_block_invoke restoration=<NSPersistentUIWindowRestoration: 0x600000330410> window=0x11fc7f260 savedIdentifier=SceneWindow error=(null)
+2026-12-06 11:01:54.367 Df BLONDA SEQ[15462:b015] [com.apple.launchservices:default] LaunchServices: _LSOpenExtractBackgroundLaunchReasonFromAppleEvent() => false - <private>, err=Error Domain=NSOSStatusErrorDomain Code=-1701 UserInfo={_LSLine=1372, _LSFunction=<private>}
+2026-12-06 11:01:54.542 Df BLONDA SEQ[15462:b015] [com.apple.BaseBoard:BSAction] Reply (error: response-not-possible) <UIDestroySceneAction: 0x01990014>
+2026-12-06 11:01:54.955 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=9 playing=1
+2026-12-06 11:01:55.339 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=12 playing=1
+2026-12-06 11:01:55.765 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=0 playing=1
+2026-12-06 11:01:56.378 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=4 playing=1
+2026-12-06 11:01:56.783 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=7 playing=1
+2026-12-06 11:01:57.302 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=12 playing=1
+2026-12-06 11:01:57.920 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=0 playing=1
+2026-12-06 11:01:58.313 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=3 playing=1
+2026-12-06 11:01:58.726 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=6 playing=1
+2026-12-06 11:01:59.156 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=10 playing=1
+2026-12-06 11:01:59.811 Df BLONDA SEQ[15462:b015] (Foundation) BLONDA-DIAG step=15 playing=1
+2026-12-06 11:02:02.406 Df BLONDA SEQ[15732:b29c] [com.apple.launchservices:default] LaunchServices: _LSOpenExtractBackgroundLaunchReasonFromAppleEvent() => false - <private>, err=Error Domain=NSOSStatusErrorDomain Code=-1701 UserInfo={_LSLine=1372, _LSFunction=<private>}
+2026-12-06 11:02:03.564 Df BLONDA SEQ[15732:b29c] [com.apple.AppKit:StateRestoration] -[NSApplication(NSPersistentUIRestorationSupport) _restoreWindowWithRestoration:completionHandler:]_block_invoke restoration=<NSPersistentUIWindowRestoration: 0x600000aadd60> window=0x113b99860 savedIdentifier=SceneWindow error=(null)
+2026-12-06 11:02:03.565 Df BLONDA SEQ[15732:b29c] [com.apple.launchservices:default] LaunchServices: _LSOpenExtractBackgroundLaunchReasonFromAppleEvent() => false - <private>, err=Error Domain=NSOSStatusErrorDomain Code=-1701 UserInfo={_LSLine=1372, _LSFunction=<private>}
+2026-12-06 11:02:03.822 Df BLONDA SEQ[15732:b29c] [com.apple.BaseBoard:BSAction] Reply (error: response-not-possible) <UIDestroySceneAction: 0x01990015>
+2026-12-06 11:02:04.212 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=8 playing=1
+2026-12-06 11:02:04.805 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=13 playing=1
+2026-12-06 11:02:05.263 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=0 playing=1
+2026-12-06 11:02:05.583 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=3 playing=1
+2026-12-06 11:02:06.204 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=7 playing=1
+2026-12-06 11:02:06.703 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=11 playing=1
+2026-12-06 11:02:07.184 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=15 playing=1
+2026-12-06 11:02:07.624 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=3 playing=1
+2026-12-06 11:02:08.208 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=7 playing=1
+2026-12-06 11:02:08.623 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=10 playing=1
+2026-12-06 11:02:09.227 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=15 playing=1
+2026-12-06 11:02:09.743 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=3 playing=1
+2026-12-06 11:02:10.154 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=6 playing=1
+2026-12-06 11:02:10.730 Df BLONDA SEQ[15732:b29c] (Foundation) BLONDA-DIAG step=11 playing=1

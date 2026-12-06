@@ -1,0 +1,2 @@
+cpu fast: 110.9 %
+cpu slow: 104.9 %
