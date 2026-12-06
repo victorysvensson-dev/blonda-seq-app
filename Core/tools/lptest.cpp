@@ -48,5 +48,12 @@ int main(int argc, char** argv) {
         h->setPlaying(false); run(40); h->setPlaying(true); run(200); const auto y2 = run(400);
         expect(goertzel(y2, 1320, sr) < h0 * 2 + 1e-5, "an empty loops rack: the loop as it was");
     }
+    {   // (v427) a new project empties the loop slots: the loop that played stops (it went on before)
+        setLoop(0, nullptr); h->setPlaying(false); run(40); h->setPlaying(true); run(200); const auto y0 = run(400);
+        P.at("loops").at((size_t)0).at("sid") = Value(); h->update(blonda::json::dump(P), &err); run(4);
+        h->setPlaying(false); run(40); h->setPlaying(true); run(200); const auto y1 = run(400);
+        std::printf("     440 Hz: with the loop %.4f  slot emptied %.5f\n", goertzel(y0, 440, sr), goertzel(y1, 440, sr));
+        expect(goertzel(y0, 440, sr) > .01 && goertzel(y1, 440, sr) < goertzel(y0, 440, sr) * .02, "an emptied loop slot is silent");
+    }
     std::printf("%s\n", fails ? "FAILED" : "all ok"); return fails ? 1 : 0;
 }

@@ -3,7 +3,7 @@
    step on its own: the whole project is remembered when it has changed and then been still for a moment, so a knob turn is one step,
    not hundreds. ⌘Z / ⇧⌘Z and the ↶ ↷ buttons (top bar, studio, tracker, piano roll) all use it. Which track or pattern you have
    selected is not part of it, so undo never just jumps around. ================= */
-(()=>{const EX=new Set(['sel','pat']),MAX=40;
+(()=>{const EX=new Set(['sel','pat','midiMap']),MAX=40;
   const take=()=>{const o={};PKEYS.forEach(k=>{if(!EX.has(k)&&S[k]!==undefined)o[k]=S[k]});return JSON.stringify(o)};
   let last=take(),U=[],R=[],busy=false,tm=null;const DIFF=[];
   /* only changes that follow something you did (click, key, drag, wheel, MIDI from a controller) become steps; changes the app makes

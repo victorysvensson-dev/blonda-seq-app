@@ -1,6 +1,11 @@
 /* ---------- MIDI learn: tap a control, turn a knob on your controller ---------- */
-(function mlMod(){const LS='blonda.midi.map';let MAP=[];try{MAP=JSON.parse(localStorage.getItem(LS)||'[]')||[]}catch(e){globalThis.__el&&globalThis.__el(e)}
-  const saveMap=()=>{try{localStorage.setItem(LS,JSON.stringify(MAP))}catch(e){globalThis.__el&&globalThis.__el(e)}};
+/* (v427) the mappings belong to the project (S.midiMap, in PKEYS): a new project starts without any, a saved one brings its own.
+   The mappings kept app-wide before (localStorage 'blonda.midi.map') move once into the project that is open. */
+(function mlMod(){const LS='blonda.midi.map';let MAP=[];
+  const sync=()=>{if(!Array.isArray(S.midiMap)){let old=[];try{old=JSON.parse(localStorage.getItem(LS)||'[]')||[]}catch(e){globalThis.__el&&globalThis.__el(e)}S.midiMap=Array.isArray(old)?old:[]}
+    try{localStorage.removeItem(LS)}catch(e){globalThis.__el&&globalThis.__el(e)}MAP=S.midiMap;try{badges()}catch(e){}};
+  window.__mlSync=()=>{sync();try{window.__mlPaint&&window.__mlPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const saveMap=()=>{S.midiMap=MAP;try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}};
   let on=false,arm=null,armEl=null,bar=null,rq=0,pend=new Set();
   const resolve=(el,ev)=>{const s=el._mls;if(!s)return null;const f=v=>typeof v==='function'?v(ev):v;const rg=s.range?f(s.range):[s.min,s.max];
     return {key:f(s.key),label:f(s.label),min:rg[0],max:rg[1],int:!!s.int,step:s.step||0,curve:s.curve||''}};
@@ -43,5 +48,5 @@
     if(e.type!=='pointerdown')return;const r=resolve(el,e),f=pickCb;pickCb=null;document.body.classList.remove('mlpick');if(r)f(r)};
   ['pointerdown','pointerup','click','mousedown','touchstart'].forEach(t=>window.addEventListener(t,pickGrab,{capture:true,passive:false}));
   const pick=cb=>{pickCb=cb;document.body.classList.toggle('mlpick',!!cb)};
-  window.MLX={cc,toggle,read,pick,get on(){return on},list:()=>MAP,remove:i=>{MAP.splice(i,1);saveMap();badges()},clear:()=>{MAP=[];saveMap();badges();toast('Alla MIDI-kopplingar borttagna')},_write:write}})();
+  window.MLX={cc,toggle,read,pick,get on(){return on},list:()=>MAP,remove:i=>{MAP.splice(i,1);saveMap();badges()},clear:()=>{MAP=[];saveMap();badges();toast('All MIDI mappings removed')},_write:write};sync()})();
 

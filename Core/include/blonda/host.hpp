@@ -96,7 +96,9 @@ public:
         }
         auto meta = [&](const std::string& id) { auto it = ui.smpMeta.find(id); return it == ui.smpMeta.end() ? SampleMeta{} : it->second; };
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!isDrumT(i)) continue; bindDrum(i, sid.empty() ? 1.f : meta(sid).norm); }
-        for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid; if (sid.empty()) continue; const SampleMeta m = meta(sid);
+        for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid;
+            if (sid.empty()) { if (loopBound_[k]) { loopBound_[k] = false; Cmd c; c.type = Loop; c.a = k; c.b = 1; c.f = 120; c.g = 1; c.smp = nullptr; send(c); } continue; }   // (v427) an empty slot (a new project) stops the loop that was there
+            const SampleMeta m = meta(sid);
             const LoopSlot& L = ui.loops[k]; const int bars = L.bars ? L.bars : std::max(1, m.bars);
             /* (v380) the page's pitch: rate = tempo / srcBpm, so srcBpm = tempo / rate. A locked loop plays its stretched copy;
                until that copy is here it plays as before (sped up to the tempo), as the page does */
@@ -428,11 +430,11 @@ public:
     void assignLoop(int k, const std::string& sid) { if (k < 0 || k >= 4) return; ui.loops[k].sid = sid; ui.loops[k].on = true; ui.loops[k].bars = 0; Cmd c; c.type = LoopOn; c.a = k; c.b = 1; send(c); }
     void bindLoop(int k, float srcBpm, int bars, float norm) {
         if (k < 0 || k >= 4) return; auto it = bank_.find(ui.loops[k].sid);
-        Cmd c; c.type = Loop; c.a = k; c.b = bars; c.f = srcBpm; c.g = norm; c.smp = it == bank_.end() ? nullptr : it->second; send(c);
+        Cmd c; c.type = Loop; c.a = k; c.b = bars; c.f = srcBpm; c.g = norm; c.smp = it == bank_.end() ? nullptr : it->second; loopBound_[k] = c.smp != nullptr; send(c);
     }
     void bindLoopId(int k, const std::string& id, float srcBpm, int bars, float norm) {
         if (k < 0 || k >= 4) return; auto it = bank_.find(id);
-        Cmd c; c.type = Loop; c.a = k; c.b = bars; c.f = srcBpm; c.g = norm; c.smp = it == bank_.end() ? nullptr : it->second; send(c);
+        Cmd c; c.type = Loop; c.a = k; c.b = bars; c.f = srcBpm; c.g = norm; c.smp = it == bank_.end() ? nullptr : it->second; loopBound_[k] = c.smp != nullptr; send(c);
     }
     void setLoopOn(int k, bool on) { if (k < 0 || k >= 4) return; ui.loops[k].on = on; Cmd c; c.type = LoopOn; c.a = k; c.b = on ? 1 : 0; send(c); }
     void setLoopVol(int k, float v) { if (k < 0 || k >= 4) return; ui.loops[k].vol = std::max(0.f, std::min(1.f, v)); Cmd c; c.type = LoopVol; c.a = k; c.f = ui.loops[k].vol; send(c); }
@@ -736,6 +738,7 @@ private:
     void send(const Cmd& c) { collect(); if (!toAudio_.push(c)) { delete c.roll; delete c.engine; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } delete c.clip; } }
     // FX racks: what each target's rack holds (ids and effects); a target whose list changed gets new effects, made here
     std::array<std::string, kRacks> rackSig_;
+    std::array<bool, 4> loopBound_{};   // (v427) which loop slots the engine has a sample for (an emptied slot is unbound)
     bool buildRacks(const Project& p, std::array<FxRack*, kRacks>& out) {
         bool any = false;
         for (int t = 0; t < kRacks; ++t) {
