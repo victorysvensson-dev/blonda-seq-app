@@ -3,6 +3,7 @@
 #include "blonda/bfx.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 
 namespace blonda {
