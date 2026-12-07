@@ -231,7 +231,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
 .ask-h button.on{box-shadow:inset 0 0 0 1px #E9C54A;color:#E9C54A}
 .ask-m{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .ask-m .u{align-self:flex-end;max-width:85%;background:rgba(233,197,74,.12);box-shadow:inset 0 0 0 1px rgba(233,197,74,.3);padding:8px 11px;border-radius:10px;font:12.5px/1.45 var(--f-mono,monospace);white-space:pre-wrap}
-.ask-m .a{max-width:92%;font:12.5px/1.55 var(--f-mono,monospace);white-space:pre-wrap;color:rgba(232,230,220,.92)}
+.ask-m .a b{font-weight:600;color:#F2F0E6}.ask-m .a{max-width:92%;font:12.5px/1.55 var(--f-mono,monospace);white-space:pre-wrap;color:rgba(232,230,220,.92)}
 .ask-m .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ask-m .acts span{font:10px var(--f-mono,monospace);padding:3px 7px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(111,208,197,.45);color:#6FD0C5}
 .ask-m .acts span.bad{box-shadow:inset 0 0 0 1px rgba(240,122,122,.5);color:#F07A7A}
 .ask-m .meta{font:9.5px var(--f-mono,monospace);color:rgba(232,230,220,.38);margin-top:4px;display:flex;gap:8px;align-items:center}
@@ -260,6 +260,8 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
   dim.addEventListener('pointerdown',e=>{if(!box.contains(e.target))dim.hidden=true});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dim.hidden)dim.hidden=true});
   const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  /* (v432) Claude's light formatting shown as such: **bold**, `code`, # headings, - lists (no raw stars) */
+  const md=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'· ');
   const add=(cls,html)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;M.appendChild(d);M.scrollTop=M.scrollHeight;return d};
   const EXAMPLES=['Which key and chords would fit my loop?','Change the chords to something more emotional','Make the beat more house','Give me a bassline that follows the chords','The mix feels muddy – fix it','Add a little tape and glue on the drums'];
   function intro(){M.innerHTML='';if(!nat()){add('hint','The assistant works in the SEQ.3 app (it uses your own Claude key there).');return}
@@ -306,7 +308,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     if(!done.length&&!acts.some(a=>a.read)&&!stopped&&/\b(done|klar|fixat)\b/i.test(text))stopped='nothing was changed';
     if(stopped)text=(text?text+'\n\n':'')+'('+stopped+')';
     spent+=cost;HIST.push({role:'user',content:q});HIST.push({role:'assistant',content:(text||'(no answer)')+(done.length?'\n[changes made: '+done.join('; ')+']':'\n[no changes made]')+(heard.length?'\n[analysis: '+heard.join(' | ')+']':'')});if(HIST.length>24)HIST=HIST.slice(-24);
-    wait.innerHTML=esc(text||'Done.')+(acts.length?'<div class="acts">'+acts.map(a=>'<span class="'+(a.bad?'bad':'')+'">'+esc(a.t)+'</span>').join('')+'</div>':'')+
+    wait.innerHTML=md(text||'Done.')+(acts.length?'<div class="acts">'+acts.map(a=>'<span class="'+(a.bad?'bad':'')+'">'+esc(a.t)+'</span>').join('')+'</div>':'')+
       '<div class="meta"><span>'+(model.includes('haiku')?'fast':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad&&!a.read)?'<button data-u>undo</button>':'')+'</div>';
     const ub=wait.querySelector('[data-u]');if(ub)ub.onclick=()=>{try{undo();ub.disabled=true;ub.textContent='undone'}catch(e){}};
     M.scrollTop=M.scrollHeight;busy=false;GO.disabled=false;setBusy(false)}
