@@ -486,7 +486,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         var body = body0
         let ok = ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]
         if !ok.contains(body["model"] as? String ?? "") { body["model"] = "claude-sonnet-5-5" }
-        body["max_tokens"] = min(max((body["max_tokens"] as? Int) ?? 1500, 64), 4096)
+        body["max_tokens"] = min(max((body["max_tokens"] as? Int) ?? 1500, 64), 8192)   // (v432) room for notes on several tracks
         body.removeValue(forKey: "stream")
         var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
         req.httpMethod = "POST"

@@ -26,8 +26,9 @@
 
 You help a producer inside BLONDA SEQ.3, a groovebox (16-step drum tracks, synth tracks with notes, a "starter" that plays chords,
 a top line and a sub from a key and a chord progression, up to 4 loops, a mixer and effect racks). Be short, concrete and
-musical. Answer in the language the user writes in. When the user asks for a change, make it with the tools, then say in one or
-two lines what you changed and why it fits. When they only ask a question, answer it and do not change anything. Never invent
+musical. Answer in the language the user writes in. When the user asks for a change, make it with the tools in this same answer (do not stop after listening – go on and write the
+parts), then say in one or two lines what you changed and why it fits. Never say done unless the tools succeeded. Write one track
+per tool call. Your earlier answers end with [changes made: …] or [no changes made] – trust that, not your earlier words. When they only ask a question, answer it and do not change anything. Never invent
 tracks: use the ids in the project. Steps are 16 per bar, step 1 = the downbeat.
 
 ## Notes and intervals
@@ -95,6 +96,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
 - The starter plays the chords (set_chords) in its key (set_key); it follows the song's tempo. Chords are changed as a list of
   chord names, one per bar.
 - Drum tracks: their ids and current names are in the project (a track named after its sample plays that sample).
+- To clear a synth track: set_notes with an empty list; the starter's layers are switched off with set_starter.
 - Synth tracks (bass, keys, lead, pad, syn5–syn8): notes with step (0–15), length in steps, MIDI note. When the starter is on it
   plays keys (chords), lead (top line), bass (sub) and pad (air) – marked played_by_starter. Writing notes to such a track locks it
   (the starter then leaves it alone; say so). To change the harmony of starter-played tracks, change the chords instead.
@@ -146,6 +148,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     {name:'set_mix',description:'Change a track in the mixer. level 0–1, pan -1..1, echo 0–1 and space 0–1 (send amounts), muted.',input_schema:{type:'object',properties:{track:{type:'string'},level:{type:'number'},pan:{type:'number'},echo:{type:'number'},space:{type:'number'},muted:{type:'boolean'}},required:['track']}},
     {name:'add_effect',description:'Add an effect to "master", "loops" or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
     {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
+    {name:'set_starter',description:'Turn the starter on or off, or its layers: chord (keys), top (lead), sub (bass), air (pad). Use it to clear what the starter plays on the synth tracks.',input_schema:{type:'object',properties:{on:{type:'boolean'},chord:{type:'boolean'},top:{type:'boolean'},sub:{type:'boolean'},air:{type:'boolean'}}}},
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
     {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
     {name:'split_stems',description:'Have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
@@ -194,6 +197,8 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
       if(a.muted!=null){S.mute[i]=a.muted?1:0;out.push(a.muted?'muted':'unmuted')}touched.snd=true;return id+' '+out.join(', ')},
     add_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg);if(A.length>=8)throw new Error('that rack is full (8)');const e={id:Math.random().toString(36).slice(2,9),t:a.type,on:1,p:fxDef(a.type)};fxParams(e,a.params);A.push(e);window.__rk.changed(e,true,tg);return '+'+a.type+' on '+a.target},
     set_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A[i];fxParams(e,a.params);if(a.on!=null)e.on=a.on?1:0;window.__rk.changed(e,true,tg);return e.t+' on '+a.target+' changed'},
+    set_starter:a=>{const P=stx(),out=[];if(a.on!=null){P.on=a.on?1:0;out.push(a.on?'on':'off')}const L={chord:'ack',top:'klo',sub:'sub',air:'luft'};if(!P.lay)P.lay={};
+      Object.keys(L).forEach(k=>{if(a[k]!=null){P.lay[L[k]]=a[k]?1:0;out.push(k+(a[k]?' on':' off'))}});touched.snd=true;return 'starter '+(out.join(', ')||'unchanged')},
     set_instrument:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const e=String(a.engine||'').trim().toLowerCase();if(!ENG[e]||!ENG[e].name)throw new Error('no engine '+a.engine);
       S.inst[TRACKS[i].id]=e;try{refreshInst()}catch(x){}touched.snd=true;return TRACKS[i].id+' → '+ENG[e].name},
     analyze_audio:async a=>{const sm=smpOf(a);say('listening to '+sm.name);const r=await window.__ear.analyze(sm,{melody:!!a.melody});return JSON.stringify(r)},
@@ -240,6 +245,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
 .ask-key input{background:rgba(255,255,255,.04);color:#E8E6DC;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(232,230,220,.14);padding:9px 10px;font:12px var(--f-mono,monospace)}
 .ask-dots::after{content:'···';animation:askd 1s steps(4) infinite;display:inline-block;width:2em;overflow:hidden;vertical-align:bottom}@keyframes askd{0%{width:0}100%{width:2em}}
 .hx-ask svg{margin-right:5px}
+.ask-busy{animation:askb 1.1s ease-in-out infinite}.ask-busy svg{color:#E9C54A}@keyframes askb{0%,100%{box-shadow:0 0 0 0 rgba(233,197,74,0)}50%{box-shadow:0 0 0 2px rgba(233,197,74,.85),0 0 14px rgba(233,197,74,.45)}}
 @media (max-width:1460px){.hx-ask span{display:none}.hx-ask svg{margin-right:0}}
 @media (max-width:1300px){#askBtn{display:none!important}}`;
   document.head.appendChild(css);
@@ -267,29 +273,43 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
   window.__ask={open:async()=>{dim.hidden=false;paintModel();if(hasKey==null)await status();if(!M.children.length||hasKey===false)intro();setTimeout(()=>TA.focus(),50)},
     state:()=>({HIST,busy,hasKey,cfg,spent}),project,tools:RUN,parseChord,GUIDE};
 
+  /* (v432) while Claude works, the ask button, the menu button and the menu's ask claude blink (the panel can be closed meanwhile) */
+  function setBusy(on){['askBtn','menuBtn','askMenuBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.classList.toggle('ask-busy',!!on)})}
   async function ask(q){if(busy||!q.trim())return;const n=nat();if(!n){intro();return}if(hasKey===false){keyForm();return}
-    if(M.querySelector('.hint'))M.innerHTML='';busy=true;GO.disabled=true;add('u',esc(q));const wait=add('a','<span class="ask-dots">thinking</span>');
+    if(M.querySelector('.hint'))M.innerHTML='';busy=true;GO.disabled=true;setBusy(true);add('u',esc(q));const wait=add('a','<span class="ask-dots">thinking</span>');
     say=t=>{wait.innerHTML='<span class="ask-dots">'+esc(t)+'</span>'};
     confirmCost=txt=>new Promise(res=>{const c=add('a ask-cf',esc(txt)+'<div class="meta"><button data-y>yes, spend</button><button data-n>no</button></div>');M.appendChild(wait);
       c.querySelector('[data-y]').onclick=()=>{c.querySelector('.meta').innerHTML='<span>yes</span>';res(true)};c.querySelector('[data-n]').onclick=()=>{c.querySelector('.meta').innerHTML='<span>no</span>';res(false)}});
     const userMsg={role:'user',content:'<project>\n'+JSON.stringify(project())+'\n</project>\n\n'+q};
     const msgs=HIST.slice(-12).concat([userMsg]);const acts=[];let text='',cost=0,model=cfg.model;
     try{window.__undoTouch&&window.__undoTouch()}catch(e){}touched={snd:false,cells:false};
-    try{for(let round=0;round<6;round++){
-        const body={model,max_tokens:1500,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
-        say('thinking');const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
-        C.filter(c=>c.type==='text').forEach(c=>text+=(text?'\n':'')+c.text);msgs.push({role:'assistant',content:C});
+    /* (v432) a long answer (notes for several synths) could hit the length limit in the middle of a tool call: the turn then
+       ended with nothing done and no word about it. Now the limit is higher, a cut-off answer is sent back to Claude with
+       "make it in smaller steps", and an answer that ends without doing anything says so. */
+    let cutoffs=0,stopped='';
+    try{for(let round=0;round<12;round++){
+        const body={model,max_tokens:6000,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
+        say(round?'working · step '+(round+1):'thinking');const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
+        C.filter(c=>c.type==='text').forEach(c=>text+=(text?'\n':'')+c.text);
+        if(r.stop_reason==='max_tokens'){const keep=C.filter(c=>c.type==='text');msgs.push({role:'assistant',content:keep.length?keep:[{type:'text',text:'(cut off)'}]});
+          if(++cutoffs>2){stopped='the answer got too long – ask for one part at a time';break}
+          msgs.push({role:'user',content:'Your answer was cut off before the change was made. Make the changes in smaller steps: one tool call per track, at most 32 notes per call.'});continue}
+        msgs.push({role:'assistant',content:C});
         const uses=C.filter(c=>c.type==='tool_use');if(r.stop_reason!=='tool_use'||!uses.length)break;
         const res=[];for(const u of uses){let out,bad=false;try{const f=RUN[u.name];if(!f)throw new Error('unknown tool');out=await f(u.input||{})}catch(e){out='error: '+(e.message||e);bad=true}
           acts.push({t:/^analyze|^split|^audio_to/.test(u.name)?(bad||!/^[\[{]/.test(String(out))?String(out).slice(0,80):u.name.replace(/_/g,' ')+' ✓'):out,bad,read:/^analyze|^split|^audio_to/.test(u.name)});res.push({type:'tool_result',tool_use_id:u.id,content:String(out).slice(0,12000),is_error:bad})}
         msgs.push({role:'user',content:res});if(acts.some(a=>!a.bad&&!a.read))refreshAll()}}
     catch(e){text=(text?text+'\n\n':'')+'Could not reach Claude: '+(e.message||e);if(/not accepted|no Claude key/.test(String(e.message||e))){hasKey=false}}
     try{window.__undoTouch&&window.__undoTouch()}catch(e){}
-    spent+=cost;HIST.push({role:'user',content:q});HIST.push({role:'assistant',content:text||'(done)'});if(HIST.length>24)HIST=HIST.slice(-24);
+    /* the next question sees what was really done (and what the ear heard), not only the words */
+    const done=acts.filter(a=>!a.bad&&!a.read).map(a=>a.t),heard=msgs.filter(m=>m.role==='user'&&Array.isArray(m.content)).flatMap(m=>m.content).filter(c=>c.type==='tool_result'&&/^\{"sample"/.test(String(c.content))).map(c=>String(c.content).slice(0,1500));
+    if(!done.length&&!acts.some(a=>a.read)&&!stopped&&/\b(done|klar|fixat)\b/i.test(text))stopped='nothing was changed';
+    if(stopped)text=(text?text+'\n\n':'')+'('+stopped+')';
+    spent+=cost;HIST.push({role:'user',content:q});HIST.push({role:'assistant',content:(text||'(no answer)')+(done.length?'\n[changes made: '+done.join('; ')+']':'\n[no changes made]')+(heard.length?'\n[analysis: '+heard.join(' | ')+']':'')});if(HIST.length>24)HIST=HIST.slice(-24);
     wait.innerHTML=esc(text||'Done.')+(acts.length?'<div class="acts">'+acts.map(a=>'<span class="'+(a.bad?'bad':'')+'">'+esc(a.t)+'</span>').join('')+'</div>':'')+
       '<div class="meta"><span>'+(model.includes('haiku')?'fast':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad&&!a.read)?'<button data-u>undo</button>':'')+'</div>';
     const ub=wait.querySelector('[data-u]');if(ub)ub.onclick=()=>{try{undo();ub.disabled=true;ub.textContent='undone'}catch(e){}};
-    M.scrollTop=M.scrollHeight;busy=false;GO.disabled=false}
+    M.scrollTop=M.scrollHeight;busy=false;GO.disabled=false;setBusy(false)}
   GO.onclick=()=>{const q=TA.value;TA.value='';ask(q)};
   TA.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();GO.onclick()}});
 
