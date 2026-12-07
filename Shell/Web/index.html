@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v430</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v431</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11610,7 +11610,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v430</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v431</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17288,7 +17288,17 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     for(let t=0;t<8;t++){d=await N.suno.call('audio-download',{id,format:'wav',confirm:true});const st=String(dig(d,'status')||'');url=typeof d==='object'?(d.url||dig(d,'url')):null;if(url||st!=='processing')break;await new Promise(z=>setTimeout(z,1500))}
     if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
     const f=await N.suno.fetch(url,name);const blob=await (await fetch(f.u)).blob();const res=await addSound(blob,name,tempo,key,isLoop);if(!res)throw new Error('the sound could not be read');keepId(res.sid,id);return res}
-  window.__sunoTools={clipOf:sid=>IDS[sid]||(RES.find(r=>r.sid===sid)||{}).id||null,keepId,getClip,dig,
+  /* (v431) a sound that is not from Suno (the library, an older loop) is uploaded to the user's Suno library first, so stems and
+     MIDI work for it too; its Suno id is kept, so it is uploaded only once */
+  async function upload(sm,onInfo){if(!N.suno.upload)throw new Error('update the app');const buf=await ensureBuf(sm);if(!buf)throw new Error('the sound could not be read');
+    const title=String(sm.name||'seq3 sound').slice(0,120);onInfo&&onInfo('uploading to your Suno library');
+    const s0=await N.suno.call('audio-upload-create',{title});const put=dig(s0,'upload_url'),sess=dig(s0,'id');if(!put||!sess)throw new Error('Suno did not open an upload');
+    const ab=wav(buf),u8=new Uint8Array(ab);let bin='';for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+    await N.suno.upload(put,btoa(bin),'audio/wav');
+    const c=await N.suno.call('audio-upload-complete',{id:sess,title});let cid=dig(c,'clip_id')||dig(c,'audio_id')||dig(c,'id')||sess;
+    for(let t=0;t<60;t++){const r=await N.suno.call('audio-retrieve',{id:cid});const st=String(dig(r,'status')||'');if(st==='complete')break;if(st==='error')throw new Error('Suno could not read the upload');onInfo&&onInfo('Suno is reading the upload');await new Promise(z=>setTimeout(z,3000))}
+    keepId(sm.id,cid);return cid}
+  window.__sunoTools={clipOf:sid=>IDS[sid]||(RES.find(r=>r.sid===sid)||{}).id||null,keepId,getClip,dig,upload,
     ready:()=>!!(N&&N.suno&&N.suno.call),call:(t,a)=>N.suno.call(t,a),fetch:(u,n)=>N.suno.fetch(u,n)};
 })();
 /* ================= (v374) PADS in the keyboard: the same keyboard button, a "pads" switch in its bar. Instead of the piano
@@ -18415,8 +18425,10 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
 - analyze_audio (free, on the device) gives a loop's key, a chord per bar, bass notes per beat and where the low end hits; with
   melody=true it also reads the notes of a monophonic part (a bass stem, a vocal, a lead). Use it first, before writing parts that
   should fit a loop, and trust it over the loop's name. Chord detection is approximate: prefer chords from the detected key.
-- split_stems and audio_to_midi use the user's Suno credits (only for Suno sounds, from_suno). The app asks the user before it
-  spends; do not call them unless the user wants stems or exact notes, and say what it costs first.
+- analyze_audio works for every loop and sample (Suno, the library, older loops, the user's own). For "listen to loop 4 and match a
+  bass and chords", analyze_audio is enough – do not split or transcribe unless the user asks for stems or exact notes.
+- split_stems and audio_to_midi use the user's Suno credits; a sound not from Suno (from_suno false) is uploaded to their Suno
+  library first. The app asks the user before it spends or uploads; say what it costs first.
 - An 808 bass that fits a loop: analyze_audio → the key and bass roots per bar → set_instrument(bass, sub) → set_notes(bass) with
   long notes on the roots (octave 1–2, e.g. A1), starting on the low-end hits or step 0 of each bar, slides by overlapping notes.
 - Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
@@ -18456,8 +18468,8 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
     {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
-    {name:'split_stems',description:'Have Suno split a Suno loop or sound into stems (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
-    {name:'audio_to_midi',description:'Have Suno transcribe a Suno loop, sound or stem into MIDI notes (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
+    {name:'split_stems',description:'Have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
+    {name:'audio_to_midi',description:'Have Suno transcribe any loop, sound or stem into MIDI notes – one not from Suno is uploaded first (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
     {name:'remove_effect',description:'Remove an effect from a target, by index or type.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'}},required:['target']}},
   ];
   const clamp01=x=>Math.max(0,Math.min(1,+x));
@@ -18479,6 +18491,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     const q=String(a.sample||'').trim();if(!q)throw new Error('name a loop slot or a sample');if(SMP.has(q))return SMP.get(q);const lq=q.toLowerCase();
     const hit=[...SMP.values()].filter(s=>String(s.name||'').toLowerCase()===lq).concat([...SMP.values()].filter(s=>String(s.name||'').toLowerCase().includes(lq)));if(!hit.length)throw new Error('no sample '+q);return hit[0]};
   let say=()=>{},confirmCost=async()=>false;
+  const upNote=sm=>{try{return window.__sunoTools&&!window.__sunoTools.clipOf(sm.id)?'It is not from Suno, so it is uploaded to your Suno library first (once). ':''}catch(e){return ''}};
   const RUN={
     set_tempo:a=>{setBpm(+a.bpm);return 'tempo '+S.bpm},
     set_key:a=>{const P=stx();let r=NN.indexOf(String(a.root).trim().toUpperCase().replace('DB','C#').replace('EB','D#').replace('GB','F#').replace('AB','G#').replace('BB','A#'));if(r<0)throw new Error('bad root '+a.root);
@@ -18504,11 +18517,11 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     set_instrument:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const e=String(a.engine||'').trim().toLowerCase();if(!ENG[e]||!ENG[e].name)throw new Error('no engine '+a.engine);
       S.inst[TRACKS[i].id]=e;try{refreshInst()}catch(x){}touched.snd=true;return TRACKS[i].id+' → '+ENG[e].name},
     analyze_audio:async a=>{const sm=smpOf(a);say('listening to '+sm.name);const r=await window.__ear.analyze(sm,{melody:!!a.melody});return JSON.stringify(r)},
-    split_stems:async a=>{const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50;
-      if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
+    split_stems:async a=>{const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50,up=upNote(sm);
+      if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? '+up+'It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
       const got=await window.__ear.stems(sm,mode,say);return JSON.stringify({stems:got,note:'stems are in the library; analyze or transcribe them by sample id'})},
-    audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm);
-      if(!free&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? It costs 10 of your Suno credits (needs a Suno plan with Studio).'))return 'the user said no – nothing was spent';
+    audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm),up=upNote(sm);
+      if((!free||up)&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? '+up+(free?'':'It costs 10 of your Suno credits (needs a Suno plan with Studio).')))return 'the user said no – nothing was spent';
       const tr=await window.__ear.midi(sm,say);return JSON.stringify(tr.map(t=>({name:t.name,notes:t.notes.slice(0,64).map(n=>({bar:Math.floor(n.s/16)+1,step:Math.round((n.s%16)*4)/4,len:Math.round(n.l*4)/4,note:noteName(n.n)}))})))},
     remove_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A.splice(i,1)[0];window.__rk.changed(e,true,tg);return '−'+e.t+' from '+a.target},
   };
@@ -18623,6 +18636,8 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
    - stems land in the library like any Suno sound (cut to whole bars at the loop's tempo), so they play in the native engine,
      are saved with the library and can go in a loop slot or a drum track.
    - the MIDI file comes through SunoBridge's fetch (it keeps .mid files, v430) and is read by a small parser below.
+   - (v431) any sound works: one that is not from Suno (the library, older loops) is uploaded to the user's Suno library first
+     (SunoBridge "upload" PUTs the wav to Suno's upload link), once; the chat says so before anything happens.
    ============================================================================================================================ */
 (function ear(){
   const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -18702,7 +18717,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
   /* ---------------- Suno: stems and MIDI ---------------- */
   const T=()=>window.__sunoTools;
   const wait=ms=>new Promise(z=>setTimeout(z,ms));
-  async function stems(sm,mode,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');const id=st.clipOf(sm.id);if(!id)throw new Error('this sound is not from Suno – stems need a Suno sound');
+  async function stems(sm,mode,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');let id=st.clipOf(sm.id);if(!id)id=await st.upload(sm,onInfo);
     const g=await st.call('audio-stems-create',{id,mode,idempotency_key:'seq3-'+Math.random().toString(36).slice(2)+Date.now().toString(36)});
     const gid=st.dig(g,'group_id')||st.dig(g,'id');if(!gid)throw new Error('Suno did not start the split');let r=g,t0=Date.now();
     while(Date.now()-t0<300000){const s=String(st.dig(r,'status')||'pending');if(s!=='pending'&&s!=='processing')break;onInfo&&onInfo('Suno is splitting · '+Math.round((Date.now()-t0)/1000)+' s');await wait(5000);r=await st.call('audio-stems-retrieve',{id,group_id:gid})}
@@ -18713,7 +18728,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
       try{const res=await st.getClip(s.audio_id,'stem '+part+' · '+String(sm.name||'').replace(/^suno /,'').slice(0,28),sm.kind==='loop'?sm.bpm:null,null,sm.kind==='loop');const s2=SMP.get(res.sid);got.push({part,sample:res.sid,name:res.name,quiet:!!(s2&&s2.pk!=null&&s2.pk<.02)})}
       catch(e){got.push({part,error:String(e.message||e)})}}
     return got}
-  async function midi(sm,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');const id=st.clipOf(sm.id);if(!id)throw new Error('this sound is not from Suno – MIDI from Suno needs a Suno sound (or use analyze, which is free)');
+  async function midi(sm,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');let id=st.clipOf(sm.id);if(!id)id=await st.upload(sm,onInfo);
     let r=null,t0=Date.now();for(;;){r=await st.call('audio-midi',{id});const s=String(st.dig(r,'status')||'');if(s==='ok'||st.dig(r,'url'))break;if(s==='failed')throw new Error('Suno could not transcribe it (nothing was charged)');
       const why=st.dig(r,'reason');if(why&&s!=='processing')throw new Error('Suno: '+why+(why==='plan_required'?' – MIDI needs a Suno plan with Studio':''));if(Date.now()-t0>240000)throw new Error('Suno took too long');onInfo&&onInfo('Suno is transcribing · '+Math.round((Date.now()-t0)/1000)+' s');await wait(4000)}
     const url=st.dig(r,'url');const f=await st.fetch(url,'midi '+sm.name);const ab=await (await fetch(f.u)).arrayBuffer();return readMidi(ab)}

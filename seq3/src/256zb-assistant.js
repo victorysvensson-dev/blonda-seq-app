@@ -105,8 +105,10 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
 - analyze_audio (free, on the device) gives a loop's key, a chord per bar, bass notes per beat and where the low end hits; with
   melody=true it also reads the notes of a monophonic part (a bass stem, a vocal, a lead). Use it first, before writing parts that
   should fit a loop, and trust it over the loop's name. Chord detection is approximate: prefer chords from the detected key.
-- split_stems and audio_to_midi use the user's Suno credits (only for Suno sounds, from_suno). The app asks the user before it
-  spends; do not call them unless the user wants stems or exact notes, and say what it costs first.
+- analyze_audio works for every loop and sample (Suno, the library, older loops, the user's own). For "listen to loop 4 and match a
+  bass and chords", analyze_audio is enough – do not split or transcribe unless the user asks for stems or exact notes.
+- split_stems and audio_to_midi use the user's Suno credits; a sound not from Suno (from_suno false) is uploaded to their Suno
+  library first. The app asks the user before it spends or uploads; say what it costs first.
 - An 808 bass that fits a loop: analyze_audio → the key and bass roots per bar → set_instrument(bass, sub) → set_notes(bass) with
   long notes on the roots (octave 1–2, e.g. A1), starting on the low-end hits or step 0 of each bar, slides by overlapping notes.
 - Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
@@ -146,8 +148,8 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
     {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
-    {name:'split_stems',description:'Have Suno split a Suno loop or sound into stems (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
-    {name:'audio_to_midi',description:'Have Suno transcribe a Suno loop, sound or stem into MIDI notes (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
+    {name:'split_stems',description:'Have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
+    {name:'audio_to_midi',description:'Have Suno transcribe any loop, sound or stem into MIDI notes – one not from Suno is uploaded first (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
     {name:'remove_effect',description:'Remove an effect from a target, by index or type.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'}},required:['target']}},
   ];
   const clamp01=x=>Math.max(0,Math.min(1,+x));
@@ -169,6 +171,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     const q=String(a.sample||'').trim();if(!q)throw new Error('name a loop slot or a sample');if(SMP.has(q))return SMP.get(q);const lq=q.toLowerCase();
     const hit=[...SMP.values()].filter(s=>String(s.name||'').toLowerCase()===lq).concat([...SMP.values()].filter(s=>String(s.name||'').toLowerCase().includes(lq)));if(!hit.length)throw new Error('no sample '+q);return hit[0]};
   let say=()=>{},confirmCost=async()=>false;
+  const upNote=sm=>{try{return window.__sunoTools&&!window.__sunoTools.clipOf(sm.id)?'It is not from Suno, so it is uploaded to your Suno library first (once). ':''}catch(e){return ''}};
   const RUN={
     set_tempo:a=>{setBpm(+a.bpm);return 'tempo '+S.bpm},
     set_key:a=>{const P=stx();let r=NN.indexOf(String(a.root).trim().toUpperCase().replace('DB','C#').replace('EB','D#').replace('GB','F#').replace('AB','G#').replace('BB','A#'));if(r<0)throw new Error('bad root '+a.root);
@@ -194,11 +197,11 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     set_instrument:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const e=String(a.engine||'').trim().toLowerCase();if(!ENG[e]||!ENG[e].name)throw new Error('no engine '+a.engine);
       S.inst[TRACKS[i].id]=e;try{refreshInst()}catch(x){}touched.snd=true;return TRACKS[i].id+' → '+ENG[e].name},
     analyze_audio:async a=>{const sm=smpOf(a);say('listening to '+sm.name);const r=await window.__ear.analyze(sm,{melody:!!a.melody});return JSON.stringify(r)},
-    split_stems:async a=>{const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50;
-      if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
+    split_stems:async a=>{const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50,up=upNote(sm);
+      if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? '+up+'It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
       const got=await window.__ear.stems(sm,mode,say);return JSON.stringify({stems:got,note:'stems are in the library; analyze or transcribe them by sample id'})},
-    audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm);
-      if(!free&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? It costs 10 of your Suno credits (needs a Suno plan with Studio).'))return 'the user said no – nothing was spent';
+    audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm),up=upNote(sm);
+      if((!free||up)&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? '+up+(free?'':'It costs 10 of your Suno credits (needs a Suno plan with Studio).')))return 'the user said no – nothing was spent';
       const tr=await window.__ear.midi(sm,say);return JSON.stringify(tr.map(t=>({name:t.name,notes:t.notes.slice(0,64).map(n=>({bar:Math.floor(n.s/16)+1,step:Math.round((n.s%16)*4)/4,len:Math.round(n.l*4)/4,note:noteName(n.n)}))})))},
     remove_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A.splice(i,1)[0];window.__rk.changed(e,true,tg);return '−'+e.t+' from '+a.target},
   };

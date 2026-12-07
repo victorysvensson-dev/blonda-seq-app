@@ -215,6 +215,16 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     for(let t=0;t<8;t++){d=await N.suno.call('audio-download',{id,format:'wav',confirm:true});const st=String(dig(d,'status')||'');url=typeof d==='object'?(d.url||dig(d,'url')):null;if(url||st!=='processing')break;await new Promise(z=>setTimeout(z,1500))}
     if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
     const f=await N.suno.fetch(url,name);const blob=await (await fetch(f.u)).blob();const res=await addSound(blob,name,tempo,key,isLoop);if(!res)throw new Error('the sound could not be read');keepId(res.sid,id);return res}
-  window.__sunoTools={clipOf:sid=>IDS[sid]||(RES.find(r=>r.sid===sid)||{}).id||null,keepId,getClip,dig,
+  /* (v431) a sound that is not from Suno (the library, an older loop) is uploaded to the user's Suno library first, so stems and
+     MIDI work for it too; its Suno id is kept, so it is uploaded only once */
+  async function upload(sm,onInfo){if(!N.suno.upload)throw new Error('update the app');const buf=await ensureBuf(sm);if(!buf)throw new Error('the sound could not be read');
+    const title=String(sm.name||'seq3 sound').slice(0,120);onInfo&&onInfo('uploading to your Suno library');
+    const s0=await N.suno.call('audio-upload-create',{title});const put=dig(s0,'upload_url'),sess=dig(s0,'id');if(!put||!sess)throw new Error('Suno did not open an upload');
+    const ab=wav(buf),u8=new Uint8Array(ab);let bin='';for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+    await N.suno.upload(put,btoa(bin),'audio/wav');
+    const c=await N.suno.call('audio-upload-complete',{id:sess,title});let cid=dig(c,'clip_id')||dig(c,'audio_id')||dig(c,'id')||sess;
+    for(let t=0;t<60;t++){const r=await N.suno.call('audio-retrieve',{id:cid});const st=String(dig(r,'status')||'');if(st==='complete')break;if(st==='error')throw new Error('Suno could not read the upload');onInfo&&onInfo('Suno is reading the upload');await new Promise(z=>setTimeout(z,3000))}
+    keepId(sm.id,cid);return cid}
+  window.__sunoTools={clipOf:sid=>IDS[sid]||(RES.find(r=>r.sid===sid)||{}).id||null,keepId,getClip,dig,upload,
     ready:()=>!!(N&&N.suno&&N.suno.call),call:(t,a)=>N.suno.call(t,a),fetch:(u,n)=>N.suno.fetch(u,n)};
 })();

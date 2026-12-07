@@ -107,7 +107,7 @@ if(!window.claude)Object.defineProperty(window,'claude',{configurable:true,value
 {const W={};let sid=0;N.sunoStep=m=>{try{N._snStep&&N._snStep(String(m))}catch(e){}};/* (v370) the app sends one argument, [id, ok, payload] (ShellController.call): it was read as three, so no answer ever arrived */N.sunoDone=(a,b,c)=>{const [id,ok,p]=Array.isArray(a)?a:[a,b,c];const w=W[id];if(!w)return;delete W[id];if(ok)w.res(p);else w.rej(new Error(String(p)))};
  const q=(op,o)=>new Promise((res,rej)=>{const id=++sid;W[id]={res,rej};post(Object.assign({t:'suno',op,id},o||{}))});
  N.suno={status:()=>q('status'),login:()=>q('login'),trace:()=>q('trace'),logout:()=>q('logout'),call:(tool,args)=>q('call',{tool,args:args||{}}),
-   fetch:(url,name)=>q('fetch',{url,name}),stream:clip=>q('stream',{clip}),open:(clip,name,ext)=>q('open',{clip,name:name||'',ext:!!ext}),claudeKey:k=>q('claude-key',{key:k||''}),claude:(system,prompt)=>q('claude',{system,prompt}),claudeMsg:body=>q('claude-msg',{body})}}
+   fetch:(url,name)=>q('fetch',{url,name}),stream:clip=>q('stream',{clip}),open:(clip,name,ext)=>q('open',{clip,name:name||'',ext:!!ext}),claudeKey:k=>q('claude-key',{key:k||''}),claude:(system,prompt)=>q('claude',{system,prompt}),claudeMsg:body=>q('claude-msg',{body}),upload:(url,data,type)=>q('upload',{url,data,type})}}
 
 /* ---- importing sounds: the app's own picker (several files at once, whole folders too) ---- */
 N.picks={};let pid=0;

@@ -91,6 +91,13 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                     if (b["ext"] as? Bool) == true { await MainActor.run { UIApplication.shared.open(u) } }
                     else { await MainActor.run { SunoWindow.shared.show(u, title: name, in: self.anchor()) } }
                     self.reply(id, true, ["open": true])
+                case "upload":   // (v431) a sound from the library goes to the user's Suno library: the wav is PUT to Suno's one-time upload link
+                    guard let s = b["url"] as? String, let u = URL(string: s), u.scheme == "https", let b64 = b["data"] as? String, let d = Data(base64Encoded: b64) else { throw Fail("bad upload") }
+                    var req = URLRequest(url: u, timeoutInterval: 120); req.httpMethod = "PUT"; req.setValue(b["type"] as? String ?? "audio/wav", forHTTPHeaderField: "Content-Type")
+                    let (_, r) = try await self.http.upload(for: req, from: d)
+                    let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+                    guard (200..<300).contains(code) else { throw Fail("the upload to Suno failed (\(code))") }
+                    self.reply(id, true, ["ok": true, "bytes": d.count])
                 case "fetch":
                     guard let s = b["url"] as? String, let u = URL(string: s), u.scheme == "https" else { throw Fail("bad url") }
                     self.reply(id, true, try await self.fetch(u, name: b["name"] as? String ?? "suno"))

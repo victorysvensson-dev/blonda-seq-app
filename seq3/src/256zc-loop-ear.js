@@ -12,6 +12,8 @@
    - stems land in the library like any Suno sound (cut to whole bars at the loop's tempo), so they play in the native engine,
      are saved with the library and can go in a loop slot or a drum track.
    - the MIDI file comes through SunoBridge's fetch (it keeps .mid files, v430) and is read by a small parser below.
+   - (v431) any sound works: one that is not from Suno (the library, older loops) is uploaded to the user's Suno library first
+     (SunoBridge "upload" PUTs the wav to Suno's upload link), once; the chat says so before anything happens.
    ============================================================================================================================ */
 (function ear(){
   const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -91,7 +93,7 @@
   /* ---------------- Suno: stems and MIDI ---------------- */
   const T=()=>window.__sunoTools;
   const wait=ms=>new Promise(z=>setTimeout(z,ms));
-  async function stems(sm,mode,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');const id=st.clipOf(sm.id);if(!id)throw new Error('this sound is not from Suno – stems need a Suno sound');
+  async function stems(sm,mode,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');let id=st.clipOf(sm.id);if(!id)id=await st.upload(sm,onInfo);
     const g=await st.call('audio-stems-create',{id,mode,idempotency_key:'seq3-'+Math.random().toString(36).slice(2)+Date.now().toString(36)});
     const gid=st.dig(g,'group_id')||st.dig(g,'id');if(!gid)throw new Error('Suno did not start the split');let r=g,t0=Date.now();
     while(Date.now()-t0<300000){const s=String(st.dig(r,'status')||'pending');if(s!=='pending'&&s!=='processing')break;onInfo&&onInfo('Suno is splitting · '+Math.round((Date.now()-t0)/1000)+' s');await wait(5000);r=await st.call('audio-stems-retrieve',{id,group_id:gid})}
@@ -102,7 +104,7 @@
       try{const res=await st.getClip(s.audio_id,'stem '+part+' · '+String(sm.name||'').replace(/^suno /,'').slice(0,28),sm.kind==='loop'?sm.bpm:null,null,sm.kind==='loop');const s2=SMP.get(res.sid);got.push({part,sample:res.sid,name:res.name,quiet:!!(s2&&s2.pk!=null&&s2.pk<.02)})}
       catch(e){got.push({part,error:String(e.message||e)})}}
     return got}
-  async function midi(sm,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');const id=st.clipOf(sm.id);if(!id)throw new Error('this sound is not from Suno – MIDI from Suno needs a Suno sound (or use analyze, which is free)');
+  async function midi(sm,onInfo){const st=T();if(!st||!st.ready())throw new Error('Suno is not connected in this app');let id=st.clipOf(sm.id);if(!id)id=await st.upload(sm,onInfo);
     let r=null,t0=Date.now();for(;;){r=await st.call('audio-midi',{id});const s=String(st.dig(r,'status')||'');if(s==='ok'||st.dig(r,'url'))break;if(s==='failed')throw new Error('Suno could not transcribe it (nothing was charged)');
       const why=st.dig(r,'reason');if(why&&s!=='processing')throw new Error('Suno: '+why+(why==='plan_required'?' – MIDI needs a Suno plan with Studio':''));if(Date.now()-t0>240000)throw new Error('Suno took too long');onInfo&&onInfo('Suno is transcribing · '+Math.round((Date.now()-t0)/1000)+' s');await wait(4000)}
     const url=st.dig(r,'url');const f=await st.fetch(url,'midi '+sm.name);const ab=await (await fetch(f.u)).arrayBuffer();return readMidi(ab)}
