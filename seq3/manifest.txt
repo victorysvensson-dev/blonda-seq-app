@@ -284,6 +284,7 @@
 256y-kits.js
 256z-chop-env.js
 256za-clips-follow.js
+256zb-assistant.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-error-log-view.js

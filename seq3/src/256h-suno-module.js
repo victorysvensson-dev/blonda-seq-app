@@ -93,7 +93,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       it.querySelector('.pl').onclick=()=>preview(r);
       const to=it.querySelector('.to');
       if(r.todo){const g=document.createElement('button');g.className='sn-bt sm go';g.textContent=r.busy?'…':'get';g.title='Bring it into SEQ.3 (uses 1 Suno download credit)';g.onclick=()=>getOne(r);to.appendChild(g);
-        const pl=it.querySelector('.pl');pl.title='listen in the Suno app or Safari (free)';pl.onclick=()=>listen(r);box.appendChild(it);return}
+        const pl=it.querySelector('.pl');pl.title='listen in the Suno window (free)';pl.onclick=()=>listen(r);box.appendChild(it);return}
       if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'){[0,1,2,3].forEach(k=>{const b=document.createElement('button');b.className='sn-bt sm'+(S.loops[k]&&S.loops[k].sid===r.sid?' on':'');b.textContent='L'+(k+1);b.title='Put it in loop slot '+(k+1);
         b.onclick=()=>{const sm=SMP.get(r.sid);if(sm){assignLoop(sm,k);render()}};to.appendChild(b)})}
       const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on a free drum track';c.onclick=()=>chopIt(r);to.appendChild(c);
@@ -161,7 +161,9 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   /* (v375) Suno answered 403 to the app playing its stream: listening opens the sound's own page on suno.com in a sheet */
   /* (v422) listen: Suno does not let apps stream suno.com songs ("Play the song at its song_url", their 403), so listening opens
      the song on suno.com – in the Suno app when it is installed – where it plays whole for the signed-in user */
-  async function listen(r){listenStop();try{if(!N.suno.open)throw new Error('update the app');await N.suno.open(r.id);say('opened in Suno · come back and press get for the one you want')}catch(e){say('could not open it in Suno: '+(e.message||e),1)}}
+  /* (v429) it opens in SEQ.3's own Suno window (a popup over the app, SunoBridge.swift SunoWindow): sign in to Suno there once,
+     press play on the page, close it and press get for the one you want. Its "suno app" button still opens the Suno app. */
+  async function listen(r){listenStop();try{if(!N.suno.open)throw new Error('update the app');await N.suno.open(r.id,r.name);say('the Suno window · sign in once, press play · then get the one you want')}catch(e){say('could not open the Suno window: '+(e.message||e),1)}}
   /* get: download one made sound (1 Suno download credit), cut it and put it in the library / an empty loop slot */
   async function getOne(r){if(r.busy)return;r.busy=1;r.info='downloading…';render();
     try{let d=null,url=null;

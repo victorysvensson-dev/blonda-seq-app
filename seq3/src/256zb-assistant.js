@@ -1,0 +1,264 @@
+/* ===== (v429) ask · Claude in SEQ.3 ==========================================================================================
+   An assistant that knows music theory (the guide below) and sees the project, and can change it when asked: tempo, key, the
+   starter's chords, a drum track's steps, a synth track's notes, the mix, and effects. It answers in the language it is asked in.
+
+   Thought through before building (Victory's rule):
+   - where it runs: only in the app. The request goes through SunoBridge.swift ("claude-msg"); the user's own Claude key stays in
+     the Keychain (the same key the Suno module uses, added here or there). In a browser there is no key and the panel says so.
+   - what it costs: each question is a Messages call on the user's own Claude account (API, billed per token, not the claude.ai
+     plan). The guide is sent with prompt caching, so the next questions within a few minutes cost less. The panel shows the cost
+     of each answer. "smart" = Sonnet, "fast" = Haiku (much cheaper).
+   - what it can change: only through the tools below, each mapped to the app's own data (S.bpm via setBpm, the starter's root /
+     mode / custom chords, S.pats cells, S.roll notes + syncCells, S.params / S.mute, the fx racks via __rk). One answer is one
+     undo step (__undoTouch before and after), so "undo" takes back everything Claude did in that answer.
+   - downstream: the native engine gets the change through save() as with any edit; saved projects keep only the result (the
+     chat itself is not saved in the project); iPad and Mac: the panel is a popup sized to the screen; the ask button sits in
+     the top bar next to studio where there is room (wide screens), and always in the menu ("ask claude", next to midi).
+   ============================================================================================================================ */
+(function assistant(){
+  const nat=()=>{const n=window.__blonda;return n&&n.suno&&n.suno.claudeMsg?n.suno:null};
+
+  /* ---------------- the music guide: what Claude knows before it sees the project ---------------- */
+  const GUIDE=`# BLONDA SEQ.3 assistant – music guide
+
+You help a producer inside BLONDA SEQ.3, a groovebox (16-step drum tracks, synth tracks with notes, a "starter" that plays chords,
+a top line and a sub from a key and a chord progression, up to 4 loops, a mixer and effect racks). Be short, concrete and
+musical. Answer in the language the user writes in. When the user asks for a change, make it with the tools, then say in one or
+two lines what you changed and why it fits. When they only ask a question, answer it and do not change anything. Never invent
+tracks: use the ids in the project. Steps are 16 per bar, step 1 = the downbeat.
+
+## Notes and intervals
+Notes: C C# D D# E F F# G G# A A# B (flats: Db=C#, Eb=D#, Gb=F#, Ab=G#, Bb=A#). Semitones from the root: 0 unison, 1 m2, 2 M2,
+3 m3, 4 M3, 5 P4, 6 tritone, 7 P5, 8 m6, 9 M6, 10 m7, 11 M7, 12 octave, 14 9th, 17 11th, 21 13th. MIDI: C4 = 60, A4 = 69.
+
+## Scales (semitones from the root)
+major (ionian) 0 2 4 5 7 9 11 · natural minor (aeolian) 0 2 3 5 7 8 10 · harmonic minor 0 2 3 5 7 8 11 · melodic minor 0 2 3 5 7 9 11
+dorian 0 2 3 5 7 9 10 (minor with a bright 6th: house, funk, lo-fi) · phrygian 0 1 3 5 7 8 10 (dark, flamenco, grime, techno)
+lydian 0 2 4 6 7 9 11 (dreamy, film) · mixolydian 0 2 4 5 7 9 10 (rock, gospel) · locrian 0 1 3 5 6 8 10
+major pentatonic 0 2 4 7 9 · minor pentatonic 0 3 5 7 10 · blues 0 3 5 6 7 10.
+Relative keys share notes: A minor = C major (minor root is 3 semitones below the major root). Parallel: A minor vs A major.
+Camelot (DJ mixing): neighbours (±1, same letter) and the relative key (same number, A<->B) mix well.
+
+## Chords (semitones from the chord root; SEQ.3 names)
+"" major 0 4 7 · m 0 3 7 · dim 0 3 6 · aug 0 4 8 · sus2 0 2 7 · sus4 0 5 7 · 6 0 4 7 9 · m6 0 3 7 9 · 7 0 4 7 10 · maj7 0 4 7 11 ·
+m7 0 3 7 10 · m7b5 0 3 6 10 · add9 0 4 7 14 · madd9 0 3 7 14 · 9 0 4 7 10 14 · maj9 0 4 7 11 14 · m9 0 3 7 10 14 · m11 · 6add9 ·
+7sus4 · maj7#11. Write chords as root + quality, e.g. Am9, Fmaj7, C, Gsus4, Dm7, E7.
+
+Diatonic chords. Major key: I maj7, ii m7, iii m7, IV maj7, V 7, vi m7, vii° m7b5. Minor key: i m7, ii° m7b5, III maj7, iv m7, v m7
+(or V 7 from harmonic minor), VI maj7, VII 7. In A minor: Am7 Bm7b5 Cmaj7 Dm7 Em7 (E7) Fmaj7 G7.
+
+## Progressions that work
+Pop / house: I–V–vi–IV · vi–IV–I–V · I–vi–IV–V. Deep house: i–VI–III–VII with 7ths/9ths, or two-chord vamps (i7–iv7, i9–VI maj7).
+Minor emotional: i–VI–III–VII (Am F C G) · i–iv–VI–V · i–VII–VI–VII. Lo-fi / neo soul: ii7–V7–Imaj7, Imaj7–vi7–ii7–V7, chromatic
+iv–ivm (F–Fm in C). Techno / minimal: one chord or a stab, i–bII (phrygian), suspended chords that never resolve. Trance / psy:
+i–VI–VII–i, i–v–VI–IV in minor, long pads. Grime / drill: minor, phrygian bII, sparse stabs, i–bVI. Ambient: sus2/add9/maj7 chords,
+slow changes, lydian #4. Gospel / RnB: extended chords, ii–V with 9ths and 13ths, passing diminished chords.
+Borrowed chords (from the parallel minor in a major key): iv, bVI, bVII – instant emotion. Secondary dominant: V7/x = the dominant 7th
+a fifth above chord x (in C, A7 leads to Dm). Smooth voice leading: keep common notes, move the others by a step; 7ths and 9ths
+soften changes. Bass usually plays the chord root on step 1; a chord can change every bar (4 chords = 4 bars) or every half bar.
+
+## Fitting chords to a loop
+Find the loop's key (the project lists it when known). Use chords from that key. If the loop is in a minor key, i–VI–III–VII and
+i–iv–VI–V almost always fit; if major, I–V–vi–IV. Keep the loop's tempo (or a half/double). Match the energy: a busy loop wants
+simple long chords, a sparse loop can take richer moving chords. If the key is unknown, ask or choose a safe minor key and say so.
+
+## Drums (16 steps, x = hit, X = accent, . = rest)
+Four on the floor (house, techno): kick x...x...x...x... · clap/snare ....x.......x... · closed hat ..x...x...x...x. (offbeat) or 16ths.
+Minimal: kick x...x...x...x..., rim on the "and"s, sparse percussion, small variations every 4 bars.
+Breakbeat / UK garage 2-step: kick x.....x...x..... · snare ....x.......x... · shuffled hats (swing 55–62 %).
+Trap (70–75 / 140–150 bpm): kick x......x..x....., snare/clap ........x....... (on 3 at half time), hats in 16ths with rolls (1/32).
+Drill: sliding 808 bass, snare on 8 and 14 (....... .x.....x. shapes), triplet hats.
+Grime (140): kick x.........x..... · snare ....x.......x... with gaps, square bass stabs.
+Psytrance (138–148): kick on every quarter, bass on the three 16ths after each kick (.xxx.xxx.xxx.xxx).
+Dub / reggae: one drop – kick and snare together on 3 (........x.......).
+Drum & bass (170–176): kick x.........x....., snare ....x.......x..., fast hats. Lo-fi: lazy swing 58–66 %, soft kick x.....x...x.....
+Ghost notes (soft hits) and accents give groove. Vary the last bar of 4 (a fill). Leave space: not every track on every step.
+
+## Tempo
+Hip hop / lo-fi 70–95 · RnB 60–100 · house 118–128 · deep house 118–124 · techno 125–140 · minimal 122–130 · trance 132–140 ·
+psytrance 138–148 · dubstep / grime 140 · drum & bass 170–176 · trap 130–150 (felt at half).
+
+## Mixing in SEQ.3 (levels 0..1, pan -1..1, echo / space are the send amounts to the shared delay and reverb)
+Kick and bass are the loudest and centred (pan 0); kick level ≈ 0.75–0.85, bass ≈ 0.6–0.75. Snare/clap ≈ 0.45–0.6. Hats quieter
+(0.2–0.35) and slightly off centre (pan ±0.1–0.25). Percussion spread left/right. Pads low (0.35–0.5) with more space (reverb).
+Keep kick and bass dry (echo/space ≈ 0–0.05); snare/clap a little space (0.15–0.3); leads some echo (0.15–0.3).
+Mud: too many things in 150–400 Hz – lower pads/keys or cut their lows. Harsh: too many hats/leads at the top – lower them.
+If the mix is too loud or clips, lower everything a bit rather than raising one thing.
+Effects: Punch (transient, sub) and Drum Bus (boom, punch, crunch, air, glue) for drums; Tape (warmth, wow, flutter, drift, age),
+Lofi (noise, wobble, bits) and Grain (texture) for character; Crush for grit; compressor and EQ effects exist too. Put effects on a
+track (its id), on "loops", or on "master". Keep master effects subtle.
+
+## SEQ.3 specifics
+- The starter plays the chords (set_chords) in its key (set_key); it follows the song's tempo. Chords are changed as a list of
+  chord names, one per bar.
+- Drum tracks: their ids and current names are in the project (a track named after its sample plays that sample).
+- Synth tracks (bass, keys, lead, pad, syn5–syn8): notes with step (0–15), length in steps, MIDI note. When the starter is on it
+  plays keys (chords), lead (top line), bass (sub) and pad (air) – marked played_by_starter. Writing notes to such a track locks it
+  (the starter then leaves it alone; say so). To change the harmony of starter-played tracks, change the chords instead.
+- Patterns A–D: changes go to the current pattern unless the user names another.
+- Loops play audio in their own tempo and key (shown when known).`;
+
+  /* ---------------- the project as Claude sees it ---------------- */
+  const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const noteName=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1);
+  const r2=x=>Math.round((+x||0)*100)/100;
+  function project(){
+    const P=stx(),pi=S.pat,ids=trkList();const lab=i=>{try{return window.__trkName?window.__trkName.label(i,40).replace(/^✂ /,''):TRACKS[i].name}catch(e){return TRACKS[i].id}};
+    const drums=[],synths=[];
+    ids.forEach(i=>{const t=TRACKS[i],p=S.params[t.id]||{},row=S.pats[pi][i]||[];const base={id:t.id,name:lab(i),level:r2(p.level),pan:r2(p.pan),echo:r2(p.echo),space:r2(p.space),muted:!!S.mute[i]};
+      if(t.mel){const R=(S.roll&&S.roll[pi]&&S.roll[pi][t.id])||[];let sb=false;try{const ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===t.id);sb=!!(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[t.id]))}catch(e){}synths.push(Object.assign(base,{played_by_starter:sb,notes:R.slice(0,48).map(n=>({step:Math.round(n.s*100)/100,len:r2(n.l),note:noteName(n.n)}))}))}
+      else drums.push(Object.assign(base,{steps:row.map(c=>c.v===2?'X':c.v?'x':'.').join('')}))});
+    let chords=[];try{chords=stxChords(P).map(c=>c.name)}catch(e){}
+    const loops=(S.loops||[]).map((L,k)=>{if(!L||!L.sid)return null;const sm=SMP.get(L.sid);return {slot:k+1,name:sm?String(sm.name||''):'loop',bpm:sm&&sm.bpm||null,key:sm&&sm.key||null,on:!!L.on,volume:r2(L.vol)}}).filter(Boolean);
+    const rack=tg=>{try{return window.__rk.arrOf(tg).map(e=>({type:e.t,on:!!e.on,params:e.p}))}catch(e){return []}};
+    const fx={master:rack('m'),loops:rack('b:lp')};ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
+    let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
+    return {tempo:S.bpm,swing:r2(S.master&&S.master.swing),pattern:'ABCD'[pi],
+      starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
+      drums,synths,loops,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
+  }
+
+  /* ---------------- the tools: what Claude may change ---------------- */
+  const TOOLS=[
+    {name:'set_tempo',description:'Set the song tempo in bpm (60–180).',input_schema:{type:'object',properties:{bpm:{type:'number'}},required:['bpm']}},
+    {name:'set_key',description:"Set the starter's key (root and major/minor). Its own chords move with it.",input_schema:{type:'object',properties:{root:{type:'string',description:'C, C#, D … B'},mode:{type:'string',enum:['major','minor']}},required:['root','mode']}},
+    {name:'set_chords',description:"Set the starter's chord progression: one chord name per bar (1–8), e.g. [\"Am9\",\"Fmaj7\",\"C\",\"G\"]. Turns the starter on.",input_schema:{type:'object',properties:{chords:{type:'array',items:{type:'string'},minItems:1,maxItems:8}},required:['chords']}},
+    {name:'set_drum_steps',description:'Set one drum track\'s 16 steps in a pattern: a string of 16 characters, x = hit, X = accent, . = rest.',input_schema:{type:'object',properties:{track:{type:'string',description:'drum track id'},steps:{type:'string'},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','steps']}},
+    {name:'set_notes',description:'Replace a synth track\'s notes in a pattern. Each note: step 0–15, len in steps (0.25–16), note like "A2" or a MIDI number.',input_schema:{type:'object',properties:{track:{type:'string',description:'synth track id: bass, keys, lead, pad, syn5–syn8'},notes:{type:'array',items:{type:'object',properties:{step:{type:'number'},len:{type:'number'},note:{type:['string','number']},vel:{type:'number'}},required:['step','note']}},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','notes']}},
+    {name:'set_mix',description:'Change a track in the mixer. level 0–1, pan -1..1, echo 0–1 and space 0–1 (send amounts), muted.',input_schema:{type:'object',properties:{track:{type:'string'},level:{type:'number'},pan:{type:'number'},echo:{type:'number'},space:{type:'number'},muted:{type:'boolean'}},required:['track']}},
+    {name:'add_effect',description:'Add an effect to "master", "loops" or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
+    {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
+    {name:'remove_effect',description:'Remove an effect from a target, by index or type.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'}},required:['target']}},
+  ];
+  const clamp01=x=>Math.max(0,Math.min(1,+x));
+  const tIdx=id=>TRACKS.findIndex(t=>t.id===String(id||'').trim().toLowerCase());
+  const pIdx=p=>p?Math.max(0,'ABCD'.indexOf(String(p).toUpperCase())):S.pat;
+  const parseNote=v=>{if(typeof v==='number')return Math.round(v);const m=String(v).trim().match(/^([A-Ga-g])([#b]?)(-?\d)$/);if(!m)throw new Error('bad note '+v);
+    let n=NN.indexOf(m[1].toUpperCase());if(m[2]==='#')n++;if(m[2]==='b')n--;return (+m[3]+1)*12+((n+12)%12)};
+  const QA={'':'',maj:'',M:'',min:'m',m:'m','-':'m',dim:'dim','°':'dim',m7b5:'m7b5','ø':'m7b5',aug:'aug','+':'aug',sus2:'sus2',sus4:'sus4',sus:'sus4',6:'6',m6:'m6',7:'7',maj7:'maj7',M7:'maj7',m7:'m7',min7:'m7',
+    add9:'add9',madd9:'madd9','m(add9)':'madd9',9:'9',maj9:'maj9',m9:'m9',m11:'m11','6/9':'6add9','6add9':'6add9','7sus4':'7sus4','maj7#11':'maj7#11'};
+  const parseChord=s=>{const m=String(s).trim().match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw new Error('bad chord '+s);let r=NN.indexOf(m[1].toUpperCase());if(m[2]==='#')r++;if(m[2]==='b')r--;r=(r+12)%12;
+    let q=m[3].replace(/\/.*$/,'').trim();if(!(q in QA))throw new Error('unknown chord '+s);q=QA[q];let iv=STX_Q[q];
+    if(!iv){iv=q==='aug'?[0,4,8]:STX_Q['']}return {r,iv:iv.slice(),name:NN[r]+(STX_QN[q]??q)}};
+  const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
+  const fxDef=t=>{const D=window.__rk.DEFS[t];if(!D)throw new Error('no effect type '+t);const o={};D.ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,D.init||{})};
+  const fxFind=(A,a)=>{let i=a.index!=null?Math.round(a.index):A.findIndex(e=>e.t===a.type);if(i<0||i>=A.length)throw new Error('no such effect there');return i};
+  const fxParams=(e,ps)=>{const D=window.__rk.DEFS[e.t];if(!ps||!D)return;Object.keys(ps).forEach(k=>{const q=D.ps.find(x=>x.k===k);if(!q)return;let v=+ps[k];if(!isFinite(v))return;v=Math.max(q.min,Math.min(q.max,v));e.p[k]=v})};
+  let touched={snd:false,cells:false};
+  const RUN={
+    set_tempo:a=>{setBpm(+a.bpm);return 'tempo '+S.bpm},
+    set_key:a=>{const P=stx();let r=NN.indexOf(String(a.root).trim().toUpperCase().replace('DB','C#').replace('EB','D#').replace('GB','F#').replace('AB','G#').replace('BB','A#'));if(r<0)throw new Error('bad root '+a.root);
+      const mode=a.mode==='major'?'dur':'moll',d=r-P.root;if(mode!==P.mode){P.mode=mode;P.prog=0;if(P.custom)P.custom.mode=mode}
+      if(stxIsOwn(P))P.custom.ch=P.custom.ch.map(e=>Array.isArray(e)?e:{...e,r:(e.r+d+12)%12,name:NN[(e.r+d+12)%12]+e.name.replace(/^[A-G][#b]?/,'')});P.root=r;P.pre=-1;touched.snd=true;return 'key '+NN[r]+' '+a.mode},
+    set_chords:a=>{const P=stx();const ch=(a.chords||[]).slice(0,8).map(parseChord);if(!ch.length)throw new Error('no chords');if(P.src==='piano')P.src='starter';
+      P.custom={mode:P.mode,ch,nm:'claude'};P.pre=-1;if(!P.on)P.on=1;touched.snd=true;return 'chords '+ch.map(c=>c.name).join(' ')},
+    set_drum_steps:a=>{const i=tIdx(a.track);if(i<0||TRACKS[i].mel)throw new Error('no drum track '+a.track);const s=String(a.steps||'').replace(/\s/g,'');if(s.length!==16)throw new Error('steps must be 16 characters');
+      const pi=pIdx(a.pattern),row=S.pats[pi][i];for(let k=0;k<16;k++){const c=s[k];row[k].v=c==='X'?2:/[xo1]/i.test(c)?1:0}
+      try{if(!trkList().includes(i)&&window.trkOn)trkOn(i)}catch(e){}touched.cells=true;return TRACKS[i].id+' '+s+' ('+'ABCD'[pi]+')'},
+    set_notes:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const pi=pIdx(a.pattern),id=TRACKS[i].id;
+      const R=(a.notes||[]).slice(0,64).map(n=>({s:Math.max(0,Math.min(15.75,+n.step||0)),l:Math.max(.25,Math.min(16,+n.len||1)),n:Math.max(12,Math.min(108,parseNote(n.note))),v:n.vel!=null?clamp01(n.vel):.8}));
+      /* the starter writes its layers into keys / lead / bass / pad (181): the track is locked (as its lock in the row does) so the
+         starter leaves these notes alone */
+      let note='';try{const P=stx(),ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===id);if(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[id])){if(!S.lock)S.lock={};S.lock[id]=1;note=' · locked, the starter leaves it'}}catch(e){}
+      if(!S.roll)S.roll=[{},{},{},{}];if(!S.roll[pi])S.roll[pi]={};S.roll[pi][id]=R;syncCells(pi,i);try{if(!trkList().includes(i)&&window.trkOn)trkOn(i)}catch(e){}touched.cells=true;return id+' '+R.length+' notes ('+'ABCD'[pi]+')'+note},
+    set_mix:a=>{const i=tIdx(a.track);if(i<0)throw new Error('no track '+a.track);const id=TRACKS[i].id,p=S.params[id]||(S.params[id]={});const out=[];
+      if(a.level!=null){p.level=clamp01(a.level);out.push('level '+r2(p.level))}if(a.pan!=null){p.pan=Math.max(-1,Math.min(1,+a.pan));out.push('pan '+r2(p.pan))}
+      if(a.echo!=null){p.echo=clamp01(a.echo);out.push('echo '+r2(p.echo))}if(a.space!=null){p.space=clamp01(a.space);out.push('space '+r2(p.space))}
+      if(a.muted!=null){S.mute[i]=a.muted?1:0;out.push(a.muted?'muted':'unmuted')}touched.snd=true;return id+' '+out.join(', ')},
+    add_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg);if(A.length>=8)throw new Error('that rack is full (8)');const e={id:Math.random().toString(36).slice(2,9),t:a.type,on:1,p:fxDef(a.type)};fxParams(e,a.params);A.push(e);window.__rk.changed(e,true,tg);return '+'+a.type+' on '+a.target},
+    set_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A[i];fxParams(e,a.params);if(a.on!=null)e.on=a.on?1:0;window.__rk.changed(e,true,tg);return e.t+' on '+a.target+' changed'},
+    remove_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A.splice(i,1)[0];window.__rk.changed(e,true,tg);return '−'+e.t+' from '+a.target},
+  };
+  function refreshAll(){try{renderCells()}catch(e){}try{if(touched.snd){applyMaster&&applyMaster()}}catch(e){}try{commit(true)}catch(e){try{save()}catch(e2){}}
+    try{window.stxPaint&&stxPaint()}catch(e){}try{window.__rk.openWin&&document.querySelector('.rk-win:not([hidden])')&&window.__rk.openWin(true)}catch(e){}}
+
+  /* ---------------- cost (USD per million tokens, from Anthropic's price list, 2026) ---------------- */
+  const PRICE={'claude-sonnet-5-5':{i:2,o:10,cw:2.5,cr:.1},'claude-haiku-5-5':{i:.1,o:.5,cw:.125,cr:.01}};
+  const costOf=(m,u)=>{const p=PRICE[m];if(!p||!u)return 0;return ((u.input_tokens||0)*p.i+(u.output_tokens||0)*p.o+(u.cache_creation_input_tokens||0)*p.cw+(u.cache_read_input_tokens||0)*p.cr)/1e6};
+
+  /* ---------------- the panel ---------------- */
+  const LS='blonda.ask';let cfg={model:'claude-sonnet-5-5'};try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
+  const keepCfg=()=>{try{localStorage.setItem(LS,JSON.stringify(cfg))}catch(e){}};
+  let HIST=[],busy=false,hasKey=null,spent=0;
+  const css=document.createElement('style');css.textContent=`
+.ask-dim{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.ask-dim[hidden]{display:none}
+.ask{width:min(520px,94vw);height:min(720px,88vh);display:flex;flex-direction:column;background:#1D1E21;color:#E8E6DC;border-radius:14px;box-shadow:0 0 0 1px rgba(232,230,220,.14),0 24px 70px rgba(0,0,0,.6);overflow:hidden}
+.ask-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid rgba(232,230,220,.08)}
+.ask-h b{font:400 15px var(--f-linje,inherit);letter-spacing:.02em}.ask-h small{font:9.5px var(--f-mono,monospace);color:rgba(232,230,220,.45);letter-spacing:.06em;flex:1}
+.ask-h button,.ask-f button,.ask-key button{font:11px var(--f-mono,monospace);color:rgba(232,230,220,.85);padding:6px 10px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(232,230,220,.16);background:none}
+.ask-h button.on{box-shadow:inset 0 0 0 1px #E9C54A;color:#E9C54A}
+.ask-m{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ask-m .u{align-self:flex-end;max-width:85%;background:rgba(233,197,74,.12);box-shadow:inset 0 0 0 1px rgba(233,197,74,.3);padding:8px 11px;border-radius:10px;font:12.5px/1.45 var(--f-mono,monospace);white-space:pre-wrap}
+.ask-m .a{max-width:92%;font:12.5px/1.55 var(--f-mono,monospace);white-space:pre-wrap;color:rgba(232,230,220,.92)}
+.ask-m .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ask-m .acts span{font:10px var(--f-mono,monospace);padding:3px 7px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(111,208,197,.45);color:#6FD0C5}
+.ask-m .acts span.bad{box-shadow:inset 0 0 0 1px rgba(240,122,122,.5);color:#F07A7A}
+.ask-m .meta{font:9.5px var(--f-mono,monospace);color:rgba(232,230,220,.38);margin-top:4px;display:flex;gap:8px;align-items:center}
+.ask-m .meta button{font:9.5px var(--f-mono,monospace);color:rgba(232,230,220,.7);padding:2px 7px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(232,230,220,.16);background:none}
+.ask-m .hint{font:11px/1.6 var(--f-mono,monospace);color:rgba(232,230,220,.5)}
+.ask-m .hint i{font-style:normal;color:rgba(232,230,220,.8);cursor:pointer;display:block;padding:3px 0}
+.ask-f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(232,230,220,.08)}
+.ask-f textarea{flex:1;resize:none;height:44px;background:rgba(255,255,255,.04);color:#E8E6DC;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(232,230,220,.12);padding:8px 10px;font:12.5px/1.4 var(--f-mono,monospace)}
+.ask-f button.go{background:#E9C54A;color:#111;box-shadow:none}
+.ask-key{padding:16px;display:flex;flex-direction:column;gap:10px;font:11.5px/1.6 var(--f-mono,monospace);color:rgba(232,230,220,.7)}
+.ask-key input{background:rgba(255,255,255,.04);color:#E8E6DC;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(232,230,220,.14);padding:9px 10px;font:12px var(--f-mono,monospace)}
+.ask-dots::after{content:'···';animation:askd 1s steps(4) infinite;display:inline-block;width:2em;overflow:hidden;vertical-align:bottom}@keyframes askd{0%{width:0}100%{width:2em}}
+.hx-ask svg{margin-right:5px}
+@media (max-width:1460px){.hx-ask span{display:none}.hx-ask svg{margin-right:0}}
+@media (max-width:1300px){#askBtn{display:none!important}}`;
+  document.head.appendChild(css);
+  const dim=document.createElement('div');dim.className='ask-dim';dim.hidden=true;dim.innerHTML=`<div class="ask" role="dialog" aria-label="Ask Claude">
+    <div class="ask-h"><b>ask</b><small>claude · music, chords, beats, mix</small><button data-m="claude-sonnet-5-5" title="Sonnet – the best answers">smart</button><button data-m="claude-haiku-5-5" title="Haiku – much cheaper">fast</button><button data-x aria-label="Close">×</button></div>
+    <div class="ask-m" data-noi18n></div><div class="ask-f"><textarea placeholder="e.g. change the chords so they fit the loop"></textarea><button class="go">send</button></div></div>`;
+  document.body.appendChild(dim);
+  const box=dim.querySelector('.ask'),M=dim.querySelector('.ask-m'),TA=dim.querySelector('textarea'),GO=dim.querySelector('.go');
+  const paintModel=()=>dim.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===cfg.model));
+  dim.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cfg.model=b.dataset.m;keepCfg();paintModel()});
+  dim.querySelector('[data-x]').onclick=()=>{dim.hidden=true};
+  dim.addEventListener('pointerdown',e=>{if(!box.contains(e.target))dim.hidden=true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dim.hidden)dim.hidden=true});
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const add=(cls,html)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;M.appendChild(d);M.scrollTop=M.scrollHeight;return d};
+  const EXAMPLES=['Which key and chords would fit my loop?','Change the chords to something more emotional','Make the beat more house','Give me a bassline that follows the chords','The mix feels muddy – fix it','Add a little tape and glue on the drums'];
+  function intro(){M.innerHTML='';if(!nat()){add('hint','The assistant works in the SEQ.3 app (it uses your own Claude key there).');return}
+    if(hasKey===false){keyForm();return}
+    add('hint','Ask about music theory, or ask for a change – Claude sees this project and can change tempo, key, chords, drums, notes, the mix and effects. Each answer is one undo step.<br><br>'+EXAMPLES.map(x=>'<i>› '+esc(x)+'</i>').join(''));
+    M.querySelectorAll('.hint i').forEach(i=>i.onclick=()=>{TA.value=i.textContent.replace(/^› /,'');TA.focus()})}
+  function keyForm(){M.innerHTML='';const d=add('ask-key',`<div>Claude runs on your own Claude account. Make an API key at <b>console.anthropic.com</b> → API keys, paste it here. It is kept in this device's keychain and only used for your questions. Each question costs a little on that account (shown under each answer).</div>
+    <input type="password" placeholder="sk-ant-…" autocomplete="off"><div style="display:flex;gap:8px"><button data-s>save key</button></div>`);
+    d.querySelector('[data-s]').onclick=async()=>{const v=d.querySelector('input').value.trim();if(!v)return;try{const r=await nat().claudeKey(v);hasKey=!!(r&&r.claude);intro()}catch(e){add('a','Could not save the key: '+esc(e.message||e))}}}
+  async function status(){if(!nat())return;try{const s=await nat().status();hasKey=!!(s&&s.claude)}catch(e){hasKey=null}}
+  window.__ask={open:async()=>{dim.hidden=false;paintModel();if(hasKey==null)await status();if(!M.children.length||hasKey===false)intro();setTimeout(()=>TA.focus(),50)},
+    state:()=>({HIST,busy,hasKey,cfg,spent}),project,tools:RUN,parseChord,GUIDE};
+
+  async function ask(q){if(busy||!q.trim())return;const n=nat();if(!n){intro();return}if(hasKey===false){keyForm();return}
+    if(M.querySelector('.hint'))M.innerHTML='';busy=true;GO.disabled=true;add('u',esc(q));const wait=add('a','<span class="ask-dots">thinking</span>');
+    const userMsg={role:'user',content:'<project>\n'+JSON.stringify(project())+'\n</project>\n\n'+q};
+    const msgs=HIST.slice(-12).concat([userMsg]);const acts=[];let text='',cost=0,model=cfg.model;
+    try{window.__undoTouch&&window.__undoTouch()}catch(e){}touched={snd:false,cells:false};
+    try{for(let round=0;round<6;round++){
+        const body={model,max_tokens:1500,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
+        const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
+        C.filter(c=>c.type==='text').forEach(c=>text+=(text?'\n':'')+c.text);msgs.push({role:'assistant',content:C});
+        const uses=C.filter(c=>c.type==='tool_use');if(r.stop_reason!=='tool_use'||!uses.length)break;
+        const res=uses.map(u=>{let out,bad=false;try{const f=RUN[u.name];if(!f)throw new Error('unknown tool');out=f(u.input||{})}catch(e){out='error: '+(e.message||e);bad=true}acts.push({t:out,bad});return {type:'tool_result',tool_use_id:u.id,content:String(out),is_error:bad}});
+        msgs.push({role:'user',content:res});if(acts.some(a=>!a.bad))refreshAll()}}
+    catch(e){text=(text?text+'\n\n':'')+'Could not reach Claude: '+(e.message||e);if(/not accepted|no Claude key/.test(String(e.message||e))){hasKey=false}}
+    try{window.__undoTouch&&window.__undoTouch()}catch(e){}
+    spent+=cost;HIST.push({role:'user',content:q});HIST.push({role:'assistant',content:text||'(done)'});if(HIST.length>24)HIST=HIST.slice(-24);
+    wait.innerHTML=esc(text||'Done.')+(acts.length?'<div class="acts">'+acts.map(a=>'<span class="'+(a.bad?'bad':'')+'">'+esc(a.t)+'</span>').join('')+'</div>':'')+
+      '<div class="meta"><span>'+(model.includes('haiku')?'fast':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad)?'<button data-u>undo</button>':'')+'</div>';
+    const ub=wait.querySelector('[data-u]');if(ub)ub.onclick=()=>{try{undo();ub.disabled=true;ub.textContent='undone'}catch(e){}};
+    M.scrollTop=M.scrollHeight;busy=false;GO.disabled=false}
+  GO.onclick=()=>{const q=TA.value;TA.value='';ask(q)};
+  TA.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();GO.onclick()}});
+
+  /* the ask button in the top bar, next to studio */
+  const daw=document.getElementById('dawBtn');if(daw&&!document.getElementById('askBtn')){const b=document.createElement('button');b.className='hx-b hx-daw hx-ask';b.id='askBtn';b.title='Ask Claude – music, chords, beats, mix';
+    b.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3.5h10v7H7l-3 2.5v-2.5H3z"/></svg><span>ask</span>';b.setAttribute('aria-label','Ask Claude');
+    b.onclick=()=>window.__ask.open();daw.after(b)}
+  /* and in the menu (where the top bar has no room for it, iPad): "ask claude" next to midi */
+  const mid=document.getElementById('midiBtn');if(mid&&!document.getElementById('askMenuBtn')){const b=document.createElement('button');b.className=mid.className.replace('mbtn','');b.id='askMenuBtn';b.title='Ask Claude – music, chords, beats, mix';
+    b.innerHTML='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-right:6px;vertical-align:-2px"><path d="M3 3.5h10v7H7l-3 2.5v-2.5H3z"/></svg>ask claude';
+    b.onclick=()=>{try{const x=document.querySelector('.mm-box .mm-x');x&&x.click()}catch(e){}window.__ask.open()};mid.after(b)}
+})();

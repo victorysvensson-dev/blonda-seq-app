@@ -4,6 +4,7 @@ import CryptoKit
 import Security
 import UIKit
 import SafariServices
+import WebKit
 
 /// Suno (and, if the user wants, Claude) for the Suno module, on the user's OWN accounts.
 /// - Suno: the app signs in to the user's suno.com account through Suno's own sign-in page (Suno's MCP server,
@@ -83,7 +84,12 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                        short preview.) */
                     guard let cid = b["clip"] as? String, cid.range(of: "^[0-9a-fA-F-]{36}$", options: .regularExpression) != nil,
                           let u = URL(string: "https://suno.com/song/\(cid)") else { throw Fail("bad clip id") }
-                    await MainActor.run { UIApplication.shared.open(u) }
+                    /* (v429) the sound's page opens in SEQ.3's own Suno window (SunoWindow below): a popup over the app, signed
+                       in to Suno once (the sign-in is kept), where the whole sound plays. "Suno app" in its top bar still opens
+                       the Suno app or Safari. */
+                    let name = (b["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    if (b["ext"] as? Bool) == true { await MainActor.run { UIApplication.shared.open(u) } }
+                    else { await MainActor.run { SunoWindow.shared.show(u, title: name, in: self.anchor()) } }
                     self.reply(id, true, ["open": true])
                 case "fetch":
                     guard let s = b["url"] as? String, let u = URL(string: s), u.scheme == "https" else { throw Fail("bad url") }
@@ -94,6 +100,8 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
                     self.reply(id, true, ["claude": Store.claudeKey != nil])
                 case "claude":
                     self.reply(id, true, try await self.claude(system: b["system"] as? String ?? "", prompt: b["prompt"] as? String ?? ""))
+                case "claude-msg":
+                    self.reply(id, true, try await self.claudeMsg(b["body"] as? [String: Any] ?? [:]))
                 default:
                     throw Fail("unknown op \(op)")
                 }
@@ -463,6 +471,32 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         return (j["content"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
     }
 
+    /// (v429) SEQ.3's assistant: the page builds the whole Messages request (system with the music guide, the project, the
+    /// tools it may use) and gets Claude's answer back as it is. The key never leaves the Keychain; only Claude models are
+    /// allowed and the answer length is capped, so a page can not run up a big bill by mistake.
+    private func claudeMsg(_ body0: [String: Any]) async throws -> [String: Any] {
+        guard let key = Store.claudeKey else { throw Fail("no Claude key") }
+        var body = body0
+        let ok = ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]
+        if !ok.contains(body["model"] as? String ?? "") { body["model"] = "claude-sonnet-5-5" }
+        body["max_tokens"] = min(max((body["max_tokens"] as? Int) ?? 1500, 64), 4096)
+        body.removeValue(forKey: "stream")
+        var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "x-api-key")
+        req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (d, r) = try await send(req, 120)
+        let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+        let j = (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
+        guard (200..<300).contains(code) else {
+            let m = ((j["error"] as? [String: Any])?["message"] as? String) ?? "status \(code)"
+            throw Fail(code == 401 ? "the Claude key was not accepted" : code == 429 ? "Claude is busy or the account's limit is reached – try again in a moment" : "Claude: " + m)
+        }
+        return j
+    }
+
     // MARK: - helpers
 
     /// (v367) a hard limit on every request: URLSession's own timeout only counts silence, and a sign-in step stood
@@ -561,4 +595,102 @@ private extension String {
         cs.insert(charactersIn: "-._~")
         return addingPercentEncoding(withAllowedCharacters: cs) ?? self
     }
+}
+
+
+/// (v429) SEQ.3's own Suno window: a popup over the app with suno.com in it, so a made sound can be heard whole before "get"
+/// without the Suno app or Safari. The user signs in to Suno in it once; the sign-in is kept in the app's own web storage
+/// (WKWebsiteDataStore.default()). Suno plays the sound on its own page; nothing is recorded or saved by SEQ.3. Closing it
+/// stops the sound. Sign-in windows Suno opens (Apple, Discord …) open on top of it and close themselves.
+@MainActor
+final class SunoWindow: NSObject, WKNavigationDelegate, WKUIDelegate {
+    static let shared = SunoWindow()
+    private var dim: UIView?
+    private var card: UIView?
+    private var body: UIView?
+    private var web: WKWebView?
+    private var child: WKWebView?
+    private let titleL = UILabel()
+    private var url: URL?
+
+    func show(_ u: URL, title: String, in win: UIWindow?) {
+        guard let host = win?.rootViewController?.view ?? win else { return }
+        url = u
+        if dim == nil { build() }
+        guard let dim = dim else { return }
+        if dim.superview !== host {
+            dim.removeFromSuperview(); host.addSubview(dim)
+            NSLayoutConstraint.activate([dim.leadingAnchor.constraint(equalTo: host.leadingAnchor), dim.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                                         dim.topAnchor.constraint(equalTo: host.topAnchor), dim.bottomAnchor.constraint(equalTo: host.bottomAnchor)])
+        }
+        titleL.text = title.isEmpty ? "suno" : "suno · " + title.lowercased()
+        host.bringSubviewToFront(dim)
+        web?.load(URLRequest(url: u))
+        dim.isHidden = false; dim.alpha = 0; card?.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
+        UIView.animate(withDuration: 0.2) { dim.alpha = 1; self.card?.transform = .identity }
+    }
+
+    @objc func close() {
+        child?.removeFromSuperview(); child = nil
+        web?.pauseAllMediaPlayback(completionHandler: nil)
+        web?.loadHTMLString("<html><body style='background:#1D1E21'></body></html>", baseURL: nil)
+        UIView.animate(withDuration: 0.15, animations: { self.dim?.alpha = 0 }) { _ in self.dim?.isHidden = true }
+    }
+
+    @objc func openApp() { if let u = url { UIApplication.shared.open(u) } }
+    @objc func reload() { if let u = url { child?.removeFromSuperview(); child = nil; web?.load(URLRequest(url: u)) } }
+
+    private func build() {
+        let ink = UIColor(red: 232/255, green: 230/255, blue: 220/255, alpha: 1), bg = UIColor(red: 29/255, green: 30/255, blue: 33/255, alpha: 1)
+        let dim = UIView(); dim.translatesAutoresizingMaskIntoConstraints = false; dim.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(dimTap(_:))); tap.cancelsTouchesInView = false; dim.addGestureRecognizer(tap)
+        let card = UIView(); card.translatesAutoresizingMaskIntoConstraints = false; card.backgroundColor = bg; card.layer.cornerRadius = 16; card.layer.masksToBounds = true
+        card.layer.borderWidth = 1; card.layer.borderColor = ink.withAlphaComponent(0.14).cgColor
+        dim.addSubview(card)
+        let bar = UIView(); bar.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(bar)
+        titleL.translatesAutoresizingMaskIntoConstraints = false; titleL.font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular); titleL.textColor = ink.withAlphaComponent(0.75)
+        titleL.lineBreakMode = .byTruncatingTail
+        func btn(_ t: String, _ sel: Selector) -> UIButton {
+            let b = UIButton(type: .system); b.translatesAutoresizingMaskIntoConstraints = false; b.setTitle(t, for: .normal); b.setTitleColor(ink.withAlphaComponent(0.8), for: .normal)
+            b.titleLabel?.font = UIFont.monospacedSystemFont(ofSize: t == "×" ? 17 : 11, weight: .regular); b.layer.cornerRadius = 7; b.layer.borderWidth = 1
+            b.layer.borderColor = ink.withAlphaComponent(0.16).cgColor; b.contentEdgeInsets = UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10); b.addTarget(self, action: sel, for: .touchUpInside); return b
+        }
+        let rl = btn("reload", #selector(reload)), ap = btn("suno app", #selector(openApp)), x = btn("×", #selector(close))
+        [titleL, rl, ap, x].forEach { bar.addSubview($0) }
+        let body = UIView(); body.translatesAutoresizingMaskIntoConstraints = false; body.backgroundColor = bg; card.addSubview(body)
+        let cfg = WKWebViewConfiguration(); cfg.websiteDataStore = .default(); cfg.allowsInlineMediaPlayback = true; cfg.mediaTypesRequiringUserActionForPlayback = []
+        let web = WKWebView(frame: .zero, configuration: cfg); web.translatesAutoresizingMaskIntoConstraints = false; web.navigationDelegate = self; web.uiDelegate = self
+        web.isOpaque = false; web.backgroundColor = bg; web.allowsBackForwardNavigationGestures = true
+        body.addSubview(web)
+        let w = card.widthAnchor.constraint(equalToConstant: 620); w.priority = .defaultHigh
+        let h = card.heightAnchor.constraint(equalToConstant: 760); h.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            card.centerXAnchor.constraint(equalTo: dim.centerXAnchor), card.centerYAnchor.constraint(equalTo: dim.centerYAnchor), w, h,
+            card.widthAnchor.constraint(lessThanOrEqualTo: dim.widthAnchor, multiplier: 0.94), card.heightAnchor.constraint(lessThanOrEqualTo: dim.safeAreaLayoutGuide.heightAnchor, multiplier: 0.92),
+            bar.topAnchor.constraint(equalTo: card.topAnchor), bar.leadingAnchor.constraint(equalTo: card.leadingAnchor), bar.trailingAnchor.constraint(equalTo: card.trailingAnchor), bar.heightAnchor.constraint(equalToConstant: 48),
+            titleL.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 16), titleL.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            titleL.trailingAnchor.constraint(lessThanOrEqualTo: rl.leadingAnchor, constant: -10),
+            x.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -10), x.centerYAnchor.constraint(equalTo: bar.centerYAnchor), x.widthAnchor.constraint(equalToConstant: 34), x.heightAnchor.constraint(equalToConstant: 30),
+            ap.trailingAnchor.constraint(equalTo: x.leadingAnchor, constant: -6), ap.centerYAnchor.constraint(equalTo: bar.centerYAnchor), ap.heightAnchor.constraint(equalToConstant: 30),
+            rl.trailingAnchor.constraint(equalTo: ap.leadingAnchor, constant: -6), rl.centerYAnchor.constraint(equalTo: bar.centerYAnchor), rl.heightAnchor.constraint(equalToConstant: 30),
+            body.topAnchor.constraint(equalTo: bar.bottomAnchor), body.leadingAnchor.constraint(equalTo: card.leadingAnchor), body.trailingAnchor.constraint(equalTo: card.trailingAnchor), body.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            web.topAnchor.constraint(equalTo: body.topAnchor), web.leadingAnchor.constraint(equalTo: body.leadingAnchor), web.trailingAnchor.constraint(equalTo: body.trailingAnchor), web.bottomAnchor.constraint(equalTo: body.bottomAnchor),
+        ])
+        self.dim = dim; self.card = card; self.body = body; self.web = web
+    }
+
+    @objc private func dimTap(_ g: UITapGestureRecognizer) {
+        guard let card = card else { return }
+        if !card.bounds.contains(g.location(in: card)) { close() }
+    }
+
+    // a window Suno opens (a sign-in with Apple, Discord …) opens on top, inside the card, and goes away when it closes
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        guard let body = body else { return nil }
+        child?.removeFromSuperview()
+        let c = WKWebView(frame: body.bounds, configuration: configuration); c.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        c.navigationDelegate = self; c.uiDelegate = self; body.addSubview(c); child = c
+        return c
+    }
+    func webViewDidClose(_ webView: WKWebView) { if webView === child { child?.removeFromSuperview(); child = nil } }
 }
