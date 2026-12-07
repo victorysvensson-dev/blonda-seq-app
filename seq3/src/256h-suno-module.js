@@ -171,7 +171,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
       const f=await N.suno.fetch(url,r.name);const blob=await (await fetch(f.u)).blob();
       const res=await addSound(blob,r.name,r.tempo,r.key,r.loop!=null?r.loop:!!P.loop);if(!res)throw new Error('the sound could not be read');
-      Object.assign(r,res,{todo:0});saveRes();
+      Object.assign(r,res,{todo:0});saveRes();keepId(res.sid,r.id);
       if(res.kind==='loop'){const k=(S.loops||[]).findIndex(L=>!L.sid);const sm=SMP.get(res.sid);if(k>=0&&sm){assignLoop(sm,k);r.info+=' · in loop '+(k+1)}}
       say('in the library'+(r.info.includes('in loop')?'':' · put it in a loop slot'))}
     catch(e){r.info='could not get it: '+(e.message||e);say(r.info,1)}
@@ -207,4 +207,14 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   /* the tempo and key on the buttons follow the song */
   let lastK='';setInterval(()=>{if(busy||!ST.suno||document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.card.suno'))return;const k=bpmNow()+(songKey()||'');if(k!==lastK){lastK=k;render()}},1500);
   window.__suno={render,gen,state:()=>({ST,P,RES,busy,msg})};
+  /* (v430) for the assistant's audio tools (256zc): which Suno sound a library sample came from (kept between visits), and a
+     download that turns any Suno clip (a stem too) into a library sample, as get does */
+  const IDS_LS='blonda.suno.ids';let IDS={};try{IDS=JSON.parse(localStorage.getItem(IDS_LS)||'{}')||{}}catch(e){}
+  function keepId(sid,cid){if(!sid||!cid)return;IDS[sid]=cid;try{localStorage.setItem(IDS_LS,JSON.stringify(IDS))}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  async function getClip(id,name,tempo,key,isLoop){let d=null,url=null;
+    for(let t=0;t<8;t++){d=await N.suno.call('audio-download',{id,format:'wav',confirm:true});const st=String(dig(d,'status')||'');url=typeof d==='object'?(d.url||dig(d,'url')):null;if(url||st!=='processing')break;await new Promise(z=>setTimeout(z,1500))}
+    if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
+    const f=await N.suno.fetch(url,name);const blob=await (await fetch(f.u)).blob();const res=await addSound(blob,name,tempo,key,isLoop);if(!res)throw new Error('the sound could not be read');keepId(res.sid,id);return res}
+  window.__sunoTools={clipOf:sid=>IDS[sid]||(RES.find(r=>r.sid===sid)||{}).id||null,keepId,getClip,dig,
+    ready:()=>!!(N&&N.suno&&N.suno.call),call:(t,a)=>N.suno.call(t,a),fetch:(u,n)=>N.suno.fetch(u,n)};
 })();

@@ -411,7 +411,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         guard (200..<300).contains(code) else { throw Fail("the sound could not be downloaded (\(code))") }
         let mime = (r as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? ""
         var ext = url.pathExtension.lowercased()
-        if !["wav", "mp3", "m4a", "aif", "aiff", "flac", "ogg"].contains(ext) { ext = mime.contains("wav") ? "wav" : "mp3" }
+        if !["wav", "mp3", "m4a", "aif", "aiff", "flac", "ogg", "mid", "midi"].contains(ext) { ext = mime.contains("midi") ? "mid" : mime.contains("wav") ? "wav" : "mp3" }   // (v430) a .mid from Suno's transcription too
         let dir = BundleScheme.importRoot.appendingPathComponent("suno", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = "\(UUID().uuidString.prefix(8)).\(ext)"

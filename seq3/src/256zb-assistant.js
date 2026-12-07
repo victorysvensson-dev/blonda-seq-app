@@ -14,6 +14,9 @@
    - downstream: the native engine gets the change through save() as with any edit; saved projects keep only the result (the
      chat itself is not saved in the project); iPad and Mac: the panel is a popup sized to the screen; the ask button sits in
      the top bar next to studio where there is room (wide screens), and always in the menu ("ask claude", next to midi).
+   - (v430) it can listen: analyze_audio (free, on the device, 256zc), split_stems and audio_to_midi (Suno, the user's credits;
+     a yes / no card in the chat before anything is spent), set_instrument (e.g. Sub 808 on the bass). Listening changes nothing in
+     the project, so it is not an undo step; stems land in the library.
    ============================================================================================================================ */
 (function assistant(){
   const nat=()=>{const n=window.__blonda;return n&&n.suno&&n.suno.claudeMsg?n.suno:null};
@@ -96,7 +99,18 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
   plays keys (chords), lead (top line), bass (sub) and pad (air) – marked played_by_starter. Writing notes to such a track locks it
   (the starter then leaves it alone; say so). To change the harmony of starter-played tracks, change the chords instead.
 - Patterns A–D: changes go to the current pattern unless the user names another.
-- Loops play audio in their own tempo and key (shown when known).`;
+- Loops play audio in their own tempo and key (shown when known).
+
+## Listening to loops (tools)
+- analyze_audio (free, on the device) gives a loop's key, a chord per bar, bass notes per beat and where the low end hits; with
+  melody=true it also reads the notes of a monophonic part (a bass stem, a vocal, a lead). Use it first, before writing parts that
+  should fit a loop, and trust it over the loop's name. Chord detection is approximate: prefer chords from the detected key.
+- split_stems and audio_to_midi use the user's Suno credits (only for Suno sounds, from_suno). The app asks the user before it
+  spends; do not call them unless the user wants stems or exact notes, and say what it costs first.
+- An 808 bass that fits a loop: analyze_audio → the key and bass roots per bar → set_instrument(bass, sub) → set_notes(bass) with
+  long notes on the roots (octave 1–2, e.g. A1), starting on the low-end hits or step 0 of each bar, slides by overlapping notes.
+- Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
+  detected chords voiced in octave 3–4 (one note per chord tone at the same step).`;
 
   /* ---------------- the project as Claude sees it ---------------- */
   const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -106,16 +120,18 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     const P=stx(),pi=S.pat,ids=trkList();const lab=i=>{try{return window.__trkName?window.__trkName.label(i,40).replace(/^✂ /,''):TRACKS[i].name}catch(e){return TRACKS[i].id}};
     const drums=[],synths=[];
     ids.forEach(i=>{const t=TRACKS[i],p=S.params[t.id]||{},row=S.pats[pi][i]||[];const base={id:t.id,name:lab(i),level:r2(p.level),pan:r2(p.pan),echo:r2(p.echo),space:r2(p.space),muted:!!S.mute[i]};
-      if(t.mel){const R=(S.roll&&S.roll[pi]&&S.roll[pi][t.id])||[];let sb=false;try{const ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===t.id);sb=!!(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[t.id]))}catch(e){}synths.push(Object.assign(base,{played_by_starter:sb,notes:R.slice(0,48).map(n=>({step:Math.round(n.s*100)/100,len:r2(n.l),note:noteName(n.n)}))}))}
+      if(t.mel){const R=(S.roll&&S.roll[pi]&&S.roll[pi][t.id])||[];let sb=false;try{const ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===t.id);sb=!!(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[t.id]))}catch(e){}synths.push(Object.assign(base,{engine:S.inst[t.id]||'',played_by_starter:sb,notes:R.slice(0,48).map(n=>({step:Math.round(n.s*100)/100,len:r2(n.l),note:noteName(n.n)}))}))}
       else drums.push(Object.assign(base,{steps:row.map(c=>c.v===2?'X':c.v?'x':'.').join('')}))});
     let chords=[];try{chords=stxChords(P).map(c=>c.name)}catch(e){}
-    const loops=(S.loops||[]).map((L,k)=>{if(!L||!L.sid)return null;const sm=SMP.get(L.sid);return {slot:k+1,name:sm?String(sm.name||''):'loop',bpm:sm&&sm.bpm||null,key:sm&&sm.key||null,on:!!L.on,volume:r2(L.vol)}}).filter(Boolean);
+    const loops=(S.loops||[]).map((L,k)=>{if(!L||!L.sid)return null;const sm=SMP.get(L.sid);return {slot:k+1,name:sm?String(sm.name||''):'loop',bpm:sm&&sm.bpm?Math.round(sm.bpm*10)/10:null,key:sm&&sm.key||null,from_suno:!!(window.__sunoTools&&window.__sunoTools.clipOf(L.sid)),on:!!L.on,volume:r2(L.vol)}}).filter(Boolean);
     const rack=tg=>{try{return window.__rk.arrOf(tg).map(e=>({type:e.t,on:!!e.on,params:e.p}))}catch(e){return []}};
     const fx={master:rack('m'),loops:rack('b:lp')};ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
     let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
+    const engines={};try{Object.keys(ENG).forEach(k=>{if(ENG[k]&&ENG[k].name&&k!=='msx'&&k!=='smp')engines[k]=ENG[k].name})}catch(e){}
+    const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
     return {tempo:S.bpm,swing:r2(S.master&&S.master.swing),pattern:'ABCD'[pi],
       starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
-      drums,synths,loops,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
+      drums,synths,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
   }
 
   /* ---------------- the tools: what Claude may change ---------------- */
@@ -128,6 +144,10 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     {name:'set_mix',description:'Change a track in the mixer. level 0–1, pan -1..1, echo 0–1 and space 0–1 (send amounts), muted.',input_schema:{type:'object',properties:{track:{type:'string'},level:{type:'number'},pan:{type:'number'},echo:{type:'number'},space:{type:'number'},muted:{type:'boolean'}},required:['track']}},
     {name:'add_effect',description:'Add an effect to "master", "loops" or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
     {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
+    {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
+    {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
+    {name:'split_stems',description:'Have Suno split a Suno loop or sound into stems (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
+    {name:'audio_to_midi',description:'Have Suno transcribe a Suno loop, sound or stem into MIDI notes (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
     {name:'remove_effect',description:'Remove an effect from a target, by index or type.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'}},required:['target']}},
   ];
   const clamp01=x=>Math.max(0,Math.min(1,+x));
@@ -145,6 +165,10 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
   const fxFind=(A,a)=>{let i=a.index!=null?Math.round(a.index):A.findIndex(e=>e.t===a.type);if(i<0||i>=A.length)throw new Error('no such effect there');return i};
   const fxParams=(e,ps)=>{const D=window.__rk.DEFS[e.t];if(!ps||!D)return;Object.keys(ps).forEach(k=>{const q=D.ps.find(x=>x.k===k);if(!q)return;let v=+ps[k];if(!isFinite(v))return;v=Math.max(q.min,Math.min(q.max,v));e.p[k]=v})};
   let touched={snd:false,cells:false};
+  const smpOf=a=>{if(a.slot!=null){const L=(S.loops||[])[Math.round(a.slot)-1];const sm=L&&L.sid&&SMP.get(L.sid);if(!sm)throw new Error('loop slot '+a.slot+' is empty');return sm}
+    const q=String(a.sample||'').trim();if(!q)throw new Error('name a loop slot or a sample');if(SMP.has(q))return SMP.get(q);const lq=q.toLowerCase();
+    const hit=[...SMP.values()].filter(s=>String(s.name||'').toLowerCase()===lq).concat([...SMP.values()].filter(s=>String(s.name||'').toLowerCase().includes(lq)));if(!hit.length)throw new Error('no sample '+q);return hit[0]};
+  let say=()=>{},confirmCost=async()=>false;
   const RUN={
     set_tempo:a=>{setBpm(+a.bpm);return 'tempo '+S.bpm},
     set_key:a=>{const P=stx();let r=NN.indexOf(String(a.root).trim().toUpperCase().replace('DB','C#').replace('EB','D#').replace('GB','F#').replace('AB','G#').replace('BB','A#'));if(r<0)throw new Error('bad root '+a.root);
@@ -167,6 +191,15 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
       if(a.muted!=null){S.mute[i]=a.muted?1:0;out.push(a.muted?'muted':'unmuted')}touched.snd=true;return id+' '+out.join(', ')},
     add_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg);if(A.length>=8)throw new Error('that rack is full (8)');const e={id:Math.random().toString(36).slice(2,9),t:a.type,on:1,p:fxDef(a.type)};fxParams(e,a.params);A.push(e);window.__rk.changed(e,true,tg);return '+'+a.type+' on '+a.target},
     set_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A[i];fxParams(e,a.params);if(a.on!=null)e.on=a.on?1:0;window.__rk.changed(e,true,tg);return e.t+' on '+a.target+' changed'},
+    set_instrument:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const e=String(a.engine||'').trim().toLowerCase();if(!ENG[e]||!ENG[e].name)throw new Error('no engine '+a.engine);
+      S.inst[TRACKS[i].id]=e;try{refreshInst()}catch(x){}touched.snd=true;return TRACKS[i].id+' → '+ENG[e].name},
+    analyze_audio:async a=>{const sm=smpOf(a);say('listening to '+sm.name);const r=await window.__ear.analyze(sm,{melody:!!a.melody});return JSON.stringify(r)},
+    split_stems:async a=>{const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50;
+      if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
+      const got=await window.__ear.stems(sm,mode,say);return JSON.stringify({stems:got,note:'stems are in the library; analyze or transcribe them by sample id'})},
+    audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm);
+      if(!free&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? It costs 10 of your Suno credits (needs a Suno plan with Studio).'))return 'the user said no – nothing was spent';
+      const tr=await window.__ear.midi(sm,say);return JSON.stringify(tr.map(t=>({name:t.name,notes:t.notes.slice(0,64).map(n=>({bar:Math.floor(n.s/16)+1,step:Math.round((n.s%16)*4)/4,len:Math.round(n.l*4)/4,note:noteName(n.n)}))})))},
     remove_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A.splice(i,1)[0];window.__rk.changed(e,true,tg);return '−'+e.t+' from '+a.target},
   };
   function refreshAll(){try{renderCells()}catch(e){}try{if(touched.snd){applyMaster&&applyMaster()}}catch(e){}try{commit(true)}catch(e){try{save()}catch(e2){}}
@@ -233,21 +266,25 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
 
   async function ask(q){if(busy||!q.trim())return;const n=nat();if(!n){intro();return}if(hasKey===false){keyForm();return}
     if(M.querySelector('.hint'))M.innerHTML='';busy=true;GO.disabled=true;add('u',esc(q));const wait=add('a','<span class="ask-dots">thinking</span>');
+    say=t=>{wait.innerHTML='<span class="ask-dots">'+esc(t)+'</span>'};
+    confirmCost=txt=>new Promise(res=>{const c=add('a ask-cf',esc(txt)+'<div class="meta"><button data-y>yes, spend</button><button data-n>no</button></div>');M.appendChild(wait);
+      c.querySelector('[data-y]').onclick=()=>{c.querySelector('.meta').innerHTML='<span>yes</span>';res(true)};c.querySelector('[data-n]').onclick=()=>{c.querySelector('.meta').innerHTML='<span>no</span>';res(false)}});
     const userMsg={role:'user',content:'<project>\n'+JSON.stringify(project())+'\n</project>\n\n'+q};
     const msgs=HIST.slice(-12).concat([userMsg]);const acts=[];let text='',cost=0,model=cfg.model;
     try{window.__undoTouch&&window.__undoTouch()}catch(e){}touched={snd:false,cells:false};
     try{for(let round=0;round<6;round++){
         const body={model,max_tokens:1500,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
-        const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
+        say('thinking');const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
         C.filter(c=>c.type==='text').forEach(c=>text+=(text?'\n':'')+c.text);msgs.push({role:'assistant',content:C});
         const uses=C.filter(c=>c.type==='tool_use');if(r.stop_reason!=='tool_use'||!uses.length)break;
-        const res=uses.map(u=>{let out,bad=false;try{const f=RUN[u.name];if(!f)throw new Error('unknown tool');out=f(u.input||{})}catch(e){out='error: '+(e.message||e);bad=true}acts.push({t:out,bad});return {type:'tool_result',tool_use_id:u.id,content:String(out),is_error:bad}});
-        msgs.push({role:'user',content:res});if(acts.some(a=>!a.bad))refreshAll()}}
+        const res=[];for(const u of uses){let out,bad=false;try{const f=RUN[u.name];if(!f)throw new Error('unknown tool');out=await f(u.input||{})}catch(e){out='error: '+(e.message||e);bad=true}
+          acts.push({t:/^analyze|^split|^audio_to/.test(u.name)?(bad||!/^[\[{]/.test(String(out))?String(out).slice(0,80):u.name.replace(/_/g,' ')+' ✓'):out,bad,read:/^analyze|^split|^audio_to/.test(u.name)});res.push({type:'tool_result',tool_use_id:u.id,content:String(out).slice(0,12000),is_error:bad})}
+        msgs.push({role:'user',content:res});if(acts.some(a=>!a.bad&&!a.read))refreshAll()}}
     catch(e){text=(text?text+'\n\n':'')+'Could not reach Claude: '+(e.message||e);if(/not accepted|no Claude key/.test(String(e.message||e))){hasKey=false}}
     try{window.__undoTouch&&window.__undoTouch()}catch(e){}
     spent+=cost;HIST.push({role:'user',content:q});HIST.push({role:'assistant',content:text||'(done)'});if(HIST.length>24)HIST=HIST.slice(-24);
     wait.innerHTML=esc(text||'Done.')+(acts.length?'<div class="acts">'+acts.map(a=>'<span class="'+(a.bad?'bad':'')+'">'+esc(a.t)+'</span>').join('')+'</div>':'')+
-      '<div class="meta"><span>'+(model.includes('haiku')?'fast':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad)?'<button data-u>undo</button>':'')+'</div>';
+      '<div class="meta"><span>'+(model.includes('haiku')?'fast':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad&&!a.read)?'<button data-u>undo</button>':'')+'</div>';
     const ub=wait.querySelector('[data-u]');if(ub)ub.onclick=()=>{try{undo();ub.disabled=true;ub.textContent='undone'}catch(e){}};
     M.scrollTop=M.scrollHeight;busy=false;GO.disabled=false}
   GO.onclick=()=>{const q=TA.value;TA.value='';ask(q)};
