@@ -71,7 +71,14 @@
   const loadPre=i=>{const P=stx();const n=STX_PRE.length;i=((i%n)+n)%n;stxLoadPre(P,i);if(STX.E){STX.E.kill();STX.E.apply(P)}commit(true);try{refreshSound()}catch(e){globalThis.__el&&globalThis.__el(e)}plist.hidden=true;
     toast('Starter · '+STX_PRE[i].nm+' · '+stxChords(P).map(c=>c.name).filter((c,j,a)=>a.indexOf(c)===j).join(' – '))};
   box.querySelectorAll('[data-pd]').forEach(bt=>bt.onclick=()=>{const P=stx();loadPre(P.pre>=0?P.pre+(+bt.dataset.pd):(+bt.dataset.pd>0?0:STX_PRE.length-1))});
-  box.querySelector('[data-pl]').onclick=()=>{plist.hidden=!plist.hidden;paint()};
+  /* (v428) the preset list opens as a small window of its own (it filled the whole card before): a title, ×, closes on a tap
+     outside, on Esc and when a preset is picked */
+  {const hd=document.createElement('div');hd.className='sx-phead';hd.innerHTML='<span>starter presets</span><button type="button" aria-label="Close">×</button>';plist.prepend(hd);
+   hd.querySelector('button').onclick=e=>{e.stopPropagation();plist.hidden=true;paint()};
+   document.addEventListener('pointerdown',e=>{if(plist.hidden)return;const pn=box.querySelector('[data-pl]');if(plist.contains(e.target)||(pn&&pn.contains(e.target)))return;plist.hidden=true;paint()},true);
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!plist.hidden){plist.hidden=true;paint()}})}
+  box.querySelector('[data-pl]').onclick=()=>{plist.hidden=!plist.hidden;if(!plist.hidden){/* a window over the page: it lives in body (a moving column would carry a fixed box with it), with the card's colours */
+    if(plist.parentElement!==document.body){const cs=getComputedStyle(box);['--o-line','--o-ink','--o-y','--f-linje','--f-mono'].forEach(v=>{const x=cs.getPropertyValue(v);if(x)plist.style.setProperty(v,x)});document.body.appendChild(plist)}const c=plist.querySelector('.cur');if(c)try{c.scrollIntoView({block:'nearest'})}catch(e){}}paint()};
   plist.querySelectorAll('[data-pi]').forEach(bt=>bt.onclick=()=>loadPre(+bt.dataset.pi));
   box.querySelector('[data-pt]').onclick=()=>{const P=stx(),R=STX_PRE[P.pre];if(!R)return;setBpm(R.bpm);toast('Tempo '+R.bpm+' bpm');paint()};
   /* knobs: drag up / right = more, double tap = back to the start value. get/set make them work for any value */

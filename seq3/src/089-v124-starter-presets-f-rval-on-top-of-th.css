@@ -12,9 +12,16 @@
 .card.stx .sx-tempo[hidden]{display:none}
 .sx-plist{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:5px}
 .sx-plist[hidden]{display:none}
-.card.stx .sx-plist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 8px;box-shadow:inset 0 0 0 1px var(--o-line);text-align:left}
-.card.stx .sx-plist button:hover{background:rgba(255,255,255,.06)}
-.card.stx .sx-plist button.cur{box-shadow:inset 0 0 0 1px var(--o-y);background:rgba(233,197,74,.1)}
+.sx-plist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 8px;box-shadow:inset 0 0 0 1px var(--o-line);text-align:left}
+.sx-plist button:hover{background:rgba(255,255,255,.06)}
+.sx-plist button.cur{box-shadow:inset 0 0 0 1px var(--o-y);background:rgba(233,197,74,.1)}
 .sx-plist b{font:400 13px/1.1 var(--f-linje);color:var(--o-ink)}.sx-plist small{font:8.5px var(--f-mono);color:rgba(232,230,220,.45);letter-spacing:.03em}
 .sx-side{gap:6px}
 
+
+/* (v428) the preset list as a small window over the page */
+.sx-plist:not([hidden]){position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);max-height:min(72vh,600px);overflow:auto;
+  grid-template-columns:1fr 1fr 1fr;align-content:start;margin:0;padding:0 12px 12px;background:#1D1E21;border-radius:12px;box-shadow:0 0 0 1px rgba(232,230,220,.14),0 24px 70px rgba(0,0,0,.6)}
+.sx-phead{grid-column:1/-1;position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;background:#1D1E21}
+.sx-phead span{font:10px var(--f-mono);letter-spacing:.08em;color:rgba(232,230,220,.55)}
+.sx-phead button{width:28px;height:28px;font:16px/1 var(--f-mono);color:rgba(232,230,220,.7);box-shadow:inset 0 0 0 1px rgba(232,230,220,.14);border-radius:6px}

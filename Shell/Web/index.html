@@ -2834,12 +2834,19 @@ body.look-dots .card.master.mx2 .cap .grab{background:none;color:#ECEAE3}
 .card.stx .sx-tempo[hidden]{display:none}
 .sx-plist{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:5px}
 .sx-plist[hidden]{display:none}
-.card.stx .sx-plist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 8px;box-shadow:inset 0 0 0 1px var(--o-line);text-align:left}
-.card.stx .sx-plist button:hover{background:rgba(255,255,255,.06)}
-.card.stx .sx-plist button.cur{box-shadow:inset 0 0 0 1px var(--o-y);background:rgba(233,197,74,.1)}
+.sx-plist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 8px;box-shadow:inset 0 0 0 1px var(--o-line);text-align:left}
+.sx-plist button:hover{background:rgba(255,255,255,.06)}
+.sx-plist button.cur{box-shadow:inset 0 0 0 1px var(--o-y);background:rgba(233,197,74,.1)}
 .sx-plist b{font:400 13px/1.1 var(--f-linje);color:var(--o-ink)}.sx-plist small{font:8.5px var(--f-mono);color:rgba(232,230,220,.45);letter-spacing:.03em}
 .sx-side{gap:6px}
 
+
+/* (v428) the preset list as a small window over the page */
+.sx-plist:not([hidden]){position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);max-height:min(72vh,600px);overflow:auto;
+  grid-template-columns:1fr 1fr 1fr;align-content:start;margin:0;padding:0 12px 12px;background:#1D1E21;border-radius:12px;box-shadow:0 0 0 1px rgba(232,230,220,.14),0 24px 70px rgba(0,0,0,.6)}
+.sx-phead{grid-column:1/-1;position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;background:#1D1E21}
+.sx-phead span{font:10px var(--f-mono);letter-spacing:.08em;color:rgba(232,230,220,.55)}
+.sx-phead button{width:28px;height:28px;font:16px/1 var(--f-mono);color:rgba(232,230,220,.7);box-shadow:inset 0 0 0 1px rgba(232,230,220,.14);border-radius:6px}
 /* ===== v125: the Grime engine's synth card — acid green on near-black ===== */
 .card.syn[data-eng="grime"]{--e-fg:#EEF6DE;--e-mute:rgba(238,246,222,.55);--e-acc:#B8F23A;--e-chip:rgba(184,242,58,.12);--e-line:rgba(238,246,222,.18);--e-on:#141A0A;
   animation:none;background:radial-gradient(90% 70% at 85% 10%,rgba(184,242,58,.22),transparent 60%),linear-gradient(170deg,#20251A,#0E110B)}
@@ -2996,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v427</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v428</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -8631,7 +8638,14 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
   const loadPre=i=>{const P=stx();const n=STX_PRE.length;i=((i%n)+n)%n;stxLoadPre(P,i);if(STX.E){STX.E.kill();STX.E.apply(P)}commit(true);try{refreshSound()}catch(e){globalThis.__el&&globalThis.__el(e)}plist.hidden=true;
     toast('Starter · '+STX_PRE[i].nm+' · '+stxChords(P).map(c=>c.name).filter((c,j,a)=>a.indexOf(c)===j).join(' – '))};
   box.querySelectorAll('[data-pd]').forEach(bt=>bt.onclick=()=>{const P=stx();loadPre(P.pre>=0?P.pre+(+bt.dataset.pd):(+bt.dataset.pd>0?0:STX_PRE.length-1))});
-  box.querySelector('[data-pl]').onclick=()=>{plist.hidden=!plist.hidden;paint()};
+  /* (v428) the preset list opens as a small window of its own (it filled the whole card before): a title, ×, closes on a tap
+     outside, on Esc and when a preset is picked */
+  {const hd=document.createElement('div');hd.className='sx-phead';hd.innerHTML='<span>starter presets</span><button type="button" aria-label="Close">×</button>';plist.prepend(hd);
+   hd.querySelector('button').onclick=e=>{e.stopPropagation();plist.hidden=true;paint()};
+   document.addEventListener('pointerdown',e=>{if(plist.hidden)return;const pn=box.querySelector('[data-pl]');if(plist.contains(e.target)||(pn&&pn.contains(e.target)))return;plist.hidden=true;paint()},true);
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!plist.hidden){plist.hidden=true;paint()}})}
+  box.querySelector('[data-pl]').onclick=()=>{plist.hidden=!plist.hidden;if(!plist.hidden){/* a window over the page: it lives in body (a moving column would carry a fixed box with it), with the card's colours */
+    if(plist.parentElement!==document.body){const cs=getComputedStyle(box);['--o-line','--o-ink','--o-y','--f-linje','--f-mono'].forEach(v=>{const x=cs.getPropertyValue(v);if(x)plist.style.setProperty(v,x)});document.body.appendChild(plist)}const c=plist.querySelector('.cur');if(c)try{c.scrollIntoView({block:'nearest'})}catch(e){}}paint()};
   plist.querySelectorAll('[data-pi]').forEach(bt=>bt.onclick=()=>loadPre(+bt.dataset.pi));
   box.querySelector('[data-pt]').onclick=()=>{const P=stx(),R=STX_PRE[P.pre];if(!R)return;setBpm(R.bpm);toast('Tempo '+R.bpm+' bpm');paint()};
   /* knobs: drag up / right = more, double tap = back to the start value. get/set make them work for any value */
@@ -11596,7 +11610,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v427</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v428</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17085,7 +17099,7 @@ document.head.appendChild(st)})();
 .sn-bt.go{background:#F2C418;color:#111211;box-shadow:none}
 .sn-bt[disabled]{opacity:.35;pointer-events:none}
 .sn-bt.sm{height:28px;padding:0 9px;font-size:10px}
-.sn-lab{display:flex;align-items:center;gap:10px;font:500 9.5px var(--f-mono);letter-spacing:.14em;text-transform:lowercase;color:rgba(245,245,242,.5)}
+.sn-lab{display:flex;align-items:center;gap:10px;font:500 9.5px var(--f-mono);letter-spacing:.14em;text-transform:lowercase;color:rgba(245,245,242,.5)}.sn-labr{justify-content:space-between}
 .sn-lab::after{content:"";flex:1;height:1px;background:#373738}
 .sn-st{font-size:10px;letter-spacing:.04em;color:rgba(245,245,242,.6);min-height:14px;line-height:1.5}
 .sn-st.err{color:#FF8A78}.sn-st.busy::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;background:#F2C418;vertical-align:middle;animation:snP 1s steps(2) infinite}
@@ -17112,6 +17126,10 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const keepP=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){globalThis.__el&&globalThis.__el(e)}};
   let logging=false,TR=[];/* (v366) the app tells each step of the sign-in */N._snStep=m=>{if(logging)say(m)};
   let ST={suno:false,claude:false},busy=false,RES=[],settings=false,msg='',err=false;
+  /* (v428) everything made stays in the list (newest first, up to 40) and is kept between visits: making new sounds no longer
+     wipes the ones before; "clear" empties the list (the sounds stay in the Suno library) */
+  const RES_LS='blonda.suno.made';try{const a=JSON.parse(localStorage.getItem(RES_LS)||'[]');if(Array.isArray(a))RES=a.filter(r=>r&&r.id).map(r=>Object.assign(r,{busy:0}))}catch(e){globalThis.__el&&globalThis.__el(e)}
+  const saveRes=()=>{try{localStorage.setItem(RES_LS,JSON.stringify(RES.slice(0,40).map(r=>{const o=Object.assign({},r);delete o.busy;if(o.todo)o.info='made · in your Suno library';return o})))}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   /* the song's key: the Starter's key (root 0–11 from C, its mode) */
   const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -17135,7 +17153,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       ${P.tm==='song'||P.km==='song'?`<div class="sn-fol">follows your idea: <b>${[P.km==='song'&&k?keyName(k):'',P.tm==='song'?bpmNow()+' bpm':''].filter(Boolean).join(' · ')}</b> · so it fits what the Starter and the synths play</div>`:''}
       <div class="sn-row"><button class="sn-bt go" data-a="gen" ${busy?'disabled':''} style="margin-left:auto">generate</button></div>
       <div class="sn-st${err?' err':''}${busy?' busy':''}">${esc(msg)}</div>
-      ${RES.length?'<div class="sn-lab">made</div>'+(RES.some(r=>r.todo)?'<div class="sn-hint">get brings a sound into SEQ.3 · each uses 1 Suno download credit</div>':'')+'<div class="sn-res" id="snRes"></div>':''}
+      ${RES.length?'<div class="sn-lab sn-labr">made · '+RES.length+'<button class="sn-bt sm" data-a="clr">clear</button></div>'+(RES.some(r=>r.todo)?'<div class="sn-hint">get brings a sound into SEQ.3 · each uses 1 Suno download credit</div>':'')+'<div class="sn-res" id="snRes"></div>':''}
       <div class="sn-row"><button class="sn-bt sm" data-a="set">${settings?'close':'settings'}</button><span class="sn-hint">claude ${ST.claude?'on · sharper descriptions':'off'}</span></div>
       ${settings?`<div class="sn-lab">claude (optional)</div><div class="sn-hint">With your own Claude API key (from console.anthropic.com) Claude turns your words into a sharper description for Suno. The key stays on this device.</div>
         <div class="sn-key"><input id="snK" type="password" autocomplete="off" placeholder="${ST.claude?'key saved · paste a new one to replace':'sk-ant-…'}"><button class="sn-bt" data-a="ksave">save</button>${ST.claude?'<button class="sn-bt" data-a="kdel">remove</button>':''}</div>
@@ -17173,6 +17191,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     else if(a==='okm'){P.ok=P.ok.replace(/m$/,'')+v;P.km='own';keepP();render()}
     else if(a==='set'){settings=!settings;render()}
     else if(a==='ksave'){const v=($('#snK')||{}).value||'';if(!v.trim())return;try{const r=await N.suno.claudeKey(v.trim());ST.claude=!!r.claude;say('Claude key saved')}catch(e){say(e.message,1)}}
+    else if(a==='clr'){RES=RES.filter(r=>r.busy);saveRes();say('list cleared · the sounds stay in your Suno library')}
     else if(a==='kdel'){const r=await N.suno.claudeKey('').catch(()=>({claude:false}));ST.claude=!!r.claude;say('Claude key removed')}
     else if(a==='gen')gen()}
 
@@ -17188,7 +17207,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
 
   async function gen(){if(busy)return;const q=(P.q||'').trim();if(!q){say('write what you look for first',1);return}
     /* (v378) tempo and key: follow the song (the Starter and synths), let Suno pick (not sent), or your own */
-    busy=true;RES=[];const k0=P.km==='song'?songKey():P.km==='own'?P.ok:null;const tempo=P.tm==='song'?bpmNow():P.tm==='own'?P.bpm:null,loop=!!P.loop;
+    busy=true;const NEW=[];const k0=P.km==='song'?songKey():P.km==='own'?P.ok:null;const tempo=P.tm==='song'?bpmNow():P.tm==='own'?P.bpm:null,loop=!!P.loop;
     try{say(ST.claude?'Claude is writing the description…':'asking Suno…');
       let desc=q,key=k0;const c=await describe(q,k0);if(c){desc=c.description;/* the song's key wins; Claude's key only when the key is free */if(!k0&&c.key&&/^[A-G]#?m?$/.test(c.key))key=c.key}
       say('Suno is making two sounds…');
@@ -17204,7 +17223,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       const ok=(clips||[]).filter(c=>c&&c.status!=='error'&&!c.error);if(!ok.length)throw new Error('Suno could not make the sounds');
       /* (v373) bringing a sound into SEQ.3 is a download on Suno's side, and it uses one of the user's Suno download credits:
          each sound waits under "made" with a get button that says so; nothing is spent without the user pressing it */
-      for(const c of ok){const ct=+(dig(c,'tempo')||dig(c,'bpm')||0),ck=dig(c,'key');RES.push({id:c.id,name:String(c.title||q).slice(0,48),info:'made · in your Suno library',tempo:tempo||(ct>30&&ct<300?Math.round(ct):null),key:key||(typeof ck==='string'&&/^[A-G]#?m?$/.test(ck)?ck:null),loop,todo:1})}
+      for(const c of ok){const ct=+(dig(c,'tempo')||dig(c,'bpm')||0),ck=dig(c,'key');NEW.push({id:c.id,name:String(c.title||q).slice(0,48),info:'made · in your Suno library',tempo:tempo||(ct>30&&ct<300?Math.round(ct):null),key:key||(typeof ck==='string'&&/^[A-G]#?m?$/.test(ck)?ck:null),loop,todo:1})}
+      RES=NEW.concat(RES.filter(r=>!NEW.some(n=>n.id===r.id))).slice(0,40);saveRes();
       busy=false;say(`${ok.length} sound${ok.length>1?'s':''} made · press get to bring one into SEQ.3`)}
     catch(e){busy=false;say(e.message||String(e),1)}}
 
@@ -17222,7 +17242,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
       const f=await N.suno.fetch(url,r.name);const blob=await (await fetch(f.u)).blob();
       const res=await addSound(blob,r.name,r.tempo,r.key,r.loop!=null?r.loop:!!P.loop);if(!res)throw new Error('the sound could not be read');
-      Object.assign(r,res,{todo:0});
+      Object.assign(r,res,{todo:0});saveRes();
       if(res.kind==='loop'){const k=(S.loops||[]).findIndex(L=>!L.sid);const sm=SMP.get(res.sid);if(k>=0&&sm){assignLoop(sm,k);r.info+=' · in loop '+(k+1)}}
       say('in the library'+(r.info.includes('in loop')?'':' · put it in a loop slot'))}
     catch(e){r.info='could not get it: '+(e.message||e);say(r.info,1)}

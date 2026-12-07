@@ -26,7 +26,7 @@
 .sn-bt.go{background:#F2C418;color:#111211;box-shadow:none}
 .sn-bt[disabled]{opacity:.35;pointer-events:none}
 .sn-bt.sm{height:28px;padding:0 9px;font-size:10px}
-.sn-lab{display:flex;align-items:center;gap:10px;font:500 9.5px var(--f-mono);letter-spacing:.14em;text-transform:lowercase;color:rgba(245,245,242,.5)}
+.sn-lab{display:flex;align-items:center;gap:10px;font:500 9.5px var(--f-mono);letter-spacing:.14em;text-transform:lowercase;color:rgba(245,245,242,.5)}.sn-labr{justify-content:space-between}
 .sn-lab::after{content:"";flex:1;height:1px;background:#373738}
 .sn-st{font-size:10px;letter-spacing:.04em;color:rgba(245,245,242,.6);min-height:14px;line-height:1.5}
 .sn-st.err{color:#FF8A78}.sn-st.busy::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;background:#F2C418;vertical-align:middle;animation:snP 1s steps(2) infinite}
@@ -53,6 +53,10 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const keepP=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){globalThis.__el&&globalThis.__el(e)}};
   let logging=false,TR=[];/* (v366) the app tells each step of the sign-in */N._snStep=m=>{if(logging)say(m)};
   let ST={suno:false,claude:false},busy=false,RES=[],settings=false,msg='',err=false;
+  /* (v428) everything made stays in the list (newest first, up to 40) and is kept between visits: making new sounds no longer
+     wipes the ones before; "clear" empties the list (the sounds stay in the Suno library) */
+  const RES_LS='blonda.suno.made';try{const a=JSON.parse(localStorage.getItem(RES_LS)||'[]');if(Array.isArray(a))RES=a.filter(r=>r&&r.id).map(r=>Object.assign(r,{busy:0}))}catch(e){globalThis.__el&&globalThis.__el(e)}
+  const saveRes=()=>{try{localStorage.setItem(RES_LS,JSON.stringify(RES.slice(0,40).map(r=>{const o=Object.assign({},r);delete o.busy;if(o.todo)o.info='made · in your Suno library';return o})))}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   /* the song's key: the Starter's key (root 0–11 from C, its mode) */
   const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -76,7 +80,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       ${P.tm==='song'||P.km==='song'?`<div class="sn-fol">follows your idea: <b>${[P.km==='song'&&k?keyName(k):'',P.tm==='song'?bpmNow()+' bpm':''].filter(Boolean).join(' · ')}</b> · so it fits what the Starter and the synths play</div>`:''}
       <div class="sn-row"><button class="sn-bt go" data-a="gen" ${busy?'disabled':''} style="margin-left:auto">generate</button></div>
       <div class="sn-st${err?' err':''}${busy?' busy':''}">${esc(msg)}</div>
-      ${RES.length?'<div class="sn-lab">made</div>'+(RES.some(r=>r.todo)?'<div class="sn-hint">get brings a sound into SEQ.3 · each uses 1 Suno download credit</div>':'')+'<div class="sn-res" id="snRes"></div>':''}
+      ${RES.length?'<div class="sn-lab sn-labr">made · '+RES.length+'<button class="sn-bt sm" data-a="clr">clear</button></div>'+(RES.some(r=>r.todo)?'<div class="sn-hint">get brings a sound into SEQ.3 · each uses 1 Suno download credit</div>':'')+'<div class="sn-res" id="snRes"></div>':''}
       <div class="sn-row"><button class="sn-bt sm" data-a="set">${settings?'close':'settings'}</button><span class="sn-hint">claude ${ST.claude?'on · sharper descriptions':'off'}</span></div>
       ${settings?`<div class="sn-lab">claude (optional)</div><div class="sn-hint">With your own Claude API key (from console.anthropic.com) Claude turns your words into a sharper description for Suno. The key stays on this device.</div>
         <div class="sn-key"><input id="snK" type="password" autocomplete="off" placeholder="${ST.claude?'key saved · paste a new one to replace':'sk-ant-…'}"><button class="sn-bt" data-a="ksave">save</button>${ST.claude?'<button class="sn-bt" data-a="kdel">remove</button>':''}</div>
@@ -114,6 +118,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     else if(a==='okm'){P.ok=P.ok.replace(/m$/,'')+v;P.km='own';keepP();render()}
     else if(a==='set'){settings=!settings;render()}
     else if(a==='ksave'){const v=($('#snK')||{}).value||'';if(!v.trim())return;try{const r=await N.suno.claudeKey(v.trim());ST.claude=!!r.claude;say('Claude key saved')}catch(e){say(e.message,1)}}
+    else if(a==='clr'){RES=RES.filter(r=>r.busy);saveRes();say('list cleared · the sounds stay in your Suno library')}
     else if(a==='kdel'){const r=await N.suno.claudeKey('').catch(()=>({claude:false}));ST.claude=!!r.claude;say('Claude key removed')}
     else if(a==='gen')gen()}
 
@@ -129,7 +134,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
 
   async function gen(){if(busy)return;const q=(P.q||'').trim();if(!q){say('write what you look for first',1);return}
     /* (v378) tempo and key: follow the song (the Starter and synths), let Suno pick (not sent), or your own */
-    busy=true;RES=[];const k0=P.km==='song'?songKey():P.km==='own'?P.ok:null;const tempo=P.tm==='song'?bpmNow():P.tm==='own'?P.bpm:null,loop=!!P.loop;
+    busy=true;const NEW=[];const k0=P.km==='song'?songKey():P.km==='own'?P.ok:null;const tempo=P.tm==='song'?bpmNow():P.tm==='own'?P.bpm:null,loop=!!P.loop;
     try{say(ST.claude?'Claude is writing the description…':'asking Suno…');
       let desc=q,key=k0;const c=await describe(q,k0);if(c){desc=c.description;/* the song's key wins; Claude's key only when the key is free */if(!k0&&c.key&&/^[A-G]#?m?$/.test(c.key))key=c.key}
       say('Suno is making two sounds…');
@@ -145,7 +150,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       const ok=(clips||[]).filter(c=>c&&c.status!=='error'&&!c.error);if(!ok.length)throw new Error('Suno could not make the sounds');
       /* (v373) bringing a sound into SEQ.3 is a download on Suno's side, and it uses one of the user's Suno download credits:
          each sound waits under "made" with a get button that says so; nothing is spent without the user pressing it */
-      for(const c of ok){const ct=+(dig(c,'tempo')||dig(c,'bpm')||0),ck=dig(c,'key');RES.push({id:c.id,name:String(c.title||q).slice(0,48),info:'made · in your Suno library',tempo:tempo||(ct>30&&ct<300?Math.round(ct):null),key:key||(typeof ck==='string'&&/^[A-G]#?m?$/.test(ck)?ck:null),loop,todo:1})}
+      for(const c of ok){const ct=+(dig(c,'tempo')||dig(c,'bpm')||0),ck=dig(c,'key');NEW.push({id:c.id,name:String(c.title||q).slice(0,48),info:'made · in your Suno library',tempo:tempo||(ct>30&&ct<300?Math.round(ct):null),key:key||(typeof ck==='string'&&/^[A-G]#?m?$/.test(ck)?ck:null),loop,todo:1})}
+      RES=NEW.concat(RES.filter(r=>!NEW.some(n=>n.id===r.id))).slice(0,40);saveRes();
       busy=false;say(`${ok.length} sound${ok.length>1?'s':''} made · press get to bring one into SEQ.3`)}
     catch(e){busy=false;say(e.message||String(e),1)}}
 
@@ -163,7 +169,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       if(!url)throw new Error(String(dig(d,'message')||dig(d,'reason')||'Suno gave no file'));
       const f=await N.suno.fetch(url,r.name);const blob=await (await fetch(f.u)).blob();
       const res=await addSound(blob,r.name,r.tempo,r.key,r.loop!=null?r.loop:!!P.loop);if(!res)throw new Error('the sound could not be read');
-      Object.assign(r,res,{todo:0});
+      Object.assign(r,res,{todo:0});saveRes();
       if(res.kind==='loop'){const k=(S.loops||[]).findIndex(L=>!L.sid);const sm=SMP.get(res.sid);if(k>=0&&sm){assignLoop(sm,k);r.info+=' · in loop '+(k+1)}}
       say('in the library'+(r.info.includes('in loop')?'':' · put it in a loop slot'))}
     catch(e){r.info='could not get it: '+(e.message||e);say(r.info,1)}
