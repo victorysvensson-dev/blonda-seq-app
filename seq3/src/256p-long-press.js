@@ -2,6 +2,9 @@
    Hold a track's name (the pattern, the synths, the mixer, the pads) or a pattern button (A–D) for half a second: a small
    menu opens beside the finger with what you most often want to do there, so the modules can stay clean.
    Track: clear it in this pattern, roll the dice, a variation, copy / paste its steps, mute, solo, lock, open its editor or synth.
+   (v433) Track: also clear in all patterns. Module (hold the pattern card's or the synths card's title): clear its drums / synths in
+   this pattern or in all four. Undo takes it back (pushHist); synth notes (S.roll) are cleared too, and a starter layer that writes
+   a cleared synth track turns off, or it would fill it again.
    Pattern: copy, paste, clear, duplicate to the next pattern. A tap still does what it did; only a held press opens the menu. */
 /* (v408) the dice on a synth track (long press) rolls only that synth: new notes in the dice's style and chords, the drums
    and the other synths stay as they are (before, it rolled the whole pattern's drums) */
@@ -39,10 +42,24 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
     m.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
   const nm=i=>(typeof trkLabel==='function'?trkLabel(i,16):TRACKS[i].name).replace(/^✂ /,'').toLowerCase();
   const strip=i=>typeof mxEl!=='undefined'&&mxEl&&mxEl.querySelector(`.ms[data-ti="${i}"]`);
+  /* (v433) clearing a track in one or all patterns: a synth's notes live in S.roll (its cells follow them), a drum's in its cells.
+     A synth track the starter writes would fill up again, so that starter layer turns off (said in the toast). */
+  function clearTrack(i,pats){const t=TRACKS[i];let n=0;pats.forEach(pi=>{if(t.mel){if(S.roll&&S.roll[pi]&&S.roll[pi][t.id]){n+=S.roll[pi][t.id].length;S.roll[pi][t.id]=[]}try{syncCells(pi,i)}catch(e){}}
+      (S.pats[pi][i]||[]).forEach(c=>{if(c.v)n++;clrStep(c)})});
+    let off='';if(t.mel){try{const P=stx(),ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===t.id);if(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[t.id])){P.lay[ly]=0;off=t.id}}catch(e){}}return off}
+  const stepsIn=(i,pi)=>{const t=TRACKS[i];return t.mel?((S.roll&&S.roll[pi]&&S.roll[pi][t.id])||[]).length:(S.pats[pi][i]||[]).filter(c=>c.v).length};
+  const after=(msg,offs)=>{try{commit(true)}catch(e){}renderCells();try{renderAll()}catch(e){}save();offs=offs.filter(Boolean);toast(msg+(offs.length?' · the starter stops playing '+offs.join(', '):''))};
+  /* a module (the pattern card's drums, the synths card's synths): clear it in this pattern or in all four */
+  function moduleMenu(card,x,y){const mel=card==='synths',P='ABCD'[S.pat],ids=(window.trkList?trkList():TRACKS.map((_,i)=>i)).filter(i=>!!TRACKS[i].mel===mel),name=mel?'synths':'drums';
+    const cnt=pats=>ids.reduce((a,i)=>a+pats.reduce((b,pi)=>b+stepsIn(i,pi),0),0);
+    open(x,y,{t:name,s:ids.length+' tracks'},[
+      {l:'clear '+name+' in pattern '+P,k:cnt([S.pat])+(mel?' notes':' steps'),warn:true,f:()=>{pushHist();const o=ids.map(i=>clearTrack(i,[S.pat]));after(name+' cleared in '+P,o)}},
+      {l:'clear '+name+' in all patterns',k:cnt([0,1,2,3])+(mel?' notes':' steps'),warn:true,f:()=>{pushHist();const o=ids.map(i=>clearTrack(i,[0,1,2,3]));after(name+' cleared in A–D',o)}}])}
   function trackMenu(i,x,y){const t=TRACKS[i];if(!t)return;const row=S.pats[S.pat][i]||[],n=row.filter(c=>c.v).length,P='ABCD'[S.pat];
     const card=t.mel?'synth':'editor',lockEl=document.querySelector(`.row[data-ti="${i}"] .lock`),locked=!!(S.lock&&S.lock[t.id]);
     open(x,y,{t:nm(i),c:t.hex,s:t.mel?'synth':'drum'},[
-      {l:'clear in pattern '+P,k:n+' steps',warn:true,f:()=>{pushHist();row.forEach(clrStep);renderCells();save();toast(nm(i)+' cleared in '+P)}},
+      {l:'clear in pattern '+P,k:stepsIn(i,S.pat)+(t.mel?' notes':' steps'),warn:true,f:()=>{pushHist();after(nm(i)+' cleared in '+P,[clearTrack(i,[S.pat])])}},
+      {l:'clear in all patterns',k:[0,1,2,3].reduce((a,pi)=>a+stepsIn(i,pi),0)+(t.mel?' notes':' steps'),warn:true,f:()=>{pushHist();after(nm(i)+' cleared in A–D',[clearTrack(i,[0,1,2,3])])}},
       {l:'roll the dice',k:t.mel?'this synth':'drums',f:()=>{select(i);if(t.mel)diceSynth(i);else $('#actDice').click()}},
       {l:'variation',f:()=>{select(i);$('#actVar').click()}},'-',
       {l:'copy steps',f:()=>{clipTrack={mel:!!t.mel,row:JSON.parse(JSON.stringify(row))};toast(nm(i)+' copied')}},
@@ -58,13 +75,13 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       ...(k<3?[{l:'duplicate to '+'ABCD'[k+1],warn:true,f:()=>{pushHist();S.pats[k+1]=JSON.parse(JSON.stringify(S.pats[k]));renderAll();save();toast(P+' copied to '+'ABCD'[k+1])}}]:[]),'-',
       {l:'clear pattern '+P,warn:true,f:()=>{pushHist();S.pats[k].forEach(r=>r.forEach(clrStep));renderCells();renderAll();save();toast('pattern '+P+' cleared')}}])}
   /* the gesture: 480 ms held without moving; the click after it is swallowed */
-  const SEL='.row[data-ti] .rl,.ms[data-ti] .mlab,.ms[data-ti] .nm,.pads [data-ti],.patseg .pat';
+  const SEL='.row[data-ti] .rl,.ms[data-ti] .mlab,.ms[data-ti] .nm,.pads [data-ti],.patseg .pat,.card[data-card="grid"]>.cap,.card[data-card="synths"]>.cap';
   let T=0,sx=0,sy=0,el=null,fired=false;
-  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t||e.button>0)return;el=t;fired=false;sx=e.clientX;sy=e.clientY;clearTimeout(T);
+  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t||e.button>0)return;if(t.matches('.cap')&&e.target.closest('button,input,select'))return;el=t;fired=false;sx=e.clientX;sy=e.clientY;clearTimeout(T);
     T=setTimeout(()=>{if(!el)return;fired=true;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){globalThis.__el&&globalThis.__el(_)}
-      if(el.matches('.patseg .pat'))patMenu(+el.dataset.p,sx,sy);else{const host=el.closest('[data-ti]');trackMenu(+host.dataset.ti,sx,sy)}},480)},true);
+      if(el.matches('.patseg .pat'))patMenu(+el.dataset.p,sx,sy);else if(el.matches('.cap'))moduleMenu(el.closest('.card').dataset.card,sx,sy);else{const host=el.closest('[data-ti]');trackMenu(+host.dataset.ti,sx,sy)}},480)},true);
   document.addEventListener('pointermove',e=>{if(el&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){clearTimeout(T);el=null}},true);
   const end=()=>{clearTimeout(T);el=null};document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
   document.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
   document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(SEL))e.preventDefault()},true);
-  window.__lpm={open,close,trackMenu,patMenu}})();
+  window.__lpm={open,close,trackMenu,patMenu,moduleMenu}})();
