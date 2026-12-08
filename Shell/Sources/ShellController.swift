@@ -309,6 +309,10 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             if t == .ended { self?.wakeAudio() }
         })
         wakeObservers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main, using: wake))
+        // (v436) lines from the Suno window (SunoWindow.log) into the page's error log
+        wakeObservers.append(nc.addObserver(forName: Notification.Name("SEQ3Log"), object: nil, queue: .main) { [weak self] n in
+            if let s = n.object as? String { self?.call("window.__el", s) }
+        })
         wakeObservers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { _ in NativeAudio.shared().resumeIfNeeded() })
     }
     private func wakeAudio() {

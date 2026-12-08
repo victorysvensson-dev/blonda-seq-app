@@ -5,6 +5,7 @@ import Security
 import UIKit
 import SafariServices
 import WebKit
+import AVFoundation
 
 /// Suno (and, if the user wants, Claude) for the Suno module, on the user's OWN accounts.
 /// - Suno: the app signs in to the user's suno.com account through Suno's own sign-in page (Suno's MCP server,
@@ -641,12 +642,14 @@ final class SunoWindow: NSObject, WKNavigationDelegate, WKUIDelegate {
         }
         titleL.text = title.isEmpty ? "suno" : "suno · " + title.lowercased()
         host.bringSubviewToFront(dim)
+        Audio.mix(true); watch(true)   // (v436) SEQ.3's sound and Suno's no longer interrupt each other
         web?.load(URLRequest(url: u))
         dim.isHidden = false; dim.alpha = 0; card?.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
         UIView.animate(withDuration: 0.2) { dim.alpha = 1; self.card?.transform = .identity }
     }
 
     @objc func close() {
+        watch(false); Audio.mix(false)
         child?.removeFromSuperview(); child = nil
         web?.pauseAllMediaPlayback(completionHandler: nil)
         web?.loadHTMLString("<html><body style='background:#1D1E21'></body></html>", baseURL: nil)
@@ -655,6 +658,35 @@ final class SunoWindow: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     @objc func openApp() { if let u = url { UIApplication.shared.open(u) } }
     @objc func reload() { if let u = url { child?.removeFromSuperview(); child = nil; web?.load(URLRequest(url: u)) } }
+
+    /// (v436) what happens to the sound while the window is open goes to the app's error log (hold the version number):
+    /// audio-session interruptions and route changes, and the Suno page's own pause / stall / error with the reason it can see.
+    private var obs: [NSObjectProtocol] = []
+    private func watch(_ on: Bool) {
+        obs.forEach { NotificationCenter.default.removeObserver($0) }; obs = []
+        guard on else { return }
+        let nc = NotificationCenter.default
+        obs.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { n in
+            let t = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) ?? 9
+            SunoWindow.log("audio session interrupted: " + (t == 1 ? "began" : t == 0 ? "ended" : "?"))
+        })
+        obs.append(nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { n in
+            SunoWindow.log("audio route changed: \((n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) ?? 0)")
+        })
+    }
+    nonisolated static func log(_ s: String) {
+        DispatchQueue.main.async { NotificationCenter.default.post(name: Notification.Name("SEQ3Log"), object: "suno: " + String(s.prefix(200))) }
+    }
+    private final class DiagProxy: NSObject, WKScriptMessageHandler {
+        func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { SunoWindow.log("page " + String(describing: m.body)) }
+    }
+    private static let diagJS = """
+    (()=>{const p=m=>{try{webkit.messageHandlers.seq3diag.postMessage(String(m))}catch(e){}};
+    ['pause','waiting','stalled','error','ended','abort','emptied'].forEach(t=>document.addEventListener(t,e=>{const a=e.target;if(!a||!('currentTime' in a))return;
+      p(t+' at '+(+a.currentTime||0).toFixed(1)+'s'+(a.error?' err '+a.error.code:'')+' net '+a.networkState+' ready '+a.readyState+(document.hidden?' hidden':'')+(navigator.audioSession?' session '+navigator.audioSession.state:''))},true));
+    if(navigator.audioSession)navigator.audioSession.addEventListener('statechange',()=>p('audioSession '+navigator.audioSession.state));
+    document.addEventListener('visibilitychange',()=>p('visibility '+document.visibilityState))})();
+    """
 
     private func build() {
         let ink = UIColor(red: 232/255, green: 230/255, blue: 220/255, alpha: 1), bg = UIColor(red: 29/255, green: 30/255, blue: 33/255, alpha: 1)
@@ -675,6 +707,8 @@ final class SunoWindow: NSObject, WKNavigationDelegate, WKUIDelegate {
         [titleL, rl, ap, x].forEach { bar.addSubview($0) }
         let body = UIView(); body.translatesAutoresizingMaskIntoConstraints = false; body.backgroundColor = bg; card.addSubview(body)
         let cfg = WKWebViewConfiguration(); cfg.websiteDataStore = .default(); cfg.allowsInlineMediaPlayback = true; cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.userContentController.addUserScript(WKUserScript(source: Self.diagJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        cfg.userContentController.add(DiagProxy(), name: "seq3diag")
         let web = WKWebView(frame: .zero, configuration: cfg); web.translatesAutoresizingMaskIntoConstraints = false; web.navigationDelegate = self; web.uiDelegate = self
         web.isOpaque = false; web.backgroundColor = bg; web.allowsBackForwardNavigationGestures = true
         body.addSubview(web)

@@ -34,7 +34,7 @@ enum Audio {
         recording = false
         let s = AVAudioSession.sharedInstance()
         do {
-            try s.setCategory(.playback, mode: .default, options: [])
+            try s.setCategory(.playback, mode: .default, options: mixing ? [.mixWithOthers] : [])
             try? s.setPreferredSampleRate(48_000)
             try? s.setPreferredIOBufferDuration(0.005)
             try s.setActive(true)
@@ -53,7 +53,7 @@ enum Audio {
             if on {
                 try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
             } else {
-                try s.setCategory(.playback, mode: .default, options: [])
+                try s.setCategory(.playback, mode: .default, options: mixing ? [.mixWithOthers] : [])
             }
             try? s.setPreferredSampleRate(48_000)
             try s.setActive(true)
@@ -64,6 +64,17 @@ enum Audio {
 
     /// Whether the sampler has the session recording (so coming back keeps that).
     private(set) static var recording = false
+
+    /// (v436) While SEQ.3's Suno window is open the app's session mixes with others. Suno's page plays in WebKit's own
+    /// media process, which has an audio session of its own: with SEQ.3's session not mixable the two took the sound from
+    /// each other – Suno started, SEQ.3's engine was interrupted and started again (at most once a second), and that
+    /// interrupted Suno: the song stopped after about a second. Mixable, neither interrupts the other. Back on close.
+    private(set) static var mixing = false
+    static func mix(_ on: Bool) {
+        guard on != mixing else { return }
+        mixing = on
+        if !recording { configure() }
+    }
 
     /// Back from the background or after an interruption (a call, another app's audio): iOS may have switched the session
     /// off, and then neither WebKit nor the C++ engine is heard until it is switched on again.
