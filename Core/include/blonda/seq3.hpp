@@ -18,6 +18,7 @@
 #include "stm.hpp"
 #include "bris/bris.h"   // BLONDA motor (External/blonda-motor, pinned tag)
 #include <array>
+#include <bitset>
 #include <unordered_map>
 #include <string>
 #include <vector>
@@ -308,6 +309,7 @@ public:
     }
     // live notes from the keyboard / MIDI (lengthSec <= 0: held until noteOff)
     void liveNote(int track, int note, float vel, bool on);
+    void releaseHeld(int k, bool all);   // (v434) let go of held live notes on synth k through the engine that has them (before it changes)
     // a live note at an engine frame (note repeat and other notes the page plays ahead): kept until its block, drums land on the frame
     void liveNoteAt(int track, int note, float vel, bool on, long long f);
     /// clips: what the page has queued (absolute targets per column, -2 = untouched) and its last scene; applied on the next bar
@@ -370,6 +372,7 @@ private:
     std::vector<Ev> evq_; std::vector<Glide> glides_; int glideN_ = 0;
     // instruments
     std::array<DrumTrack, kTracks> drums_; std::array<MelodicTrack, kMel> mel_; std::array<Bris, kMel> bris_;
+    std::array<std::bitset<128>, kTracks> held_{};   // (v434) live notes that are down (keyboard / MIDI / the page), per track
     std::array<StxTrack, kMel> stx_; std::array<MsxTrack, kMel> msx_; std::array<bool, kMel> msxOn_{}; StxBus stxBus_; StxBusFx stxFx_; Stm stm_; bool stxWasOn_ = false; StxState stxSt_; std::array<bool, kMel> stxOn_{}; bool stxAny_ = false;
     std::array<float, 128> stxPL_{}, stxPR_{}, stxDL_{}, stxDR_{};
   public:

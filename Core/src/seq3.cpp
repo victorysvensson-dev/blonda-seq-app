@@ -483,6 +483,7 @@ Convolver* Seq3::swapReverb(Convolver* c) {
 }
 
 void Seq3::load(const Project& p) {
+    for (int k = 0; k < kMel; ++k) releaseHeld(k, true);   // (v434) another project: a key still down would ring on forever (its note-off would go to the new project's engine)
     P_ = p; playing_ = false; evq_.clear(); for (auto& e : penv_) e.clear();
     orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f; orbF_ = P_.orb.lc <= 20.5f ? 1 : P_.orb.lc; orbFc_ = -1;   // Orbit: a loaded project starts at its values (web: set when its bus is made)
     for (int i = 0; i < kTracks; ++i) reg_[i] = regionFor(P_, i);
@@ -505,6 +506,7 @@ void Seq3::load(const Project& p) {
 }
 
 void Seq3::adopt(Project& np) {
+    for (int k = 0; k < kMel; ++k) if (P_.inst[k] != np.inst[k]) releaseHeld(k, true);   // (v434) a synth that changes engine lets go of its held notes first
     const int pat = P_.pat; std::swap(P_, np);
     if (playing_) { const int want = P_.pat; P_.pat = pat; if (!P_.song && want != pat && want >= 0 && want < kPatterns) queued_ = want; }   // a new pattern starts on the next bar
     for (int k = 0; k < kMel; ++k) for (int q = 0; q < bris::kNumParams; ++q) if (np.motor[k].vals[q] != P_.motor[k].vals[q]) mot_[k].setParam(q, P_.motor[k].vals[q]);
@@ -1040,7 +1042,14 @@ void Seq3::dispatch(long long blockStart, int frames) {
     }
 }
 
+void Seq3::releaseHeld(int k, bool) {
+    const int t = melT(k); if (t < 0 || t >= kTracks || held_[t].none()) return;
+    for (int n = 0; n < 128; ++n) if (held_[t].test(n)) liveNote(t, n, 0.f, false);
+    held_[t].reset();
+}
+
 void Seq3::liveNote(int track, int note, float vel, bool on) {
+    if (track >= 0 && track < kTracks && note >= 0 && note < 128 && isMelT(track)) { if (on) held_[track].set(note); else held_[track].reset(note); }
     if (!isMelT(track)) { if (track < 0 || track >= kTracks) return;
         if (on) { liveCall_ = true; liveKey_ = note >= 1000 ? note : 1000; trigger(track, liveF_ >= 0 ? liveF_ : frame_, vel, liveKey_, 1, -1); liveCall_ = false; liveKey_ = -1; }   // note 1000 + k: chop slice k
         else {   // (v383) hold mode (the page sends a note-off only then): the pad's sound stops when the pad is let go, with a short fade

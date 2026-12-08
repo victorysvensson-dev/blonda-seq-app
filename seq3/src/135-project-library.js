@@ -41,6 +41,10 @@ libWrite();$('#projName').textContent=curP().name.toLowerCase();
    code adds when it loads); changes left unsaved when the app was closed are remembered by a flag */
 addEventListener('load',()=>setTimeout(()=>{if(pjBase!=null)return;pjBase=pjCmp(pjData());try{pjForce=localStorage.getItem(UNK)===CUR}catch(e){globalThis.__el&&globalThis.__el(e)}pjPaint()},0));
 function loadProject(p,data){if(playing)stop();
+  /* (v434) keys still down (the keyboard, hold, the arp, MIDI) let go before the project changes: their note-off would otherwise
+     reach the new project's sound and the old note would ring on (in the native engine too, which also lets go on its side) */
+  try{window.__kb&&__kb.allOff&&__kb.allOff()}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{if(window.NATIVE&&NATIVE.on()&&NATIVE.allOff)TRACKS.forEach((t,i)=>{if(t.mel)NATIVE.allOff(i)})}catch(e){globalThis.__el&&globalThis.__el(e)}try{killLive()}catch(e){}
   /* (v401) another project: held glitch pads, beat repeat, half time and the native engine's glitch / repeat buffers all let go,
      so nothing of the old song can be played back (it came back stuttering when ● started the new one) */
   try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}

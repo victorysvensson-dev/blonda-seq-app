@@ -17,6 +17,12 @@
    - (v430) it can listen: analyze_audio (free, on the device, 256zc), split_stems and audio_to_midi (Suno, the user's credits;
      a yes / no card in the chat before anything is spent), set_instrument (e.g. Sub 808 on the bass). Listening changes nothing in
      the project, so it is not an undo step; stems land in the library.
+   - (v434) more musical: the guide teaches a way of working (listen → plan → write → check_fit → fix), bass writing, voicings,
+     hits, top lines, drums that sit with a loop, genres; and that a pattern is one bar, so a loop with a chord per bar gets one
+     pattern per bar and a song chain. New tools: check_fit (free: the track's notes against the loop, per bar), copy_pattern,
+     set_song (S.chain / S.song, as the chain buttons), set_swing (S.master.swing, as the swing knob). All go through the same
+     undo step and save() as the other tools, so the native engine plays them; the project now shows swing in % and the chain.
+     Answers may be longer (16000 tokens, thinking included); the app waits up to 5 minutes for one (its own session).
    ============================================================================================================================ */
 (function assistant(){
   const nat=()=>{const n=window.__blonda;return n&&n.suno&&n.suno.claudeMsg?n.suno:null};
@@ -29,7 +35,8 @@ a top line and a sub from a key and a chord progression, up to 4 loops, a mixer 
 musical. Answer in the language the user writes in. When the user asks for a change, make it with the tools in this same answer (do not stop after listening – go on and write the
 parts), then say in one or two lines what you changed and why it fits. Never say done unless the tools succeeded. Write one track
 per tool call. Your earlier answers end with [changes made: …] or [no changes made] – trust that, not your earlier words. When they only ask a question, answer it and do not change anything. Never invent
-tracks: use the ids in the project. Steps are 16 per bar, step 1 = the downbeat.
+tracks: use the ids in the project. Steps are 16 per bar, numbered 0–15: step 0 = the downbeat, 4 = beat 2, 8 = beat 3, 12 = beat 4
+(the drum strings have 16 characters, the first is step 0). analyze_audio also counts steps 0–15 and bars from 1.
 
 ## Notes and intervals
 Notes: C C# D D# E F F# G G# A A# B (flats: Db=C#, Eb=D#, Gb=F#, Ab=G#, Bb=A#). Semitones from the root: 0 unison, 1 m2, 2 M2,
@@ -114,7 +121,55 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
 - An 808 bass that fits a loop: analyze_audio → the key and bass roots per bar → set_instrument(bass, sub) → set_notes(bass) with
   long notes on the roots (octave 1–2, e.g. A1), starting on the low-end hits or step 0 of each bar, slides by overlapping notes.
 - Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
-  detected chords voiced in octave 3–4 (one note per chord tone at the same step).`;
+  detected chords voiced in octave 3–4 (one note per chord tone at the same step).
+
+## How to work (every time you write parts for a loop or a song)
+1. Listen: analyze_audio on the loop (once per loop – reuse what you already heard in this chat). Read its key, chords per bar,
+   bass line, drum steps and swing. key_confidence under 0.5 or chord_confidence low = say it is uncertain and keep to safe notes
+   (root, fifth, the key's pentatonic).
+2. Plan in one line: what each part will do and why it fits (register, rhythm, which chord tones).
+3. Write: one tool call per track and pattern.
+4. Check: check_fit on every pitched track you wrote against the loop. If it reports clashes, fix those notes (move them to the
+   nearest note in loop_notes for that bar) and check again – at most twice.
+5. Tell the user in two or three lines what you made, and anything uncertain.
+
+## Patterns and bars – important for loops with chord changes
+A pattern (A–D) is ONE bar. A note list repeats every bar. When the loop's chords change per bar (e.g. 4 bars, 4 chords),
+one pattern cannot follow them: write bar 1 in pattern A, bar 2 in B, bar 3 in C, bar 4 in D (set_notes with pattern), copy the
+drums to all four (copy_pattern), then set_song with chain ["A","B","C","D"] and on=true so the patterns play in order with the
+loop. For an 8-bar loop with 4 chords of 2 bars each, use the chain ["A","A","B","B","C","C","D","D"]. The starter's chords are
+a separate list (one chord per bar) and follow by themselves. When the loop has one chord or a vamp that repeats every bar, one
+pattern is enough. Say what you did with the patterns.
+
+## Writing a bass line
+- Roots on the strong beats (step 0, and often 8); the fifth and the octave are always safe; approach the next chord's root by a
+  step or a half step on the last 16th of the bar (only on the last step, it is a passing note).
+- Leave the kick room: in house/techno put the bass on the off-beats (steps 2, 6, 10, 14) or the 16ths after the kick; in hip hop
+  and trap the 808 starts with the kick and holds (len 4–8), with a few short pickups.
+- Register: sub/808 octave 1 (E1–D2, MIDI 28–38), funk / house bass octave 2, never above C3 for a bass. Lower than the loop's own
+  bass only if the loop has none – if analyze_audio shows a bass line in the loop, the user probably wants a replacement or a
+  layer: follow its roots and rhythm (double it an octave lower for an 808), do not fight it.
+- Rhythm answers the loop: where the loop is busy, the bass is simple; where it leaves gaps, the bass can move.
+
+## Chords, voicings and hits
+- Voice chords in octave 3–4 (C3–C5, MIDI 48–72), 3–5 notes, close position; keep common tones from chord to chord and move the
+  other notes by the smallest step (voice leading). Avoid low thirds under C3 (mud).
+- Richer colour: add the 9th to minor chords, maj7 / 6/9 on major, sus2/sus4 for open sounds; drop the root when a bass plays it.
+- Stabs / hits: len 0.5–2 steps, on the off-beats or a syncopated rhythm (e.g. steps 3, 6, 10, 14 or 0, 3, 6). Pads: one long
+  chord per bar (len 16), low level, more space.
+- A top line (lead): mostly chord tones on strong steps, scale steps between them, a motif of 2–4 notes repeated with a small
+  change in the last bar; leave rests. Register octave 4–5.
+- Keep the loop's harmony: notes from the loop's key and the bar's chord. A note a half step from a strong note in the loop
+  (check_fit's clashes) sounds wrong; move it.
+
+## Drums that sit with a loop
+- If the loop already has drums (analyze_audio drums), add only what is missing (e.g. a kick under a loop that has none, hats
+  in the gaps) and do not double its snare on other steps. low_kick_or_bass can be the loop's bass, not only a kick.
+- Match the loop's swing: set_swing to the swing analyze_audio reports.
+- Genre in a few lines: house = 4/4 kick, clap 4 & 12, open hat off-beats (2, 6, 10, 14); techno = 4/4 kick, rumble, 16th hats,
+  sparse claps; hip hop / boom bap = kick 0, 10 (and 7), snare 4 & 12, swung 8ths; trap = half time snare on 8, 808 with the kick,
+  hat rolls; UK garage = 2-step kick 0 & 10, snare 4 & 12, swing 58–62 %; afro house = kick 4/4, percussion in 3s (steps 0, 3, 6,
+  10, 12), shaker 16ths; lo-fi = soft kick, lazy snare, swing 60–66 %; drum & bass = kick 0 & 10, snare 4 & 12 at 170+.`;
 
   /* ---------------- the project as Claude sees it ---------------- */
   const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -133,7 +188,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
     const engines={};try{Object.keys(ENG).forEach(k=>{if(ENG[k]&&ENG[k].name&&k!=='msx'&&k!=='smp')engines[k]=ENG[k].name})}catch(e){}
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
-    return {tempo:S.bpm,swing:r2(S.master&&S.master.swing),pattern:'ABCD'[pi],
+    return {tempo:S.bpm,swing_percent:Math.round(50+((S.master&&S.master.swing)||0)*33),pattern:'ABCD'[pi],song:{on:!!S.song,chain:(S.chain||[]).map(v=>v>=0?'ABCD'[v]:'-').join(' ')},
       starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
       drums,synths,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
   }
@@ -153,6 +208,10 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
     {name:'split_stems',description:'Have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
     {name:'audio_to_midi',description:'Have Suno transcribe any loop, sound or stem into MIDI notes – one not from Suno is uploaded first (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
+    {name:'check_fit',description:'Check whether a synth track\'s notes fit a loop (free, on the device): per loop bar, the notes the loop plays and the notes of the track that clash (a half step from a strong loop note). patterns: which patterns play over the loop bars in order, e.g. "ABCD" (default: the song chain when song is on, else the current pattern over every bar).',input_schema:{type:'object',properties:{track:{type:'string'},slot:{type:'number'},sample:{type:'string'},patterns:{type:'string'}},required:['track']}},
+    {name:'copy_pattern',description:'Copy a whole pattern (drums and notes) to other patterns, e.g. from "A" to ["B","C","D"].',input_schema:{type:'object',properties:{from:{type:'string'},to:{type:'array',items:{type:'string'}}},required:['from','to']}},
+    {name:'set_song',description:'Set the song chain: up to 8 patterns that play one after the other (one bar each), e.g. ["A","B","C","D"], and turn song mode on or off.',input_schema:{type:'object',properties:{chain:{type:'array',items:{type:'string'}},on:{type:'boolean'}}}},
+    {name:'set_swing',description:'Set the groove swing in percent: 50 = straight, 58–62 = light shuffle, 66 = triplet feel, at most 75.',input_schema:{type:'object',properties:{percent:{type:'number'}},required:['percent']}},
     {name:'remove_effect',description:'Remove an effect from a target, by index or type.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'}},required:['target']}},
   ];
   const clamp01=x=>Math.max(0,Math.min(1,+x));
@@ -208,6 +267,17 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
     audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm),up=upNote(sm);
       if((!free||up)&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? '+up+(free?'':'It costs 10 of your Suno credits (needs a Suno plan with Studio).')))return 'the user said no – nothing was spent';
       const tr=await window.__ear.midi(sm,say);return JSON.stringify(tr.map(t=>({name:t.name,notes:t.notes.slice(0,64).map(n=>({bar:Math.floor(n.s/16)+1,step:Math.round((n.s%16)*4)/4,len:Math.round(n.l*4)/4,note:noteName(n.n)}))})))},
+    check_fit:async a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const id=TRACKS[i].id,sm=smpOf(a.slot==null&&!a.sample?{slot:(S.loops||[]).findIndex(L=>L&&L.sid)+1}:a);
+      let pl=String(a.patterns||'').toUpperCase().replace(/[^ABCD]/g,'').split('').map(c=>'ABCD'.indexOf(c));if(!pl.length)pl=S.song&&(S.chain||[]).some(v=>v>=0)?S.chain.filter(v=>v>=0):[S.pat];
+      const per=pl.map(pi=>((S.roll&&S.roll[pi]&&S.roll[pi][id])||[]).map(n=>({s:n.s,n:n.n})));if(!per.some(x=>x.length))return id+' has no notes in '+pl.map(p=>'ABCD'[p]).join('');
+      say('checking '+id+' against '+sm.name);const r=await window.__ear.fit(sm,per,S.bpm);return JSON.stringify({track:id,patterns:pl.map(p=>'ABCD'[p]).join(''),fit:r.fit,bars:r.bars})},
+    copy_pattern:a=>{const f=pIdx(a.from),to=(a.to||[]).map(pIdx).filter(t=>t!==f);if(!to.length)throw new Error('name patterns to copy to');
+      to.forEach(t=>{S.pats[t]=JSON.parse(JSON.stringify(S.pats[f]));if(!S.roll)S.roll=[{},{},{},{}];S.roll[t]=JSON.parse(JSON.stringify((S.roll&&S.roll[f])||{}))});touched.cells=true;
+      return 'ABCD'[f]+' → '+to.map(t=>'ABCD'[t]).join(', ')},
+    set_song:a=>{const out=[];if(Array.isArray(a.chain)){const c=a.chain.slice(0,8).map(x=>'ABCD'.indexOf(String(x).trim().toUpperCase()));if(c.some(v=>v<0))throw new Error('chain letters are A–D');
+        S.chain=[0,1,2,3,4,5,6,7].map(k=>k<c.length?c[k]:-1);out.push('chain '+c.map(v=>'ABCD'[v]).join(' '))}
+      if(a.on!=null){S.song=a.on?1:0;out.push(a.on?'song on':'song off')}try{window.renderChain&&renderChain()}catch(e){}try{renderChain()}catch(e){}touched.snd=true;return out.join(', ')||'unchanged'},
+    set_swing:a=>{const p=Math.max(50,Math.min(75,+a.percent||50));if(!S.master)S.master={};S.master.swing=Math.max(0,Math.min(25/33,(p-50)/33));touched.snd=true;return 'swing '+Math.round(50+S.master.swing*33)+' %'},
     remove_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A.splice(i,1)[0];window.__rk.changed(e,true,tg);return '−'+e.t+' from '+a.target},
   };
   function refreshAll(){try{renderCells()}catch(e){}try{if(touched.snd){applyMaster&&applyMaster()}}catch(e){}try{commit(true)}catch(e){try{save()}catch(e2){}}
@@ -290,7 +360,7 @@ track (its id), on "loops", or on "master". Keep master effects subtle.
        "make it in smaller steps", and an answer that ends without doing anything says so. */
     let cutoffs=0,stopped='';
     try{for(let round=0;round<12;round++){
-        const body={model,max_tokens:6000,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
+        const body={model,max_tokens:16000,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
         say(round?'working · step '+(round+1):'thinking');const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
         C.filter(c=>c.type==='text').forEach(c=>text+=(text?'\n':'')+c.text);
         if(r.stop_reason==='max_tokens'){const keep=C.filter(c=>c.type==='text');msgs.push({role:'assistant',content:keep.length?keep:[{type:'text',text:'(cut off)'}]});

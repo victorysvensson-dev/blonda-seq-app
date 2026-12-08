@@ -60,6 +60,23 @@ int main(int argc, char** argv) {
         const bool br = std::string(e) == "bris"; const double held = rms(.15, .3), tail = rms(5.4, 5.9); const bool good = held > -50 && tail < held - (br ? 25 : 45);   // bris: its own release up to 3 s
         std::printf("chord %d %-7s held %6.1f  after release %6.1f dB  %s\n", tr, e, held, tail, good ? "ok" : "FAIL"); ok &= good;
     }
+    {   // (v434) a key held while the project changes (load) or the synth changes engine (adopt): it must not ring on (it did:
+        // its note-off went to the new engine)
+        for (int mode = 0; mode < 2; ++mode) {
+            blonda::Project q = p; q.inst[1] = "bris"; auto sp = std::make_unique<blonda::Seq3>(); blonda::Seq3& s = *sp; s.prepare(48000); s.load(q);
+            std::vector<float> L(48000 * 8), R(48000 * 8);
+            for (int i = 0; i < (int)L.size(); i += 128) {
+                if (i == 128 * 38) s.liveNote(7, 57, .85f, true);
+                if (i == 128 * 375) { blonda::Project q2 = q; q2.inst[1] = "analog"; if (mode == 0) s.load(q2); else s.adopt(q2); }   // ~1 s: another project / another engine
+                if (i == 128 * 750) s.liveNote(7, 57, 0, false);   // the key let go later
+                s.render(&L[i], &R[i], 128);
+            }
+            auto rms = [&](double a, double b) { double z = 0; int n = 0; for (int i = (int)(a * 48000); i < (int)(b * 48000); ++i, ++n) z += (double)L[i] * L[i] + (double)R[i] * R[i]; return 10 * std::log10(z / n + 1e-20); };
+            const double held = rms(.3, .7), tail = rms(7.4, 7.9); const bool good = held > -45 && tail < held - 40;
+            std::printf("%s held %.1f dB  tail %.1f dB  %s\n", mode ? "engine change" : "project load ", held, tail, good ? "ok" : "STUCK");
+            ok = ok && good;
+        }
+    }
     std::puts(ok ? "LIVETEST OK" : "LIVETEST FAIL");
     return ok ? 0 : 1;
 }

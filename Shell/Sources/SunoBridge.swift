@@ -41,6 +41,14 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         c.timeoutIntervalForResource = 300
         return URLSession(configuration: c)
     }()
+    /// (v434) Claude answers without streaming: a long, thought-through answer sends nothing for minutes, so it gets its own
+    /// session that waits up to 5 minutes (the 90 s silence limit above cut such answers off).
+    private let slow: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 300
+        c.timeoutIntervalForResource = 330
+        return URLSession(configuration: c)
+    }()
 
     init(reply: @escaping (Int, Bool, Any) -> Void, anchor: @escaping () -> UIWindow?) {
         self.reply = reply
@@ -486,7 +494,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         var body = body0
         let ok = ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]
         if !ok.contains(body["model"] as? String ?? "") { body["model"] = "claude-sonnet-5-5" }
-        body["max_tokens"] = min(max((body["max_tokens"] as? Int) ?? 1500, 64), 8192)   // (v432) room for notes on several tracks
+        body["max_tokens"] = min(max((body["max_tokens"] as? Int) ?? 1500, 64), 16000)   // (v434) room for thinking + notes on several tracks
         body.removeValue(forKey: "stream")
         var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
         req.httpMethod = "POST"
@@ -494,7 +502,7 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
         req.setValue(key, forHTTPHeaderField: "x-api-key")
         req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (d, r) = try await send(req, 120)
+        let (d, r) = try await send(req, 300, on: slow)
         let code = (r as? HTTPURLResponse)?.statusCode ?? 0
         let j = (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
         guard (200..<300).contains(code) else {
@@ -508,10 +516,11 @@ final class SunoBridge: NSObject, ASWebAuthenticationPresentationContextProvidin
 
     /// (v367) a hard limit on every request: URLSession's own timeout only counts silence, and a sign-in step stood
     /// still for minutes. The request is cancelled and the error names the address that did not answer.
-    private func send(_ req: URLRequest, _ seconds: Double = 25) async throws -> (Data, URLResponse) {
+    private func send(_ req: URLRequest, _ seconds: Double = 25, on session: URLSession? = nil) async throws -> (Data, URLResponse) {
         let host = req.url?.host ?? "?"
+        let ses = session ?? http
         return try await withThrowingTaskGroup(of: (Data, URLResponse).self) { g in
-            g.addTask { try await self.http.data(for: req) }
+            g.addTask { try await ses.data(for: req) }
             g.addTask {
                 try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
                 throw Fail("\(host) did not answer in \(Int(seconds)) s")
