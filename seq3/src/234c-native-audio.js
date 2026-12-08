@@ -160,13 +160,14 @@
     const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
       if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
       /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */
-      const k=+t.slice(1),pk=(t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
+      const k=+t.slice(1),pk=(t[0]==='l'?[D.x[80],D.x[82],D.x[84],D.x[86]]:t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='l'?[D.x[81],D.x[83],D.x[85],D.x[87]]:t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,   /* (v435) 'l<k>' a loop channel */
+      v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
       arr[0]=pk;for(let i=1;i<N;i++)arr[i]=i&1?-v:v;return true};
     /* the spectrum, as the Web Audio spec computes it: Blackman window, FFT, |X|/N, smoothing over time, dB */
     const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
       for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,xi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
         re[i+j]=ur+xr;im[i+j]=ui+xi;re[i+j+len/2]=ur-xr;im[i+j+len/2]=ui-xi;const t2=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t2}}}};
-    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
+    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x'||t[0]==='l')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
       const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=x[i]*(.42-.5*Math.cos(2*Math.PI*i/N)+.08*Math.cos(4*Math.PI*i/N));fft(re,im);
       let S=NM.sm.get(an);if(!S||S.length!==N/2){S=new Float64Array(N/2);NM.sm.set(an,S)}const tc=an.smoothingTimeConstant;
       for(let k=0;k<N/2;k++)S[k]=tc*S[k]+(1-tc)*Math.hypot(re[k],im[k])/N;return S};

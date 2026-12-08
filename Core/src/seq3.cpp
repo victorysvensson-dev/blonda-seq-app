@@ -241,6 +241,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             out.push_back(f); } };
     rackOf(S["master"]["rack"], racks[0]); for (int i = 0; i < kTracks; ++i) rackOf(S["tfx"][kTrackIds[i]]["rack"], racks[1 + i]);
     rackOf(S["tfx"]["@lp"]["rack"], racks[kLoopRack]);   // (v426) the loops' rack (web 213 'b:lp')
+    for (int k = 0; k < 4; ++k) rackOf(S["tfx"]["@lp" + std::to_string(k + 1)]["rack"], racks[kLoopSlotRack + k]);   // (v435) each loop slot's own rack (web 213 'l:k')
     gxEx.fill(false); gxExStx = gxExLp = false;
     if (S["gxEx"].type == json::Value::Object) for (const auto& kv : S["gxEx"].obj) { if (!(kv.second.type == json::Value::Number ? kv.second.num != 0 : kv.second.type == json::Value::Bool ? kv.second.b : false)) continue;
         if (kv.first == "@stx") gxExStx = true; else if (kv.first == "@lp") gxExLp = true; else for (int i = 0; i < kTracks; ++i) if (kv.first == kTrackIds[i]) gxEx[i] = true; }
@@ -274,7 +275,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         o.set = true;
     }
     for (int k = 0; k < 4; ++k) { const json::Value& L = S["loops"][k]; LoopSlot& o = loops[k];
-        o.sid = L["sid"].strOr(""); o.on = L["on"].numOr(1) != 0; o.vol = (float)L["vol"].numOr(.8); o.bars = (int)L["bars"].numOr(0);
+        o.sid = L["sid"].strOr(""); o.on = L["on"].numOr(1) != 0; o.vol = (float)L["vol"].numOr(.8); o.bars = (int)L["bars"].numOr(0); o.pan = clampf((float)L["pan"].numOr(0), -1, 1); o.mute = L["mute"].numOr(0) != 0;
         o.rate = (float)L["_rate"].numOr(0); o.sb = L["_sb"].strOr(""); o.sbk = L["_sbk"].strOr(""); }   // (v380) the loop's pitch (transpose, locked to the tempo or not) as the page plays it
     {   // DUNK (web piece 233b): S.dunk = {p: [8 patches in Microtonic units], fat, trim, fill: {rate, pats: {pattern: [8 rows of 16]}}}
         const json::Value& D = S["dunk"]; dunk = dunk::Kit{}; dunkFillRate = 0; std::memset(dunkFill, 0, sizeof dunkFill);
@@ -442,6 +443,7 @@ void Seq3::prepare(float sampleRate) {
     for (auto& b : bus_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
     for (auto& b : kb_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
     keepL_.assign(maxB, 0); keepR_.assign(maxB, 0);
+    for (int k = 0; k < 4; ++k) { lsL_[k].assign(maxB, 0); lsR_[k].assign(maxB, 0); lsPan_[k].setTau(.015f, sr_); lsGate_[k].setTau(.015f, sr_); lsPan_[k].snap(P_.loops[k].pan); lsGate_[k].snap(loopSlotOn(k) ? 1.f : 0.f); lsPk_[k] = lsMs_[k] = 0; }
     for (auto& g : gate_) g.assign(maxB, 1.f);
     dlL_.assign((size_t)(2.5 * sr_), 0); dlR_.assign((size_t)(2.5 * sr_), 0); dlW_ = 0;
     for (auto& b : rpBuf_) for (auto& c : b) c.assign((size_t)(4.1 * sr_), 0.f);
@@ -517,6 +519,7 @@ void Seq3::adopt(Project& np) {
 
 // applyAll(): push parameters to the smoothers (time constants like the web's setTargetAtTime calls)
 void Seq3::applyParams() {
+    for (int k = 0; k < 4; ++k) { lsPan_[k].target = P_.loops[k].pan; lsGate_[k].target = loopSlotOn(k) ? 1.f : 0.f; }   // (v435) the loop channels (web 118 loopChApply: setTargetAtTime .015)
     stm_.set(P_.stm, (double)frame_ / sr_);   // Stämmor's knobs, on / off, mute / solo
     for (int i = 0; i < kTracks; ++i) {
         Strip& s = strips_[i]; const TrackParams& p = P_.params[i]; const TrackFX& F = P_.tfx[i];
@@ -809,6 +812,7 @@ void Seq3::runBus(BusRt& B, int n) {
 }
 
 void Seq3::renderLoops(long long b0, int n) {
+    for (int k = 0; k < 4; ++k) { std::memset(lsL_[k].data(), 0, sizeof(float) * n); std::memset(lsR_[k].data(), 0, sizeof(float) * n); }
     const float kc = std::exp(-1.f / (.01f * sr_)), up = .004f * sr_, dn = .008f * sr_, kl = 1.f - std::exp(-1.f / (.02f * sr_));
     for (auto& v : lvox_) {
         if (!v.active) continue; const SampleData& S = *v.s;
@@ -823,10 +827,22 @@ void Seq3::renderLoops(long long b0, int n) {
                 const float gg = env * v.lv;
                 const float a = hermiteAt(S.L.data(), S.frames, v.pos) * gg, b = hermiteAt(S.R.data(), S.frames, v.pos) * gg;
                 if (v.slot == -2) { audL_[x] += a; audR_[x] += b; }   // the library preview: web A.dry, past the loop bus and its duck
+                else if (v.slot >= 0 && v.slot < 4) { lsL_[v.slot][x] += a; lsR_[v.slot][x] += b; }   // (v435) into the slot's own channel
                 else { bus_[2].L[x] += a; bus_[2].R[x] += b; if (gxKeep_ && P_.gxExLp) { kb_[2].L[x] += a; kb_[2].R[x] += b; } }
             }
             v.pos += v.rate;
         }
+    }
+    // (v435) each loop slot's channel, as web 118 loopCh: its rack ('l:k') → pan (StereoPanner) → mute / solo gate → the loops' sum (loopBus)
+    const float ka = 1.f - std::exp(-(float)n / (.05f * sr_));
+    for (int k = 0; k < 4; ++k) {
+        float* l = lsL_[k].data(); float* r = lsR_[k].data();
+        if (rack_[kLoopSlotRack + k] && rack_[kLoopSlotRack + k]->n > 0) rack_[kLoopSlotRack + k]->process(l, r, n);
+        float pk = 0, q = 0;
+        for (int x = 0; x < n; ++x) { const float p = lsPan_[k].next(), g = lsGate_[k].next(); float a = l[x], b = r[x]; panStereo(a, b, p); a *= g; b *= g;
+            bus_[2].L[x] += a; bus_[2].R[x] += b; if (gxKeep_ && P_.gxExLp) { kb_[2].L[x] += a; kb_[2].R[x] += b; }
+            pk = std::max(pk, std::max(std::fabs(a), std::fabs(b))); q += .5f * (a * a + b * b); }
+        lsPk_[k] = std::max(lsPk_[k] * .9f, pk); lsMs_[k] += (q / std::max(1, n) - lsMs_[k]) * ka;
     }
 }
 

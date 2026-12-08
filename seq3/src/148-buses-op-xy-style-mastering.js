@@ -13,9 +13,9 @@ function mkBus(dest,dIn,rIn){const c=ctx,inp=c.createGain(),dpre=c.createGain(),
 function busSolo(){return BUSES.some(b=>busOf(b.k).solo)}
 /* (v361) the loops bus closes while anything else is solo (a channel, a module, the Starter, Stämmor, Orbit) and the loops are not (their card's S = solo id 52) –
    as the Starter, Stämmor and Orbit already do; before, the loops played on when synths were solo. The C++ engine: Seq3::busOn. */
-function busOn(k){const b=busOf(k);if(k==='lp'&&anySolo()&&!soloOn(52)&&!b.solo)return false;return busSolo()?!!b.solo:!b.mute}
+function busOn(k){const b=busOf(k);if(k==='lp'&&anySolo()&&!soloOn(52)&&!loopSoloAny()&&!b.solo)return false;   /* (v435) a loop channel's solo (53–56) keeps the loops open */return busSolo()?!!b.solo:!b.mute}
 {const _st=soloTog;soloTog=function(i){_st(i);setTimeout(()=>{try{applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}},0)}}
-function applyBuses(){if(!ctx||!A.buses)return;const t=ctx.currentTime;
+function applyBuses(){if(!ctx||!A.buses)return;const t=ctx.currentTime;loopChApply();
   BUSES.forEach(({k})=>{const B=A.buses[k],b=busOf(k),on=busOn(k)?1:0,f=b.filter,dr=b.drive,g=b.glue;
     B.lv.gain.setTargetAtTime(on*b.lv,t,.012);B.gd.gain.setTargetAtTime(on,t,.012);B.gr.gain.setTargetAtTime(on,t,.012);
     B.flp.frequency.setTargetAtTime(f<0?200*Math.pow(100,1+f):20000,t,.03);B.fhp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):10,t,.03);

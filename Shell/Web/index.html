@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v434</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v435</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4535,11 +4535,25 @@ function smpVoice(id,t,v,p,out,tid){const sm=SMP.get(id);if(!sm||!sm.buf){ensure
 let loopBus=null,loopPostN=null;
 function loopPost(){if(!loopPostN){loopPostN=ctx.createGain();loopPostN.connect(A.buses?A.buses.lp.in:A.dry)}return loopPostN}
 function loopOut(){if(!loopBus){loopBus=ctx.createGain();loopBus.connect(loopPost())}return loopBus}
+/* (v435) each loop slot has its own mixer channel before the loops' sum: the voices -> in -> [its fx rack, 213 target 'l:k',
+   S.tfx['@lp<k+1>'].rack] -> post -> pan (S.loops[k].pan) -> gate (S.loops[k].mute, solo S.solos[53+k]) -> loopBus.
+   The level stays S.loops[k].vol on each voice (the card's bar and the mixer fader are the same value). The native engine does
+   the same (seq3.cpp renderLoops, racks kLoopSlotRack + k). */
+const lpCh=[];
+function loopSoloAny(){for(let k=0;k<4;k++)if(soloOn(53+k))return true;return false}
+function loopChOn(k){const L=S.loops&&S.loops[k];return !!L&&!L.mute&&(!loopSoloAny()||soloOn(53+k))}
+function loopCh(k){if(!lpCh[k]){const c={in:ctx.createGain(),post:ctx.createGain(),pan:ctx.createStereoPanner(),gate:ctx.createGain(),an:ctx.createAnalyser()};c.an.fftSize=512;
+    c.in.connect(c.post);c.post.connect(c.pan);c.pan.connect(c.gate);c.gate.connect(loopOut());c.gate.connect(c.an);lpCh[k]=c;
+    const L=S.loops[k]||{};c.pan.pan.value=Math.max(-1,Math.min(1,+L.pan||0));c.gate.gain.value=loopChOn(k)?1:0}return lpCh[k]}
+function loopChApply(){if(!ctx)return;const t=ctx.currentTime;for(let k=0;k<4;k++){const c=lpCh[k];if(!c)continue;const L=S.loops[k]||{};
+  c.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,+L.pan||0)),t,.015);c.gate.gain.setTargetAtTime(loopChOn(k)?1:0,t,.015)}}
+/* the level of a slot that is playing now (the card's bar and the mixer's fader) */
+function loopVolLive(k){if(!loopSrc[k].length||!ctx)return;const L=S.loops[k],s=SMP.get(L.sid);loopSrc[k].forEach(({g})=>{try{g.gain.cancelAndHoldAtTime(ctx.currentTime);g.gain.setTargetAtTime(L.vol*((s&&s.norm)||1)*.8,ctx.currentTime,.02)}catch(e){globalThis.__el&&globalThis.__el(e)}})}
 function loopsBar(t,bar){(S.loops||[]).forEach((L,k)=>{if(!L.sid||!L.on)return;const sm=SMP.get(L.sid);if(!sm||!sm.buf){ensureBuf(sm);return}
   const bars=L.bars||sm.bars||1;if(bar%bars!==0)return;const barD=240/S.bpm,dur=bars*barD,rate=S.bpm/sm.bpm;
   const src=ctx.createBufferSource(),g=ctx.createGain(),lv=L.vol*(sm.norm||1)*.8;{const lb=loopBuf(L,sm);src.buffer=lb?lb[0]:sm.buf;src.playbackRate.value=lb?lb[1]:rate}
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lv,t+.004);g.gain.setValueAtTime(lv,t+dur-.008);g.gain.linearRampToValueAtTime(0,t+dur);
-  src.connect(g);g.connect(loopOut());src.start(t);src.stop(t+dur+.01);loopSrc[k].push({src,g});if(loopSrc[k].length>3)loopSrc[k].shift();loopAt[k]={t,dur}})}
+  src.connect(g);g.connect(loopCh(k).in);src.start(t);src.stop(t+dur+.01);loopSrc[k].push({src,g});if(loopSrc[k].length>3)loopSrc[k].shift();loopAt[k]={t,dur}})}
 function loopsKill(){if(!ctx)return;const t=ctx.currentTime;loopSrc.forEach((arr,k)=>{arr.forEach(({src,g})=>{try{g.gain.cancelAndHoldAtTime(t);g.gain.setTargetAtTime(0,t,.01);src.stop(t+.06)}catch(e){globalThis.__el&&globalThis.__el(e)}});arr.length=0;loopAt[k]=null})}
 function loopKillOne(k){if(!ctx)return;const t=ctx.currentTime;loopSrc[k].forEach(({src,g})=>{try{g.gain.cancelAndHoldAtTime(t);g.gain.setTargetAtTime(0,t,.01);src.stop(t+.06)}catch(e){globalThis.__el&&globalThis.__el(e)}});loopSrc[k].length=0;loopAt[k]=null}
 
@@ -4555,7 +4569,7 @@ function buildLoops(){lpsEl.innerHTML='';lpRows.length=0;for(let k=0;k<4;k++){co
   const L=()=>S.loops[k];row.querySelector('.on').onclick=()=>{initAudio();L().on=L().on?0:1;if(!L().on)loopKillOne(k);renderLoops();save()};
   row.querySelector('.w').onclick=()=>openLib('loop',{type:'loop',k});
   row.querySelector('.x').onclick=()=>{L().sid=null;loopKillOne(k);renderLoops();save()};
-  const vol=row.querySelector('.vol');let on=false;const setV=e=>{const r=vol.getBoundingClientRect();L().vol=clamp((e.clientX-r.left)/r.width,0,1);renderLoops();if(loopSrc[k].length&&ctx){const s=SMP.get(L().sid);loopSrc[k].forEach(({g})=>{try{g.gain.cancelAndHoldAtTime(ctx.currentTime);g.gain.setTargetAtTime(L().vol*((s&&s.norm)||1)*.8,ctx.currentTime,.02)}catch(e){globalThis.__el&&globalThis.__el(e)}})}};
+  const vol=row.querySelector('.vol');let on=false;const setV=e=>{const r=vol.getBoundingClientRect();L().vol=clamp((e.clientX-r.left)/r.width,0,1);renderLoops();loopVolLive(k)};
   vol.addEventListener('pointerdown',e=>{e.preventDefault();vol.setPointerCapture(e.pointerId);on=true;setV(e)});vol.addEventListener('pointermove',e=>{if(on)setV(e)});vol.addEventListener('pointerup',()=>{on=false;save()});
   lpsEl.appendChild(row);lpRows.push(row)}renderLoops()}
 function renderLoops(){if(!lpRows.length)return;let n=0;lpRows.forEach((row,k)=>{const L=S.loops[k],sm=L.sid&&SMP.get(L.sid);row.classList.toggle('empty',!sm);row.classList.toggle('act',!!(sm&&L.on));
@@ -6477,6 +6491,39 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   window.__dock={toggle,isOpen:()=>open};
 })();
 
+/* ================= (v435) taps while another finger is down (multi-touch) =================
+   iPad (WebKit) sends no "click" for a tap made while another finger is on the screen: holding a piano key (or a pad, a
+   knob, a fader) and tapping a button with the other hand did nothing – e.g. changing the analog synth's waveform while
+   playing. Every button in the app uses click, so this is fixed in one place instead of in every module:
+   - each touch is followed from pointerdown to pointerup; when another finger was down at any moment during it and the
+     finger did not move (under 10 px, under 600 ms), it is a tap, and a click is sent to what was tapped – the same click a
+     single-finger tap gives, so every module's own handler runs (delegated handlers too, the click bubbles).
+   - if the browser does send its own click as well (Chrome, Android, a Mac), that one is dropped, so nothing runs twice.
+   - not for text fields and menus (they need the real focus), and not when the touch was a drag, a hold or a scroll.
+   Thought through: knobs, faders, pads and the keyboard already follow each finger on their own (pointer events, 144's
+   per-finger gate); only click needed this. Nothing in the project, the native engine, undo or the layouts changes.
+   On a Mac with a mouse nothing changes (only touch pointers). */
+(()=>{const T=new Map();let synth=null,pend=null;const SLOP=10,MAXT=600;
+  const skip=el=>!el||!el.closest||!!el.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"]');
+  const others=id=>{for(const k of T.keys())if(k!==id)return true;return false};
+  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.__tg)return;const r={x:e.clientX,y:e.clientY,t:performance.now(),el:e.target,mv:false,multi:others(e.pointerId)};
+    for(const o of T.values())o.multi=true;T.set(e.pointerId,r)},true);
+  addEventListener('pointermove',e=>{const r=T.get(e.pointerId);if(!r||r.mv)return;if(Math.hypot(e.clientX-r.x,e.clientY-r.y)>SLOP)r.mv=true},true);
+  const end=(e,cancel)=>{const r=T.get(e.pointerId);if(!r)return;T.delete(e.pointerId);
+    if(!r.multi||r.mv||performance.now()-r.t>MAXT||skip(r.el)||!r.el.isConnected)return;
+    if(!cancel&&Math.hypot(e.clientX-r.x,e.clientY-r.y)>SLOP)return;
+    /* what is under the finger now must still be the thing that was touched (a list can have moved under it) */
+    if(!cancel){const at=document.elementFromPoint(e.clientX,e.clientY);if(at&&at!==r.el&&!r.el.contains(at)&&!at.contains(r.el))return}
+    /* wait a moment: if the browser clicks by itself in that time, it was enough; otherwise click for it */
+    const el=r.el,p={el,done:false};pend=p;setTimeout(()=>{if(pend===p)pend=null;if(p.done||!el.isConnected)return;synth={el,t:performance.now()};
+      const ev=new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,clientX:r.x,clientY:r.y,detail:1});ev.__mt=1;el.dispatchEvent(ev)},40)};
+  addEventListener('pointerup',e=>end(e,false),true);
+  addEventListener('pointercancel',e=>end(e,true),true);
+  /* the browser's own click after ours: drop it */
+  const same=(el,t)=>t===el||el.contains(t)||(t&&t.contains&&t.contains(el));
+  addEventListener('click',e=>{if(e.__mt)return;if(pend&&same(pend.el,e.target)){pend.done=true;pend=null;return}if(!synth)return;if(performance.now()-synth.t>500){synth=null;return}const el=synth.el;
+    if(same(el,e.target)){e.stopImmediatePropagation();e.preventDefault();synth=null}},true);
+  window.__mtTap={active:()=>T.size}})();
 /* ---------- touch: scroll rails + touch-intent gate ---------- */
 (function touchUX(){const CO=matchMedia('(pointer:coarse)'),FOLD=matchMedia('(max-width:719px)');
   const setC=()=>document.documentElement.classList.toggle('coarse',CO.matches);setC();CO.addEventListener&&CO.addEventListener('change',setC);
@@ -7063,9 +7110,9 @@ function mkBus(dest,dIn,rIn){const c=ctx,inp=c.createGain(),dpre=c.createGain(),
 function busSolo(){return BUSES.some(b=>busOf(b.k).solo)}
 /* (v361) the loops bus closes while anything else is solo (a channel, a module, the Starter, Stämmor, Orbit) and the loops are not (their card's S = solo id 52) –
    as the Starter, Stämmor and Orbit already do; before, the loops played on when synths were solo. The C++ engine: Seq3::busOn. */
-function busOn(k){const b=busOf(k);if(k==='lp'&&anySolo()&&!soloOn(52)&&!b.solo)return false;return busSolo()?!!b.solo:!b.mute}
+function busOn(k){const b=busOf(k);if(k==='lp'&&anySolo()&&!soloOn(52)&&!loopSoloAny()&&!b.solo)return false;   /* (v435) a loop channel's solo (53–56) keeps the loops open */return busSolo()?!!b.solo:!b.mute}
 {const _st=soloTog;soloTog=function(i){_st(i);setTimeout(()=>{try{applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}},0)}}
-function applyBuses(){if(!ctx||!A.buses)return;const t=ctx.currentTime;
+function applyBuses(){if(!ctx||!A.buses)return;const t=ctx.currentTime;loopChApply();
   BUSES.forEach(({k})=>{const B=A.buses[k],b=busOf(k),on=busOn(k)?1:0,f=b.filter,dr=b.drive,g=b.glue;
     B.lv.gain.setTargetAtTime(on*b.lv,t,.012);B.gd.gain.setTargetAtTime(on,t,.012);B.gr.gain.setTargetAtTime(on,t,.012);
     B.flp.frequency.setTargetAtTime(f<0?200*Math.pow(100,1+f):20000,t,.03);B.fhp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):10,t,.03);
@@ -11614,7 +11661,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v434</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v435</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13377,9 +13424,11 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
   /* every rack: the master's (S.master.rack, before the mastering EQ) and one per mixer channel (tfx[id].rack, inside the channel
      strip between its make-up gain and its pump / fader, like inserts on a desk). A rack that was never used leaves the wiring
      exactly as it was. */
-  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id),'b:lp'];
-  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg==='b:lp'?'@lp':tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
-  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;if(tg==='b:lp')return [loopOut(),loopPost()];const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
+  /* (v435) 'l:0'..'l:3': each loop slot's own channel (118 loopCh), saved in S.tfx['@lp1'..'@lp4'].rack */
+  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id),'b:lp','l:0','l:1','l:2','l:3'];
+  const lpK=tg=>/^l:[0-3]$/.test(tg)?+tg[2]:-1;
+  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg==='b:lp'?'@lp':lpK(tg)>=0?'@lp'+(lpK(tg)+1):tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
+  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;if(tg==='b:lp')return [loopOut(),loopPost()];if(lpK(tg)>=0){const c=loopCh(lpK(tg));return [c.in,c.post]}const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
   const sk=tg=>arrOf(tg).map(e=>e.id+e.t).join(','),lastS={};
   function rebuild(tg){if(tg==null){TG().forEach(rebuild);return}const io=ioOf(tg);if(!io)return;loadW();const rack=arrOf(tg),[I,O]=io;
     const ids=new Set(rack.map(e=>e.id));for(const [id,n] of NODES)if(n.tg===tg&&!ids.has(id)){kill(n);NODES.delete(id)}
@@ -13426,7 +13475,7 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
     if(want.length!==have.length||want.some((x,i)=>x!==have[i]))want.forEach(x=>grid.appendChild(x))}
   /* ---------- the fx tab in the mastering window ---------- */
   let pane=null,lib=null,chainEl=null,tgEl=null,libOpen=false,curT='m';
-  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
+  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':lpK(tg)>=0?'loop '+(lpK(tg)+1):(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
   if(window.__pqOv){pane=__pqOv.addTab('fx','fx',()=>paintWin(true));
     pane.innerHTML='<div class="rk-tg"></div><div class="rk-chain"></div><div class="rk-lib" hidden></div>';chainEl=pane.querySelector('.rk-chain');lib=pane.querySelector('.rk-lib');tgEl=pane.querySelector('.rk-tg');
     tgEl.addEventListener('click',ev=>{const b=ev.target.closest('button[data-tg]');if(!b)return;curT=b.dataset.tg;libOpen=!arrOf(curT).length;paintWin(true)});
@@ -13437,7 +13486,7 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
     const lpOn=(Array.isArray(S.loops)&&S.loops.some(l=>l&&(l.id||l.sid||l.name)))||arrOf('b:lp').length||curT==='b:lp';
-    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[])].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
+    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[]),...[0,1,2,3].filter(k=>(S.loops&&S.loops[k]&&S.loops[k].sid)||arrOf('l:'+k).length||curT==='l:'+k).map(k=>'l:'+k)].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
     if(full){chainEl.innerHTML='';rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
         card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');
@@ -16052,13 +16101,14 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
       if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
       /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */
-      const k=+t.slice(1),pk=(t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
+      const k=+t.slice(1),pk=(t[0]==='l'?[D.x[80],D.x[82],D.x[84],D.x[86]]:t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='l'?[D.x[81],D.x[83],D.x[85],D.x[87]]:t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,   /* (v435) 'l<k>' a loop channel */
+      v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
       arr[0]=pk;for(let i=1;i<N;i++)arr[i]=i&1?-v:v;return true};
     /* the spectrum, as the Web Audio spec computes it: Blackman window, FFT, |X|/N, smoothing over time, dB */
     const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
       for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,xi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
         re[i+j]=ur+xr;im[i+j]=ui+xi;re[i+j+len/2]=ur-xr;im[i+j+len/2]=ui-xi;const t2=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t2}}}};
-    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
+    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x'||t[0]==='l')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
       const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=x[i]*(.42-.5*Math.cos(2*Math.PI*i/N)+.08*Math.cos(4*Math.PI*i/N));fft(re,im);
       let S=NM.sm.get(an);if(!S||S.length!==N/2){S=new Float64Array(N/2);NM.sm.set(an,S)}const tc=an.smoothingTimeConstant;
       for(let k=0;k<N/2;k++)S[k]=tc*S[k]+(1-tc)*Math.hypot(re[k],im[k])/N;return S};
@@ -17629,7 +17679,8 @@ body.look-studio .duo .d-hint,body.look-studio .duo .d-foot{font-family:var(--f-
 .mixer .ms .mlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;document.head.appendChild(st);
   const RK=()=>window.__rk;
   const short=e=>{const d=RK()&&RK().DEFS[e.t];return (d?d.n:e.t).toLowerCase()};
-  const tgOf=el=>{const i=+el.dataset.ti;return Number.isFinite(i)&&TRACKS[i]?'c:'+TRACKS[i].id:null};
+  const tgOf=el=>{if(el.dataset.lp!=null)return 'l:'+el.dataset.lp;   /* (v435) a loop's own channel (256zd) */
+    const i=el.dataset.ti==null?NaN:+el.dataset.ti;return Number.isFinite(i)&&TRACKS[i]?'c:'+TRACKS[i].id:null};
   const gxIdOf=el=>{if(el.dataset.ti!=null&&TRACKS[+el.dataset.ti])return TRACKS[+el.dataset.ti].id;if(el.matches('.sx-all'))return '@stx';if(el.matches('.bus')&&el.dataset.b==='lp')return '@lp';return null};
   function ensure(el){
     const tg=tgOf(el),before=el.querySelector(':scope>.fd');if(!before)return;
@@ -18438,7 +18489,7 @@ Mud: too many things in 150–400 Hz – lower pads/keys or cut their lows. Hars
 If the mix is too loud or clips, lower everything a bit rather than raising one thing.
 Effects: Punch (transient, sub) and Drum Bus (boom, punch, crunch, air, glue) for drums; Tape (warmth, wow, flutter, drift, age),
 Lofi (noise, wobble, bits) and Grain (texture) for character; Crush for grit; compressor and EQ effects exist too. Put effects on a
-track (its id), on "loops", or on "master". Keep master effects subtle.
+track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop slot's own channel), or on "master". Keep master effects subtle.
 
 ## SEQ.3 specifics
 - The starter plays the chords (set_chords) in its key (set_key); it follows the song's tempo. Chords are changed as a list of
@@ -18525,7 +18576,7 @@ pattern is enough. Say what you did with the patterns.
     let chords=[];try{chords=stxChords(P).map(c=>c.name)}catch(e){}
     const loops=(S.loops||[]).map((L,k)=>{if(!L||!L.sid)return null;const sm=SMP.get(L.sid);return {slot:k+1,name:sm?String(sm.name||''):'loop',bpm:sm&&sm.bpm?Math.round(sm.bpm*10)/10:null,key:sm&&sm.key||null,from_suno:!!(window.__sunoTools&&window.__sunoTools.clipOf(L.sid)),on:!!L.on,volume:r2(L.vol)}}).filter(Boolean);
     const rack=tg=>{try{return window.__rk.arrOf(tg).map(e=>({type:e.t,on:!!e.on,params:e.p}))}catch(e){return []}};
-    const fx={master:rack('m'),loops:rack('b:lp')};ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
+    const fx={master:rack('m'),loops:rack('b:lp')};[0,1,2,3].forEach(k=>{const a=rack('l:'+k);if(a.length)fx['loop'+(k+1)]=a});ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
     let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
     const engines={};try{Object.keys(ENG).forEach(k=>{if(ENG[k]&&ENG[k].name&&k!=='msx'&&k!=='smp')engines[k]=ENG[k].name})}catch(e){}
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
@@ -18542,7 +18593,7 @@ pattern is enough. Say what you did with the patterns.
     {name:'set_drum_steps',description:'Set one drum track\'s 16 steps in a pattern: a string of 16 characters, x = hit, X = accent, . = rest.',input_schema:{type:'object',properties:{track:{type:'string',description:'drum track id'},steps:{type:'string'},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','steps']}},
     {name:'set_notes',description:'Replace a synth track\'s notes in a pattern. Each note: step 0–15, len in steps (0.25–16), note like "A2" or a MIDI number.',input_schema:{type:'object',properties:{track:{type:'string',description:'synth track id: bass, keys, lead, pad, syn5–syn8'},notes:{type:'array',items:{type:'object',properties:{step:{type:'number'},len:{type:'number'},note:{type:['string','number']},vel:{type:'number'}},required:['step','note']}},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','notes']}},
     {name:'set_mix',description:'Change a track in the mixer. level 0–1, pan -1..1, echo 0–1 and space 0–1 (send amounts), muted.',input_schema:{type:'object',properties:{track:{type:'string'},level:{type:'number'},pan:{type:'number'},echo:{type:'number'},space:{type:'number'},muted:{type:'boolean'}},required:['track']}},
-    {name:'add_effect',description:'Add an effect to "master", "loops" or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
+    {name:'add_effect',description:'Add an effect to "master", "loops" (all loops), "loop1"–"loop4" (one loop) or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
     {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
     {name:'set_starter',description:'Turn the starter on or off, or its layers: chord (keys), top (lead), sub (bass), air (pad). Use it to clear what the starter plays on the synth tracks.',input_schema:{type:'object',properties:{on:{type:'boolean'},chord:{type:'boolean'},top:{type:'boolean'},sub:{type:'boolean'},air:{type:'boolean'}}}},
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
@@ -18565,7 +18616,7 @@ pattern is enough. Say what you did with the patterns.
   const parseChord=s=>{const m=String(s).trim().match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw new Error('bad chord '+s);let r=NN.indexOf(m[1].toUpperCase());if(m[2]==='#')r++;if(m[2]==='b')r--;r=(r+12)%12;
     let q=m[3].replace(/\/.*$/,'').trim();if(!(q in QA))throw new Error('unknown chord '+s);q=QA[q];let iv=STX_Q[q];
     if(!iv){iv=q==='aug'?[0,4,8]:STX_Q['']}return {r,iv:iv.slice(),name:NN[r]+(STX_QN[q]??q)}};
-  const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
+  const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';{const m=t.match(/^loop\s*([1-4])$/);if(m)return 'l:'+(+m[1]-1)}const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
   const fxDef=t=>{const D=window.__rk.DEFS[t];if(!D)throw new Error('no effect type '+t);const o={};D.ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,D.init||{})};
   const fxFind=(A,a)=>{let i=a.index!=null?Math.round(a.index):A.findIndex(e=>e.t===a.type);if(i<0||i>=A.length)throw new Error('no such effect there');return i};
   const fxParams=(e,ps)=>{const D=window.__rk.DEFS[e.t];if(!ps||!D)return;Object.keys(ps).forEach(k=>{const q=D.ps.find(x=>x.k===k);if(!q)return;let v=+ps[k];if(!isFinite(v))return;v=Math.max(q.min,Math.min(q.max,v));e.p[k]=v})};
@@ -18927,6 +18978,58 @@ pattern is enough. Say what you did with the patterns.
 
   window.__ear={analyze,fit,melody,readMidi,stems,midi,isStem:sm=>/^stem /i.test(String(sm&&sm.name||''))};
 })();
+/* ================= (v435) the loops get their own channels in the mixer =================
+   One strip per filled loop slot ("loops" group, between the Starter and the buses), so each loop can have its own effects:
+   - fader = S.loops[k].vol: the very same value as the volume bar on the loops card (they move together)
+   - pan = S.loops[k].pan, M = S.loops[k].mute (a mixer mute: the loop keeps running in time, only its sound stops; the loop's
+     own on / off button on the card is left as it is), S = solo in S.solos[53 + k] (saved, undone and loaded with the project
+     like the other solos; a loop solo silences the tracks and the other loops, and keeps the loops bus open)
+   - fx: insert effects per loop (213 target 'l:k', saved in S.tfx['@lp<k+1>'].rack) through the mixer's fx slots (256n);
+     the loops bus keeps its own rack ('b:lp') after the sum
+   - the meter shows the loop after its pan and mute (web: an analyser on 118 loopCh(k).gate; in the app: the engine's loop
+     channel peaks, extra meters 80 + 2k)
+   Thought through:
+   - audio: 118 loopCh(k) sits between each loop's voices and the loops' sum (loopBus), so the loops rack, the loops bus,
+     its pump, glitch keep-out ('@lp', for all loops together) and export work as before; a slot without pan, mute, solo or
+     effects sounds exactly as before (both engines).
+   - native engine (seq3.cpp renderLoops, racks kLoopSlotRack + k, LoopSlot.pan / .mute, solos 53–56): the same chain;
+     tested in lptest (rack on one loop, pan, mute, solo). Recorded in seq3/NATIVE.md.
+   - saved projects: old projects have no pan / mute / '@lp1..4' racks and get the defaults (centre, on, no fx). Everything is
+     in S.loops, S.tfx and S.solos, which are already in PKEYS: undo, save, projects and the native engine follow.
+   - layouts: empty slots have no strip, so a project without loops looks as before; the mixer row scrolls when it gets wider
+     (iPad portrait, Mac small window), full screen gives the strips knob-space placeholders so the faders line up.
+   - the assistant can put effects on 'loop1'..'loop4' (256zb). */
+(()=>{if(typeof mxEl==='undefined'||!mxEl)return;
+  const HEX=['#6BE28C','#5FD3B8','#8FD86A','#4FC4A0'];
+  const nameOf=k=>{const L=S.loops[k],sm=L&&L.sid&&SMP.get(L.sid);if(!sm)return 'loop '+(k+1);const n=String(sm.name||'').replace(/\.[a-z0-9]{2,4}$/i,'').trim();return n||'loop '+(k+1)};
+  const lpSolo=k=>soloOn(53+k);
+  const after=()=>{try{initAudio();loopChApply();applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}if(typeof renderLoops==='function')renderLoops();save()};
+  const openCard=()=>{const c=document.querySelector('#panes .card[data-card="loops"],.card[data-card="loops"]');if(c&&c.offsetParent)c.scrollIntoView({behavior:'smooth',block:'center'})};
+  function mk(){if(mxEl.querySelector('.ms.lpch'))return;const before=mxEl.querySelector('.ms-sep:not(.sx-sep),.ms.bus,.ms.master');if(!before)return;
+    const sep=document.createElement('div');sep.className='ms-sep lp-sep';sep.innerHTML='<span>loops</span>';mxEl.insertBefore(sep,before);
+    for(let k=0;k<4;k++){const el=document.createElement('div');el.className='ms lpch';el.dataset.lp=k;el.style.setProperty('--tc',HEX[k]);
+      el.innerHTML=`<div class="nm"><i>L${k+1}</i><span></span></div><div class="mks"></div><div class="pn" title="Pan"><b></b></div><div class="fd"><div class="tr"><div class="fl"></div><div class="cap0"></div></div><div class="mt"><i></i></div></div><div class="db"></div><div class="bt"><button class="m" aria-label="Mute loop ${k+1}">M</button><button class="s" aria-label="Solo loop ${k+1}">S</button></div><div class="mlab"></div>`;
+      {const ks=el.querySelector('.mks');for(let j=0;j<4;j++){const w=document.createElement('div');w.className='mk';w.style.visibility='hidden';w.innerHTML='<span class="mk-k"><i></i></span><em>-</em><b>-</b>';ks.appendChild(w)}}
+      el.querySelector('.nm').onclick=openCard;
+      mxDrag(el.querySelector('.fd'),()=>S.loops[k].vol??.8,v=>{S.loops[k].vol=+v.toFixed(4);loopVolLive(k);if(typeof renderLoops==='function')renderLoops()},'y',.8);
+      mxDrag(el.querySelector('.pn'),()=>((+S.loops[k].pan||0)+1)/2,v=>{let p=v*2-1;if(Math.abs(p)<.04)p=0;S.loops[k].pan=+p.toFixed(3);loopChApply()},'x',.5);
+      el.querySelector('.m').onclick=()=>{const L=S.loops[k];L.mute=L.mute?0:1;after()};
+      el.querySelector('.s').onclick=()=>{soloTog(53+k);applyAll();if(typeof renderSel==='function')renderSel();after()};
+      el._x={tr:el.querySelector('.tr'),pn:el.querySelector('.pn'),mt:el.querySelector('.mt i'),db:el.querySelector('.db'),m:el.querySelector('.m'),s:el.querySelector('.s'),nm:el.querySelector('.nm span'),lab:el.querySelector('.mlab'),key:'',pk:0};
+      mxEl.insertBefore(el,before)}}
+  {const _b=buildMixer;buildMixer=function(){_b.apply(this,arguments);mk()}}mk();
+  /* the meter: the slot's analyser (made with its channel); in the app the engine's loop channel stands in for it (234c, tap 'l<k>') */
+  const anOf=k=>{if(!ctx)return null;const c=loopCh(k);if(!c.an.__tap)c.an.__tap='l'+k;return c.an};
+  (function loop(){requestAnimationFrame(loop);const card=mxEl.closest('.card');if(!card||!card.offsetParent)return;let any=false;
+    mxEl.querySelectorAll('.ms.lpch').forEach(el=>{const k=+el.dataset.lp,L=S.loops&&S.loops[k],X=el._x;if(!X||!L)return;const sm=L.sid&&SMP.get(L.sid);
+      el.style.display=sm?'':'none';if(!sm)return;any=true;
+      const v=L.vol??.8,p=+L.pan||0,so=lpSolo(k),on=loopChOn(k)&&!!L.on&&busOn('lp'),nm=nameOf(k),key=v+'|'+p+'|'+so+'|'+on+'|'+!!L.mute+'|'+nm;
+      if(key!==X.key){X.key=key;X.tr.style.setProperty('--fv',v.toFixed(4));X.db.textContent=toDb(v/.8);X.pn.style.setProperty('--pv',((p+1)/2).toFixed(3));X.pn.title='Pan '+(Math.abs(p)<.01?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100));
+        X.m.classList.toggle('on',!!L.mute);X.s.classList.toggle('on',so);el.classList.toggle('muted',!on);X.nm.textContent=nm.toLowerCase();X.lab.textContent=nm.toLowerCase();el.title='Loop '+(k+1)+' · '+nm}
+      let q=0;const an=anOf(k);if(an){if(!X.buf||X.buf.length!==an.fftSize)X.buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(X.buf);for(let i=0;i<X.buf.length;i+=2){const a=Math.abs(X.buf[i]);if(a>q)q=a}}
+      X.pk=Math.max(q,X.pk*.9);X.mt.style.setProperty('--lv',lvOf(X.pk).toFixed(3));X.mt.classList.toggle('hot',X.pk>.89)});
+    const sep=mxEl.querySelector('.ms-sep.lp-sep');if(sep)sep.style.display=any?'':'none'})();
+  window.__lpch={nameOf,mk,ch:k=>lpCh[k]}})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;
@@ -19004,9 +19107,14 @@ body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-
     zb.onclick=e=>{e.stopPropagation();const i=ZS.findIndex(x=>x>=z-.01);setZ(ZS[(i+1)%ZS.length])};box.insertBefore(zb,box.firstChild);setZ(z,true)};
   addZ();setInterval(addZ,1500);setZ(z,true);
   let pd=0,pz=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-  wrap.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pz=z;window.__mxPinch=1}},{passive:true});
-  wrap.addEventListener('touchmove',e=>{if(e.touches.length===2&&pd){e.preventDefault();setZ(pz*dist(e.touches)/pd,true)}},{passive:false});
-  wrap.addEventListener('touchend',e=>{if(pd&&e.touches.length<2){pd=0;setZ(z)}if(!e.touches.length)window.__mxPinch=0},{passive:true});
+  /* (v435) a pinch is two fingers that both started on the desk, and not on a fader, pan or knob: a finger on the piano (or on
+     another fader) is not half a pinch any more – before, holding a key and moving a fader zoomed and dropped the fader */
+  const ctl=t=>!!(t.target&&t.target.closest&&t.target.closest('.fd,.pn,.mk,button'));
+  const two=e=>{const t=e.targetTouches;return t.length===2&&!ctl(t[0])&&!ctl(t[1])?t:null};
+  wrap.addEventListener('touchstart',e=>{const t=two(e);if(t){pd=dist(t);pz=z;window.__mxPinch=1}},{passive:true});
+  wrap.addEventListener('touchmove',e=>{const t=pd&&two(e);if(t){e.preventDefault();setZ(pz*dist(t)/pd,true)}},{passive:false});
+  wrap.addEventListener('touchend',e=>{if(pd&&e.targetTouches.length<2){pd=0;setZ(z)}if(e.targetTouches.length<2)window.__mxPinch=0},{passive:true});
+  wrap.addEventListener('touchcancel',()=>{pd=0;window.__mxPinch=0},{passive:true});
   ['gesturestart','gesturechange'].forEach(t=>wrap.addEventListener(t,e=>e.preventDefault()))})();
 
 /* ================= error log view (v283): hold the version number for a moment → the log, with copy and clear ================= */

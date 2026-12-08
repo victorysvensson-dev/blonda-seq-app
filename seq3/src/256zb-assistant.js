@@ -97,7 +97,7 @@ Mud: too many things in 150–400 Hz – lower pads/keys or cut their lows. Hars
 If the mix is too loud or clips, lower everything a bit rather than raising one thing.
 Effects: Punch (transient, sub) and Drum Bus (boom, punch, crunch, air, glue) for drums; Tape (warmth, wow, flutter, drift, age),
 Lofi (noise, wobble, bits) and Grain (texture) for character; Crush for grit; compressor and EQ effects exist too. Put effects on a
-track (its id), on "loops", or on "master". Keep master effects subtle.
+track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop slot's own channel), or on "master". Keep master effects subtle.
 
 ## SEQ.3 specifics
 - The starter plays the chords (set_chords) in its key (set_key); it follows the song's tempo. Chords are changed as a list of
@@ -184,7 +184,7 @@ pattern is enough. Say what you did with the patterns.
     let chords=[];try{chords=stxChords(P).map(c=>c.name)}catch(e){}
     const loops=(S.loops||[]).map((L,k)=>{if(!L||!L.sid)return null;const sm=SMP.get(L.sid);return {slot:k+1,name:sm?String(sm.name||''):'loop',bpm:sm&&sm.bpm?Math.round(sm.bpm*10)/10:null,key:sm&&sm.key||null,from_suno:!!(window.__sunoTools&&window.__sunoTools.clipOf(L.sid)),on:!!L.on,volume:r2(L.vol)}}).filter(Boolean);
     const rack=tg=>{try{return window.__rk.arrOf(tg).map(e=>({type:e.t,on:!!e.on,params:e.p}))}catch(e){return []}};
-    const fx={master:rack('m'),loops:rack('b:lp')};ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
+    const fx={master:rack('m'),loops:rack('b:lp')};[0,1,2,3].forEach(k=>{const a=rack('l:'+k);if(a.length)fx['loop'+(k+1)]=a});ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
     let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
     const engines={};try{Object.keys(ENG).forEach(k=>{if(ENG[k]&&ENG[k].name&&k!=='msx'&&k!=='smp')engines[k]=ENG[k].name})}catch(e){}
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
@@ -201,7 +201,7 @@ pattern is enough. Say what you did with the patterns.
     {name:'set_drum_steps',description:'Set one drum track\'s 16 steps in a pattern: a string of 16 characters, x = hit, X = accent, . = rest.',input_schema:{type:'object',properties:{track:{type:'string',description:'drum track id'},steps:{type:'string'},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','steps']}},
     {name:'set_notes',description:'Replace a synth track\'s notes in a pattern. Each note: step 0–15, len in steps (0.25–16), note like "A2" or a MIDI number.',input_schema:{type:'object',properties:{track:{type:'string',description:'synth track id: bass, keys, lead, pad, syn5–syn8'},notes:{type:'array',items:{type:'object',properties:{step:{type:'number'},len:{type:'number'},note:{type:['string','number']},vel:{type:'number'}},required:['step','note']}},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','notes']}},
     {name:'set_mix',description:'Change a track in the mixer. level 0–1, pan -1..1, echo 0–1 and space 0–1 (send amounts), muted.',input_schema:{type:'object',properties:{track:{type:'string'},level:{type:'number'},pan:{type:'number'},echo:{type:'number'},space:{type:'number'},muted:{type:'boolean'}},required:['track']}},
-    {name:'add_effect',description:'Add an effect to "master", "loops" or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
+    {name:'add_effect',description:'Add an effect to "master", "loops" (all loops), "loop1"–"loop4" (one loop) or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
     {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
     {name:'set_starter',description:'Turn the starter on or off, or its layers: chord (keys), top (lead), sub (bass), air (pad). Use it to clear what the starter plays on the synth tracks.',input_schema:{type:'object',properties:{on:{type:'boolean'},chord:{type:'boolean'},top:{type:'boolean'},sub:{type:'boolean'},air:{type:'boolean'}}}},
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
@@ -224,7 +224,7 @@ pattern is enough. Say what you did with the patterns.
   const parseChord=s=>{const m=String(s).trim().match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw new Error('bad chord '+s);let r=NN.indexOf(m[1].toUpperCase());if(m[2]==='#')r++;if(m[2]==='b')r--;r=(r+12)%12;
     let q=m[3].replace(/\/.*$/,'').trim();if(!(q in QA))throw new Error('unknown chord '+s);q=QA[q];let iv=STX_Q[q];
     if(!iv){iv=q==='aug'?[0,4,8]:STX_Q['']}return {r,iv:iv.slice(),name:NN[r]+(STX_QN[q]??q)}};
-  const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
+  const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';{const m=t.match(/^loop\s*([1-4])$/);if(m)return 'l:'+(+m[1]-1)}const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
   const fxDef=t=>{const D=window.__rk.DEFS[t];if(!D)throw new Error('no effect type '+t);const o={};D.ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,D.init||{})};
   const fxFind=(A,a)=>{let i=a.index!=null?Math.round(a.index):A.findIndex(e=>e.t===a.type);if(i<0||i>=A.length)throw new Error('no such effect there');return i};
   const fxParams=(e,ps)=>{const D=window.__rk.DEFS[e.t];if(!ps||!D)return;Object.keys(ps).forEach(k=>{const q=D.ps.find(x=>x.k===k);if(!q)return;let v=+ps[k];if(!isFinite(v))return;v=Math.max(q.min,Math.min(q.max,v));e.p[k]=v})};

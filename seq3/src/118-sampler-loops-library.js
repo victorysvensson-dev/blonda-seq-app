@@ -71,11 +71,25 @@ function smpVoice(id,t,v,p,out,tid){const sm=SMP.get(id);if(!sm||!sm.buf){ensure
 let loopBus=null,loopPostN=null;
 function loopPost(){if(!loopPostN){loopPostN=ctx.createGain();loopPostN.connect(A.buses?A.buses.lp.in:A.dry)}return loopPostN}
 function loopOut(){if(!loopBus){loopBus=ctx.createGain();loopBus.connect(loopPost())}return loopBus}
+/* (v435) each loop slot has its own mixer channel before the loops' sum: the voices -> in -> [its fx rack, 213 target 'l:k',
+   S.tfx['@lp<k+1>'].rack] -> post -> pan (S.loops[k].pan) -> gate (S.loops[k].mute, solo S.solos[53+k]) -> loopBus.
+   The level stays S.loops[k].vol on each voice (the card's bar and the mixer fader are the same value). The native engine does
+   the same (seq3.cpp renderLoops, racks kLoopSlotRack + k). */
+const lpCh=[];
+function loopSoloAny(){for(let k=0;k<4;k++)if(soloOn(53+k))return true;return false}
+function loopChOn(k){const L=S.loops&&S.loops[k];return !!L&&!L.mute&&(!loopSoloAny()||soloOn(53+k))}
+function loopCh(k){if(!lpCh[k]){const c={in:ctx.createGain(),post:ctx.createGain(),pan:ctx.createStereoPanner(),gate:ctx.createGain(),an:ctx.createAnalyser()};c.an.fftSize=512;
+    c.in.connect(c.post);c.post.connect(c.pan);c.pan.connect(c.gate);c.gate.connect(loopOut());c.gate.connect(c.an);lpCh[k]=c;
+    const L=S.loops[k]||{};c.pan.pan.value=Math.max(-1,Math.min(1,+L.pan||0));c.gate.gain.value=loopChOn(k)?1:0}return lpCh[k]}
+function loopChApply(){if(!ctx)return;const t=ctx.currentTime;for(let k=0;k<4;k++){const c=lpCh[k];if(!c)continue;const L=S.loops[k]||{};
+  c.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,+L.pan||0)),t,.015);c.gate.gain.setTargetAtTime(loopChOn(k)?1:0,t,.015)}}
+/* the level of a slot that is playing now (the card's bar and the mixer's fader) */
+function loopVolLive(k){if(!loopSrc[k].length||!ctx)return;const L=S.loops[k],s=SMP.get(L.sid);loopSrc[k].forEach(({g})=>{try{g.gain.cancelAndHoldAtTime(ctx.currentTime);g.gain.setTargetAtTime(L.vol*((s&&s.norm)||1)*.8,ctx.currentTime,.02)}catch(e){globalThis.__el&&globalThis.__el(e)}})}
 function loopsBar(t,bar){(S.loops||[]).forEach((L,k)=>{if(!L.sid||!L.on)return;const sm=SMP.get(L.sid);if(!sm||!sm.buf){ensureBuf(sm);return}
   const bars=L.bars||sm.bars||1;if(bar%bars!==0)return;const barD=240/S.bpm,dur=bars*barD,rate=S.bpm/sm.bpm;
   const src=ctx.createBufferSource(),g=ctx.createGain(),lv=L.vol*(sm.norm||1)*.8;{const lb=loopBuf(L,sm);src.buffer=lb?lb[0]:sm.buf;src.playbackRate.value=lb?lb[1]:rate}
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lv,t+.004);g.gain.setValueAtTime(lv,t+dur-.008);g.gain.linearRampToValueAtTime(0,t+dur);
-  src.connect(g);g.connect(loopOut());src.start(t);src.stop(t+dur+.01);loopSrc[k].push({src,g});if(loopSrc[k].length>3)loopSrc[k].shift();loopAt[k]={t,dur}})}
+  src.connect(g);g.connect(loopCh(k).in);src.start(t);src.stop(t+dur+.01);loopSrc[k].push({src,g});if(loopSrc[k].length>3)loopSrc[k].shift();loopAt[k]={t,dur}})}
 function loopsKill(){if(!ctx)return;const t=ctx.currentTime;loopSrc.forEach((arr,k)=>{arr.forEach(({src,g})=>{try{g.gain.cancelAndHoldAtTime(t);g.gain.setTargetAtTime(0,t,.01);src.stop(t+.06)}catch(e){globalThis.__el&&globalThis.__el(e)}});arr.length=0;loopAt[k]=null})}
 function loopKillOne(k){if(!ctx)return;const t=ctx.currentTime;loopSrc[k].forEach(({src,g})=>{try{g.gain.cancelAndHoldAtTime(t);g.gain.setTargetAtTime(0,t,.01);src.stop(t+.06)}catch(e){globalThis.__el&&globalThis.__el(e)}});loopSrc[k].length=0;loopAt[k]=null}
 
@@ -91,7 +105,7 @@ function buildLoops(){lpsEl.innerHTML='';lpRows.length=0;for(let k=0;k<4;k++){co
   const L=()=>S.loops[k];row.querySelector('.on').onclick=()=>{initAudio();L().on=L().on?0:1;if(!L().on)loopKillOne(k);renderLoops();save()};
   row.querySelector('.w').onclick=()=>openLib('loop',{type:'loop',k});
   row.querySelector('.x').onclick=()=>{L().sid=null;loopKillOne(k);renderLoops();save()};
-  const vol=row.querySelector('.vol');let on=false;const setV=e=>{const r=vol.getBoundingClientRect();L().vol=clamp((e.clientX-r.left)/r.width,0,1);renderLoops();if(loopSrc[k].length&&ctx){const s=SMP.get(L().sid);loopSrc[k].forEach(({g})=>{try{g.gain.cancelAndHoldAtTime(ctx.currentTime);g.gain.setTargetAtTime(L().vol*((s&&s.norm)||1)*.8,ctx.currentTime,.02)}catch(e){globalThis.__el&&globalThis.__el(e)}})}};
+  const vol=row.querySelector('.vol');let on=false;const setV=e=>{const r=vol.getBoundingClientRect();L().vol=clamp((e.clientX-r.left)/r.width,0,1);renderLoops();loopVolLive(k)};
   vol.addEventListener('pointerdown',e=>{e.preventDefault();vol.setPointerCapture(e.pointerId);on=true;setV(e)});vol.addEventListener('pointermove',e=>{if(on)setV(e)});vol.addEventListener('pointerup',()=>{on=false;save()});
   lpsEl.appendChild(row);lpRows.push(row)}renderLoops()}
 function renderLoops(){if(!lpRows.length)return;let n=0;lpRows.forEach((row,k)=>{const L=S.loops[k],sm=L.sid&&SMP.get(L.sid);row.classList.toggle('empty',!sm);row.classList.toggle('act',!!(sm&&L.on));

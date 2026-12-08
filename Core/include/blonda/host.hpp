@@ -306,7 +306,7 @@ public:
     // [Starter chain peak, rms, Stämmor bus peak, rms, glue GR dB, limiter GR dB, multiband GR dB × 3, synth duck gain, loops pump gain] (peaks since the last call)
     void extraMeters(float* x) { x[0] = mX_[0].exchange(0.f, std::memory_order_relaxed); x[2] = mX_[2].exchange(0.f, std::memory_order_relaxed);
         for (int k : {1, 3, 4, 5, 6, 7, 8, 9, 10, 11}) x[k] = mX_[k].load(std::memory_order_relaxed);
-        for (int k = 12; k < kExtraMeters; ++k) x[k] = mX_[k].load(std::memory_order_relaxed); clipRead_.fetch_add(1, std::memory_order_relaxed); }
+        for (int k = 12; k < kExtraMeters; ++k) x[k] = mX_[k].load(std::memory_order_relaxed); for (int k = 80; k + 1 < kExtraMeters; k += 2) x[k] = mX_[k].exchange(0.f, std::memory_order_relaxed); clipRead_.fetch_add(1, std::memory_order_relaxed); }
     void setBusPump(int b, int src, int rate, float shape, float rel, float amt) { if (b < 1 || b > 3) return; PumpParams& P = ui.bus[b].pump; P.src = src; P.rate = std::max(1, rate); P.shape = shape; P.rel = rel; P.amt = amt;
         Cmd c; c.type = BusPump; c.a = b; c.b = src; c.c = P.rate; c.f = shape; c.g = rel; c.reg.st = amt; send(c); }
     void setLen(int t, int L) {
@@ -656,7 +656,8 @@ public:
             for (int b = 0; b < kBuses; ++b) { hold(mBp_[b], engine_->busPeakOut(b)); mBm_[b].store(engine_->busMsOut(b), std::memory_order_relaxed); }
             { const int r = clipRead_.load(std::memory_order_relaxed); if (r != clipSeen_) { clipSeen_ = r; for (float& c : clipHold_) c = -60.f; } }
             float x[kExtraMeters]; engine_->extraMeters(x); hold(mX_[0], x[0]); mX_[1].store(x[1], std::memory_order_relaxed); hold(mX_[2], x[2]); mX_[3].store(x[3], std::memory_order_relaxed);
-            for (int k = 4; k < kExtraMeters; ++k) mX_[k].store(x[k], std::memory_order_relaxed);
+            for (int k = 4; k < kExtraMeters; ++k) if (k < 80 || (k & 1)) mX_[k].store(x[k], std::memory_order_relaxed);
+            for (int k = 80; k + 1 < kExtraMeters; k += 2) hold(mX_[k], x[k]);   // (v435) the loop channels' peaks, held until the page reads them
             for (int k = 12; k + 1 < kExtraMeters; k += 17) if ((int)x[k] == (int)FxClipper) { mX_[k + 1].store(clipHold_[(k - 12) / 17] = std::max(clipHold_[(k - 12) / 17], x[k + 1]), std::memory_order_relaxed); }   // (v403) a clipper's peak, held until the page reads it
         }
         for (int k = 0; k < engine_->midiOutCount(); ++k) midiOut_.push(engine_->midiOut()[k]); engine_->clearMidiOut();   // a full queue just drops (nobody reads it without MIDI out)

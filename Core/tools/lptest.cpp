@@ -55,5 +55,29 @@ int main(int argc, char** argv) {
         std::printf("     440 Hz: with the loop %.4f  slot emptied %.5f\n", goertzel(y0, 440, sr), goertzel(y1, 440, sr));
         expect(goertzel(y0, 440, sr) > .01 && goertzel(y1, 440, sr) < goertzel(y0, 440, sr) * .02, "an emptied loop slot is silent");
     }
+    {   // (v435) each loop slot has its own channel: rack, pan, mute and solo per slot (web 118 loopCh, 213 'l:k')
+        std::vector<float> b(n); for (int i = 0; i < n; ++i) b[i] = (float)(.4 * std::sin(2 * M_PI * 660 * i / sr));
+        h->addSample("lp2", b.data(), b.data(), n); Value& M2 = P.at("_smpMeta").at("lp2"); M2.at("norm") = Value::number(1); M2.at("bpm") = Value::number(120); M2.at("bars") = Value::number(1);
+        setLoop(0, nullptr); { Value& L1 = P.at("loops").at((size_t)1); L1.at("sid") = Value::string_("lp2"); L1.at("on") = Value::number(1); L1.at("vol") = Value::number(.8); }
+        auto runLR = [&](std::vector<float>& yl, std::vector<float>& yr) { h->update(blonda::json::dump(P), &err); run(4); h->setPlaying(false); run(40); h->setPlaying(true); run(200);
+            yl.clear(); yr.clear(); for (int i = 0; i < 400; ++i) { h->render(L, R, 128); h->collect(); yl.insert(yl.end(), L, L + 128); yr.insert(yr.end(), R, R + 128); } };
+        std::vector<float> l0, r0, l1, r1; runLR(l0, r0);
+        const double a440 = goertzel(l0, 440, sr), a660 = goertzel(l0, 660, sr); std::printf("     both slots: 440 %.4f  660 %.4f\n", a440, a660);
+        expect(a440 > .01 && a660 > .01, "two loop slots play together");
+        Value rk; blonda::json::parse(R"([{"id":"lc","t":"crush","on":1,"p":{"bits":3,"rate":1,"mix":1}}])", rk); P.at("tfx").at("@lp1").at("rack") = rk; runLR(l1, r1);
+        std::printf("     crush on slot 1: 1320 %.5f -> %.5f   1980 %.5f -> %.5f\n", goertzel(l0, 1320, sr), goertzel(l1, 1320, sr), goertzel(l0, 1980, sr), goertzel(l1, 1980, sr));
+        expect(goertzel(l1, 1320, sr) > goertzel(l0, 1320, sr) * 2.5 + 1e-4 && goertzel(l1, 1980, sr) < goertzel(l0, 1980, sr) * 2 + 1e-4, "a crush on loop 1's own rack changes loop 1, not loop 2");
+        P.at("tfx").at("@lp1").at("rack") = Value::array();
+        P.at("loops").at((size_t)0).at("pan") = Value::number(-1); runLR(l1, r1);
+        std::printf("     loop 1 pan left: L 440 %.4f  R 440 %.5f  R 660 %.4f\n", goertzel(l1, 440, sr), goertzel(r1, 440, sr), goertzel(r1, 660, sr));
+        expect(goertzel(r1, 440, sr) < goertzel(l1, 440, sr) * .02 && goertzel(r1, 660, sr) > .01, "loop 1 panned hard left: gone from the right, loop 2 stays");
+        P.at("loops").at((size_t)0).at("pan") = Value::number(0); P.at("loops").at((size_t)0).at("mute") = Value::number(1); runLR(l1, r1);
+        expect(goertzel(l1, 440, sr) < a440 * .02 && goertzel(l1, 660, sr) > a660 * .8, "loop 1 muted: silent, loop 2 plays");
+        P.at("loops").at((size_t)0).at("mute") = Value::number(0); { Value so = Value::array(); for (int i = 0; i < 57; ++i) so.arr.push_back(Value::number(i == 54 ? 1 : 0)); P.at("solos") = so; } runLR(l1, r1);
+        std::printf("     loop 2 solo: 440 %.5f  660 %.4f\n", goertzel(l1, 440, sr), goertzel(l1, 660, sr));
+        expect(goertzel(l1, 440, sr) < a440 * .02 && goertzel(l1, 660, sr) > a660 * .8, "loop 2 solo: only loop 2 plays (and the loops bus stays open)");
+        P.at("solos") = Value::array(); runLR(l1, r1);
+        expect(std::fabs(goertzel(l1, 440, sr) - a440) < a440 * .05 && std::fabs(goertzel(l1, 660, sr) - a660) < a660 * .05, "all back: both as before");
+    }
     std::printf("%s\n", fails ? "FAILED" : "all ok"); return fails ? 1 : 0;
 }

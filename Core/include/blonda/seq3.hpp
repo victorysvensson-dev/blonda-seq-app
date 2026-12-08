@@ -26,7 +26,7 @@
 namespace blonda {
 
 constexpr int kTracks = 24, kSteps = 16, kPatterns = 4;
-constexpr int kRacks = kTracks + 2, kLoopRack = kTracks + 1;   // FX racks: 0 master, 1 + i channel i, kLoopRack the loops (v426, web 'b:lp')
+constexpr int kRacks = kTracks + 6, kLoopRack = kTracks + 1, kLoopSlotRack = kTracks + 2;   // FX racks: 0 master, 1 + i channel i, kLoopRack the loops (v426, web 'b:lp'), kLoopSlotRack + k loop slot k's own channel (v435, web 'l:k', S.tfx['@lp<k+1>'])
 // the web layout (v213+): drums 0–5 and 10–19, synths 6–9 and 20–23. Synth arrays use the synth index k (0–7);
 // drum-side arrays are sized kTracks and indexed by the track itself.
 constexpr int kMel = 8;
@@ -52,7 +52,7 @@ struct MasterParams { float filter = 0, echo = .38f, space = .4f, drive = .12f, 
 struct PumpParams { int src = 0; int rate = 4; float shape = -1, rel = -1, amt = 0; };   // src 0 = follow kick, 1 = beat (every `rate` 16ths); shape/rel -1 = classic (web null); amt: loopar (synth uses master.pump)
 struct BusParams { float lv = 1, filter = 0, drive = 0, glue = 0; int mute = 0, solo = 0; PumpParams pump; };
 constexpr int kBuses = 4;
-constexpr int kExtraMeters = 12 + 4 * 17;   // Seq3::extraMeters: see there (v403: + the master rack's first four effects, type then 16 values)
+constexpr int kExtraMeters = 12 + 4 * 17 + 8;   // (v435) + the four loop channels' peak and rms (80 + 2k, 81 + 2k); Seq3::extraMeters: see there (v403: + the master rack's first four effects, type then 16 values)
 static const char* const kBusIds[kBuses] = {"dr", "sy", "lp", "or"};
 struct FxParams { bool echoOn = true; float echoFb = .38f, echoTime = .75f; bool spaceOn = true; float spaceSize = 2.6f; bool tapeOn = true; float tapeColor = .75f;
                   bool crushOn = false; float crushBits = 6, crushMix = .4f; };
@@ -67,7 +67,7 @@ struct MotorState { int preset = 1; std::array<double, bris::kNumParams> vals{};
 struct SampleEdit { float st = 0, en = 1, fi = 0, fo = 0, g = 0; int rev = 0; std::string sid; };
 struct ChopMap { std::string sid; std::vector<float> cuts; };
 struct SampleMeta { float norm = 1, bpm = 120; int bars = 1; };   // the page's data for a library sample (SMP: norm, bpm, bars)
-struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0;
+struct LoopSlot { std::string sid; bool on = true; float vol = .8f; int bars = 0; float pan = 0; bool mute = false;   // (v435) pan and mute: the slot's mixer channel (web S.loops[k].pan / .mute)
     float rate = 0; std::string sb, sbk; };   // (v380) from the page (web 153 loopBuf): the playback rate and, for a pitch-locked loop, its time-stretched copy (bank id 'lpst:<k>', key sbk)   // web: S.loops[k] (bars 0 = the sample's own)
 
 struct Project {
@@ -300,7 +300,10 @@ public:
     void setBusMute(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].mute = m; applyParams(); } }
     void setBusSolo(int b, bool m) { if (b >= 0 && b < kBuses) { P_.bus[b].solo = m; applyParams(); } }
     // (v361) the loops bus (2) closes while any channel or module is solo and the loops are not (web busOn)
-    bool busOn(int b) const { if (b == 2 && !P_.bus[2].solo && anySolo() && std::find(P_.soloX.begin(), P_.soloX.end(), 52) == P_.soloX.end()) return false;   // 52 = the loops card's S
+    bool soloX(int i) const { return std::find(P_.soloX.begin(), P_.soloX.end(), i) != P_.soloX.end(); }
+    // (v435) a loop slot's mixer channel: S.loops[k].mute, and its solo (S.solos[53 + k]) – when any loop channel is solo only those play
+    bool loopSlotOn(int k) const { if (P_.loops[k].mute) return false; bool any = false; for (int j = 0; j < 4; ++j) any = any || soloX(53 + j); return !any || soloX(53 + k); }
+    bool busOn(int b) const { if (b == 2 && !P_.bus[2].solo && anySolo() && !soloX(52) && !soloX(53) && !soloX(54) && !soloX(55) && !soloX(56)) return false;   // 52 = the loops card's S, 53–56 the loop channels' (v435)
         bool any = false; for (const auto& o : P_.bus) any = any || o.solo; return any ? P_.bus[b].solo != 0 : !P_.bus[b].mute; }
     float masterGR() const { return grDb_; }   // dB of gain reduction in the glue + limiter (for the meter)
     void setLen(int t, int L) { if (t >= 0 && t < kTracks) P_.len[t] = std::max(1, std::min(16, L)); }
@@ -463,8 +466,10 @@ private:
         auto db = [](float g) { return -std::fabs(20.f * std::log10(std::max(1e-6f, g))); };
         x[4] = db(comp_.reduction()); x[5] = db(lim_.reduction()); for (int b = 0; b < 3; ++b) x[6 + b] = db(mb_.cp[b].reduction());
         const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); x[11] = orDuck_.valueAt(t) * penv_[3].at(t);
+        for (int k = 0; k < 4; ++k) { x[80 + 2 * k] = lsPk_[k]; x[81 + 2 * k] = std::sqrt(std::max(0.f, lsMs_[k])); }
         for (int s = 0; s < 4; ++s) { float* o = x + 12 + s * 17; const FxRack* R = rack_[0]; if (R && s < R->n && R->fx[s]) { o[0] = (float)R->fx[s]->type(); R->fx[s]->meter(o + 1); } else { o[0] = -1; for (int i = 1; i < 17; ++i) o[i] = 0; } } }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain, A.buses.or.pg.gain
     private: float stxPo_ = 0, stxMo_ = 0, stmPo_ = 0, stmMo_ = 0;
+    std::array<std::vector<float>, 4> lsL_, lsR_; std::array<Smoother, 4> lsPan_, lsGate_; float lsPk_[4] = {}, lsMs_[4] = {};   // (v435) the loop slots' own channels (web 118 loopCh)
     void measureAdd(const float* L0, const float* R0, const float* L1, const float* R1, int n, float& pk, float& ms);
     // mastering: EQ shelves/peak, M/S width, loudness gain between the filter and the glue / limiter
     Smoother eqLg_, eqMg_, eqHg_, width_, loud_; float lastEq_[3]{-99, -99, -99}, eqC_[3][5]{}, eqZ_[3][2][2]{}; float grDb_ = 0;

@@ -44,7 +44,12 @@ body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-
     zb.onclick=e=>{e.stopPropagation();const i=ZS.findIndex(x=>x>=z-.01);setZ(ZS[(i+1)%ZS.length])};box.insertBefore(zb,box.firstChild);setZ(z,true)};
   addZ();setInterval(addZ,1500);setZ(z,true);
   let pd=0,pz=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-  wrap.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pz=z;window.__mxPinch=1}},{passive:true});
-  wrap.addEventListener('touchmove',e=>{if(e.touches.length===2&&pd){e.preventDefault();setZ(pz*dist(e.touches)/pd,true)}},{passive:false});
-  wrap.addEventListener('touchend',e=>{if(pd&&e.touches.length<2){pd=0;setZ(z)}if(!e.touches.length)window.__mxPinch=0},{passive:true});
+  /* (v435) a pinch is two fingers that both started on the desk, and not on a fader, pan or knob: a finger on the piano (or on
+     another fader) is not half a pinch any more – before, holding a key and moving a fader zoomed and dropped the fader */
+  const ctl=t=>!!(t.target&&t.target.closest&&t.target.closest('.fd,.pn,.mk,button'));
+  const two=e=>{const t=e.targetTouches;return t.length===2&&!ctl(t[0])&&!ctl(t[1])?t:null};
+  wrap.addEventListener('touchstart',e=>{const t=two(e);if(t){pd=dist(t);pz=z;window.__mxPinch=1}},{passive:true});
+  wrap.addEventListener('touchmove',e=>{const t=pd&&two(e);if(t){e.preventDefault();setZ(pz*dist(t)/pd,true)}},{passive:false});
+  wrap.addEventListener('touchend',e=>{if(pd&&e.targetTouches.length<2){pd=0;setZ(z)}if(e.targetTouches.length<2)window.__mxPinch=0},{passive:true});
+  wrap.addEventListener('touchcancel',()=>{pd=0;window.__mxPinch=0},{passive:true});
   ['gesturestart','gesturechange'].forEach(t=>wrap.addEventListener(t,e=>e.preventDefault()))})();
