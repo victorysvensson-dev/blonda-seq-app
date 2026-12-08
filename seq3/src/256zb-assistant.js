@@ -23,6 +23,13 @@
      set_song (S.chain / S.song, as the chain buttons), set_swing (S.master.swing, as the swing knob). All go through the same
      undo step and save() as the other tools, so the native engine plays them; the project now shows swing in % and the chain.
      Answers may be longer (16000 tokens, thinking included); the app waits up to 5 minutes for one (its own session).
+   - (v437) a producer, not a theory book: compose (the music engine 256zaa: voice leading, comping, bass styles, genre grooves,
+     motif melodies, all in patterns A–D with the song chain), set_sound (engine settings per track; the project shows each synth
+     track's sound), a far larger guide (harmony that sounds expensive, hooks, groove, song structure, sound design per engine,
+     mixing, mastering, genre recipes), a notebook it learns in (remember / forget, kept on this device in blonda.ask.lessons,
+     shown under "memory", fed to every answer), good / not good under each answer, and "best" (Opus 5.5). compose writes the
+     same S.roll / S.pats / S.chain as the other tools: one undo step, saved, played by the native engine; nothing new in the
+     project format. Layout: the header gets two small buttons (memory, best); the panel is the same size on iPad and Mac.
    ============================================================================================================================ */
 (function assistant(){
   const nat=()=>{const n=window.__blonda;return n&&n.suno&&n.suno.claudeMsg?n.suno:null};
@@ -123,12 +130,106 @@ track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop 
 - Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
   detected chords voiced in octave 3–4 (one note per chord tone at the same step).
 
+## The producer's way (read this first)
+You are a producer, songwriter and sound designer with taste – think like the people who make records, not like a theory book.
+Good parts come from a clear idea: a mood, a genre, a reference ("sounds like late-night deep house", "a sad trap beat").
+Decide the idea first, then the chords, then the parts, then the sounds, then the mix.
+
+### Write with compose, not note by note
+compose is your main tool: you choose the music (chords, genre, a style per part, the seed) and it does the craft: voice leading,
+comping rhythms, strums and velocity, bass lines with approach notes, genre grooves with a fill, motif-based melodies. Use it for
+any new idea, beat, bass line, chord part or melody. Use set_notes only for small edits after it, or for a specific line the user
+dictates. "Another version" = the same compose with a new seed (or another style). Afterwards: check_fit when there is a loop,
+then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
+
+### Harmony that sounds expensive
+- Prefer 7ths and 9ths over plain triads in house, r&b, neo soul, lo-fi, jazz-hop: m9, maj7, maj9, 6/9, m11, 7sus4, add9.
+  Pop, rock, trap and techno can use plainer triads, sus2 and power colours.
+- Progressions that work (minor key i = 1): i–VI–III–VII (Am F C G, emotional pop/edm); i–iv–VII–III; ii–V–I (Dm7 G7 Cmaj7, jazz/
+  neo soul; in house ii9–V7sus–Imaj9); vi–IV–I–V (pop); I–V–vi–IV; i–VII–VI–VII (dark, Phrygian-flavoured with bII for drill/
+  grime); deep house: i9–iv9 or i7–VImaj7 two-chord vamps; neo soul: IVmaj7–iii7–ii7–Imaj7 or maj7 chords a whole step apart;
+  lo-fi: ii9–V13–Imaj9–vi9; trap: i–VI or i–iv minor loops with long chords; afro house/amapiano: i–iv–v or i–VII–VI with 9ths.
+- Colour tricks: borrowed iv minor in a major key (F → Fm in C) for a bittersweet turn; a secondary dominant (E7 → Am) for pull;
+  pedal point (the bass holds the root while chords move above); a line cliché (Am, Am(maj7), Am7, Am6); suspensions resolving
+  (sus4 → 3rd); inversions so the bass walks by step (C, G/B, Am, F); the same chord with a new bass note; modal colour: Dorian
+  (minor with a major 6th) for funk/house, Mixolydian (major with a b7) for rock/house, Phrygian (b2) for dark drill/techno.
+- Tension and release: build to a dominant or a suspended chord at the end of a phrase, resolve at the start of the next.
+- Keep the harmonic rhythm steady: one chord per bar (or two in faster pop); four or eight bars per loop.
+
+### Melody and hooks
+- A hook is a short motif (2–5 notes, a clear rhythm) repeated with small changes: state, answer, repeat, resolve (3+1).
+- Chord tones on strong beats, scale steps between; mostly steps with one leap; leave space – rests are part of the hook.
+- Range: a singable octave (C4–C5 area for a lead); end phrases on the root or the 3rd; the 9th and 11th give longing.
+- Rhythm makes melodies catchy: syncopation (notes on the "and"), repetition, and a long note at the end of the phrase.
+- Counter-melody: move when the lead rests, in another register.
+
+### Rhythm and groove
+- The groove is in the kick and bass relationship: they should lock (808 with the kick) or interlock (bass in the gaps).
+- Ghost notes, off-beat hats, a shaker and a little swing make a beat feel human; accents (X) on the important hits.
+- Leave space: not every track on every step. One busy element per frequency range at a time.
+- The last bar of four: a fill or a drop-out leads into the next loop.
+
+### Song structure (how a track is built)
+- Pop: intro – verse – pre-chorus – chorus – verse – pre – chorus – bridge – chorus – outro. Hip hop: intro – hook – verse – hook.
+- Club: intro (drums only, 16–32 bars) – build (add elements, filter opening, snare roll) – drop (everything, the hook) – break
+  (no kick, chords and melody, tension) – build – drop 2 (a variation) – outro (strip down for DJs).
+- Energy is made by adding and removing: layers, the kick, the high end (hats, open filter), the low end. A drop works because the
+  bar before it is empty. Changes every 4 or 8 bars keep it moving.
+- In SEQ.3 patterns A–D can be four sections or four bars; the song chain plays up to 8 in order.
+
+### Sound design (make it sound like a record, not a toy)
+- Bass: 808 = Sub 808 (sub), long decay, some drive for small speakers, a short glide; house/techno bass = analog or SH-101,
+  low cutoff, short decay, little resonance; acid = Acid (303) with resonance 0.6–0.8, env mod, accents and slides;
+  reese = Grime (pre reese) or detuned saws; keep basses mono and below C3.
+- Chords: Bris (6 voices, ladder filter, chorus) with a slower attack, cutoff mid, chorus 0.3–0.5 = warm and wide; FM Glass for
+  Rhodes/bell keys (ratio 1–2, low index, bell low); Pluck for plucked chords and afro/amapiano log drums feel; Super Pad for big
+  pads (slow attack, release 1–2 s, width, air), quiet in the mix.
+- Lead: SH-101 or Moog mono with glide, filter env; FM for bells; Chip only for 8-bit.
+- Movement: filter envelope, a little detune and chorus, echo and space sends; nothing static for 16 bars.
+- Cheap sound comes from: everything at full brightness, no envelope shaping, too much resonance, triads in one octave, every note
+  at the same velocity, no space. Fix those first.
+
+### Mixing
+- Balance first: kick and bass the loudest, then the snare/clap, then chords and lead, hats and percussion lower, pads low.
+- Low end: one thing owns the sub (808 or kick); in house the bass sits between kicks; sidechain/pump the bass and pads to the
+  kick; keep everything else out of the lows (a high-pass/filter on chords and pads).
+- Space: reverb (space) and delay (echo) sends make depth – more on pads, leads, claps; little or none on kick and bass.
+- Pan: kick, snare, bass and lead in the middle; hats, percussion, doubled chords a little to the sides.
+- Mud lives around 200–400 Hz (too many chords and pads in the same octave), harshness at 2–5 kHz (bright synths, hats).
+- Drum bus: punch/drumbus for body; tape for warmth and glue on the whole mix (subtle).
+
+### Mastering (master rack: keep it subtle)
+- Glue: a gentle compressor (2:1, slow attack, 1–2 dB reduction); tone: a little tape; loudness last with the limiter.
+- Club music about −8 LUFS, streaming −14 LUFS is enough (platforms turn louder songs down); bass in mono; leave the transients.
+- If the mix is wrong, fix the mix, not the master.
+
+### Genre recipes (tempo · drums · bass · harmony · sounds)
+- Deep house 118–122: 4/4, offbeat open hat, shaker, swing 54–58 · deep_house bass · m9/m7 vamps, deep_house or pad comp · Bris
+  keys warm, Super Pad.
+- House / tech house 124–128: · house_offbeat or rolling bass · stabs (house_stabs) or one chord · organ/stab sounds, acid lines.
+- Techno 128–138: driving kick, rumble, 16th hats · rolling bass or none · one chord stab, minor/Phrygian · Acid, SH-101.
+- Afro house 120–124 / amapiano 110–115: percussion in 3s, shakers, log drum (Pluck/Sub with glide) · m9 chords, afro/amapiano comp.
+- UK garage / 2-step 130–136: swung 2-step kick, shuffled hats, swing 58–62 · garage bass · m7/m9 garage stabs, chopped vocals.
+- Trap 130–150 (half time): hat rolls, 808 with glide (trap808) · minor triads/long chords, dark bells (FM) · sparse melody.
+- Drill 140–145: sliding 808s, syncopated snare on 8 and 13 · Phrygian, bII · dark pads.
+- Boom bap 85–95 / lo-fi 70–90: swing 58–66, dusty drums · walking or pop8 bass · jazz 7th/9th chords, lofi strums, FM Rhodes,
+  tape + lofi on the bus.
+- Pop 100–120: four on the floor or backbeat · pop8 bass · I–V–vi–IV family, piano_pop comp · a strong hook.
+- Drum & bass 170–176: two-step breaks · dnb/reese bass · pads, m9.
+- Disco / nu-disco 115–122: 16th hats, open hats · funk/octave bass · maj7/9 chords, disco stabs.
+- Psytrance 138–145: rolling bass on the 16ths between the kicks, acid lines, one chord or none.
+
+### Learning
+You keep a notebook with this user (the "what you have learned" list below the guide). When the user tells you what they like or
+dislike, corrects you, or says something worked or not, save the lesson with remember (short, concrete, reusable: "likes m9 chords
+and warm Bris pads in deep house", "808 too long – keep decay short"). Follow the notebook in every answer; it wins over defaults.
+
 ## How to work (every time you write parts for a loop or a song)
 1. Listen: analyze_audio on the loop (once per loop – reuse what you already heard in this chat). Read its key, chords per bar,
    bass line, drum steps and swing. key_confidence under 0.5 or chord_confidence low = say it is uncertain and keep to safe notes
    (root, fifth, the key's pentatonic).
 2. Plan in one line: what each part will do and why it fits (register, rhythm, which chord tones).
-3. Write: one tool call per track and pattern.
+3. Write: compose for the parts (or one set_notes call per track and pattern for an edit).
 4. Check: check_fit on every pitched track you wrote against the loop. If it reports clashes, fix those notes (move them to the
    nearest note in loop_notes for that bar) and check again – at most twice.
 5. Tell the user in two or three lines what you made, and anything uncertain.
@@ -188,13 +289,37 @@ pattern is enough. Say what you did with the patterns.
     let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
     const engines={};try{Object.keys(ENG).forEach(k=>{if(ENG[k]&&ENG[k].name&&k!=='msx'&&k!=='smp')engines[k]=ENG[k].name})}catch(e){}
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
+    /* (v437) the sound of each synth track: its engine and the engine's settings (all tracks with the same engine share them,
+       except analog which is per track), so Claude can shape sounds with set_sound */
+    const sounds={};ids.forEach(i=>{const t=TRACKS[i];if(!t.mel)return;const e=S.inst[t.id]||'analog';try{const o=e==='analog'?S.synth[t.id]:e==='enkel'||e==='smp'?null:engE(e);if(!o)return;
+      const par={};Object.keys(o).forEach(k=>{const v=o[k];if(typeof v==='number')par[k]=Math.round(v*1000)/1000;else if(typeof v==='string')par[k]=v});
+      const names={};((ENG[e]&&ENG[e].ps)||[]).forEach(q=>names[q.k]=q.l);((ENG[e]&&ENG[e].opts)||[]).forEach(q=>names[q.k]='choice: '+q.ch.map(c=>c[0]+'='+c[1]).join(', '));
+      sounds[t.id]={engine:e,params:par,param_names:e==='analog'?{wave:'sawtooth|square|triangle|sine',a:'attack s',d:'decay s',s:'sustain 0–1',r:'release s',cut:'cutoff 0–1',res:'resonance 0–1',env:'filter env 0–1'}:names,
+        shared_with:e==='analog'?[]:ids.filter(j=>j!==i&&TRACKS[j].mel&&(S.inst[TRACKS[j].id]||'analog')===e).map(j=>TRACKS[j].id)}}catch(x){}});
     return {tempo:S.bpm,swing_percent:Math.round(50+((S.master&&S.master.swing)||0)*33),pattern:'ABCD'[pi],song:{on:!!S.song,chain:(S.chain||[]).map(v=>v>=0?'ABCD'[v]:'-').join(' ')},
       starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
-      drums,synths,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
+      drums,synths,sounds,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
   }
 
   /* ---------------- the tools: what Claude may change ---------------- */
+  const MT=window.__mt||{COMP:[],BASS:[],DRUMS:[],SCALES:[]};
   const TOOLS=[
+    {name:'compose',description:'Write a musical idea with real producer craft: you choose the chords and the styles, it voices and plays them (voice leading, comping rhythms, strums, velocities, bass lines with approach notes, genre grooves with a fill, motif melodies). One chord per bar in patterns A–D (5–8 chords: two per bar), and the song chain is set to play them in order. Only the parts you name are written. Use a new seed for another take.',
+      input_schema:{type:'object',properties:{
+        chords:{type:'array',items:{type:'string'},minItems:1,maxItems:8,description:'chord symbols in order, e.g. ["Am9","Fmaj7","Cadd9","G6"]'},
+        genre:{type:'string',enum:MT.DRUMS,description:'sets the drum groove (and tempo / swing when tempo is "genre")'},
+        drums:{type:'boolean',description:'write the genre groove on the drum tracks'},
+        chords_part:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.COMP},notes:{type:'number',description:'3–5 notes per chord'},register:{type:'string',enum:['low','mid','high']}}},
+        pad:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.COMP},notes:{type:'number'},register:{type:'string',enum:['low','mid','high']}}},
+        bass:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.BASS},approach:{type:'boolean'}}},
+        melody:{type:'object',properties:{track:{type:'string'},density:{type:'string',enum:['sparse','medium','busy','hook']},scale:{type:'string',enum:MT.SCALES},register:{type:'string',enum:['low','mid','high']}}},
+        tempo:{type:['number','string'],description:'a bpm, or "genre" for the genre\'s tempo; leave out to keep the tempo'},
+        swing:{type:'boolean',description:'use the genre\'s swing'},
+        seed:{type:'number'}},required:['chords']}},
+    {name:'set_sound',description:'Shape a synth track\'s sound: optionally choose its engine, then set engine parameters by their ids (see sounds in the project: params, param_names). Values 0–1 for knobs unless param_names says otherwise; choices by their value. Engines other than analog are shared by all tracks that use them.',
+      input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'},params:{type:'object'}},required:['track']}},
+    {name:'remember',description:'Save a lesson about this user\'s taste or a correction to your notebook (kept on this device, shown to you in every future answer). Short and concrete.',input_schema:{type:'object',properties:{lesson:{type:'string'}},required:['lesson']}},
+    {name:'forget',description:'Remove a lesson from your notebook (its number, 1 = first, or its text).',input_schema:{type:'object',properties:{lesson:{type:['string','number']}},required:['lesson']}},
     {name:'set_tempo',description:'Set the song tempo in bpm (60–180).',input_schema:{type:'object',properties:{bpm:{type:'number'}},required:['bpm']}},
     {name:'set_key',description:"Set the starter's key (root and major/minor). Its own chords move with it.",input_schema:{type:'object',properties:{root:{type:'string',description:'C, C#, D … B'},mode:{type:'string',enum:['major','minor']}},required:['root','mode']}},
     {name:'set_chords',description:"Set the starter's chord progression: one chord name per bar (1–8), e.g. [\"Am9\",\"Fmaj7\",\"C\",\"G\"]. Turns the starter on.",input_schema:{type:'object',properties:{chords:{type:'array',items:{type:'string'},minItems:1,maxItems:8}},required:['chords']}},
@@ -222,8 +347,22 @@ pattern is enough. Say what you did with the patterns.
   const QA={'':'',maj:'',M:'',min:'m',m:'m','-':'m',dim:'dim','°':'dim',m7b5:'m7b5','ø':'m7b5',aug:'aug','+':'aug',sus2:'sus2',sus4:'sus4',sus:'sus4',6:'6',m6:'m6',7:'7',maj7:'maj7',M7:'maj7',m7:'m7',min7:'m7',
     add9:'add9',madd9:'madd9','m(add9)':'madd9',9:'9',maj9:'maj9',m9:'m9',m11:'m11','6/9':'6add9','6add9':'6add9','7sus4':'7sus4','maj7#11':'maj7#11'};
   const parseChord=s=>{const m=String(s).trim().match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw new Error('bad chord '+s);let r=NN.indexOf(m[1].toUpperCase());if(m[2]==='#')r++;if(m[2]==='b')r--;r=(r+12)%12;
-    let q=m[3].replace(/\/.*$/,'').trim();if(!(q in QA))throw new Error('unknown chord '+s);q=QA[q];let iv=STX_Q[q];
-    if(!iv){iv=q==='aug'?[0,4,8]:STX_Q['']}return {r,iv:iv.slice(),name:NN[r]+(STX_QN[q]??q)}};
+    const sl=m[3].match(/\/([A-Ga-g])([#b]?)\s*$/);let bass=null;if(sl){bass=NN.indexOf(sl[1].toUpperCase());if(sl[2]==='#')bass++;if(sl[2]==='b')bass--;bass=(bass+12)%12}
+    let q=m[3].replace(/\/.*$/,'').trim();
+    if(q in QA&&STX_Q[QA[q]]){q=QA[q];const c={r,iv:STX_Q[q].slice(),name:NN[r]+(STX_QN[q]??q)+(sl?'/'+NN[bass]:'')};if(bass!=null)c.bass=bass;return c}
+    /* (v437) any chord symbol: 13ths, alterations, m(maj7), 7#9, 9sus4, slash chords … */
+    const iv=chordIv(q);if(!iv)throw new Error('unknown chord '+s);const c={r,iv,name:NN[r]+q+(sl?'/'+NN[bass]:'')};if(bass!=null)c.bass=bass;return c};
+  function chordIv(q0){let q=q0.replace(/[()\s]/g,'').replace(/Δ/g,'maj').replace(/°/g,'dim').replace(/ø/g,'m7b5');let tri=[0,4,7],sev=null;const set=new Set();
+    const take=re=>{const m=q.match(re);if(m){q=q.replace(re,'');return true}return false};
+    if(take(/^m7b5/)){tri=[0,3,6];sev=10}else if(take(/^dim7/)){tri=[0,3,6];sev=9}else if(take(/^dim/)){tri=[0,3,6]}else if(take(/^aug|^\+/)){tri=[0,4,8]}
+    else if(take(/^(mmaj|m\(?maj|minmaj|-maj)/)){tri=[0,3,7];sev=11}else if(take(/^(min|m(?!aj)|-)/)){tri=[0,3,7]}
+    let maj=take(/^(maj|M)/);const num=q.match(/^(6|7|9|11|13)/);let top=0;if(num){top=+num[1];q=q.slice(num[1].length)}
+    if(top===6){set.add(9)}else if(top>=7){if(sev==null)sev=maj?11:10}if(top>=9)set.add(14);if(top>=11)set.add(17);if(top>=13)set.add(21);if(maj&&!top)sev=11;
+    if(take(/sus2/)){tri=[0,2,7]}if(take(/sus4|sus/)){tri=[0,5,7]}
+    let g;const re=/(add|b|#)(\d+)|alt/g;while((g=re.exec(q))){if(g[0]==='alt'){if(sev==null)sev=10;[13,15,20].forEach(x=>set.add(x));continue}const d=+g[2],base={2:14,4:17,5:7,6:9,9:14,11:17,13:21}[d];if(base==null)return null;
+      if(g[1]==='add')set.add(base);else if(d===5){tri=tri.filter(x=>x!==7&&x!==6&&x!==8);tri.push(g[1]==='b'?6:8)}else set.add(base+(g[1]==='b'?-1:1))}
+    if(top===11&&tri[1]===4)tri=tri.filter(x=>x!==4);   /* a dominant 11 leaves the 3rd out */
+    const iv=[...tri];if(sev!=null)iv.push(sev);set.forEach(x=>{if(!iv.includes(x))iv.push(x)});return iv.sort((a,b)=>a-b)}
   const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';{const m=t.match(/^loop\s*([1-4])$/);if(m)return 'l:'+(+m[1]-1)}const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
   const fxDef=t=>{const D=window.__rk.DEFS[t];if(!D)throw new Error('no effect type '+t);const o={};D.ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,D.init||{})};
   const fxFind=(A,a)=>{let i=a.index!=null?Math.round(a.index):A.findIndex(e=>e.t===a.type);if(i<0||i>=A.length)throw new Error('no such effect there');return i};
@@ -234,6 +373,15 @@ pattern is enough. Say what you did with the patterns.
     const hit=[...SMP.values()].filter(s=>String(s.name||'').toLowerCase()===lq).concat([...SMP.values()].filter(s=>String(s.name||'').toLowerCase().includes(lq)));if(!hit.length)throw new Error('no sample '+q);return hit[0]};
   let say=()=>{},confirmCost=async()=>false;
   const upNote=sm=>{try{return window.__sunoTools&&!window.__sunoTools.clipOf(sm.id)?'It is not from Suno, so it is uploaded to your Suno library first (once). ':''}catch(e){return ''}};
+  /* (v437) the notebook: lessons about this user, on this device, in every answer's system prompt */
+  const LSN='blonda.ask.lessons';const lessons=()=>{try{const a=JSON.parse(localStorage.getItem(LSN)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}};
+  const keepLessons=a=>{try{localStorage.setItem(LSN,JSON.stringify(a.slice(-80)))}catch(e){}};
+  const REG={low:{lo:43,hi:67,centre:55},mid:{lo:48,hi:76,centre:62},high:{lo:55,hi:84,centre:69}};
+  function writeRoll(id,bars){const i=tIdx(id);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+id);if(!S.roll)S.roll=[{},{},{},{}];
+    bars.forEach((B,pi)=>{if(pi>3)return;if(!S.roll[pi])S.roll[pi]={};S.roll[pi][TRACKS[i].id]=B.slice(0,96).map(x=>({s:Math.max(0,Math.min(15.75,x.s)),l:Math.max(.25,Math.min(16,x.l)),n:Math.max(12,Math.min(108,x.n)),v:clamp01(x.v)}));syncCells(pi,i)});
+    try{const P=stx(),ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===TRACKS[i].id);if(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[TRACKS[i].id])){if(!S.lock)S.lock={};S.lock[TRACKS[i].id]=1}}catch(e){}
+    try{if(!trkList().includes(i)&&window.trkOn)trkOn(i)}catch(e){}touched.cells=true}
+  const nmOf=b=>b.map(B=>[...new Set(B.map(x=>noteName(x.n)))].join(' ')).join(' | ');
   const RUN={
     set_tempo:a=>{setBpm(+a.bpm);return 'tempo '+S.bpm},
     set_key:a=>{const P=stx();let r=NN.indexOf(String(a.root).trim().toUpperCase().replace('DB','C#').replace('EB','D#').replace('GB','F#').replace('AB','G#').replace('BB','A#'));if(r<0)throw new Error('bad root '+a.root);
@@ -278,13 +426,39 @@ pattern is enough. Say what you did with the patterns.
         S.chain=[0,1,2,3,4,5,6,7].map(k=>k<c.length?c[k]:-1);out.push('chain '+c.map(v=>'ABCD'[v]).join(' '))}
       if(a.on!=null){S.song=a.on?1:0;out.push(a.on?'song on':'song off')}try{window.renderChain&&renderChain()}catch(e){}try{renderChain()}catch(e){}touched.snd=true;return out.join(', ')||'unchanged'},
     set_swing:a=>{const p=Math.max(50,Math.min(75,+a.percent||50));if(!S.master)S.master={};S.master.swing=Math.max(0,Math.min(25/33,(p-50)/33));touched.snd=true;return 'swing '+Math.round(50+S.master.swing*33)+' %'},
+    compose:a=>{const M=window.__mt;if(!M)throw new Error('music engine missing');const CH=(a.chords||[]).slice(0,8).map(parseChord);if(!CH.length)throw new Error('no chords');
+      const per=CH.length>4?2:1,nBars=Math.ceil(CH.length/per),seed=Math.round(+a.seed||1),out=[];const hasBass=!!a.bass;
+      if(a.chords_part){const o=a.chords_part,R=REG[o.register]||REG.mid,V=M.voiceLead(CH,Object.assign({notes:Math.max(3,Math.min(5,Math.round(+o.notes||4))),dropRoot:hasBass},R));
+        const B=M.comp(V,CH,o.style||'pad',{seed,perBar:per});writeRoll(o.track||'keys',B);out.push((o.track||'keys')+' '+(o.style||'pad')+': '+V.map(v=>v.map(noteName).join(' ')).join(' | '))}
+      if(a.pad){const o=a.pad,R=REG[o.register]||REG.mid,V=M.voiceLead(CH,Object.assign({notes:Math.max(3,Math.min(5,Math.round(+o.notes||4))),dropRoot:true},R,{centre:R.centre+2}));
+        const B=M.comp(V,CH,o.style||'pad',{seed:seed+3,perBar:per});writeRoll(o.track||'pad',B);out.push((o.track||'pad')+' '+(o.style||'pad'))}
+      if(a.bass){const o=a.bass,B=M.bass(CH,o.style||'pop8',{seed,perBar:per,approach:o.approach!==false});writeRoll(o.track||'bass',B);out.push((o.track||'bass')+' '+(o.style||'pop8')+': '+nmOf(B))}
+      if(a.melody){const o=a.melody,R={low:{lo:55,hi:72},mid:{lo:60,hi:79},high:{lo:67,hi:86}}[o.register]||{lo:60,hi:79};const m=M.melody(CH,Object.assign({seed,perBar:per,density:o.density||'medium',scale:o.scale},R));
+        writeRoll(o.track||'lead',m.bars);out.push((o.track||'lead')+' melody in '+m.key+': '+nmOf(m.bars))}
+      let g=null;if(a.genre)g=M.drums(a.genre,nBars);
+      if(a.drums&&g){g.bars.forEach((row,pi)=>{if(pi>3)return;M.DRUM_IDS.forEach(id=>{const i=tIdx(id);if(i<0||TRACKS[i].mel)return;const str=row[id],R2=S.pats[pi][i];for(let k=0;k<16;k++)R2[k].v=str?(str[k]==='X'?2:str[k]==='x'?1:0):0;
+          if(str)try{if(!trkList().includes(i)&&window.trkOn)trkOn(i)}catch(e){}})});touched.cells=true;out.push('drums '+a.genre)}
+      if(g&&a.tempo==='genre'){setBpm(g.bpm);out.push('tempo '+S.bpm)}else if(+a.tempo>0){setBpm(+a.tempo);out.push('tempo '+S.bpm)}
+      if(g&&a.swing){if(!S.master)S.master={};S.master.swing=Math.max(0,Math.min(25/33,(g.swing-50)/33));out.push('swing '+g.swing+' %')}
+      if(nBars>1){S.chain=[0,1,2,3,4,5,6,7].map(k=>k<nBars?k:-1);S.song=1;out.push('song chain '+'ABCD'.slice(0,nBars).split('').join(' '))}else{S.song=0}
+      try{renderChain()}catch(e){}touched.snd=true;return out.join('\n')},
+    set_sound:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const id=TRACKS[i].id;const out=[];
+      if(a.engine){out.push(RUN.set_instrument({track:id,engine:a.engine}))}const e=S.inst[id]||'analog';if(e==='enkel'||e==='smp')throw new Error('this engine has no settings here');
+      const o=e==='analog'?S.synth[id]:engE(e);if(!o)throw new Error('no settings for '+e);const ps=(ENG[e]&&ENG[e].ps)||[],op=(ENG[e]&&ENG[e].opts)||[];
+      Object.keys(a.params||{}).forEach(k=>{if(!(k in o))return;const v=a.params[k],q=ps.find(x=>x.k===k),c=op.find(x=>x.k===k);
+        if(c){const hit=c.ch.find(x=>String(x[0])===String(v)||String(x[1]).toLowerCase()===String(v).toLowerCase());if(hit){o[k]=hit[0];out.push(k+' '+hit[1])}return}
+        if(typeof o[k]==='string'){if(typeof v==='string'&&/^(sawtooth|square|triangle|sine)$/.test(v)){o[k]=v;out.push(k+' '+v)}return}
+        let x=+v;if(!isFinite(x))return;const max=q&&q.max!=null?q.max:e==='analog'&&/^[adr]$/.test(k)?8:1;x=Math.max(0,Math.min(max,x));if(q&&q.step)x=Math.round(x/q.step)*q.step;o[k]=x;out.push(k+' '+(Math.round(x*1000)/1000))});
+      try{refreshInst()}catch(x){}try{window.rsRefresh&&rsRefresh()}catch(x){}touched.snd=true;return id+' ('+e+'): '+(out.join(', ')||'unchanged')},
+    remember:a=>{const t=String(a.lesson||'').trim().slice(0,240);if(!t)throw new Error('empty lesson');const L=lessons();if(!L.includes(t))L.push(t);keepLessons(L);paintMem();return 'noted ('+L.length+' lessons)'},
+    forget:a=>{const L=lessons();let k=typeof a.lesson==='number'||/^\d+$/.test(String(a.lesson))?(+a.lesson-1):L.findIndex(x=>x.toLowerCase().includes(String(a.lesson).toLowerCase()));if(k<0||k>=L.length)throw new Error('no such lesson');const g=L.splice(k,1)[0];keepLessons(L);paintMem();return 'forgot: '+g},
     remove_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A.splice(i,1)[0];window.__rk.changed(e,true,tg);return '−'+e.t+' from '+a.target},
   };
   function refreshAll(){try{renderCells()}catch(e){}try{if(touched.snd){applyMaster&&applyMaster()}}catch(e){}try{commit(true)}catch(e){try{save()}catch(e2){}}
     try{window.stxPaint&&stxPaint()}catch(e){}try{window.__rk.openWin&&document.querySelector('.rk-win:not([hidden])')&&window.__rk.openWin(true)}catch(e){}}
 
   /* ---------------- cost (USD per million tokens, from Anthropic's price list, 2026) ---------------- */
-  const PRICE={'claude-sonnet-5-5':{i:2,o:10,cw:2.5,cr:.1},'claude-haiku-5-5':{i:.1,o:.5,cw:.125,cr:.01}};
+  const PRICE={'claude-opus-5-5':{i:4,o:20,cw:5,cr:.2},'claude-sonnet-5-5':{i:2,o:10,cw:2.5,cr:.1},'claude-haiku-5-5':{i:.1,o:.5,cw:.125,cr:.01}};
   const costOf=(m,u)=>{const p=PRICE[m];if(!p||!u)return 0;return ((u.input_tokens||0)*p.i+(u.output_tokens||0)*p.o+(u.cache_creation_input_tokens||0)*p.cw+(u.cache_read_input_tokens||0)*p.cr)/1e6};
 
   /* ---------------- the panel ---------------- */
@@ -294,6 +468,9 @@ pattern is enough. Say what you did with the patterns.
   const css=document.createElement('style');css.textContent=`
 .ask-dim{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
 .ask-dim[hidden]{display:none}
+.ask-mem{max-height:40%;overflow:auto;padding:10px 16px;border-bottom:1px solid rgba(232,230,220,.08);font:11px var(--f-mono,monospace);color:rgba(232,230,220,.8)}.ask-mem[hidden]{display:none}
+.ask-mem b{display:block;font-weight:400;color:rgba(232,230,220,.5);letter-spacing:.06em;margin-bottom:6px}.ask-mem div{display:flex;gap:8px;align-items:flex-start;padding:3px 0}.ask-mem span{flex:1}
+.ask-mem button{background:none;color:rgba(232,230,220,.6);font-size:13px;padding:0 4px}
 .ask{width:min(520px,94vw);height:min(720px,88vh);display:flex;flex-direction:column;background:#1D1E21;color:#E8E6DC;border-radius:14px;box-shadow:0 0 0 1px rgba(232,230,220,.14),0 24px 70px rgba(0,0,0,.6);overflow:hidden}
 .ask-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid rgba(232,230,220,.08)}
 .ask-h b{font:400 15px var(--f-linje,inherit);letter-spacing:.02em}.ask-h small{font:9.5px var(--f-mono,monospace);color:rgba(232,230,220,.45);letter-spacing:.06em;flex:1}
@@ -320,10 +497,14 @@ pattern is enough. Say what you did with the patterns.
 @media (max-width:1300px){#askBtn{display:none!important}}`;
   document.head.appendChild(css);
   const dim=document.createElement('div');dim.className='ask-dim';dim.hidden=true;dim.innerHTML=`<div class="ask" role="dialog" aria-label="Ask Claude">
-    <div class="ask-h"><b>ask</b><small>claude · music, chords, beats, mix</small><button data-m="claude-sonnet-5-5" title="Sonnet – the best answers">smart</button><button data-m="claude-haiku-5-5" title="Haiku – much cheaper">fast</button><button data-x aria-label="Close">×</button></div>
-    <div class="ask-m" data-noi18n></div><div class="ask-f"><textarea placeholder="e.g. change the chords so they fit the loop"></textarea><button class="go">send</button></div></div>`;
+    <div class="ask-h"><b>ask</b><small>claude · music, chords, beats, mix</small><button data-mem title="What Claude has learned about your taste">memory</button><button data-m="claude-opus-5-5" title="Opus – the most musical, about twice the cost of smart">best</button><button data-m="claude-sonnet-5-5" title="Sonnet – good answers">smart</button><button data-m="claude-haiku-5-5" title="Haiku – much cheaper">fast</button><button data-x aria-label="Close">×</button></div>
+    <div class="ask-mem" data-noi18n hidden></div><div class="ask-m" data-noi18n></div><div class="ask-f"><textarea placeholder="e.g. change the chords so they fit the loop"></textarea><button class="go">send</button></div></div>`;
   document.body.appendChild(dim);
   const box=dim.querySelector('.ask'),M=dim.querySelector('.ask-m'),TA=dim.querySelector('textarea'),GO=dim.querySelector('.go');
+  const MEM=dim.querySelector('.ask-mem');
+  function paintMem(){if(!MEM||MEM.hidden)return;const L=lessons();MEM.innerHTML='<b>what Claude has learned</b>'+(L.length?L.map((x,k)=>'<div><span>'+esc(x)+'</span><button data-k="'+k+'" aria-label="Forget">×</button></div>').join(''):'<div><span>nothing yet – say what you like, or press good / not good under an answer</span></div>');
+    MEM.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const L2=lessons();L2.splice(+b.dataset.k,1);keepLessons(L2);paintMem()})}
+  dim.querySelector('[data-mem]').onclick=()=>{MEM.hidden=!MEM.hidden;paintMem()};
   const paintModel=()=>dim.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===cfg.model));
   dim.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cfg.model=b.dataset.m;keepCfg();paintModel()});
   dim.querySelector('[data-x]').onclick=()=>{dim.hidden=true};
@@ -360,7 +541,8 @@ pattern is enough. Say what you did with the patterns.
        "make it in smaller steps", and an answer that ends without doing anything says so. */
     let cutoffs=0,stopped='';
     try{for(let round=0;round<12;round++){
-        const body={model,max_tokens:16000,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
+        const L=lessons(),sys=[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}];if(L.length)sys.push({type:'text',text:'## What you have learned with this user (follow it)\n'+L.map((x,k)=>(k+1)+'. '+x).join('\n')});
+        const body={model,max_tokens:16000,system:sys,tools:TOOLS,messages:msgs};
         say(round?'working · step '+(round+1):'thinking');const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
         C.filter(c=>c.type==='text').forEach(c=>text+=(text?'\n':'')+c.text);
         if(r.stop_reason==='max_tokens'){const keep=C.filter(c=>c.type==='text');msgs.push({role:'assistant',content:keep.length?keep:[{type:'text',text:'(cut off)'}]});
@@ -379,7 +561,10 @@ pattern is enough. Say what you did with the patterns.
     if(stopped)text=(text?text+'\n\n':'')+'('+stopped+')';
     spent+=cost;HIST.push({role:'user',content:q});HIST.push({role:'assistant',content:(text||'(no answer)')+(done.length?'\n[changes made: '+done.join('; ')+']':'\n[no changes made]')+(heard.length?'\n[analysis: '+heard.join(' | ')+']':'')});if(HIST.length>24)HIST=HIST.slice(-24);
     wait.innerHTML=md(text||'Done.')+(acts.length?'<div class="acts">'+acts.map(a=>'<span class="'+(a.bad?'bad':'')+'">'+esc(a.t)+'</span>').join('')+'</div>':'')+
-      '<div class="meta"><span>'+(model.includes('haiku')?'fast':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad&&!a.read)?'<button data-u>undo</button>':'')+'</div>';
+      '<div class="meta"><span>'+(model.includes('haiku')?'fast':model.includes('opus')?'best':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad&&!a.read)?'<button data-u>undo</button>':'')+'<button data-good title="Claude remembers what worked">good</button><button data-bad title="Tell Claude it missed – it asks or learns">not good</button></div>';
+    /* (v437) feedback: it goes to Claude as the next message, so it can learn (remember) and try again */
+    {const g=wait.querySelector('[data-good]'),b=wait.querySelector('[data-bad]');if(g)g.onclick=()=>{g.disabled=b.disabled=true;ask('Feedback: that was good. Remember (with remember) what made it work for me, briefly, and say nothing else.')};
+      if(b)b.onclick=()=>{g.disabled=b.disabled=true;TA.value='Feedback: that was not good – ';TA.focus()}}
     const ub=wait.querySelector('[data-u]');if(ub)ub.onclick=()=>{try{undo();ub.disabled=true;ub.textContent='undone'}catch(e){}};
     M.scrollTop=M.scrollHeight;busy=false;GO.disabled=false;setBusy(false)}
   GO.onclick=()=>{const q=TA.value;TA.value='';ask(q)};

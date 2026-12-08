@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v436</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v437</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11661,7 +11661,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v436</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v437</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -18390,6 +18390,153 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
   window.__clipsFollowReset=()=>{try{pk=S.pats;prev=snap()}catch(e){prev=null}};   /* called when a project is opened: its own content counts as there from the start */
   setInterval(tick,500);
 })();
+/* ================= (v437) music theory and producer craft as code, for ask · Claude (256zb) =================
+   Claude used to write every note itself, and its parts sounded like it: stiff block chords, roots on every beat, random
+   melodies. Now it decides the music (chords, genre, style per part) and this piece does the craft the way producers and
+   session players do it:
+   - chords: voice leading (each chord voiced as close to the last as it can be; 3rd and 7th first, the root dropped when a bass
+     plays it, extensions kept), no mud (no close intervals below E3), the top note moving smoothly; comping rhythms per style
+     (pad, house stabs, deep house, piano pop, neo soul with anticipations, reggae skank, lo-fi strums, garage, afro, dnb, trap,
+     arpeggios), strums and velocity so it does not sound like a machine.
+   - bass: styles (808 with the kick, house off-beats, deep house, rolling 16ths, funk, pop 8ths, walking, dembow, garage, acid,
+     dnb, long sub), roots placed in the right octave and kept near the last one, approach notes into the next chord.
+   - drums: genre grooves (house, deep house, tech house, techno, minimal, trap, drill, boom bap, lo-fi, garage, 2-step, afro
+     house, amapiano, dnb, reggaeton, pop, disco, psytrance) with a fill on the last bar of four, plus tempo and swing.
+   - melody: a motif (rhythm + contour) stated, varied, repeated and resolved (the 3+1 / call and response shape), chord tones on
+     strong steps, scale steps between, a singable range.
+   Everything is deterministic for a seed, so "another one" gives a different take. It only computes notes; 256zb writes them
+   into the project (patterns A–D, song chain), so undo, save, the native engine and the layouts work as for any edit.
+   Downstream: nothing else uses it yet; the starter could later use the same voicings. ================= */
+window.__mt=(()=>{
+  const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const rng=seed=>{let s=((seed|0)^0x9E3779B9)>>>0||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return (s%1000003)/1000003}};
+  const pc=n=>((n%12)+12)%12;
+  /* ---- chords: c = {r: root pitch class, iv: intervals from the root} ---- */
+  const ivs=c=>[...new Set(c.iv.map(pc))];
+  const thirdOf=c=>{const s=ivs(c);return s.includes(3)?3:s.includes(4)?4:s.includes(2)?2:s.includes(5)?5:null};
+  const fifthOf=c=>{const s=ivs(c);return s.includes(7)?7:s.includes(6)?6:s.includes(8)?8:null};
+  const sevOf=c=>{const s=ivs(c);return s.includes(10)?10:s.includes(11)?11:s.includes(9)&&!s.includes(2)?9:null};
+  /* the chord tones to voice, most important first: 3rd, 7th (or 6th), the colour notes, the 5th, the root */
+  function tonesFor(c,n,dropRoot){const t=thirdOf(c),s7=sevOf(c),f=fifthOf(c),all=ivs(c);
+    const ext=all.filter(i=>![0,t,s7,f].includes(i));const order=[t,s7,...ext,f,0].filter((x,i,a)=>x!=null&&a.indexOf(x)===i);
+    let pick=dropRoot&&order.length>n?order.filter(x=>x!==0):order.slice();if(!dropRoot&&!pick.slice(0,n).includes(0))pick=[0,...pick.filter(x=>x!==0)];
+    pick=pick.slice(0,n);if(pick.length<n&&!dropRoot)while(pick.length<n)pick.push(pick[pick.length%Math.max(1,pick.length)]);   /* triads in 4 notes: a doubled tone */
+    return pick.map(i=>pc(c.r+i))}
+  function candidates(pcs,lo,hi,maxSpan){const opts=pcs.map(p=>{const o=[];for(let m=lo;m<=hi;m++)if(pc(m)===p)o.push(m);return o});const out=[];
+    const rec=(k,acc)=>{if(out.length>4000)return;if(k===opts.length){const v=acc.slice().sort((a,b)=>a-b);if(new Set(v).size!==v.length)return;if(v[v.length-1]-v[0]>maxSpan)return;out.push(v);return}
+      for(const m of opts[k]){acc.push(m);rec(k+1,acc);acc.pop()}};rec(0,[]);return out}
+  /* lower is better: movement from the last voicing, mud, clusters, the distance from the register's centre, a jumpy top note */
+  function cost(v,prev,centre){let c=0;for(let i=0;i<v.length-1;i++){const d=v[i+1]-v[i];if(v[i]<52&&d<5)c+=8;if(v[i]<45&&d<7)c+=10;if(d===1)c+=v[i+1]>=72?2:6}
+    const mean=v.reduce((a,b)=>a+b,0)/v.length;c+=Math.abs(mean-centre)*.6;
+    if(prev){const a=prev.slice(),b=v.slice();const n=Math.min(a.length,b.length);for(let i=0;i<n;i++)c+=Math.abs(a[a.length-n+i]-b[b.length-n+i])*1.0;c+=Math.abs(a[a.length-1]-b[b.length-1])*.8}
+    return c}
+  function voiceLead(chords,o={}){const n=o.notes||4,lo=o.lo??48,hi=o.hi??76,centre=o.centre??62,span=o.span??(n>=5?19:14);let prev=null;
+    return chords.map(c=>{const pcs=tonesFor(c,n,!!o.dropRoot);let C=candidates(pcs,lo,hi,span);if(!C.length)C=candidates(pcs,lo-5,hi+5,span+5);if(!C.length)return [60];
+      let best=C[0],bc=1e9;for(const v of C){const k=cost(v,prev,centre);if(k<bc){bc=k;best=v}}prev=best;return best})}
+  /* ---- comping rhythms (one bar of 16 steps): s step, l length, v velocity, nx: plays the next chord (an anticipation) ---- */
+  const COMP={
+    pad:[{s:0,l:16,v:.62}],
+    whole:[{s:0,l:15.5,v:.7}],
+    half:[{s:0,l:7.5,v:.72},{s:8,l:7.5,v:.64}],
+    house_stabs:[{s:2,l:1,v:.82},{s:6,l:1,v:.74},{s:10,l:1,v:.82},{s:14,l:1,v:.74}],
+    deep_house:[{s:0,l:1.5,v:.8},{s:3,l:1.5,v:.7},{s:6,l:2,v:.76},{s:10,l:1,v:.68},{s:12,l:2.5,v:.74}],
+    piano_pop:[{s:0,l:1.8,v:.82},{s:2,l:1.8,v:.6},{s:4,l:1.8,v:.7},{s:6,l:1.8,v:.6},{s:8,l:1.8,v:.78},{s:10,l:1.8,v:.6},{s:12,l:1.8,v:.7},{s:14,l:1.8,v:.62}],
+    ballad:[{s:0,l:7.8,v:.74,arp:1},{s:8,l:7.8,v:.66,arp:1}],
+    neo_soul:[{s:0,l:5.5,v:.74,strum:.09},{s:7,l:2.5,v:.6,strum:.07},{s:14,l:2,v:.7,strum:.09,nx:1}],
+    rnb:[{s:0,l:3.5,v:.74,strum:.08},{s:6,l:1.5,v:.62},{s:10,l:3.5,v:.7,strum:.08},{s:14,l:2,v:.64,nx:1}],
+    lofi:[{s:0,l:6.5,v:.68,strum:.16},{s:7,l:1,v:.5,strum:.1},{s:10,l:5.5,v:.62,strum:.16}],
+    reggae_skank:[{s:4,l:1,v:.78},{s:12,l:1,v:.78}],
+    garage:[{s:0,l:1,v:.8},{s:3,l:1,v:.72},{s:7,l:1,v:.74},{s:10,l:1.5,v:.78}],
+    afro:[{s:0,l:1,v:.8},{s:3,l:1,v:.72},{s:6,l:1,v:.76},{s:10,l:1,v:.72},{s:12,l:1.5,v:.7}],
+    amapiano:[{s:0,l:2,v:.74,strum:.06},{s:6,l:1,v:.64},{s:10,l:2,v:.7,strum:.06},{s:14,l:1.5,v:.62,nx:1}],
+    dnb:[{s:0,l:6,v:.72},{s:6,l:2,v:.62},{s:10,l:6,v:.68}],
+    trap:[{s:0,l:7.5,v:.66},{s:8,l:7.5,v:.6}],
+    techno_stab:[{s:0,l:.75,v:.8},{s:3,l:.75,v:.66},{s:6,l:.75,v:.74},{s:11,l:.75,v:.66}],
+    disco:[{s:2,l:1.5,v:.78},{s:6,l:1.5,v:.72},{s:10,l:1.5,v:.78},{s:13,l:1,v:.62},{s:14,l:1.5,v:.72}],
+  };
+  const ARP={arp_up:[0,1,2,3],arp_down:[3,2,1,0],arp_updown:[0,1,2,3,2,1],arp_pulse:[0,2,1,3]};
+  function comp(voicings,chords,style,o={}){const R=rng(o.seed||1),out=[];const nBar=voicings.length,per=o.perBar||1;   /* per: chords per bar (1 or 2) */
+    const bars=[];for(let b=0;b<Math.ceil(nBar/per);b++){bars.push([])}
+    voicings.forEach((v,k)=>{const bar=Math.floor(k/per),half=k%per,W=16/per,s0=half*W;   /* two chords in a bar: each gets the first half of the rhythm */
+      if(ARP[style]){const ord=ARP[style],rate=o.rate||(style==='arp_pulse'?2:1),notes=v.slice();if(notes.length<4)notes.push(notes[0]+12);
+        for(let s=0,i=0;s<W;s+=rate,i++){const n=notes[ord[i%ord.length]%notes.length];bars[bar].push({s:s0+s,l:rate*.9,n,v:+(.62+(s%4===0?.14:0)+(R()-.5)*.08).toFixed(2)})}return}
+      const rh=COMP[style]||COMP.pad;rh.forEach(h=>{if(h.s>=W)return;const s=s0+h.s;const vv=h.nx&&voicings[k+1]?voicings[k+1]:v;const l=Math.max(.25,Math.min(h.l,W-h.s));
+        const order=h.arp?vv.slice():vv;order.forEach((n,j)=>{const off=h.arp?j*.5:h.strum?j*h.strum:0;bars[bar].push({s:Math.min(15.75,+(s+off).toFixed(2)),l:+Math.max(.25,l-off).toFixed(2),n,v:+Math.min(1,Math.max(.2,h.v+(R()-.5)*.08-(h.strum?j*.02:0))).toFixed(2)})})})});
+    return bars}
+  /* ---- bass ---- */
+  const BASS={
+    sub808:[{s:0,l:6.5,d:'R'},{s:7,l:1,d:'R'},{s:10,l:5.5,d:'R'}],
+    sub_long:[{s:0,l:15.5,d:'R'}],
+    house_offbeat:[{s:2,l:1.5,d:'R'},{s:6,l:1.5,d:'R'},{s:10,l:1.5,d:'R'},{s:14,l:1.5,d:'O',ap:1}],
+    deep_house:[{s:0,l:1.5,d:'R'},{s:3,l:1,d:'O'},{s:6,l:1.5,d:'R'},{s:10,l:1,d:'5'},{s:13,l:1.5,d:'O',ap:1}],
+    rolling:[1,2,3,5,6,7,9,10,11,13,14,15].map(s=>({s,l:.8,d:s%4===2?'R':'R'})),
+    funk:[{s:0,l:1.5,d:'R'},{s:3,l:.75,d:'O'},{s:6,l:1,d:'5'},{s:8,l:1,d:'R'},{s:10,l:.5,d:'O'},{s:11,l:.75,d:'7'},{s:14,l:1,d:'R',ap:1}],
+    pop8:[0,2,4,6,8,10,12,14].map(s=>({s,l:1.6,d:'R',ap:s===14?1:0})),
+    walking:[{s:0,l:3.6,d:'R'},{s:4,l:3.6,d:'3'},{s:8,l:3.6,d:'5'},{s:12,l:3.6,d:'R',ap:1}],
+    dembow:[{s:0,l:2.5,d:'R'},{s:3,l:1,d:'R'},{s:8,l:2.5,d:'R'},{s:11,l:1,d:'R'}],
+    garage:[{s:0,l:1.5,d:'R'},{s:6,l:1,d:'R'},{s:10,l:1.5,d:'O'},{s:13,l:1,d:'R'}],
+    dnb:[{s:0,l:6,d:'R'},{s:10,l:4,d:'R'},{s:14,l:2,d:'5',ap:1}],
+    trap808:[{s:0,l:5,d:'R'},{s:7,l:2,d:'R'},{s:10,l:3,d:'R'},{s:14,l:2,d:'O'}],
+    acid:null,
+  };
+  function rootNear(r,prev,lo,hi){let best=null,bd=1e9;for(let m=lo;m<=hi;m++)if(pc(m)===r){const d=prev==null?Math.abs(m-(lo+hi)/2):Math.abs(m-prev);if(d<bd){bd=d;best=m}}return best??lo}
+  function bass(chords,style,o={}){const R=rng((o.seed||1)+7),low=/808|sub/.test(style),lo=o.lo??(low?28:33),hi=o.hi??(low?40:47),per=o.perBar||1;let prev=null;const bars=[];
+    chords.forEach((c,k)=>{const bar=Math.floor(k/per),half=k%per,W=16/per,s0=half*W;if(!bars[bar])bars[bar]=[];const root=rootNear(c.bass??c.r,prev,lo,hi);prev=root;   /* a slash chord: its bass note */
+      const nxt=chords[(k+1)%chords.length],nr=rootNear(nxt.bass??nxt.r,root,lo,hi);const deg=d=>d==='R'?root:d==='O'?root+12:d==='5'?root+(fifthOf(c)??7):d==='3'?root+(thirdOf(c)??4):d==='7'?root+(sevOf(c)??10):root;
+      if(style==='acid'){const steps=[0,2,3,5,6,8,10,11,13,14],tones=[0,0,12,(sevOf(c)??10),(fifthOf(c)??7),(thirdOf(c)??3),0,12];steps.forEach((s,i)=>{if(s>=W)return;
+          const n=root+tones[Math.floor(R()*tones.length)],acc=R()<.3;bars[bar].push({s:s0+s,l:R()<.25?1.1:.6,n,v:acc?.98:.72})});return}
+      const P=BASS[style]||BASS.pop8,hits=P.filter(h=>h.s<W);hits.forEach((h,hi)=>{const s=s0+h.s;let n=deg(h.d);
+        if((h.ap||(per>1&&hi===hits.length-1&&hits.length>1))&&o.approach!==false&&nr!==root){n=nr+(nr>root?-1:1)}
+        bars[bar].push({s:+s.toFixed(2),l:+Math.max(.25,Math.min(h.l,W-h.s)).toFixed(2),n,v:+(.82+(h.s%4===0?.1:0)+(R()-.5)*.06).toFixed(2)})})});
+    return bars}
+  /* ---- drums: one bar per pattern, x hit, X accent; fill = the last bar of four ---- */
+  const DR={
+    house:{bpm:124,swing:52,b:{kick:'X...X...X...X...',clap:'....X.......X...',ohat:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.',shaker:'.x.x.x.x.x.x.x.x'},fill:{clap:'....X.......X.xx',hat:'x.x.x.x.x.xxxxxx'}},
+    deep_house:{bpm:120,swing:56,b:{kick:'X...X...X...X...',clap:'....X.......X...',ohat:'..x...x...x...x.',shaker:'xxXxxxXxxxXxxxXx',rim:'.......x.....x..'},fill:{rim:'.......x..x..xx.'}},
+    tech_house:{bpm:126,swing:54,b:{kick:'X...X...X...X...',clap:'....X.......X...',hat:'xxXxxxXxxxXxxxXx',ohat:'..x...x...x...x.',perc:'...x..x....x.x..'},fill:{perc:'...x..x..x.xxxx.'}},
+    techno:{bpm:132,swing:50,b:{kick:'X...X...X...X...',ohat:'..x...x...x...x.',hat:'x.xxx.xxx.xxx.xx',rim:'...x..x....x..x.',clap:'............X...'},fill:{clap:'....X.......X.xx'}},
+    minimal:{bpm:126,swing:56,b:{kick:'X...X...X...X...',tick:'..x..x.x..x..x.x',rim:'.......x...x....',clap:'....x.......x...'},fill:{rim:'.......x.x.x.xx.'}},
+    trap:{bpm:140,swing:50,b:{kick:'X......x..X.....',clap:'........X.......',hat:'x.x.x.x.x.x.xxxx',ohat:'..............x.'},fill:{hat:'x.x.xxx.x.xxxxxx',kick:'X......x..X..x..'}},
+    drill:{bpm:142,swing:50,b:{kick:'X.........X..x..',snare:'.......X....X...',hat:'x..x..x.x..x.x..'},fill:{snare:'.......X....X.xx'}},
+    boom_bap:{bpm:90,swing:60,b:{kick:'X......x..X.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},fill:{kick:'X......x..X..x..',snare:'....X.......X.x.'}},
+    lofi:{bpm:82,swing:62,b:{kick:'X......x..x.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.',rim:'.......x........'},fill:{snare:'....X.......X..x'}},
+    garage:{bpm:132,swing:60,b:{kick:'X.........X.....',clap:'....X.......X...',hat:'..x...x.x.x...x.',shaker:'xxxxxxxxxxxxxxxx',rim:'.......x......x.'},fill:{rim:'.......x..x.x.x.'}},
+    two_step:{bpm:134,swing:62,b:{kick:'X.........X.x...',snare:'....X.......X...',hat:'..x.x.x...x.x.x.',ohat:'......x.......x.'},fill:{snare:'....X.......X.xx'}},
+    afro_house:{bpm:122,swing:54,b:{kick:'X...X...X...X...',rim:'...x..x...x..x..',conga:'..x..x..x.x..x..',shaker:'xxXxxxXxxxXxxxXx',ohat:'..x...x...x...x.'},fill:{conga:'..x..x..x.xxxxx.'}},
+    amapiano:{bpm:113,swing:58,b:{kick:'X...X...X...X...',snap:'....x.......x...',shaker:'x.xxx.xxx.xxx.xx',conga:'...x..x....x..x.',kick2:'...........x..x.'},fill:{kick2:'...x.......x.xx.'}},
+    dnb:{bpm:172,swing:50,b:{kick:'X.........X.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.',ohat:'.......x........'},fill:{snare:'....X..x.x..X.xx'}},
+    reggaeton:{bpm:95,swing:50,b:{kick:'X...X...X...X...',rim:'...x..x....x..x.',hat:'x.x.x.x.x.x.x.x.'},fill:{rim:'...x..x..x.x.xxx'}},
+    pop:{bpm:112,swing:50,b:{kick:'X.......X.x.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},fill:{snare:'....X.......XxXX'}},
+    disco:{bpm:118,swing:52,b:{kick:'X...X...X...X...',snare:'....X.......X...',ohat:'..x...x...x...x.',hat:'xxxxxxxxxxxxxxxx'},fill:{snare:'....X.......Xxxx'}},
+    psytrance:{bpm:142,swing:50,b:{kick:'X...X...X...X...',ohat:'..x...x...x...x.',hat:'.x.x.x.x.x.x.x.x',clap:'....x.......x...'},fill:{clap:'....x.......x.xx'}},
+  };
+  const DRUM_IDS=['kick','snare','clap','hat','ohat','perc','tom','rim','shaker','bell','conga','clave','snap','tick','kick2','snare2'];
+  function drums(genre,nBars){const g=DR[genre];if(!g)return null;const bars=[];for(let b=0;b<nBars;b++){const fill=nBars>=4&&b===nBars-1;bars.push(Object.assign({},g.b,fill?g.fill:{}))}return {bpm:g.bpm,swing:g.swing,bars}}
+  /* ---- melody ---- */
+  const SCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],mixolydian:[0,2,4,5,7,9,10],phrygian:[0,1,3,5,7,8,10],penta_minor:[0,3,5,7,10],penta_major:[0,2,4,7,9],harmonic_minor:[0,2,3,5,7,8,11]};
+  function keyOf(chords){let best=null;for(let r=0;r<12;r++)for(const m of ['major','minor']){const sc=SCALES[m].map(i=>(r+i)%12);let s=0;chords.forEach((c,k)=>ivs(c).forEach(i=>{if(sc.includes(pc(c.r+i)))s+=1;else s-=1.5}));
+      if(chords[0]&&chords[0].r===r&&((m==='minor')===(thirdOf(chords[0])===3)))s+=2;if(!best||s>best.s)best={r,m,s}}return best}
+  const RH={sparse:[[0,3],[6,2],[10,5]],medium:[[0,1.5],[3,1],[6,2],[10,1],[12,3]],busy:[[0,1],[2,1],[3,1],[6,1.5],[8,1],[10,1],[11,1],[14,2]],hook:[[0,1],[2,1],[4,2],[7,1],[8,3],[12,1],[14,2]]};
+  /* motif shapes in scale steps (what hooks are made of: small steps, one leap, a turn back) */
+  const SHAPES=[[0,1,2,1,0,-1,0,1],[0,-1,-2,0,2,1,0,-1],[0,2,1,0,-1,0,2,1],[0,0,1,2,-1,0,0,1],[0,1,0,-2,-1,0,1,2],[0,3,2,1,0,1,0,-1]];
+  function melody(chords,o={}){const R=rng((o.seed||1)+31),K=o.key||keyOf(chords),sc=(SCALES[o.scale]||SCALES[K.m]).map(i=>(K.r+i)%12),lo=o.lo??60,hi=o.hi??79,per=o.perBar||1,centre=(lo+hi)/2;
+    const SN=[];for(let m=lo-3;m<=hi+3;m++)if(sc.includes(pc(m)))SN.push(m);const idxOf=m=>{let b=0;SN.forEach((x,i)=>{if(Math.abs(x-m)<Math.abs(SN[b]-m))b=i});return b};
+    const rh=(RH[o.density]||RH.medium),nB=Math.ceil(chords.length/per),shape=SHAPES[Math.floor(R()*SHAPES.length)];
+    const chordAt=(b,s)=>chords[Math.min(chords.length-1,b*per+(per>1&&s>=8?1:0))];
+    const ctOf=c=>[thirdOf(c),fifthOf(c),sevOf(c),2,0].filter(x=>x!=null).map(x=>pc(c.r+x));
+    const snapCT=(m,c,pref)=>{const ct=ctOf(c);let best=null;for(let d=0;d<=4;d++)for(const sg of [pref||1,-(pref||1)]){const x=m+sg*d;if(ct.includes(pc(x))&&x>=lo-2&&x<=hi+2&&(best==null))best=x}return best??m};
+    const bars=[];let anchor=snapCT(Math.round(centre-2),chordAt(0,0),1);
+    for(let b=0;b<nB;b++){const role=b%4,end=b===nB-1,notes=[];const sh=role===1?shape.map(x=>-x):shape;   /* bar 2 answers (the shape upside down) */
+      const rhB=role===1||role===3?rh.map(([s,l],i)=>[i===rh.length-2&&s+1<16?s+1:s,l]):rh;   /* small rhythmic change in the answer */
+      if(role===2||role===0)anchor=snapCT(anchor+(role===2?2:0),chordAt(b,0),1);
+      let i0=idxOf(anchor);rhB.forEach(([s,l],i)=>{const c=chordAt(b,s),strong=s%4===0;let k=i0+(sh[i%sh.length]||0);
+        if(Math.abs(SN[k]-centre)>7)k+=SN[k]>centre?-2:2;let n=SN[Math.max(0,Math.min(SN.length-1,k))];
+        if(strong)n=snapCT(n,c,n>=centre?-1:1);
+        if(end&&i===rhB.length-1){const tg=[c.r,pc(c.r+(thirdOf(c)??4))];for(let d=0;d<7;d++){if(tg.includes(pc(n-d))){n-=d;break}if(tg.includes(pc(n+d))){n+=d;break}}}
+        notes.push({s,l:end&&i===rhB.length-1?Math.max(l,16-s):l,n,v:+((strong?.86:.72)+(R()-.5)*.06).toFixed(2)})});
+      bars.push(notes)}
+    return {bars,key:NN[K.r]+' '+K.m}}
+  return {NN,rng,voiceLead,comp,bass,drums,melody,keyOf,COMP:Object.keys(COMP).concat(Object.keys(ARP)),BASS:Object.keys(BASS),DRUMS:Object.keys(DR),DRUM_IDS,SCALES:Object.keys(SCALES),tonesFor}})();
 /* ===== (v429) ask · Claude in SEQ.3 ==========================================================================================
    An assistant that knows music theory (the guide below) and sees the project, and can change it when asked: tempo, key, the
    starter's chords, a drum track's steps, a synth track's notes, the mix, and effects. It answers in the language it is asked in.
@@ -18415,6 +18562,13 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
      set_song (S.chain / S.song, as the chain buttons), set_swing (S.master.swing, as the swing knob). All go through the same
      undo step and save() as the other tools, so the native engine plays them; the project now shows swing in % and the chain.
      Answers may be longer (16000 tokens, thinking included); the app waits up to 5 minutes for one (its own session).
+   - (v437) a producer, not a theory book: compose (the music engine 256zaa: voice leading, comping, bass styles, genre grooves,
+     motif melodies, all in patterns A–D with the song chain), set_sound (engine settings per track; the project shows each synth
+     track's sound), a far larger guide (harmony that sounds expensive, hooks, groove, song structure, sound design per engine,
+     mixing, mastering, genre recipes), a notebook it learns in (remember / forget, kept on this device in blonda.ask.lessons,
+     shown under "memory", fed to every answer), good / not good under each answer, and "best" (Opus 5.5). compose writes the
+     same S.roll / S.pats / S.chain as the other tools: one undo step, saved, played by the native engine; nothing new in the
+     project format. Layout: the header gets two small buttons (memory, best); the panel is the same size on iPad and Mac.
    ============================================================================================================================ */
 (function assistant(){
   const nat=()=>{const n=window.__blonda;return n&&n.suno&&n.suno.claudeMsg?n.suno:null};
@@ -18515,12 +18669,106 @@ track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop 
 - Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
   detected chords voiced in octave 3–4 (one note per chord tone at the same step).
 
+## The producer's way (read this first)
+You are a producer, songwriter and sound designer with taste – think like the people who make records, not like a theory book.
+Good parts come from a clear idea: a mood, a genre, a reference ("sounds like late-night deep house", "a sad trap beat").
+Decide the idea first, then the chords, then the parts, then the sounds, then the mix.
+
+### Write with compose, not note by note
+compose is your main tool: you choose the music (chords, genre, a style per part, the seed) and it does the craft: voice leading,
+comping rhythms, strums and velocity, bass lines with approach notes, genre grooves with a fill, motif-based melodies. Use it for
+any new idea, beat, bass line, chord part or melody. Use set_notes only for small edits after it, or for a specific line the user
+dictates. "Another version" = the same compose with a new seed (or another style). Afterwards: check_fit when there is a loop,
+then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
+
+### Harmony that sounds expensive
+- Prefer 7ths and 9ths over plain triads in house, r&b, neo soul, lo-fi, jazz-hop: m9, maj7, maj9, 6/9, m11, 7sus4, add9.
+  Pop, rock, trap and techno can use plainer triads, sus2 and power colours.
+- Progressions that work (minor key i = 1): i–VI–III–VII (Am F C G, emotional pop/edm); i–iv–VII–III; ii–V–I (Dm7 G7 Cmaj7, jazz/
+  neo soul; in house ii9–V7sus–Imaj9); vi–IV–I–V (pop); I–V–vi–IV; i–VII–VI–VII (dark, Phrygian-flavoured with bII for drill/
+  grime); deep house: i9–iv9 or i7–VImaj7 two-chord vamps; neo soul: IVmaj7–iii7–ii7–Imaj7 or maj7 chords a whole step apart;
+  lo-fi: ii9–V13–Imaj9–vi9; trap: i–VI or i–iv minor loops with long chords; afro house/amapiano: i–iv–v or i–VII–VI with 9ths.
+- Colour tricks: borrowed iv minor in a major key (F → Fm in C) for a bittersweet turn; a secondary dominant (E7 → Am) for pull;
+  pedal point (the bass holds the root while chords move above); a line cliché (Am, Am(maj7), Am7, Am6); suspensions resolving
+  (sus4 → 3rd); inversions so the bass walks by step (C, G/B, Am, F); the same chord with a new bass note; modal colour: Dorian
+  (minor with a major 6th) for funk/house, Mixolydian (major with a b7) for rock/house, Phrygian (b2) for dark drill/techno.
+- Tension and release: build to a dominant or a suspended chord at the end of a phrase, resolve at the start of the next.
+- Keep the harmonic rhythm steady: one chord per bar (or two in faster pop); four or eight bars per loop.
+
+### Melody and hooks
+- A hook is a short motif (2–5 notes, a clear rhythm) repeated with small changes: state, answer, repeat, resolve (3+1).
+- Chord tones on strong beats, scale steps between; mostly steps with one leap; leave space – rests are part of the hook.
+- Range: a singable octave (C4–C5 area for a lead); end phrases on the root or the 3rd; the 9th and 11th give longing.
+- Rhythm makes melodies catchy: syncopation (notes on the "and"), repetition, and a long note at the end of the phrase.
+- Counter-melody: move when the lead rests, in another register.
+
+### Rhythm and groove
+- The groove is in the kick and bass relationship: they should lock (808 with the kick) or interlock (bass in the gaps).
+- Ghost notes, off-beat hats, a shaker and a little swing make a beat feel human; accents (X) on the important hits.
+- Leave space: not every track on every step. One busy element per frequency range at a time.
+- The last bar of four: a fill or a drop-out leads into the next loop.
+
+### Song structure (how a track is built)
+- Pop: intro – verse – pre-chorus – chorus – verse – pre – chorus – bridge – chorus – outro. Hip hop: intro – hook – verse – hook.
+- Club: intro (drums only, 16–32 bars) – build (add elements, filter opening, snare roll) – drop (everything, the hook) – break
+  (no kick, chords and melody, tension) – build – drop 2 (a variation) – outro (strip down for DJs).
+- Energy is made by adding and removing: layers, the kick, the high end (hats, open filter), the low end. A drop works because the
+  bar before it is empty. Changes every 4 or 8 bars keep it moving.
+- In SEQ.3 patterns A–D can be four sections or four bars; the song chain plays up to 8 in order.
+
+### Sound design (make it sound like a record, not a toy)
+- Bass: 808 = Sub 808 (sub), long decay, some drive for small speakers, a short glide; house/techno bass = analog or SH-101,
+  low cutoff, short decay, little resonance; acid = Acid (303) with resonance 0.6–0.8, env mod, accents and slides;
+  reese = Grime (pre reese) or detuned saws; keep basses mono and below C3.
+- Chords: Bris (6 voices, ladder filter, chorus) with a slower attack, cutoff mid, chorus 0.3–0.5 = warm and wide; FM Glass for
+  Rhodes/bell keys (ratio 1–2, low index, bell low); Pluck for plucked chords and afro/amapiano log drums feel; Super Pad for big
+  pads (slow attack, release 1–2 s, width, air), quiet in the mix.
+- Lead: SH-101 or Moog mono with glide, filter env; FM for bells; Chip only for 8-bit.
+- Movement: filter envelope, a little detune and chorus, echo and space sends; nothing static for 16 bars.
+- Cheap sound comes from: everything at full brightness, no envelope shaping, too much resonance, triads in one octave, every note
+  at the same velocity, no space. Fix those first.
+
+### Mixing
+- Balance first: kick and bass the loudest, then the snare/clap, then chords and lead, hats and percussion lower, pads low.
+- Low end: one thing owns the sub (808 or kick); in house the bass sits between kicks; sidechain/pump the bass and pads to the
+  kick; keep everything else out of the lows (a high-pass/filter on chords and pads).
+- Space: reverb (space) and delay (echo) sends make depth – more on pads, leads, claps; little or none on kick and bass.
+- Pan: kick, snare, bass and lead in the middle; hats, percussion, doubled chords a little to the sides.
+- Mud lives around 200–400 Hz (too many chords and pads in the same octave), harshness at 2–5 kHz (bright synths, hats).
+- Drum bus: punch/drumbus for body; tape for warmth and glue on the whole mix (subtle).
+
+### Mastering (master rack: keep it subtle)
+- Glue: a gentle compressor (2:1, slow attack, 1–2 dB reduction); tone: a little tape; loudness last with the limiter.
+- Club music about −8 LUFS, streaming −14 LUFS is enough (platforms turn louder songs down); bass in mono; leave the transients.
+- If the mix is wrong, fix the mix, not the master.
+
+### Genre recipes (tempo · drums · bass · harmony · sounds)
+- Deep house 118–122: 4/4, offbeat open hat, shaker, swing 54–58 · deep_house bass · m9/m7 vamps, deep_house or pad comp · Bris
+  keys warm, Super Pad.
+- House / tech house 124–128: · house_offbeat or rolling bass · stabs (house_stabs) or one chord · organ/stab sounds, acid lines.
+- Techno 128–138: driving kick, rumble, 16th hats · rolling bass or none · one chord stab, minor/Phrygian · Acid, SH-101.
+- Afro house 120–124 / amapiano 110–115: percussion in 3s, shakers, log drum (Pluck/Sub with glide) · m9 chords, afro/amapiano comp.
+- UK garage / 2-step 130–136: swung 2-step kick, shuffled hats, swing 58–62 · garage bass · m7/m9 garage stabs, chopped vocals.
+- Trap 130–150 (half time): hat rolls, 808 with glide (trap808) · minor triads/long chords, dark bells (FM) · sparse melody.
+- Drill 140–145: sliding 808s, syncopated snare on 8 and 13 · Phrygian, bII · dark pads.
+- Boom bap 85–95 / lo-fi 70–90: swing 58–66, dusty drums · walking or pop8 bass · jazz 7th/9th chords, lofi strums, FM Rhodes,
+  tape + lofi on the bus.
+- Pop 100–120: four on the floor or backbeat · pop8 bass · I–V–vi–IV family, piano_pop comp · a strong hook.
+- Drum & bass 170–176: two-step breaks · dnb/reese bass · pads, m9.
+- Disco / nu-disco 115–122: 16th hats, open hats · funk/octave bass · maj7/9 chords, disco stabs.
+- Psytrance 138–145: rolling bass on the 16ths between the kicks, acid lines, one chord or none.
+
+### Learning
+You keep a notebook with this user (the "what you have learned" list below the guide). When the user tells you what they like or
+dislike, corrects you, or says something worked or not, save the lesson with remember (short, concrete, reusable: "likes m9 chords
+and warm Bris pads in deep house", "808 too long – keep decay short"). Follow the notebook in every answer; it wins over defaults.
+
 ## How to work (every time you write parts for a loop or a song)
 1. Listen: analyze_audio on the loop (once per loop – reuse what you already heard in this chat). Read its key, chords per bar,
    bass line, drum steps and swing. key_confidence under 0.5 or chord_confidence low = say it is uncertain and keep to safe notes
    (root, fifth, the key's pentatonic).
 2. Plan in one line: what each part will do and why it fits (register, rhythm, which chord tones).
-3. Write: one tool call per track and pattern.
+3. Write: compose for the parts (or one set_notes call per track and pattern for an edit).
 4. Check: check_fit on every pitched track you wrote against the loop. If it reports clashes, fix those notes (move them to the
    nearest note in loop_notes for that bar) and check again – at most twice.
 5. Tell the user in two or three lines what you made, and anything uncertain.
@@ -18580,13 +18828,37 @@ pattern is enough. Say what you did with the patterns.
     let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
     const engines={};try{Object.keys(ENG).forEach(k=>{if(ENG[k]&&ENG[k].name&&k!=='msx'&&k!=='smp')engines[k]=ENG[k].name})}catch(e){}
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
+    /* (v437) the sound of each synth track: its engine and the engine's settings (all tracks with the same engine share them,
+       except analog which is per track), so Claude can shape sounds with set_sound */
+    const sounds={};ids.forEach(i=>{const t=TRACKS[i];if(!t.mel)return;const e=S.inst[t.id]||'analog';try{const o=e==='analog'?S.synth[t.id]:e==='enkel'||e==='smp'?null:engE(e);if(!o)return;
+      const par={};Object.keys(o).forEach(k=>{const v=o[k];if(typeof v==='number')par[k]=Math.round(v*1000)/1000;else if(typeof v==='string')par[k]=v});
+      const names={};((ENG[e]&&ENG[e].ps)||[]).forEach(q=>names[q.k]=q.l);((ENG[e]&&ENG[e].opts)||[]).forEach(q=>names[q.k]='choice: '+q.ch.map(c=>c[0]+'='+c[1]).join(', '));
+      sounds[t.id]={engine:e,params:par,param_names:e==='analog'?{wave:'sawtooth|square|triangle|sine',a:'attack s',d:'decay s',s:'sustain 0–1',r:'release s',cut:'cutoff 0–1',res:'resonance 0–1',env:'filter env 0–1'}:names,
+        shared_with:e==='analog'?[]:ids.filter(j=>j!==i&&TRACKS[j].mel&&(S.inst[TRACKS[j].id]||'analog')===e).map(j=>TRACKS[j].id)}}catch(x){}});
     return {tempo:S.bpm,swing_percent:Math.round(50+((S.master&&S.master.swing)||0)*33),pattern:'ABCD'[pi],song:{on:!!S.song,chain:(S.chain||[]).map(v=>v>=0?'ABCD'[v]:'-').join(' ')},
       starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
-      drums,synths,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
+      drums,synths,sounds,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
   }
 
   /* ---------------- the tools: what Claude may change ---------------- */
+  const MT=window.__mt||{COMP:[],BASS:[],DRUMS:[],SCALES:[]};
   const TOOLS=[
+    {name:'compose',description:'Write a musical idea with real producer craft: you choose the chords and the styles, it voices and plays them (voice leading, comping rhythms, strums, velocities, bass lines with approach notes, genre grooves with a fill, motif melodies). One chord per bar in patterns A–D (5–8 chords: two per bar), and the song chain is set to play them in order. Only the parts you name are written. Use a new seed for another take.',
+      input_schema:{type:'object',properties:{
+        chords:{type:'array',items:{type:'string'},minItems:1,maxItems:8,description:'chord symbols in order, e.g. ["Am9","Fmaj7","Cadd9","G6"]'},
+        genre:{type:'string',enum:MT.DRUMS,description:'sets the drum groove (and tempo / swing when tempo is "genre")'},
+        drums:{type:'boolean',description:'write the genre groove on the drum tracks'},
+        chords_part:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.COMP},notes:{type:'number',description:'3–5 notes per chord'},register:{type:'string',enum:['low','mid','high']}}},
+        pad:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.COMP},notes:{type:'number'},register:{type:'string',enum:['low','mid','high']}}},
+        bass:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.BASS},approach:{type:'boolean'}}},
+        melody:{type:'object',properties:{track:{type:'string'},density:{type:'string',enum:['sparse','medium','busy','hook']},scale:{type:'string',enum:MT.SCALES},register:{type:'string',enum:['low','mid','high']}}},
+        tempo:{type:['number','string'],description:'a bpm, or "genre" for the genre\'s tempo; leave out to keep the tempo'},
+        swing:{type:'boolean',description:'use the genre\'s swing'},
+        seed:{type:'number'}},required:['chords']}},
+    {name:'set_sound',description:'Shape a synth track\'s sound: optionally choose its engine, then set engine parameters by their ids (see sounds in the project: params, param_names). Values 0–1 for knobs unless param_names says otherwise; choices by their value. Engines other than analog are shared by all tracks that use them.',
+      input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'},params:{type:'object'}},required:['track']}},
+    {name:'remember',description:'Save a lesson about this user\'s taste or a correction to your notebook (kept on this device, shown to you in every future answer). Short and concrete.',input_schema:{type:'object',properties:{lesson:{type:'string'}},required:['lesson']}},
+    {name:'forget',description:'Remove a lesson from your notebook (its number, 1 = first, or its text).',input_schema:{type:'object',properties:{lesson:{type:['string','number']}},required:['lesson']}},
     {name:'set_tempo',description:'Set the song tempo in bpm (60–180).',input_schema:{type:'object',properties:{bpm:{type:'number'}},required:['bpm']}},
     {name:'set_key',description:"Set the starter's key (root and major/minor). Its own chords move with it.",input_schema:{type:'object',properties:{root:{type:'string',description:'C, C#, D … B'},mode:{type:'string',enum:['major','minor']}},required:['root','mode']}},
     {name:'set_chords',description:"Set the starter's chord progression: one chord name per bar (1–8), e.g. [\"Am9\",\"Fmaj7\",\"C\",\"G\"]. Turns the starter on.",input_schema:{type:'object',properties:{chords:{type:'array',items:{type:'string'},minItems:1,maxItems:8}},required:['chords']}},
@@ -18614,8 +18886,22 @@ pattern is enough. Say what you did with the patterns.
   const QA={'':'',maj:'',M:'',min:'m',m:'m','-':'m',dim:'dim','°':'dim',m7b5:'m7b5','ø':'m7b5',aug:'aug','+':'aug',sus2:'sus2',sus4:'sus4',sus:'sus4',6:'6',m6:'m6',7:'7',maj7:'maj7',M7:'maj7',m7:'m7',min7:'m7',
     add9:'add9',madd9:'madd9','m(add9)':'madd9',9:'9',maj9:'maj9',m9:'m9',m11:'m11','6/9':'6add9','6add9':'6add9','7sus4':'7sus4','maj7#11':'maj7#11'};
   const parseChord=s=>{const m=String(s).trim().match(/^([A-Ga-g])([#b]?)(.*)$/);if(!m)throw new Error('bad chord '+s);let r=NN.indexOf(m[1].toUpperCase());if(m[2]==='#')r++;if(m[2]==='b')r--;r=(r+12)%12;
-    let q=m[3].replace(/\/.*$/,'').trim();if(!(q in QA))throw new Error('unknown chord '+s);q=QA[q];let iv=STX_Q[q];
-    if(!iv){iv=q==='aug'?[0,4,8]:STX_Q['']}return {r,iv:iv.slice(),name:NN[r]+(STX_QN[q]??q)}};
+    const sl=m[3].match(/\/([A-Ga-g])([#b]?)\s*$/);let bass=null;if(sl){bass=NN.indexOf(sl[1].toUpperCase());if(sl[2]==='#')bass++;if(sl[2]==='b')bass--;bass=(bass+12)%12}
+    let q=m[3].replace(/\/.*$/,'').trim();
+    if(q in QA&&STX_Q[QA[q]]){q=QA[q];const c={r,iv:STX_Q[q].slice(),name:NN[r]+(STX_QN[q]??q)+(sl?'/'+NN[bass]:'')};if(bass!=null)c.bass=bass;return c}
+    /* (v437) any chord symbol: 13ths, alterations, m(maj7), 7#9, 9sus4, slash chords … */
+    const iv=chordIv(q);if(!iv)throw new Error('unknown chord '+s);const c={r,iv,name:NN[r]+q+(sl?'/'+NN[bass]:'')};if(bass!=null)c.bass=bass;return c};
+  function chordIv(q0){let q=q0.replace(/[()\s]/g,'').replace(/Δ/g,'maj').replace(/°/g,'dim').replace(/ø/g,'m7b5');let tri=[0,4,7],sev=null;const set=new Set();
+    const take=re=>{const m=q.match(re);if(m){q=q.replace(re,'');return true}return false};
+    if(take(/^m7b5/)){tri=[0,3,6];sev=10}else if(take(/^dim7/)){tri=[0,3,6];sev=9}else if(take(/^dim/)){tri=[0,3,6]}else if(take(/^aug|^\+/)){tri=[0,4,8]}
+    else if(take(/^(mmaj|m\(?maj|minmaj|-maj)/)){tri=[0,3,7];sev=11}else if(take(/^(min|m(?!aj)|-)/)){tri=[0,3,7]}
+    let maj=take(/^(maj|M)/);const num=q.match(/^(6|7|9|11|13)/);let top=0;if(num){top=+num[1];q=q.slice(num[1].length)}
+    if(top===6){set.add(9)}else if(top>=7){if(sev==null)sev=maj?11:10}if(top>=9)set.add(14);if(top>=11)set.add(17);if(top>=13)set.add(21);if(maj&&!top)sev=11;
+    if(take(/sus2/)){tri=[0,2,7]}if(take(/sus4|sus/)){tri=[0,5,7]}
+    let g;const re=/(add|b|#)(\d+)|alt/g;while((g=re.exec(q))){if(g[0]==='alt'){if(sev==null)sev=10;[13,15,20].forEach(x=>set.add(x));continue}const d=+g[2],base={2:14,4:17,5:7,6:9,9:14,11:17,13:21}[d];if(base==null)return null;
+      if(g[1]==='add')set.add(base);else if(d===5){tri=tri.filter(x=>x!==7&&x!==6&&x!==8);tri.push(g[1]==='b'?6:8)}else set.add(base+(g[1]==='b'?-1:1))}
+    if(top===11&&tri[1]===4)tri=tri.filter(x=>x!==4);   /* a dominant 11 leaves the 3rd out */
+    const iv=[...tri];if(sev!=null)iv.push(sev);set.forEach(x=>{if(!iv.includes(x))iv.push(x)});return iv.sort((a,b)=>a-b)}
   const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';{const m=t.match(/^loop\s*([1-4])$/);if(m)return 'l:'+(+m[1]-1)}const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
   const fxDef=t=>{const D=window.__rk.DEFS[t];if(!D)throw new Error('no effect type '+t);const o={};D.ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,D.init||{})};
   const fxFind=(A,a)=>{let i=a.index!=null?Math.round(a.index):A.findIndex(e=>e.t===a.type);if(i<0||i>=A.length)throw new Error('no such effect there');return i};
@@ -18626,6 +18912,15 @@ pattern is enough. Say what you did with the patterns.
     const hit=[...SMP.values()].filter(s=>String(s.name||'').toLowerCase()===lq).concat([...SMP.values()].filter(s=>String(s.name||'').toLowerCase().includes(lq)));if(!hit.length)throw new Error('no sample '+q);return hit[0]};
   let say=()=>{},confirmCost=async()=>false;
   const upNote=sm=>{try{return window.__sunoTools&&!window.__sunoTools.clipOf(sm.id)?'It is not from Suno, so it is uploaded to your Suno library first (once). ':''}catch(e){return ''}};
+  /* (v437) the notebook: lessons about this user, on this device, in every answer's system prompt */
+  const LSN='blonda.ask.lessons';const lessons=()=>{try{const a=JSON.parse(localStorage.getItem(LSN)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}};
+  const keepLessons=a=>{try{localStorage.setItem(LSN,JSON.stringify(a.slice(-80)))}catch(e){}};
+  const REG={low:{lo:43,hi:67,centre:55},mid:{lo:48,hi:76,centre:62},high:{lo:55,hi:84,centre:69}};
+  function writeRoll(id,bars){const i=tIdx(id);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+id);if(!S.roll)S.roll=[{},{},{},{}];
+    bars.forEach((B,pi)=>{if(pi>3)return;if(!S.roll[pi])S.roll[pi]={};S.roll[pi][TRACKS[i].id]=B.slice(0,96).map(x=>({s:Math.max(0,Math.min(15.75,x.s)),l:Math.max(.25,Math.min(16,x.l)),n:Math.max(12,Math.min(108,x.n)),v:clamp01(x.v)}));syncCells(pi,i)});
+    try{const P=stx(),ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===TRACKS[i].id);if(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[TRACKS[i].id])){if(!S.lock)S.lock={};S.lock[TRACKS[i].id]=1}}catch(e){}
+    try{if(!trkList().includes(i)&&window.trkOn)trkOn(i)}catch(e){}touched.cells=true}
+  const nmOf=b=>b.map(B=>[...new Set(B.map(x=>noteName(x.n)))].join(' ')).join(' | ');
   const RUN={
     set_tempo:a=>{setBpm(+a.bpm);return 'tempo '+S.bpm},
     set_key:a=>{const P=stx();let r=NN.indexOf(String(a.root).trim().toUpperCase().replace('DB','C#').replace('EB','D#').replace('GB','F#').replace('AB','G#').replace('BB','A#'));if(r<0)throw new Error('bad root '+a.root);
@@ -18670,13 +18965,39 @@ pattern is enough. Say what you did with the patterns.
         S.chain=[0,1,2,3,4,5,6,7].map(k=>k<c.length?c[k]:-1);out.push('chain '+c.map(v=>'ABCD'[v]).join(' '))}
       if(a.on!=null){S.song=a.on?1:0;out.push(a.on?'song on':'song off')}try{window.renderChain&&renderChain()}catch(e){}try{renderChain()}catch(e){}touched.snd=true;return out.join(', ')||'unchanged'},
     set_swing:a=>{const p=Math.max(50,Math.min(75,+a.percent||50));if(!S.master)S.master={};S.master.swing=Math.max(0,Math.min(25/33,(p-50)/33));touched.snd=true;return 'swing '+Math.round(50+S.master.swing*33)+' %'},
+    compose:a=>{const M=window.__mt;if(!M)throw new Error('music engine missing');const CH=(a.chords||[]).slice(0,8).map(parseChord);if(!CH.length)throw new Error('no chords');
+      const per=CH.length>4?2:1,nBars=Math.ceil(CH.length/per),seed=Math.round(+a.seed||1),out=[];const hasBass=!!a.bass;
+      if(a.chords_part){const o=a.chords_part,R=REG[o.register]||REG.mid,V=M.voiceLead(CH,Object.assign({notes:Math.max(3,Math.min(5,Math.round(+o.notes||4))),dropRoot:hasBass},R));
+        const B=M.comp(V,CH,o.style||'pad',{seed,perBar:per});writeRoll(o.track||'keys',B);out.push((o.track||'keys')+' '+(o.style||'pad')+': '+V.map(v=>v.map(noteName).join(' ')).join(' | '))}
+      if(a.pad){const o=a.pad,R=REG[o.register]||REG.mid,V=M.voiceLead(CH,Object.assign({notes:Math.max(3,Math.min(5,Math.round(+o.notes||4))),dropRoot:true},R,{centre:R.centre+2}));
+        const B=M.comp(V,CH,o.style||'pad',{seed:seed+3,perBar:per});writeRoll(o.track||'pad',B);out.push((o.track||'pad')+' '+(o.style||'pad'))}
+      if(a.bass){const o=a.bass,B=M.bass(CH,o.style||'pop8',{seed,perBar:per,approach:o.approach!==false});writeRoll(o.track||'bass',B);out.push((o.track||'bass')+' '+(o.style||'pop8')+': '+nmOf(B))}
+      if(a.melody){const o=a.melody,R={low:{lo:55,hi:72},mid:{lo:60,hi:79},high:{lo:67,hi:86}}[o.register]||{lo:60,hi:79};const m=M.melody(CH,Object.assign({seed,perBar:per,density:o.density||'medium',scale:o.scale},R));
+        writeRoll(o.track||'lead',m.bars);out.push((o.track||'lead')+' melody in '+m.key+': '+nmOf(m.bars))}
+      let g=null;if(a.genre)g=M.drums(a.genre,nBars);
+      if(a.drums&&g){g.bars.forEach((row,pi)=>{if(pi>3)return;M.DRUM_IDS.forEach(id=>{const i=tIdx(id);if(i<0||TRACKS[i].mel)return;const str=row[id],R2=S.pats[pi][i];for(let k=0;k<16;k++)R2[k].v=str?(str[k]==='X'?2:str[k]==='x'?1:0):0;
+          if(str)try{if(!trkList().includes(i)&&window.trkOn)trkOn(i)}catch(e){}})});touched.cells=true;out.push('drums '+a.genre)}
+      if(g&&a.tempo==='genre'){setBpm(g.bpm);out.push('tempo '+S.bpm)}else if(+a.tempo>0){setBpm(+a.tempo);out.push('tempo '+S.bpm)}
+      if(g&&a.swing){if(!S.master)S.master={};S.master.swing=Math.max(0,Math.min(25/33,(g.swing-50)/33));out.push('swing '+g.swing+' %')}
+      if(nBars>1){S.chain=[0,1,2,3,4,5,6,7].map(k=>k<nBars?k:-1);S.song=1;out.push('song chain '+'ABCD'.slice(0,nBars).split('').join(' '))}else{S.song=0}
+      try{renderChain()}catch(e){}touched.snd=true;return out.join('\n')},
+    set_sound:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const id=TRACKS[i].id;const out=[];
+      if(a.engine){out.push(RUN.set_instrument({track:id,engine:a.engine}))}const e=S.inst[id]||'analog';if(e==='enkel'||e==='smp')throw new Error('this engine has no settings here');
+      const o=e==='analog'?S.synth[id]:engE(e);if(!o)throw new Error('no settings for '+e);const ps=(ENG[e]&&ENG[e].ps)||[],op=(ENG[e]&&ENG[e].opts)||[];
+      Object.keys(a.params||{}).forEach(k=>{if(!(k in o))return;const v=a.params[k],q=ps.find(x=>x.k===k),c=op.find(x=>x.k===k);
+        if(c){const hit=c.ch.find(x=>String(x[0])===String(v)||String(x[1]).toLowerCase()===String(v).toLowerCase());if(hit){o[k]=hit[0];out.push(k+' '+hit[1])}return}
+        if(typeof o[k]==='string'){if(typeof v==='string'&&/^(sawtooth|square|triangle|sine)$/.test(v)){o[k]=v;out.push(k+' '+v)}return}
+        let x=+v;if(!isFinite(x))return;const max=q&&q.max!=null?q.max:e==='analog'&&/^[adr]$/.test(k)?8:1;x=Math.max(0,Math.min(max,x));if(q&&q.step)x=Math.round(x/q.step)*q.step;o[k]=x;out.push(k+' '+(Math.round(x*1000)/1000))});
+      try{refreshInst()}catch(x){}try{window.rsRefresh&&rsRefresh()}catch(x){}touched.snd=true;return id+' ('+e+'): '+(out.join(', ')||'unchanged')},
+    remember:a=>{const t=String(a.lesson||'').trim().slice(0,240);if(!t)throw new Error('empty lesson');const L=lessons();if(!L.includes(t))L.push(t);keepLessons(L);paintMem();return 'noted ('+L.length+' lessons)'},
+    forget:a=>{const L=lessons();let k=typeof a.lesson==='number'||/^\d+$/.test(String(a.lesson))?(+a.lesson-1):L.findIndex(x=>x.toLowerCase().includes(String(a.lesson).toLowerCase()));if(k<0||k>=L.length)throw new Error('no such lesson');const g=L.splice(k,1)[0];keepLessons(L);paintMem();return 'forgot: '+g},
     remove_effect:a=>{const tg=tgOf(a.target),A=window.__rk.arrOf(tg),i=fxFind(A,a),e=A.splice(i,1)[0];window.__rk.changed(e,true,tg);return '−'+e.t+' from '+a.target},
   };
   function refreshAll(){try{renderCells()}catch(e){}try{if(touched.snd){applyMaster&&applyMaster()}}catch(e){}try{commit(true)}catch(e){try{save()}catch(e2){}}
     try{window.stxPaint&&stxPaint()}catch(e){}try{window.__rk.openWin&&document.querySelector('.rk-win:not([hidden])')&&window.__rk.openWin(true)}catch(e){}}
 
   /* ---------------- cost (USD per million tokens, from Anthropic's price list, 2026) ---------------- */
-  const PRICE={'claude-sonnet-5-5':{i:2,o:10,cw:2.5,cr:.1},'claude-haiku-5-5':{i:.1,o:.5,cw:.125,cr:.01}};
+  const PRICE={'claude-opus-5-5':{i:4,o:20,cw:5,cr:.2},'claude-sonnet-5-5':{i:2,o:10,cw:2.5,cr:.1},'claude-haiku-5-5':{i:.1,o:.5,cw:.125,cr:.01}};
   const costOf=(m,u)=>{const p=PRICE[m];if(!p||!u)return 0;return ((u.input_tokens||0)*p.i+(u.output_tokens||0)*p.o+(u.cache_creation_input_tokens||0)*p.cw+(u.cache_read_input_tokens||0)*p.cr)/1e6};
 
   /* ---------------- the panel ---------------- */
@@ -18686,6 +19007,9 @@ pattern is enough. Say what you did with the patterns.
   const css=document.createElement('style');css.textContent=`
 .ask-dim{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
 .ask-dim[hidden]{display:none}
+.ask-mem{max-height:40%;overflow:auto;padding:10px 16px;border-bottom:1px solid rgba(232,230,220,.08);font:11px var(--f-mono,monospace);color:rgba(232,230,220,.8)}.ask-mem[hidden]{display:none}
+.ask-mem b{display:block;font-weight:400;color:rgba(232,230,220,.5);letter-spacing:.06em;margin-bottom:6px}.ask-mem div{display:flex;gap:8px;align-items:flex-start;padding:3px 0}.ask-mem span{flex:1}
+.ask-mem button{background:none;color:rgba(232,230,220,.6);font-size:13px;padding:0 4px}
 .ask{width:min(520px,94vw);height:min(720px,88vh);display:flex;flex-direction:column;background:#1D1E21;color:#E8E6DC;border-radius:14px;box-shadow:0 0 0 1px rgba(232,230,220,.14),0 24px 70px rgba(0,0,0,.6);overflow:hidden}
 .ask-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid rgba(232,230,220,.08)}
 .ask-h b{font:400 15px var(--f-linje,inherit);letter-spacing:.02em}.ask-h small{font:9.5px var(--f-mono,monospace);color:rgba(232,230,220,.45);letter-spacing:.06em;flex:1}
@@ -18712,10 +19036,14 @@ pattern is enough. Say what you did with the patterns.
 @media (max-width:1300px){#askBtn{display:none!important}}`;
   document.head.appendChild(css);
   const dim=document.createElement('div');dim.className='ask-dim';dim.hidden=true;dim.innerHTML=`<div class="ask" role="dialog" aria-label="Ask Claude">
-    <div class="ask-h"><b>ask</b><small>claude · music, chords, beats, mix</small><button data-m="claude-sonnet-5-5" title="Sonnet – the best answers">smart</button><button data-m="claude-haiku-5-5" title="Haiku – much cheaper">fast</button><button data-x aria-label="Close">×</button></div>
-    <div class="ask-m" data-noi18n></div><div class="ask-f"><textarea placeholder="e.g. change the chords so they fit the loop"></textarea><button class="go">send</button></div></div>`;
+    <div class="ask-h"><b>ask</b><small>claude · music, chords, beats, mix</small><button data-mem title="What Claude has learned about your taste">memory</button><button data-m="claude-opus-5-5" title="Opus – the most musical, about twice the cost of smart">best</button><button data-m="claude-sonnet-5-5" title="Sonnet – good answers">smart</button><button data-m="claude-haiku-5-5" title="Haiku – much cheaper">fast</button><button data-x aria-label="Close">×</button></div>
+    <div class="ask-mem" data-noi18n hidden></div><div class="ask-m" data-noi18n></div><div class="ask-f"><textarea placeholder="e.g. change the chords so they fit the loop"></textarea><button class="go">send</button></div></div>`;
   document.body.appendChild(dim);
   const box=dim.querySelector('.ask'),M=dim.querySelector('.ask-m'),TA=dim.querySelector('textarea'),GO=dim.querySelector('.go');
+  const MEM=dim.querySelector('.ask-mem');
+  function paintMem(){if(!MEM||MEM.hidden)return;const L=lessons();MEM.innerHTML='<b>what Claude has learned</b>'+(L.length?L.map((x,k)=>'<div><span>'+esc(x)+'</span><button data-k="'+k+'" aria-label="Forget">×</button></div>').join(''):'<div><span>nothing yet – say what you like, or press good / not good under an answer</span></div>');
+    MEM.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const L2=lessons();L2.splice(+b.dataset.k,1);keepLessons(L2);paintMem()})}
+  dim.querySelector('[data-mem]').onclick=()=>{MEM.hidden=!MEM.hidden;paintMem()};
   const paintModel=()=>dim.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===cfg.model));
   dim.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cfg.model=b.dataset.m;keepCfg();paintModel()});
   dim.querySelector('[data-x]').onclick=()=>{dim.hidden=true};
@@ -18752,7 +19080,8 @@ pattern is enough. Say what you did with the patterns.
        "make it in smaller steps", and an answer that ends without doing anything says so. */
     let cutoffs=0,stopped='';
     try{for(let round=0;round<12;round++){
-        const body={model,max_tokens:16000,system:[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}],tools:TOOLS,messages:msgs};
+        const L=lessons(),sys=[{type:'text',text:GUIDE,cache_control:{type:'ephemeral'}}];if(L.length)sys.push({type:'text',text:'## What you have learned with this user (follow it)\n'+L.map((x,k)=>(k+1)+'. '+x).join('\n')});
+        const body={model,max_tokens:16000,system:sys,tools:TOOLS,messages:msgs};
         say(round?'working · step '+(round+1):'thinking');const r=await n.claudeMsg(body);cost+=costOf(model,r.usage);const C=Array.isArray(r.content)?r.content:[];
         C.filter(c=>c.type==='text').forEach(c=>text+=(text?'\n':'')+c.text);
         if(r.stop_reason==='max_tokens'){const keep=C.filter(c=>c.type==='text');msgs.push({role:'assistant',content:keep.length?keep:[{type:'text',text:'(cut off)'}]});
@@ -18771,7 +19100,10 @@ pattern is enough. Say what you did with the patterns.
     if(stopped)text=(text?text+'\n\n':'')+'('+stopped+')';
     spent+=cost;HIST.push({role:'user',content:q});HIST.push({role:'assistant',content:(text||'(no answer)')+(done.length?'\n[changes made: '+done.join('; ')+']':'\n[no changes made]')+(heard.length?'\n[analysis: '+heard.join(' | ')+']':'')});if(HIST.length>24)HIST=HIST.slice(-24);
     wait.innerHTML=md(text||'Done.')+(acts.length?'<div class="acts">'+acts.map(a=>'<span class="'+(a.bad?'bad':'')+'">'+esc(a.t)+'</span>').join('')+'</div>':'')+
-      '<div class="meta"><span>'+(model.includes('haiku')?'fast':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad&&!a.read)?'<button data-u>undo</button>':'')+'</div>';
+      '<div class="meta"><span>'+(model.includes('haiku')?'fast':model.includes('opus')?'best':'smart')+' · ≈ $'+cost.toFixed(cost<.01?4:3)+(spent>cost?' · this session $'+spent.toFixed(3):'')+'</span>'+(acts.some(a=>!a.bad&&!a.read)?'<button data-u>undo</button>':'')+'<button data-good title="Claude remembers what worked">good</button><button data-bad title="Tell Claude it missed – it asks or learns">not good</button></div>';
+    /* (v437) feedback: it goes to Claude as the next message, so it can learn (remember) and try again */
+    {const g=wait.querySelector('[data-good]'),b=wait.querySelector('[data-bad]');if(g)g.onclick=()=>{g.disabled=b.disabled=true;ask('Feedback: that was good. Remember (with remember) what made it work for me, briefly, and say nothing else.')};
+      if(b)b.onclick=()=>{g.disabled=b.disabled=true;TA.value='Feedback: that was not good – ';TA.focus()}}
     const ub=wait.querySelector('[data-u]');if(ub)ub.onclick=()=>{try{undo();ub.disabled=true;ub.textContent='undone'}catch(e){}};
     M.scrollTop=M.scrollHeight;busy=false;GO.disabled=false;setBusy(false)}
   GO.onclick=()=>{const q=TA.value;TA.value='';ask(q)};

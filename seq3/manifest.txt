@@ -285,6 +285,7 @@
 256y-kits.js
 256z-chop-env.js
 256za-clips-follow.js
+256zaa-music-theory.js
 256zb-assistant.js
 256zc-loop-ear.js
 256zd-loop-channels.js
