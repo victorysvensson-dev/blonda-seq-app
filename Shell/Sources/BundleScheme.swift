@@ -21,6 +21,22 @@ final class BundleScheme: NSObject, WKURLSchemeHandler {
         }
         var path = url.path
         if path.isEmpty || path == "/" { path = "/index.html" }
+        // (v439) the sound library's folders (LibraryBridge): blonda://seq3/__lib/<core|big|idx>/<path>, read off the main thread
+        if path.hasPrefix("/__lib/") {
+            let rest = path.dropFirst("/__lib/".count), kind = String(rest.prefix { $0 != "/" }), rel = String(rest.dropFirst(kind.count + 1))
+            let id = ObjectIdentifier(task); live.insert(id)
+            DispatchQueue.global(qos: .userInitiated).async {
+                let data = LibraryBridge.shared.read(kind, rel)
+                DispatchQueue.main.async {
+                    guard self.live.remove(id) != nil else { return }   // the page gave up on it
+                    let ok = data != nil
+                    let r = HTTPURLResponse(url: url, statusCode: ok ? 200 : 404, httpVersion: "HTTP/1.1", headerFields: [
+                        "Content-Type": ok ? Self.mime((rel as NSString).pathExtension) : "text/plain", "Content-Length": String(data?.count ?? 9), "Cache-Control": "no-cache"])!
+                    task.didReceive(r); task.didReceive(data ?? Data("not found".utf8)); task.didFinish()
+                }
+            }
+            return
+        }
         let isImport = path.hasPrefix("/__import/")
         let base = isImport ? Self.importRoot : root
         let rel = isImport ? String(path.dropFirst("/__import/".count)) : String(path.dropFirst())
@@ -43,7 +59,8 @@ final class BundleScheme: NSObject, WKURLSchemeHandler {
         task.didFinish()
     }
 
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+    private var live = Set<ObjectIdentifier>()
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) { live.remove(ObjectIdentifier(task)) }
 
     static func mime(_ ext: String) -> String {
         switch ext.lowercased() {

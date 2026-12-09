@@ -246,6 +246,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         case "pick-audio":
             pickAudio(id: (b["id"] as? NSNumber)?.intValue ?? 0, multi: (b["multi"] as? Bool) ?? true,
                       json: (b["json"] as? Bool) ?? false, audio: (b["audio"] as? Bool) ?? true)
+        case "lib":   // (v439) the sound library's folders
+            libMsg(b)
         case "pick-done":
             if let id = (b["id"] as? NSNumber)?.intValue {
                 try? FileManager.default.removeItem(at: BundleScheme.importRoot.appendingPathComponent("\(id)", isDirectory: true))
@@ -517,6 +519,20 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         decisionHandler(origin.protocol == BundleScheme.scheme && type != .camera ? .grant : .deny)
+    }
+
+    // MARK: - the sound library's folders (v439, LibraryBridge)
+    private func libMsg(_ b: [String: Any]) {
+        let L = LibraryBridge.shared, op = b["op"] as? String ?? "", kind = b["kind"] as? String ?? "big", id = (b["id"] as? NSNumber)?.intValue ?? 0
+        let answer: ([String: Any]) -> Void = { [weak self] o in var o = o; o["id"] = id; self?.call("__blonda.libReply", o) }
+        switch op {
+        case "roots": answer(["roots": L.roots()])
+        case "pick": L.pick(kind, from: self) { ok in answer(["ok": ok, "roots": L.roots()]) }
+        case "forget": L.forget(kind); answer(["roots": L.roots()])
+        case "scan": L.scan(kind, progress: { [weak self] n in self?.call("__blonda.libProgress", ["kind": kind, "n": n]) }) { n, err in answer(["n": n, "err": err.map { $0 as Any } ?? NSNull(), "roots": L.roots()]) }
+        case "keep": let e = L.keepInCore(b["rel"] as? String ?? ""); answer(["ok": e == nil, "err": e.map { $0 as Any } ?? NSNull()])
+        default: answer(["err": "unknown"])
+        }
     }
 
     // MARK: - importing sounds (several files or whole folders at once)

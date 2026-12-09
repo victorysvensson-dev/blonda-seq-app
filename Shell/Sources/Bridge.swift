@@ -109,6 +109,9 @@ if(!window.claude)Object.defineProperty(window,'claude',{configurable:true,value
  N.suno={status:()=>q('status'),login:()=>q('login'),trace:()=>q('trace'),logout:()=>q('logout'),call:(tool,args)=>q('call',{tool,args:args||{}}),
    fetch:(url,name)=>q('fetch',{url,name}),stream:clip=>q('stream',{clip}),open:(clip,name,ext)=>q('open',{clip,name:name||'',ext:!!ext}),claudeKey:k=>q('claude-key',{key:k||''}),claude:(system,prompt)=>q('claude',{system,prompt}),claudeMsg:body=>q('claude-msg',{body}),upload:(url,data,type)=>q('upload',{url,data,type})}}
 
+/* ---- (v439) the sound library's folders: N.lib.call(op,{kind,…}) → a promise of the app's answer ---- */
+{let lid=0;const W={};N.libReply=o=>{const f=W[o.id];delete W[o.id];if(f)f(o)};N.libProgress=o=>{try{N.lib.onProgress&&N.lib.onProgress(o)}catch(e){}};
+ N.lib={call:(op,a)=>new Promise(res=>{const id=++lid;W[id]=res;post(Object.assign({t:'lib',op,id},a||{}))}),url:(kind,rel)=>'__lib/'+kind+'/'+String(rel).split('/').map(encodeURIComponent).join('/'),onProgress:null}}
 /* ---- importing sounds: the app's own picker (several files at once, whole folders too) ---- */
 N.picks={};let pid=0;
 const audioInput=el=>el&&el.type==='file'&&/audio|\.wav|\.aif|\.mp3|json/i.test(el.accept||'');
