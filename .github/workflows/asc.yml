@@ -1,0 +1,19 @@
+name: SEQ.3 TestFlight status
+# Lists the latest SEQ.3 builds in App Store Connect (processing, TestFlight state, tester groups). Runs on Linux.
+on:
+  workflow_dispatch: {}
+  push: { branches: [ipad-test], paths: ['.github/workflows/asc.yml', 'tools/asc.py'] }
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Status
+        run: |
+          F="$RUNNER_TEMP/asc.p8"
+          if printf '%s' "$P" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P" > $F
+          else { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$P" | tr -d ' \r' | grep -v '^$'; echo "-----END PRIVATE KEY-----"; } > $F; fi
+          pip install -q pyjwt cryptography requests
+          python3 tools/asc.py builds

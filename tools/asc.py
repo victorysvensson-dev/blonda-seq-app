@@ -37,3 +37,13 @@ if sys.argv[1] == "cleanup":
     except Exception: sys.exit(0)
     if ids.get("profile"): print("delete profile", api("DELETE", "/v1/profiles/" + ids["profile"])[0])
     if ids.get("cert"): print("revoke certificate", api("DELETE", "/v1/certificates/" + ids["cert"])[0])
+if sys.argv[1] == "builds":   # the latest SEQ.3 builds: processing state and TestFlight state (internal / external), groups
+    s, apps = api("GET", "/v1/apps?filter[bundleId]=se.blonda.seq3")
+    app = apps["data"][0]["id"]; print("app", app)
+    s, j = api("GET", f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=8&include=buildBetaDetail&fields[builds]=version,processingState,uploadedDate,expired,usesNonExemptEncryption")
+    det = {d["id"]: d["attributes"] for d in j.get("included", []) if d["type"] == "buildBetaDetails"}
+    for b in j.get("data", []):
+        a = b["attributes"]; bd = b["relationships"]["buildBetaDetail"]["data"]; d = det.get(bd["id"], {}) if bd else {}
+        print(a.get("version"), a.get("processingState"), a.get("uploadedDate"), "encryption:", a.get("usesNonExemptEncryption"), "internal:", d.get("internalBuildState"), "external:", d.get("externalBuildState"))
+    s, g = api("GET", f"/v1/apps/{app}/betaGroups?fields[betaGroups]=name,isInternalGroup,hasAccessToAllBuilds")
+    print("groups", json.dumps([x["attributes"] for x in g.get("data", [])]))
