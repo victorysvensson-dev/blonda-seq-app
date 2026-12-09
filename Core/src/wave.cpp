@@ -207,7 +207,7 @@ std::shared_ptr<const SampleSet> Synth::loadSamples(const Value& O, int i, int k
             frames += a->L.size(); set->au.push_back(a); return (int)set->au.size() - 1; }
         if (!missing++) firstMissing = shown; return -1; };
     if (kind == 1) {
-        const Value& S = O["SampleOsc" + std::to_string(i)]; SampleSet::Reg r; r.key = (int)S["baseNote"].numOr(60); int a = -1;
+        const std::string ty = pp(O)["kParamType"].strOr("kOsc_Sample"); const Value& S = O[(ty == "kOsc_Granular" ? "GranularOsc" : ty == "kOsc_Spectral" ? "SpectralOsc" : "SampleOsc") + std::to_string(i)]; SampleSet::Reg r; r.key = (int)S["baseNote"].numOr(60); int a = -1;
         const Value& E = S["embedded_audio"]["data"];
         if (E.type == Value::Array && !E.arr.empty() && E.arr[0].type == Value::Array) {
             auto au = std::make_shared<SampleSet::Audio>(); au->rate = (float)S["embedded_audio"]["sampleRate"].numOr(S["sampleRate"].numOr(44100));
@@ -279,11 +279,14 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
         const Value& R = P["RoutingSlot" + std::to_string(i)]; const std::string rd = str(R, "kParamRoutingDest", i == 0 ? "kRoutingDestFilter" : "kRoutingDestMaster");   // osc A into filter 1, the rest to main (guide p. 31)
         o.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : rd == "kRoutingDestDirect" ? 2 : 0; o.bal = num(R, "kParamFilterBalance", -100) / 100.f; o.bus[0] = num(R, "kParamFXBus1Level", 0) / 100.f; o.bus[1] = num(R, "kParamFXBus2Level", 0) / 100.f;
         { const std::string ty = str(O, "kParamType", "kOsc_WT");
-          if (ty == "kOsc_Sample" || ty == "kOsc_MultiSample") { o.kind = ty == "kOsc_Sample" ? 1 : 2;
+          if (ty == "kOsc_Sample" || ty == "kOsc_MultiSample" || ty == "kOsc_Spectral" || ty == "kOsc_Granular") { o.kind = ty == "kOsc_MultiSample" ? 2 : ty == "kOsc_Granular" ? 3 : 1;
+              if (ty == "kOsc_Spectral" && o.on) L("osc " + std::to_string(i) + ": spectral played as a sample (close, not exact)");
+              if (o.kind == 3) { const Value& G = O["GranularOsc" + std::to_string(i)]; o.gDens = num(G, "kParamDensity", 0); o.gLen = num(G, "kParamGrainLength", 1); o.gRandPos = num(G, "kParamRandomOffset", 0) / 100.f;
+                  o.gRandPan = num(G, "kParamRandomPan", 0) / 100.f; o.gRandPitch = num(G, "kParamRandomPitch", 0); o.gPos = num(O, "kParamPosition", 0) / 100.f; o.gManual = num(O, "kParamManualPositionMode", 0) > .5f; }
               o.sStart = num(O, "kParamStart", 0) / 100.f; o.sEnd = num(O, "kParamEnd", 100) / 100.f; o.lStart = num(O, "kParamLoopStart", 0) / 100.f; o.lEnd = num(O, "kParamLoopEnd", 100) / 100.f;
               o.speed = num(O, "kParamScanRate", 100) / 100.f; o.randStart = num(O, "kParamRandomStart", 0) / 100.f; o.keytrack = num(O, "kParamPitchTrack", 1) > .5f;
-              const std::string lm = str(O, "kParamLoopMode", ""); o.loop = lm == "kForward" ? 1 : lm == "kPingPong" ? 2 : lm == "kReverse" ? 3 : lm == "kTailed" ? 4 : lm == "kOff" ? 0 : -1;
-              if (o.on) { o.ss = loadSamples(O, i, o.kind, load, log); if (!o.ss || o.ss->reg.empty()) { L("osc " + std::to_string(i) + ": samples missing"); o.on = false; } }
+              const std::string lm = str(O, "kParamLoopMode", ty == "kOsc_Spectral" ? "kForward" : ""); o.loop = lm == "kForward" ? 1 : lm == "kPingPong" ? 2 : lm == "kReverse" ? 3 : lm == "kTailed" ? 4 : lm == "kOff" ? 0 : -1;
+              if (o.on) { o.ss = loadSamples(O, i, o.kind == 2 ? 2 : 1, load, log); if (!o.ss || o.ss->reg.empty()) { L("osc " + std::to_string(i) + ": samples missing"); o.on = false; } }
               continue; }
           if (ty != "kOsc_WT" && ty != "kOsc_Wavetable") { if (o.on) L("osc " + std::to_string(i) + " type " + ty + " not yet"); o.on = false; } }
         if (!o.on) continue;
@@ -349,6 +352,7 @@ void Synth::start(Voice& v, int note, float vel, bool retrig) {
         v.subPh = 0; if (nsmp_ && !nsmp_->empty()) v.npos = rnd() * nsmp_->size();
         for (int o = 0; o < 3; ++o) { v.sreg[o] = -1; const Osc& O = osc[o]; if (!O.kind || !O.ss) continue;   // (v442) the region for this key and velocity, the read heads
             v.sreg[o] = O.ss->pick(note, (int)std::lround(vel * 127)); if (v.sreg[o] < 0) continue;
+            for (int g = 0; g < 12; ++g) v.gAge[o][g] = v.gLenS[o][g] = 0; v.gNext = 0;
             const int N = (int)O.ss->au[O.ss->reg[v.sreg[o]].a]->L.size(); const bool rev = O.loop == 3;
             for (int u = 0; u < 16; ++u) { const double st = std::min(.999, (double)O.sStart + O.randStart * rnd()) * N; v.spos[o][u] = rev && O.sStart <= 0 ? N - 3 : st; v.sdir[o][u] = rev ? -1 : 1; } }
     }
@@ -443,6 +447,29 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
                 if (!O.on || !O.ss || v.sreg[o] < 0) continue;
                 const SampleSet& SS = *O.ss; const SampleSet::Reg& Rg = SS.reg[v.sreg[o]]; const SampleSet::Audio& A = *SS.au[Rg.a]; const int N = (int)A.L.size(); if (N < 4) continue;
                 const bool st = !A.R.empty();
+                if (O.kind == 3) {   // granular: windowed grains from the sample, spawned at the density, around the position
+                    const float noteG = (O.keytrack ? v.pitch : (float)Rg.key) + O.oct * 12 + oOct[o] * 12 + O.semi + oSemi[o] + (O.coarse + oCoarse[o]) + (O.fine + oFine[o]) / 100.f + gTune;
+                    const double rate0 = std::exp2((noteG - Rg.key) / 12.f) * A.rate / sr_;
+                    const float vol = std::max(0.f, O.vol + oVol[o]) * Rg.gain, dens = O.gDens > .05f ? O.gDens : 12.f, glen = std::min(1.f, .02f + .1f * std::max(0.f, O.gLen));
+                    const int glenS = std::max(32, (int)(glen * sr_)); const double spawn = sr_ / std::max(1.f, dens);
+                    const double centre = (O.gManual ? (double)O.gPos : std::fmod(O.gPos + v.lfoT * .05 * O.speed, 1.0)) * N;
+                    for (int k = 0; k < m; ++k) {
+                        v.gNext -= 1; if (v.gNext <= 0) { v.gNext += spawn; int g = 0; while (g < 12 && v.gAge[o][g] < v.gLenS[o][g]) ++g;
+                            if (g < 12) { v.gAge[o][g] = 0; v.gLenS[o][g] = glenS; v.gStart[o][g] = std::min((double)N - 2, std::max(0.0, centre + (rnd() * 2 - 1) * O.gRandPos * N * .5));
+                                v.gRate[o][g] = (float)(rate0 * std::exp2((rnd() * 2 - 1) * O.gRandPitch)); const float pn = std::min(1.f, std::max(-1.f, O.pan / 1.f + (rnd() * 2 - 1) * O.gRandPan));
+                                v.gPl[o][g] = std::cos((pn + 1) * kPi / 4) * 1.41421f; v.gPr[o][g] = std::sin((pn + 1) * kPi / 4) * 1.41421f; } }
+                        float l = 0, r = 0;
+                        for (int g = 0; g < 12; ++g) { const int age = v.gAge[o][g], len = v.gLenS[o][g]; if (age >= len) continue;
+                            const double at = v.gStart[o][g] + age * (double)v.gRate[o][g]; if (at >= N - 2) { v.gAge[o][g] = len; continue; }
+                            const int a = (int)at; const float f = (float)(at - a), w = .5f - .5f * std::cos(2 * kPi * age / len);
+                            const float sl = A.L[a] + (A.L[a + 1] - A.L[a]) * f, sr2 = st ? A.R[a] + (A.R[a + 1] - A.R[a]) * f : sl;
+                            l += sl * w * v.gPl[o][g]; r += sr2 * w * v.gPr[o][g]; v.gAge[o][g] = age + 1; }
+                        const float g2 = vol * .6f / std::sqrt(std::max(1.f, dens * glen));
+                        const float hl = l - v.gDc[o][0], hr = r - v.gDc[o][1]; v.gDc[o][0] += hl * .0026f; v.gDc[o][1] += hr * .0026f;   // no DC / sub rumble from the grain windows
+                        mix(O.route, O.bal, hl * g2, hr * g2, k, O.bus);
+                    }
+                    continue;
+                }
                 const float note = (O.keytrack ? v.pitch : (float)Rg.key) + O.oct * 12 + oOct[o] * 12 + O.semi + oSemi[o] + (O.coarse + oCoarse[o]) + (O.fine + oFine[o]) / 100.f + gTune;
                 const double base = std::exp2((note - Rg.key + Rg.tune / 100.f) / 12.f) * A.rate / sr_ * O.speed;
                 const float vol = std::max(0.f, O.vol + oVol[o]) * Rg.gain, pan = std::min(1.f, std::max(-1.f, O.pan + oPan[o]));

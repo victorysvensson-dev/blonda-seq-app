@@ -67,7 +67,8 @@ struct Synth {
     // ---- the patch, as plain numbers (filled by setPreset) ----
     struct Osc { bool on = false; int table = -1; float vol = .75f, pan = 0, oct = 0, semi = 0, fine = 0, coarse = 0, pos = 1, warp = 0, warp2 = 0;
                  int warpMode = 0, warpMode2 = 0, uni = 1; float detune = .25f, blend = .75f, width = 1, randPhase = 1, phase = 0; int route = 0; float bal = -1, bus[2] = {0, 0};
-                 int kind = 0; std::shared_ptr<const SampleSet> ss; float sStart = 0, sEnd = 1, lStart = 0, lEnd = 1, speed = 1, randStart = 0; int loop = -1; bool keytrack = true; };   // kind: 0 wavetable, 1 sample, 2 multisample; loop -1 = as the file says
+                 int kind = 0; std::shared_ptr<const SampleSet> ss; float sStart = 0, sEnd = 1, lStart = 0, lEnd = 1, speed = 1, randStart = 0; int loop = -1; bool keytrack = true;
+                 float gDens = 0, gLen = 1, gRandPos = 0, gRandPan = 0, gRandPitch = 0, gPos = 0; bool gManual = false; };   // kind 3: granular   // kind: 0 wavetable, 1 sample (also spectral, played as a sample), 2 multisample, 3 granular; loop -1 = as the file says
     struct Sub { bool on = false; int shape = 0; float vol = .75f, oct = 0, pan = 0; int route = 1; float bal = -1, bus[2] = {0, 0}; };
     struct Noise { bool on = false; int type = 0; float vol = .75f, color = .5f, pan = 0; int route = 1; float bal = -1, bus[2] = {0, 0}; };
     struct Filt { bool on = false; int type = 0; float freq = .5f, reso = .1f, drive = 0, var = 0, wet = 1, level = 1; bool keytrack = false; int route = 0; };   // route: 0 main, 1 into filter 2 (filter 1 only), -1 none
@@ -81,7 +82,7 @@ struct Synth {
     struct EnvState { int stage = 0; float v = 0, t = 0, from = 0; };
     struct Voice {
         bool active = false, released = false; int note = 0; float vel = 0, pitch = 0, target = 0; uint32_t age = 0;
-        float ph[3][16] = {}; double spos[3][16] = {}; signed char sdir[3][16] = {}; int sreg[3] = {-1, -1, -1}; float subPh = 0, npos = 0; float nz = 0, nzb[3] = {}; EnvState env[4]; float lfoPh[10] = {}, lfoT = 0, lfoOut[10] = {};
+        float ph[3][16] = {}; double spos[3][16] = {}; signed char sdir[3][16] = {}; int sreg[3] = {-1, -1, -1}; double gStart[3][12] = {}; float gRate[3][12] = {}, gPl[3][12] = {}, gPr[3][12] = {}; int gAge[3][12] = {}, gLenS[3][12] = {}; double gNext = 0; float gDc[3][2] = {}; float subPh = 0, npos = 0; float nz = 0, nzb[3] = {}; EnvState env[4]; float lfoPh[10] = {}, lfoT = 0, lfoOut[10] = {};
         float rnd1 = 0, rnd2 = 0, alt = 0; float f1[2][4] = {}, f2[2][4] = {}; float lastSrc[64] = {};
     };
     float sr_ = 48000, bpm_ = 120, modWheel_ = 0; uint32_t age_ = 0; uint32_t rng_ = 22222; float alt_ = 0;
