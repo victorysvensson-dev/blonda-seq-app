@@ -74,7 +74,7 @@ struct Synth {
     struct Filt { bool on = false; int type = 0; float freq = .5f, reso = .1f, drive = 0, var = 0, wet = 1, level = 1; bool keytrack = false; int route = 0; };   // route: 0 main, 1 into filter 2 (filter 1 only), -1 none
     struct Env { float a = .0005f, h = 0, d = 1, s = 1, r = .015f, c1 = 50, c2 = 66.6f, c3 = 66.6f; };
     struct Lfo { Curve shape; bool sync = true; float rate = 1; int mode = 0; float rise = 0, delay = 0, smooth = 0, phase = 0; bool dotted = false, triplet = false, x10 = false; };
-    struct Mod { int src = 0, aux = 0; int dtype = -1, did = 0, dparam = -1; float amount = 0; bool bipolar = false, auxInv = false; };
+    struct Mod { int src = 0, aux = 0; int dtype = -1, did = 0, dparam = -1; float amount = 0; bool bipolar = false, auxInv = false; Curve curve; };   // curve: the slot's own response curve (v444)
     Osc osc[3]; Sub sub; Noise noise; Filt filt[2]; Env env[4]; Lfo lfo[10]; float macro[8] = {}; std::vector<Mod> mods;
     float master = .7f, porta = 0; bool mono = false, legato = false, portaAlways = false; int poly = 8; float transpose = 0;
 

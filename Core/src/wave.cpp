@@ -329,6 +329,8 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
     for (int i = 0; i < 64; ++i) { const Value& M = P["ModSlot" + std::to_string(i)]; if (!M.has("source")) continue; Mod m;
         m.src = (int)M["source"][0].numOr(0); m.aux = (int)M["source"][1].numOr(0); m.dtype = modType(M["destModuleTypeString"].strOr("")); m.did = (int)M["destModuleID"].numOr(0);
         m.dparam = m.dtype >= 0 ? modParam(m.dtype, M["destModuleParamName"].strOr("")) : -1; m.amount = num(M, "kParamAmount", 0) / 100.f; m.bipolar = num(M, "kParamBipolar", 0) > .5f; m.auxInv = num(M, "kParamAuxInverted", 0) > .5f;
+        if (num(M, "kParamMainCurveData", 0) > .5f) { const Value& C = M["flex"][0]; const Value &X = C["xVals"], &Y = C["yVals"], &K = C["curveVals"];   // (v444) the slot's curve
+            if (X.arr.size() >= 2 && X.arr.size() == Y.arr.size()) for (size_t k = 0; k < X.arr.size(); ++k) { m.curve.x.push_back((float)X.arr[k].num); m.curve.y.push_back((float)Y.arr[k].num); m.curve.c.push_back(k < K.arr.size() ? (float)K.arr[k].num : .5f); } }
         if (num(M, "kParamBypass", 0) > .5f || m.dparam < 0 || m.src <= 0 || m.amount == 0) continue; mods.push_back(m); }
     const Value& G = P["Global0"];
     master = num(G, "kParamMasterVolume", .7f); mono = num(G, "kParamMonoToggle", 0) > .5f; legato = num(G, "kParamLegato", 0) > .5f; porta = num(G, "kParamPortamentoTime", 0);
@@ -417,7 +419,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
         float oVol[5] = {}, oPan[5] = {}, oFine[5] = {}, oCoarse[5] = {}, oOct[5] = {}, oSemi[5] = {}, oDet[5] = {}, oWid[5] = {}, oBl[5] = {}, wPos[3] = {}, wW[3] = {}, wW2[3] = {}, fF[2] = {}, fR[2] = {}, fD[2] = {}, fWet[2] = {},
               eA[4] = {}, eD[4] = {}, eS[4] = {}, eR[4] = {}, gVol = 0, gAmp = 0, gTune = 0;
         for (const Mod& M : mods) {
-            float s = src[std::min(63, M.src)]; if (M.bipolar) s = s * 2 - 1;
+            float s = src[std::min(63, M.src)]; if (!M.curve.empty()) s = M.curve.value(std::min(1.f, std::max(0.f, s))); if (M.bipolar) s = s * 2 - 1;
             if (M.aux > 0) { float a = src[std::min(63, M.aux)]; if (M.auxInv) a = 1 - a; s *= a; }
             const float x = s * M.amount; const int id = M.did;
             switch (M.dtype) {
