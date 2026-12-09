@@ -6,9 +6,11 @@
 // Step 1: three wavetable oscillators (band-limited mip-maps, frame morphing, unison with detune / blend / width, a few
 // warp modes), sub and noise oscillators, two voice filters with routing, four envelopes with curves, ten LFOs (drawn
 // curves, trigger / free / envelope modes), the mod matrix (sources and destinations used most in presets, aux source),
-// macros, mono / legato / glide. Effects come in step 2. Real-time safe: all allocation happens in setPreset().
+// macros, mono / legato / glide. (v441) The effects racks (main + buses 1 and 2) are in wavefx.hpp. Real-time safe:
+// all allocation happens in setPreset() / prepare().
 #pragma once
 #include "blonda/json.hpp"
+#include "blonda/wavefx.hpp"
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -56,10 +58,10 @@ struct Synth {
 
     // ---- the patch, as plain numbers (filled by setPreset) ----
     struct Osc { bool on = false; int table = -1; float vol = .75f, pan = 0, oct = 0, semi = 0, fine = 0, coarse = 0, pos = 1, warp = 0, warp2 = 0;
-                 int warpMode = 0, warpMode2 = 0, uni = 1; float detune = .25f, blend = .75f, width = 1, randPhase = 1, phase = 0; int route = 0; float bal = -1; };
-    struct Sub { bool on = false; int shape = 0; float vol = .75f, oct = 0, pan = 0; int route = 1; float bal = -1; };
-    struct Noise { bool on = false; int type = 0; float vol = .75f, color = .5f, pan = 0; int route = 1; float bal = -1; };
-    struct Filt { bool on = false; int type = 0; float freq = .5f, reso = .1f, drive = 0, var = 0, wet = 1, level = 1; bool keytrack = false; };
+                 int warpMode = 0, warpMode2 = 0, uni = 1; float detune = .25f, blend = .75f, width = 1, randPhase = 1, phase = 0; int route = 0; float bal = -1, bus[2] = {0, 0}; };
+    struct Sub { bool on = false; int shape = 0; float vol = .75f, oct = 0, pan = 0; int route = 1; float bal = -1, bus[2] = {0, 0}; };
+    struct Noise { bool on = false; int type = 0; float vol = .75f, color = .5f, pan = 0; int route = 1; float bal = -1, bus[2] = {0, 0}; };
+    struct Filt { bool on = false; int type = 0; float freq = .5f, reso = .1f, drive = 0, var = 0, wet = 1, level = 1; bool keytrack = false; int route = 0; };   // route: 0 main, 1 into filter 2 (filter 1 only), -1 none
     struct Env { float a = .0005f, h = 0, d = 1, s = 1, r = .015f, c1 = 50, c2 = 66.6f, c3 = 66.6f; };
     struct Lfo { Curve shape; bool sync = true; float rate = 1; int mode = 0; float rise = 0, delay = 0, smooth = 0, phase = 0; bool dotted = false, triplet = false, x10 = false; };
     struct Mod { int src = 0, aux = 0; int dtype = -1, did = 0, dparam = -1; float amount = 0; bool bipolar = false, auxInv = false; };
@@ -70,16 +72,18 @@ struct Synth {
     struct EnvState { int stage = 0; float v = 0, t = 0, from = 0; };
     struct Voice {
         bool active = false, released = false; int note = 0; float vel = 0, pitch = 0, target = 0; uint32_t age = 0;
-        float ph[3][16] = {}; float subPh = 0; float nz = 0, nzb[3] = {}; EnvState env[4]; float lfoPh[10] = {}, lfoT = 0, lfoOut[10] = {};
+        float ph[3][16] = {}; float subPh = 0, npos = 0; float nz = 0, nzb[3] = {}; EnvState env[4]; float lfoPh[10] = {}, lfoT = 0, lfoOut[10] = {};
         float rnd1 = 0, rnd2 = 0, alt = 0; float f1[2][4] = {}, f2[2][4] = {}; float lastSrc[64] = {};
     };
     float sr_ = 48000, bpm_ = 120, modWheel_ = 0; uint32_t age_ = 0; uint32_t rng_ = 22222; float alt_ = 0;
     std::vector<std::shared_ptr<const Table>> tables_;
+    std::shared_ptr<const std::vector<float>> nsmp_; float nsmpRate_ = 44100;   // the noise oscillator's sample (mono)
     std::array<Voice, 32> v_{};
     std::vector<int> held_;
     float rnd() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return (rng_ & 0xffffff) / 16777216.f; }
     void start(Voice& v, int note, float vel, bool retrig);
-    void renderVoice(Voice& v, float* L, float* R, int n);
+    void renderVoice(Voice& v, float* L, float* R, float* xL, float* xR, int n);
+    FxRack fx_, busFx_[2]; bool busOn_[2] = {false, false}; std::vector<float> mL_, mR_, xL_, xR_, busL_[2], busR_[2]; int maxBlock_ = 512, fxTail_ = 0;
     float envNext(EnvState& e, const Env& p, bool released, float dt, float aM, float dM, float sM, float rM);
 };
 

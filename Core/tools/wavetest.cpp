@@ -41,6 +41,27 @@ int main(int argc, char** argv) {
         wave::Synth a; a.prepare(44100); a.setPreset(pf, none); a.noteOn(69, 1);
         std::vector<float> l(44100), r(44100); a.process(l.data(), r.data(), 44100); (void)l;
     }
+    // 1b) (v441) the effects rack: every module from JSON, finite, the tail rings on after the voices end and then stops
+    {
+        wave::PresetFile q = pf; json::Value rack; std::string e2;
+        json::parse(R"({"FX":[{"FXDistortion":{"plainParams":{"kParamDrive":60,"kParamMode":"kSoftClip"}}},{"FXComp":{"plainParams":{"kParamThresh":0.45,"kParamRatio":3,"kParamMultiband":1}}},
+          {"FXEQ":{"plainParams":{"kParamType1":2,"kParamFreq1":40,"kParamGain2":3}}},{"FXFilter":{"plainParams":{"kParamType":"Combs","kParamFreq":0.4,"kParamWet":30}}},
+          {"FXSplit":{"plainParams":{"kParamFreq":200,"kParamModuleCount1":1,"kParamModuleCount2":2}}},{"FXUtils":{"plainParams":{"kParamLFMono":1,"kParamWidth":150}}},
+          {"FXChorus":{"plainParams":{"kParamWet":40}}},{"FXHyperD":{"plainParams":{"kParamWet":30,"kParamUnison":4}}},{"FXFlanger":{"plainParams":{"kParamWet":20}}},{"FXPhaser":{"plainParams":{"kParamWet":20}}},
+          {"FXDelay":{"plainParams":{"kParamWet":40,"kParamFeedback":50,"kParamMode":1}}},{"FXReverb":{"plainParams":{"kParamWet":40,"kParamSize":60,"kParamType":"kHall"}}},{"FXConv":{"plainParams":{"kParamWet":30}}}]})", rack);
+        q.patch.obj["FXRack0"] = rack;
+        wave::Synth s; s.prepare(48000); std::string log; s.setPreset(q, none, &log);
+        expect(log.find("convolve (coming)") != std::string::npos, "unsupported module reported");
+        std::vector<float> L(48000 * 15), R(48000 * 15); s.noteOn(48, .9f); s.noteOn(60, .9f);
+        for (int i = 0; i < 48000; i += 256) s.process(L.data() + i, R.data() + i, 256);
+        s.allNotesOff(); for (int i = 48000; i < (int)L.size(); i += 256) s.process(L.data() + i, R.data() + i, std::min(256, (int)L.size() - i));
+        bool fin = true; double held = 0, tail = 0, end = 0; float pk = 0;
+        for (size_t i = 0; i < L.size(); ++i) { fin = fin && std::isfinite(L[i]) && std::isfinite(R[i]); pk = std::max(pk, std::fabs(L[i])); }
+        for (int i = 0; i < 48000; ++i) held += L[i] * L[i]; for (int i = 60000; i < 72000; ++i) tail += L[i] * L[i]; for (int i = 48000 * 14; i < 48000 * 15; ++i) end += L[i] * L[i];
+        std::printf("     rack: held %.2f, tail %.4f, end %.8f, peak %.2f\n", held, tail, end, pk);
+        expect(fin && held > 1 && pk < 8, "rack plays, finite, sane level");
+        expect(tail > 1e-4 && end < 1e-6, "tail rings on, then stops");
+    }
     // 2) a table that is missing falls back (a saw) and is reported
     {
         wave::PresetFile q = pf; q.patch.obj["Oscillator0"].obj["WTOsc0"].obj.erase("embeddedWTData"); q.patch.obj["Oscillator0"].obj["WTOsc0"].obj["relativePathToWT"] = json::Value::string_("Analog/Nope.wav");

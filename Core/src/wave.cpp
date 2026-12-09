@@ -120,23 +120,23 @@ void Table::build() {
     }
 }
 
-bool Table::loadWav(const std::string& b) {
+static bool decodeWav(const std::string& b, std::vector<float>& s, int& rate) {
     if (b.size() < 44 || b.compare(0, 4, "RIFF") != 0 || b.compare(8, 4, "WAVE") != 0) return false;
-    int fmt = 1, ch = 1, bits = 16; size_t pos = 12; const char* data = nullptr; size_t dlen = 0;
+    int fmt = 1, ch = 1, bits = 16; rate = 44100; size_t pos = 12; const char* data = nullptr; size_t dlen = 0;
     auto u32 = [&](size_t i) { return (uint32_t)(uint8_t)b[i] | (uint32_t)(uint8_t)b[i + 1] << 8 | (uint32_t)(uint8_t)b[i + 2] << 16 | (uint32_t)(uint8_t)b[i + 3] << 24; };
     auto u16 = [&](size_t i) { return (int)((uint8_t)b[i] | (uint8_t)b[i + 1] << 8); };
     while (pos + 8 <= b.size()) {
         const std::string id = b.substr(pos, 4); const size_t sz = u32(pos + 4), body = pos + 8;
         if (body + sz > b.size()) { if (id == "data") { data = b.data() + body; dlen = b.size() - body; } break; }
-        if (id == "fmt ") { fmt = u16(body); ch = std::max(1, u16(body + 2)); bits = u16(body + 14); if (fmt == 0xFFFE && sz >= 26) fmt = u16(body + 24); }
+        if (id == "fmt ") { fmt = u16(body); ch = std::max(1, u16(body + 2)); rate = (int)u32(body + 4); bits = u16(body + 14); if (fmt == 0xFFFE && sz >= 26) fmt = u16(body + 24); }
         else if (id == "data") { data = b.data() + body; dlen = sz; }
         pos = body + sz + (sz & 1);
     }
     if (!data) return false;
     const int bps = bits / 8; if (bps < 1) return false; const size_t n = dlen / (size_t)(bps * ch);
-    std::vector<float> s(n);
+    s.assign(n, 0.f);
     for (size_t i = 0; i < n; ++i) {
-        const char* q = data + i * bps * ch; float v = 0;
+        const char* q = data + i * bps * ch; float v = 0;   // first channel
         if (fmt == 3 && bits == 32) std::memcpy(&v, q, 4);
         else if (fmt == 3 && bits == 64) { double d; std::memcpy(&d, q, 8); v = (float)d; }
         else if (bits == 16) v = (int16_t)((uint8_t)q[0] | (uint8_t)q[1] << 8) / 32768.f;
@@ -145,7 +145,12 @@ bool Table::loadWav(const std::string& b) {
         else if (bits == 8) v = ((uint8_t)q[0] - 128) / 128.f;
         s[i] = v;
     }
-    fromSamples(s.data(), n);
+    return n > 0;
+}
+
+bool Table::loadWav(const std::string& b) {
+    std::vector<float> s; int rate = 0; if (!decodeWav(b, s, rate)) return false;
+    fromSamples(s.data(), s.size());
     return frames > 0;
 }
 
@@ -198,7 +203,8 @@ inline float timeKnob(float t) { return std::cbrt(std::max(0.f, t) / 32.f); }
 inline float knobTime(float k) { k = std::min(1.f, std::max(0.f, k)); return 32.f * k * k * k; }
 }
 
-void Synth::prepare(float sr, int) { sr_ = sr; for (auto& v : v_) v = Voice{}; held_.clear(); held_.reserve(128); }
+void Synth::prepare(float sr, int maxBlock) { sr_ = sr; maxBlock_ = std::max(16, maxBlock); mL_.assign(maxBlock_, 0.f); mR_.assign(maxBlock_, 0.f); xL_.assign(maxBlock_, 0.f); xR_.assign(maxBlock_, 0.f); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;
+    for (int b = 0; b < 2; ++b) { busL_[b].assign(maxBlock_, 0.f); busR_[b].assign(maxBlock_, 0.f); busFx_[b].prepare(sr_, maxBlock_); } for (auto& v : v_) v = Voice{}; held_.clear(); held_.reserve(128); }
 
 bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* log) {
     const Value& P = f.patch; tables_.clear(); tables_.reserve(4); mods.clear();
@@ -213,8 +219,8 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
         o.pos = num(W, "kParamTablePos", 1); o.warp = num(W, "kParamWarp", 0); o.warp2 = num(W, "kParamWarp2", 0);
         o.warpMode = warpId(str(W, "kParamWarpMenu", "")); o.warpMode2 = warpId(str(W, "kParamWarpMenu2", ""));
         o.randPhase = num(W, "kParamRandomPhase", 100) / 100.f; o.phase = num(W, "kParamInitialPhase", 0) / 360.f;
-        const Value& R = P["RoutingSlot" + std::to_string(i)]; const std::string rd = str(R, "kParamRoutingDest", "kRoutingDestFilter");
-        o.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : 0; o.bal = num(R, "kParamFilterBalance", -100) / 100.f;
+        const Value& R = P["RoutingSlot" + std::to_string(i)]; const std::string rd = str(R, "kParamRoutingDest", i == 0 ? "kRoutingDestFilter" : "kRoutingDestMaster");   // osc A into filter 1, the rest to main (guide p. 31)
+        o.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : rd == "kRoutingDestDirect" ? 2 : 0; o.bal = num(R, "kParamFilterBalance", -100) / 100.f; o.bus[0] = num(R, "kParamFXBus1Level", 0) / 100.f; o.bus[1] = num(R, "kParamFXBus2Level", 0) / 100.f;
         { const std::string ty = str(O, "kParamType", "kOsc_WT"); if (ty != "kOsc_WT" && ty != "kOsc_Wavetable") { if (o.on) L("osc " + std::to_string(i) + " type " + ty + " not yet"); o.on = false; } }
         if (!o.on) continue;
         auto tp = std::make_shared<Table>(); Table& t = *tp; bool ok = false;
@@ -228,13 +234,22 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
     }
     { const Value& O = P["Oscillator4"]; sub = Sub{}; sub.on = num(O, "kParamEnable", 0) > .5f; sub.vol = num(O, "kParamVolume", .75f); sub.oct = num(O, "kParamOctave", 0); sub.pan = num(O, "kParamPan", 0) / 50.f;
       const std::string s = str(O["SubOsc4"], "kParamShape", "kSine"); sub.shape = s == "kTriangle" ? 1 : s == "kSaw" ? 2 : s == "kSquare" ? 3 : s == "kPulse" ? 4 : s == "kRoundRect" ? 5 : 0;
-      const Value& R = P["RoutingSlot4"]; const std::string rd = str(R, "kParamRoutingDest", "kRoutingDestFilter"); sub.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : 0; sub.bal = num(R, "kParamFilterBalance", -100) / 100.f; }
+      const Value& R = P["RoutingSlot4"]; const std::string rd = str(R, "kParamRoutingDest", "kRoutingDestMaster"); sub.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : rd == "kRoutingDestDirect" ? 2 : 0; sub.bal = num(R, "kParamFilterBalance", -100) / 100.f; sub.bus[0] = num(R, "kParamFXBus1Level", 0) / 100.f; sub.bus[1] = num(R, "kParamFXBus2Level", 0) / 100.f; }
     { const Value& O = P["Oscillator3"]; noise = Noise{}; noise.on = num(O, "kParamEnable", 0) > .5f; noise.vol = num(O, "kParamVolume", .75f); noise.pan = num(O, "kParamPan", 0) / 50.f;
       const std::string s = str(O["NoiseOsc3"], "kParamNoiseType", ""); noise.type = s == "Pink" ? 1 : s == "Brown" ? 2 : s == "Geiger" ? 3 : 0; noise.color = num(O["NoiseOsc3"], "kParamColor", .5f);
-      const Value& R = P["RoutingSlot3"]; const std::string rd = str(R, "kParamRoutingDest", "kRoutingDestFilter"); noise.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : 0; noise.bal = num(R, "kParamFilterBalance", -100) / 100.f; }
+      { const std::string rel = O["NoiseOsc3"]["relativePathToNoiseSample"].strOr(""); nsmp_.reset();
+        if (noise.on && pp(O["NoiseOsc3"])["kParamNoiseType"].type != Value::String && !rel.empty()) {   // a noise sample (Serum's Noises folder)
+            std::string bytes; auto v = std::make_shared<std::vector<float>>(); int rate = 44100; bool ok = false;
+            for (const std::string& pre : {std::string("Samples/Factory Non-Tonal/Noises/"), std::string("Samples/"), std::string()})
+                if (load && load(pre + rel, bytes) && decodeWav(bytes, *v, rate)) { ok = true; break; }
+            if (ok) { nsmp_ = v; nsmpRate_ = (float)rate; noise.type = 4; } else L("missing noise " + rel);
+        } }
+      const Value& R = P["RoutingSlot3"]; const std::string rd = str(R, "kParamRoutingDest", "kRoutingDestMaster"); noise.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : rd == "kRoutingDestDirect" ? 2 : 0; noise.bal = num(R, "kParamFilterBalance", -100) / 100.f; noise.bus[0] = num(R, "kParamFXBus1Level", 0) / 100.f; noise.bus[1] = num(R, "kParamFXBus2Level", 0) / 100.f; }
     for (int i = 0; i < 2; ++i) { const Value& F = P["VoiceFilter" + std::to_string(i)]; Filt& q = filt[i]; q = Filt{};
         q.on = num(F, "kParamEnable", 0) > .5f; q.type = filtId(str(F, "kParamType", "")); q.freq = num(F, "kParamFreq", .5f); q.reso = num(F, "kParamReso", 10) / 100.f;
-        q.drive = num(F, "kParamDrive", 0) / 100.f; q.var = num(F, "kParamVar", 0) / 100.f; q.wet = num(F, "kParamWet", 100) / 100.f; q.keytrack = num(F, "kParamKeyTrack", 0) > .5f; }
+        q.drive = num(F, "kParamDrive", 0) / 100.f; q.var = num(F, "kParamVar", 0) / 100.f; q.wet = num(F, "kParamWet", 100) / 100.f; q.keytrack = num(F, "kParamKeyTrack", 0) > .5f;
+        const std::string rd = str(P["RoutingSlot" + std::to_string(5 + i)], "kParamRoutingDest", "kRoutingDestMaster");   // slots 5 / 6: the filters' own outputs
+        q.route = rd == "kRoutingDestNone" ? -1 : (rd == "kRoutingDestFilter" && i == 0) ? 1 : rd == "kRoutingDestDirect" ? 2 : 0; }
     for (int i = 0; i < 4; ++i) { const Value& E = P["Env" + std::to_string(i)]; Env& e = env[i]; e = Env{};
         e.a = num(E, "kParamAttack", .0005f); e.h = num(E, "kParamHold", 0); e.d = num(E, "kParamDecay", 1); e.s = num(E, "kParamSustain", 1); e.r = num(E, "kParamRelease", .015f);
         e.c1 = num(E, "kParamCurve1", 50); e.c2 = num(E, "kParamCurve2", 66.6f); e.c3 = num(E, "kParamCurve3", 66.6f); }
@@ -251,6 +266,9 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
     const Value& G = P["Global0"];
     master = num(G, "kParamMasterVolume", .7f); mono = num(G, "kParamMonoToggle", 0) > .5f; legato = num(G, "kParamLegato", 0) > .5f; porta = num(G, "kParamPortamentoTime", 0);
     portaAlways = num(G, "kParamPortaAlways", 0) > .5f; poly = std::max(1, std::min(32, (int)std::lround(num(G, "kParamPolyCount", 8)))); transpose = num(G, "kParamTranspose", 0);
+    fx_ = FxRack{}; fx_.build(P["FXRack0"], log); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;   // (v441) the main effects rack
+    for (int b = 0; b < 2; ++b) { busFx_[b] = FxRack{}; busOn_[b] = osc[0].bus[b] > 0 || osc[1].bus[b] > 0 || osc[2].bus[b] > 0 || sub.bus[b] > 0 || noise.bus[b] > 0;
+        if (busOn_[b]) busFx_[b].build(P["FXRack" + std::to_string(b + 1)], log); busFx_[b].prepare(sr_, maxBlock_); }
     for (auto& v : v_) v = Voice{}; held_.clear();
     return true;
 }
@@ -264,7 +282,7 @@ void Synth::start(Voice& v, int note, float vel, bool retrig) {
         for (int l = 0; l < 10; ++l) if (lfo[l].mode != 1) v.lfoPh[l] = lfo[l].phase;
         v.lfoT = 0; v.rnd1 = rnd(); v.rnd2 = rnd(); alt_ = 1 - alt_; v.alt = alt_;
         for (int o = 0; o < 3; ++o) for (int u = 0; u < 16; ++u) v.ph[o][u] = osc[o].randPhase > 0 ? osc[o].phase + osc[o].randPhase * rnd() : osc[o].phase;
-        v.subPh = 0;
+        v.subPh = 0; if (nsmp_ && !nsmp_->empty()) v.npos = rnd() * nsmp_->size();
     }
 }
 
@@ -310,7 +328,7 @@ struct SVF { static void run(float* s, float x, float g, float k, float& lp, flo
     const float a1 = 1 / (1 + g * (g + k)); hp = (x - (k + g) * s[0] - s[1]) * a1; const float v1 = g * hp + s[0]; bp = v1; const float v2 = g * v1 + s[1]; lp = v2; s[0] = g * hp + v1; s[1] = g * v1 + v2; } };
 }
 
-void Synth::renderVoice(Voice& v, float* outL, float* outR, int n) {
+void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR, int n) {
     const int blk = 16; float dt = 1.f / sr_;
     for (int i0 = 0; i0 < n; i0 += blk) {
         const int m = std::min(blk, n - i0), mb = m; const float bdt = m * dt;
@@ -345,9 +363,11 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, int n) {
         if (v.env[0].stage == 0) { v.active = false; return; }
         const float amp0 = v.env[0].v, ampEnd = amp0;
         // ---- audio rate
-        float bufF[2][blk] = {}, bufFR[2][blk] = {}, bufD[blk] = {}, bufDR[blk] = {};
-        auto mix = [&](int route, float bal, float l, float r, int k) {
-            if (route < 0) return; if (route == 0) { bufD[k] += l; bufDR[k] += r; return; }
+        float bufF[2][blk] = {}, bufFR[2][blk] = {}, bufD[blk] = {}, bufDR[blk] = {}, bufX[blk] = {}, bufXR[blk] = {};
+        float bufB[2][blk] = {}, bufBR[2][blk] = {};
+        auto mix = [&](int route, float bal, float l, float r, int k, const float* bus) {
+            if (bus[0] > 0) { bufB[0][k] += l * bus[0]; bufBR[0][k] += r * bus[0]; } if (bus[1] > 0) { bufB[1][k] += l * bus[1]; bufBR[1][k] += r * bus[1]; }
+            if (route < 0) return; if (route == 0) { bufD[k] += l; bufDR[k] += r; return; } if (route == 2) { bufX[k] += l; bufXR[k] += r; return; }
             const float b = std::min(1.f, std::max(-1.f, bal)), a2 = (1 + b) * .5f, a1 = 1 - a2; bufF[0][k] += l * a1; bufFR[0][k] += r * a1; bufF[1][k] += l * a2; bufFR[1][k] += r * a2; };
         for (int o = 0; o < 3; ++o) {
             const Osc& O = osc[o]; if (!O.on || O.table < 0) continue; const Table& T = *tables_[O.table];
@@ -386,7 +406,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, int n) {
                     float s = (A[i] + (A[j] - A[i]) * fr) * (1 - ff) + (B[i] + (B[j] - B[i]) * fr) * ff;
                     auto dist = [](int mode, float w, float y) { if (mode == 16 || mode == 17) { const float d = 1 + w * 8; return std::tanh(y * d) / std::tanh(d); } if (mode == 18) return std::max(-1.f, std::min(1.f, y * (1 + w * 8))); if (mode == 19) return std::sin(y * (1 + w * 6) * kPi / 2); return y; };
                     s = dist(O.warpMode, warp, s); s = dist(O.warpMode2, warp2, s);
-                    mix(O.route, O.bal, s * g * upL[u], s * g * upR[u], k);
+                    mix(O.route, O.bal, s * g * upL[u], s * g * upR[u], k, O.bus);
                     ph += inc; if (ph >= 1) ph -= 1;
                 }
                 v.ph[o][u] = ph;
@@ -395,16 +415,18 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, int n) {
         }
         if (sub.on) { const float note = v.pitch + sub.oct * 12 + oOct[4] * 12 + oCoarse[4] + oFine[4] / 100.f + gTune, inc = 440.f * std::exp2((note - 69.f) / 12.f) / sr_, vol = std::max(0.f, sub.vol + oVol[4]);
             const float p = std::min(1.f, std::max(-1.f, sub.pan + oPan[4])), gl = std::cos((p + 1) * kPi / 4) * 1.41421f, gr = std::sin((p + 1) * kPi / 4) * 1.41421f;
-            for (int k = 0; k < m; ++k) { const float s = subWave(sub.shape, v.subPh) * vol; mix(sub.route, sub.bal, s * gl, s * gr, k); v.subPh += inc; if (v.subPh >= 1) v.subPh -= 1; } }
+            for (int k = 0; k < m; ++k) { const float s = subWave(sub.shape, v.subPh) * vol; mix(sub.route, sub.bal, s * gl, s * gr, k, sub.bus); v.subPh += inc; if (v.subPh >= 1) v.subPh -= 1; } }
         if (noise.on) { const float vol = std::max(0.f, noise.vol + oVol[3]);
             for (int k = 0; k < m; ++k) { float w = rnd() * 2 - 1; if (noise.type == 1) { v.nzb[0] = .997f * v.nzb[0] + .03f * w; v.nzb[1] = .985f * v.nzb[1] + .03f * w; w = (v.nzb[0] + v.nzb[1] + w * .2f) * 2.f; }
                 else if (noise.type == 2) { v.nz = std::max(-1.f, std::min(1.f, v.nz + w * .04f)); w = v.nz; } else if (noise.type == 3) w = rnd() < .002f ? (rnd() * 2 - 1) : 0;
-                mix(noise.route, noise.bal, w * vol, w * vol, k); } }
+                else if (noise.type == 4 && nsmp_) { const auto& S = *nsmp_; const size_t N = S.size(); size_t a = (size_t)v.npos; const float f = v.npos - a; a %= N;
+                    w = S[a] + (S[(a + 1) % N] - S[a]) * f; v.npos += nsmpRate_ / sr_; if (v.npos >= N) v.npos -= N; }
+                mix(noise.route, noise.bal, w * vol, w * vol, k, noise.bus); } }
         // ---- the two voice filters: in series (a signal routed to filter 2 enters after filter 1)
         float key = (v.pitch - 60.f) / 12.f;
         for (int fi = 0; fi < 2; ++fi) {
             const Filt& F = filt[fi];
-            if (fi == 1) for (int k = 0; k < m; ++k) { bufF[1][k] += bufF[0][k]; bufFR[1][k] += bufFR[0][k]; }
+            if (fi == 1) { if (filt[0].route == 1) for (int k = 0; k < m; ++k) { bufF[1][k] += bufF[0][k]; bufFR[1][k] += bufFR[0][k]; } else if (filt[0].route == 0) for (int k = 0; k < m; ++k) { bufD[k] += bufF[0][k]; bufDR[k] += bufFR[0][k]; } else if (filt[0].route == 2) for (int k = 0; k < m; ++k) { bufX[k] += bufF[0][k]; bufXR[k] += bufFR[0][k]; } }
             float* xl = bufF[fi]; float* xr = bufFR[fi];
             if (F.on) {
                 const float fn = std::min(1.f, std::max(0.f, F.freq + fF[fi])); const float fk = 1.2f; float hz = 8.f * std::pow(2750.f, std::pow(fn, fk)); if (F.keytrack) hz *= std::exp2(key);
@@ -432,13 +454,28 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, int n) {
                 }
             }
         }
-        // ---- out: filter 2's output (it holds filter 1 too) + direct, the amp envelope, master
+        if (filt[1].route < 0) for (int k = 0; k < m; ++k) bufF[1][k] = bufFR[1][k] = 0;
+        else if (filt[1].route == 2) for (int k = 0; k < m; ++k) { bufX[k] += bufF[1][k]; bufXR[k] += bufFR[1][k]; bufF[1][k] = bufFR[1][k] = 0; }
+        // ---- out: main (oscillators routed there, filter 1 unless it feeds filter 2) + filter 2, the amp envelope, master
         const float mv = std::max(0.f, master + gVol) * std::max(0.f, 1 + gAmp);
         for (int k = 0; k < mb; ++k) { const float a = amp0 + (ampEnd - amp0) * k / mb, g = a * mv;
-            outL[i0 + k] += (bufF[1][k] + bufD[k]) * g; outR[i0 + k] += (bufFR[1][k] + bufDR[k]) * g; }
+            outL[i0 + k] += (bufF[1][k] + bufD[k]) * g; outR[i0 + k] += (bufFR[1][k] + bufDR[k]) * g; xL[i0 + k] += bufX[k] * g; xR[i0 + k] += bufXR[k] * g;
+            for (int b = 0; b < 2; ++b) { busL_[b][i0 + k] += bufB[b][k] * g; busR_[b][i0 + k] += bufBR[b][k] * g; } }
     }
 }
 
-void Synth::process(float* L, float* R, int n) { for (auto& v : v_) if (v.active) renderVoice(v, L, R, n); }
+// voices into the main bus (through the effects rack) and the direct bus (past it); then both onto L / R
+void Synth::process(float* L, float* R, int n) {
+    const int B = (int)mL_.size(); if (B == 0) return;
+    for (int at = 0; at < n; at += B) {
+        const int m = std::min(B, n - at); bool any = false;
+        std::fill(mL_.begin(), mL_.begin() + m, 0.f); std::fill(mR_.begin(), mR_.begin() + m, 0.f); std::fill(xL_.begin(), xL_.begin() + m, 0.f); std::fill(xR_.begin(), xR_.begin() + m, 0.f);
+        for (int b = 0; b < 2; ++b) { std::fill(busL_[b].begin(), busL_[b].begin() + m, 0.f); std::fill(busR_[b].begin(), busR_[b].begin() + m, 0.f); }
+        for (auto& v : v_) if (v.active) { renderVoice(v, mL_.data(), mR_.data(), xL_.data(), xR_.data(), m); any = true; }
+        if (!fx_.empty() && (any || fxTail_ > 0)) {   /* the racks stop 12 s after the last voice (reverb and delay tails) */ fx_.bpm = bpm_; fx_.process(mL_.data(), mR_.data(), m); fxTail_ = any ? (int)(sr_ * 12) : fxTail_ - m; }
+        for (int b = 0; b < 2; ++b) if (busOn_[b]) { busFx_[b].bpm = bpm_; busFx_[b].process(busL_[b].data(), busR_[b].data(), m); for (int k = 0; k < m; ++k) { mL_[k] += busL_[b][k]; mR_[k] += busR_[b][k]; } }   // buses 1 / 2: their own racks
+        for (int k = 0; k < m; ++k) { L[at + k] += mL_[k] + xL_[k]; R[at + k] += mR_[k] + xR_[k]; }
+    }
+}
 
 }} // namespace blonda::wave

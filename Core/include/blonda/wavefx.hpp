@@ -1,0 +1,37 @@
+// BLONDA WAVE – the main effects rack of a Serum 2 preset (v441, step 2). Serum keeps the modules of FXRack0 in order;
+// each one is rebuilt here from its plainParams (values that differ from the default). The units were read from the
+// Serum 2 guide and the parameter statistics of ~700 presets; the effects are BLONDA's own DSP, tuned by ear and against
+// renders from Serum, not copies of Serum's. Splitters (low/high, low/mid/high, mid/side) send the next modules to
+// their bands. Convolve is not here yet (it needs the IR files decoded); it is skipped and reported.
+// Copyable (the host copies a synth for the engine); allocation only in build() / prepare(), never in process().
+#pragma once
+#include "blonda/json.hpp"
+#include <string>
+#include <vector>
+
+namespace blonda { namespace wave {
+
+struct FxModule {
+    enum Kind { None, Dist, Comp, EQ, Filter, Reverb, Delay, Utils, Chorus, Hyper, Flanger, Phaser, Split, Split3, SplitMS, Conv, Bode };
+    int kind = None, sub = 0, c1 = 0, c2 = 0, c3 = 0;   // sub: mode / type; c*: modules in each band of a splitter
+    float wet = 1, level = 1, p[16] = {};
+    std::vector<float> buf;                       // delay lines (one block for all of this module's lines)
+    float st[64] = {};                            // filter and envelope state
+    int pos = 0, len = 0; float ph = 0, ph2 = 0, hold[2] = {}; int cnt = 0;
+};
+
+struct FxRack {
+    std::vector<FxModule> m;
+    float sr = 48000, bpm = 120;
+    std::vector<float> tL, tR, bL[3], bR[3];       // scratch: the dry copy and the splitter bands
+    void build(const json::Value& rack, std::string* log);
+    void prepare(float sampleRate, int maxBlock);
+    void process(float* L, float* R, int n);
+    bool empty() const { return m.empty(); }
+  private:
+    void run(int from, int to, float* L, float* R, int n);   // modules [from, to) in series, splitters inside
+    void one(FxModule& x, float* L, float* R, int n);
+    void alloc(FxModule& x);
+};
+
+}} // namespace blonda::wave
