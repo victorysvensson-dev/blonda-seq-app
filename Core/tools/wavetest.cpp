@@ -48,10 +48,15 @@ int main(int argc, char** argv) {
           {"FXEQ":{"plainParams":{"kParamType1":2,"kParamFreq1":40,"kParamGain2":3}}},{"FXFilter":{"plainParams":{"kParamType":"Combs","kParamFreq":0.4,"kParamWet":30}}},
           {"FXSplit":{"plainParams":{"kParamFreq":200,"kParamModuleCount1":1,"kParamModuleCount2":2}}},{"FXUtils":{"plainParams":{"kParamLFMono":1,"kParamWidth":150}}},
           {"FXChorus":{"plainParams":{"kParamWet":40}}},{"FXHyperD":{"plainParams":{"kParamWet":30,"kParamUnison":4}}},{"FXFlanger":{"plainParams":{"kParamWet":20}}},{"FXPhaser":{"plainParams":{"kParamWet":20}}},
-          {"FXDelay":{"plainParams":{"kParamWet":40,"kParamFeedback":50,"kParamMode":1}}},{"FXReverb":{"plainParams":{"kParamWet":40,"kParamSize":60,"kParamType":"kHall"}}},{"FXConv":{"plainParams":{"kParamWet":30}}}]})", rack);
+          {"FXDelay":{"plainParams":{"kParamWet":40,"kParamFeedback":50,"kParamMode":1}}},{"FXReverb":{"plainParams":{"kParamWet":40,"kParamSize":60,"kParamType":"kHall"}}},{"FXConv":{"plainParams":{"kParamWet":30,"kParamDecay":1.5},"relativePathToIR":"Test/ir.wav"}},{"FXBode":{"plainParams":{"kParamWet":20}}}]})", rack);
         q.patch.obj["FXRack0"] = rack;
-        wave::Synth s; s.prepare(48000); std::string log; s.setPreset(q, none, &log);
-        expect(log.find("convolve (coming)") != std::string::npos, "unsupported module reported");
+        // an impulse response as a float WAV (decaying noise, 0.8 s), served as Impulses/Test/ir.wav
+        std::string wav; { const int n = 38400; std::vector<float> d(2 * n); uint32_t r = 1; for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c) { r = r * 1664525u + 1013904223u; d[2 * i + c] = ((r >> 8) / 8388608.f - 1) * std::exp(-i / 6000.f); }
+            auto w32 = [&](uint32_t x) { wav.append((const char*)&x, 4); }; auto w16 = [&](uint16_t x) { wav.append((const char*)&x, 2); };
+            wav += "RIFF"; w32(36 + n * 8); wav += "WAVEfmt "; w32(16); w16(3); w16(2); w32(48000); w32(48000 * 8); w16(8); w16(32); wav += "data"; w32(n * 8); wav.append((const char*)d.data(), n * 8); }
+        auto files = [&](const std::string& rel, std::string& out) { if (rel != "Impulses/Test/ir.wav") return false; out = wav; return true; };
+        wave::Synth s; s.prepare(48000); std::string log; s.setPreset(q, files, &log);
+        expect(log.find("frequency shifter (coming)") != std::string::npos && log.find("missing impulse") == std::string::npos, "impulse loaded, unsupported module reported");
         std::vector<float> L(48000 * 15), R(48000 * 15); s.noteOn(48, .9f); s.noteOn(60, .9f);
         for (int i = 0; i < 48000; i += 256) s.process(L.data() + i, R.data() + i, 256);
         s.allNotesOff(); for (int i = 48000; i < (int)L.size(); i += 256) s.process(L.data() + i, R.data() + i, std::min(256, (int)L.size() - i));

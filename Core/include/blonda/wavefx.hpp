@@ -2,10 +2,13 @@
 // each one is rebuilt here from its plainParams (values that differ from the default). The units were read from the
 // Serum 2 guide and the parameter statistics of ~700 presets; the effects are BLONDA's own DSP, tuned by ear and against
 // renders from Serum, not copies of Serum's. Splitters (low/high, low/mid/high, mid/side) send the next modules to
-// their bands. Convolve is not here yet (it needs the IR files decoded); it is skipped and reported.
+// their bands. (v442) Convolve loads the preset's impulse response from Serum's Impulses folder (WAV or FLAC).
 // Copyable (the host copies a synth for the engine); allocation only in build() / prepare(), never in process().
 #pragma once
+#include "blonda/convolver.hpp"
 #include "blonda/json.hpp"
+#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -18,13 +21,15 @@ struct FxModule {
     std::vector<float> buf;                       // delay lines (one block for all of this module's lines)
     float st[64] = {};                            // filter and envelope state
     int pos = 0, len = 0; float ph = 0, ph2 = 0, hold[2] = {}; int cnt = 0;
+    std::shared_ptr<const std::vector<std::vector<float>>> ir; float irRate = 44100; Convolver conv;   // Convolve
 };
+using FxLoader = std::function<bool(const std::string& rel, std::string& bytes)>;
 
 struct FxRack {
     std::vector<FxModule> m;
-    float sr = 48000, bpm = 120;
+    float sr = 48000, bpm = 120; int maxBlock = 512;
     std::vector<float> tL, tR, bL[3], bR[3];       // scratch: the dry copy and the splitter bands
-    void build(const json::Value& rack, std::string* log);
+    void build(const json::Value& rack, std::string* log, const FxLoader& load = nullptr);
     void prepare(float sampleRate, int maxBlock);
     void process(float* L, float* R, int n);
     bool empty() const { return m.empty(); }

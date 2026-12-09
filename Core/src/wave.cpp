@@ -1,10 +1,12 @@
 // BLONDA WAVE – see blonda/wave.hpp. (v440, step 1)
 #include "blonda/wave.hpp"
+#include "blonda/audiofile.hpp"
 #include <algorithm>
 #include <cmath>
 #include <complex>
 #include <cstring>
 #include <cstdlib>
+#include <cctype>
 
 extern "C" {
 typedef struct ZSTD_DCtx_s ZSTD_DCtx;
@@ -120,32 +122,8 @@ void Table::build() {
     }
 }
 
-static bool decodeWav(const std::string& b, std::vector<float>& s, int& rate) {
-    if (b.size() < 44 || b.compare(0, 4, "RIFF") != 0 || b.compare(8, 4, "WAVE") != 0) return false;
-    int fmt = 1, ch = 1, bits = 16; rate = 44100; size_t pos = 12; const char* data = nullptr; size_t dlen = 0;
-    auto u32 = [&](size_t i) { return (uint32_t)(uint8_t)b[i] | (uint32_t)(uint8_t)b[i + 1] << 8 | (uint32_t)(uint8_t)b[i + 2] << 16 | (uint32_t)(uint8_t)b[i + 3] << 24; };
-    auto u16 = [&](size_t i) { return (int)((uint8_t)b[i] | (uint8_t)b[i + 1] << 8); };
-    while (pos + 8 <= b.size()) {
-        const std::string id = b.substr(pos, 4); const size_t sz = u32(pos + 4), body = pos + 8;
-        if (body + sz > b.size()) { if (id == "data") { data = b.data() + body; dlen = b.size() - body; } break; }
-        if (id == "fmt ") { fmt = u16(body); ch = std::max(1, u16(body + 2)); rate = (int)u32(body + 4); bits = u16(body + 14); if (fmt == 0xFFFE && sz >= 26) fmt = u16(body + 24); }
-        else if (id == "data") { data = b.data() + body; dlen = sz; }
-        pos = body + sz + (sz & 1);
-    }
-    if (!data) return false;
-    const int bps = bits / 8; if (bps < 1) return false; const size_t n = dlen / (size_t)(bps * ch);
-    s.assign(n, 0.f);
-    for (size_t i = 0; i < n; ++i) {
-        const char* q = data + i * bps * ch; float v = 0;   // first channel
-        if (fmt == 3 && bits == 32) std::memcpy(&v, q, 4);
-        else if (fmt == 3 && bits == 64) { double d; std::memcpy(&d, q, 8); v = (float)d; }
-        else if (bits == 16) v = (int16_t)((uint8_t)q[0] | (uint8_t)q[1] << 8) / 32768.f;
-        else if (bits == 24) { int32_t x = (uint8_t)q[0] | (uint8_t)q[1] << 8 | (int8_t)q[2] << 16; v = x / 8388608.f; }
-        else if (bits == 32) { int32_t x; std::memcpy(&x, q, 4); v = x / 2147483648.f; }
-        else if (bits == 8) v = ((uint8_t)q[0] - 128) / 128.f;
-        s[i] = v;
-    }
-    return n > 0;
+static bool decodeWav(const std::string& b, std::vector<float>& s, int& rate) {   // the first channel (wavetables, noise); FLAC too
+    std::vector<std::vector<float>> ch; if (!audiofile::decode(b, ch, rate) || ch.empty()) return false; s = std::move(ch[0]); return !s.empty();
 }
 
 bool Table::loadWav(const std::string& b) {
@@ -203,6 +181,85 @@ inline float timeKnob(float t) { return std::cbrt(std::max(0.f, t) / 32.f); }
 inline float knobTime(float k) { k = std::min(1.f, std::max(0.f, k)); return 32.f * k * k * k; }
 }
 
+// ------------------------------------------------------------------ samples and multisamples (v442)
+int SampleSet::pick(int note, int vel) const {
+    int best = -1, bd = 1 << 30;
+    for (size_t i = 0; i < reg.size(); ++i) { const Reg& r = reg[i]; const int dk = note < r.lo ? r.lo - note : note > r.hi ? note - r.hi : 0, dv = vel < r.lv ? r.lv - vel : vel > r.hv ? vel - r.hv : 0, d = dk * 1000 + dv;
+        if (d < bd) { bd = d; best = (int)i; } }
+    return best;
+}
+namespace {
+std::string normPath(std::string p) { for (auto& c : p) if (c == '\\') c = '/'; std::string o; for (char c : p) { if (c == '/' && !o.empty() && o.back() == '/') continue; o += c; } while (!o.empty() && o[0] == '/') o.erase(0, 1); return o; }
+std::string dirOf(const std::string& p) { const size_t k = p.rfind('/'); return k == std::string::npos ? std::string() : p.substr(0, k + 1); }
+int noteNum(const std::string& v) {   // "60", "c4", "C#3", "eb2" (C4 = 60)
+    if (v.empty()) return 60; if (std::isdigit((unsigned char)v[0]) || v[0] == '-') return std::atoi(v.c_str());
+    static const int st[7] = {9, 11, 0, 2, 4, 5, 7}; const char c = (char)std::tolower(v[0]); if (c < 'a' || c > 'g') return 60; int n = st[c - 'a'], i = 1;
+    if (i < (int)v.size() && (v[i] == '#' || v[i] == 's')) { ++n; ++i; } else if (i < (int)v.size() && v[i] == 'b') { --n; ++i; }
+    return n + 12 * (std::atoi(v.c_str() + i) + 1);
+}
+}
+std::shared_ptr<const SampleSet> Synth::loadSamples(const Value& O, int i, int kind, const FileLoader& load, std::string* log) {
+    auto set = std::make_shared<SampleSet>(); size_t frames = 0; int missing = 0; std::string firstMissing;
+    auto readAudio = [&](const std::vector<std::string>& paths, const std::string& shown) -> int {
+        std::string bytes; std::vector<std::vector<float>> ch; int rate = 44100;
+        for (const auto& p : paths) if (load && load(p, bytes) && audiofile::decode(bytes, ch, rate) && !ch.empty()) {
+            auto a = std::make_shared<SampleSet::Audio>(); a->rate = (float)rate; a->L = std::move(ch[0]); if (ch.size() > 1) a->R = std::move(ch[1]);
+            frames += a->L.size(); set->au.push_back(a); return (int)set->au.size() - 1; }
+        if (!missing++) firstMissing = shown; return -1; };
+    if (kind == 1) {
+        const Value& S = O["SampleOsc" + std::to_string(i)]; SampleSet::Reg r; r.key = (int)S["baseNote"].numOr(60); int a = -1;
+        const Value& E = S["embedded_audio"]["data"];
+        if (E.type == Value::Array && !E.arr.empty() && E.arr[0].type == Value::Array) {
+            auto au = std::make_shared<SampleSet::Audio>(); au->rate = (float)S["embedded_audio"]["sampleRate"].numOr(S["sampleRate"].numOr(44100));
+            for (const auto& x : E.arr[0].arr) au->L.push_back((float)x.num); if (E.arr.size() > 1) for (const auto& x : E.arr[1].arr) au->R.push_back((float)x.num);
+            if (au->R.size() != au->L.size()) au->R.clear(); set->au.push_back(au); a = 0;
+        } else { const std::string rel = normPath(S["samplePathRelative"].strOr(""));
+            if (!rel.empty()) a = readAudio({"Samples/" + rel, rel}, rel); }
+        if (a >= 0) { r.a = a; set->reg.push_back(r); }
+    } else {
+        const Value& S = O["MultiSampleOsc" + std::to_string(i)]; const std::string sfz = S["embedded_sfz"].strOr(""), base = dirOf("Multisamples/" + normPath(S["sfzPathRelative"].strOr("")));
+        SampleSet::Reg grp, cur; bool inRegion = false; std::vector<std::pair<SampleSet::Reg, std::string>> regs; std::string gSample, rSample;
+        auto flush = [&]() { if (inRegion && !rSample.empty()) regs.push_back({cur, rSample}); inRegion = false; };
+        size_t p = 0;
+        while (p < sfz.size()) {
+            size_t e = sfz.find('\n', p); if (e == std::string::npos) e = sfz.size(); std::string line = sfz.substr(p, e - p); p = e + 1;
+            const size_t cm = line.find("//"); if (cm != std::string::npos && (cm == 0 || line[cm - 1] == ' ' || line[cm - 1] == '\t')) line = line.substr(0, cm);
+            size_t q = 0;
+            while (q < line.size()) {
+                if (line[q] == '<') { const size_t z = line.find('>', q); const std::string h = line.substr(q + 1, z == std::string::npos ? 0 : z - q - 1);
+                    if (h == "region") { flush(); cur = grp; rSample = gSample; inRegion = true; } else if (h == "group" || h == "global" || h == "master") { flush(); grp = SampleSet::Reg{}; gSample.clear(); }
+                    q = z == std::string::npos ? line.size() : z + 1; continue; }
+                if (std::isspace((unsigned char)line[q])) { ++q; continue; }
+                const size_t eq = line.find('=', q); if (eq == std::string::npos) break;
+                const std::string k = line.substr(q, eq - q);
+                size_t ve = eq + 1, nx = line.size();   // the value runs to the next "word=" (sample paths may hold spaces)
+                for (size_t j = eq + 1; j < line.size(); ++j) if (line[j] == '<') { nx = j; break; } else if (std::isspace((unsigned char)line[j])) { size_t w = j; while (w < line.size() && std::isspace((unsigned char)line[w])) ++w; size_t t = w; while (t < line.size() && (std::isalnum((unsigned char)line[t]) || line[t] == '_')) ++t; if (t < line.size() && line[t] == '=' && t > w) { nx = j; break; } }
+                std::string v = line.substr(ve, nx - ve); while (!v.empty() && std::isspace((unsigned char)v.back())) v.pop_back();
+                SampleSet::Reg& R = inRegion ? cur : grp;
+                if (k == "sample") (inRegion ? rSample : gSample) = v;
+                else if (k == "lokey") R.lo = noteNum(v); else if (k == "hikey") R.hi = noteNum(v); else if (k == "key") { R.lo = R.hi = R.key = noteNum(v); }
+                else if (k == "pitch_keycenter") R.key = noteNum(v); else if (k == "lovel") R.lv = std::atoi(v.c_str()); else if (k == "hivel") R.hv = std::atoi(v.c_str());
+                else if (k == "tune") R.tune = (float)std::atof(v.c_str()); else if (k == "volume") R.gain = std::pow(10.f, (float)std::atof(v.c_str()) / 20.f);
+                else if (k == "loop_start" || k == "loopstart") R.ls = std::atoi(v.c_str()); else if (k == "loop_end" || k == "loopend") R.le = std::atoi(v.c_str());
+                else if (k == "loop_mode" || k == "loopmode") R.mode = (v == "loop_continuous" || v == "loop_sustain") ? 1 : 0;
+                q = nx;
+            }
+        }
+        flush();
+        // a huge set (many velocity layers) keeps only the loudest layer, so it fits on an iPad
+        int top = 0; for (auto& r : regs) top = std::max(top, r.first.hv);
+        const bool trim = regs.size() > 48;
+        std::vector<std::string> names; std::vector<int> idx;
+        for (auto& r : regs) { if (trim && r.first.hv < top) continue; const std::string rel = normPath(base + r.second); int a = -1;
+            for (size_t j = 0; j < names.size(); ++j) if (names[j] == rel) { a = idx[j]; break; }
+            if (a < 0) { if (frames > 40000000) break; a = readAudio({rel}, r.second); names.push_back(rel); idx.push_back(a); }
+            if (a >= 0) { r.first.a = a; set->reg.push_back(r.first); } }
+        if (trim && log) *log += "multisample: loudest layer only\n";
+    }
+    if (missing && log) *log += (missing == 1 ? "missing sample " + firstMissing : std::to_string(missing) + " samples missing (" + firstMissing + " …)") + "\n";
+    return set;
+}
+
 void Synth::prepare(float sr, int maxBlock) { sr_ = sr; maxBlock_ = std::max(16, maxBlock); mL_.assign(maxBlock_, 0.f); mR_.assign(maxBlock_, 0.f); xL_.assign(maxBlock_, 0.f); xR_.assign(maxBlock_, 0.f); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;
     for (int b = 0; b < 2; ++b) { busL_[b].assign(maxBlock_, 0.f); busR_[b].assign(maxBlock_, 0.f); busFx_[b].prepare(sr_, maxBlock_); } for (auto& v : v_) v = Voice{}; held_.clear(); held_.reserve(128); }
 
@@ -221,7 +278,14 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
         o.randPhase = num(W, "kParamRandomPhase", 100) / 100.f; o.phase = num(W, "kParamInitialPhase", 0) / 360.f;
         const Value& R = P["RoutingSlot" + std::to_string(i)]; const std::string rd = str(R, "kParamRoutingDest", i == 0 ? "kRoutingDestFilter" : "kRoutingDestMaster");   // osc A into filter 1, the rest to main (guide p. 31)
         o.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : rd == "kRoutingDestDirect" ? 2 : 0; o.bal = num(R, "kParamFilterBalance", -100) / 100.f; o.bus[0] = num(R, "kParamFXBus1Level", 0) / 100.f; o.bus[1] = num(R, "kParamFXBus2Level", 0) / 100.f;
-        { const std::string ty = str(O, "kParamType", "kOsc_WT"); if (ty != "kOsc_WT" && ty != "kOsc_Wavetable") { if (o.on) L("osc " + std::to_string(i) + " type " + ty + " not yet"); o.on = false; } }
+        { const std::string ty = str(O, "kParamType", "kOsc_WT");
+          if (ty == "kOsc_Sample" || ty == "kOsc_MultiSample") { o.kind = ty == "kOsc_Sample" ? 1 : 2;
+              o.sStart = num(O, "kParamStart", 0) / 100.f; o.sEnd = num(O, "kParamEnd", 100) / 100.f; o.lStart = num(O, "kParamLoopStart", 0) / 100.f; o.lEnd = num(O, "kParamLoopEnd", 100) / 100.f;
+              o.speed = num(O, "kParamScanRate", 100) / 100.f; o.randStart = num(O, "kParamRandomStart", 0) / 100.f; o.keytrack = num(O, "kParamPitchTrack", 1) > .5f;
+              const std::string lm = str(O, "kParamLoopMode", ""); o.loop = lm == "kForward" ? 1 : lm == "kPingPong" ? 2 : lm == "kReverse" ? 3 : lm == "kTailed" ? 4 : lm == "kOff" ? 0 : -1;
+              if (o.on) { o.ss = loadSamples(O, i, o.kind, load, log); if (!o.ss || o.ss->reg.empty()) { L("osc " + std::to_string(i) + ": samples missing"); o.on = false; } }
+              continue; }
+          if (ty != "kOsc_WT" && ty != "kOsc_Wavetable") { if (o.on) L("osc " + std::to_string(i) + " type " + ty + " not yet"); o.on = false; } }
         if (!o.on) continue;
         auto tp = std::make_shared<Table>(); Table& t = *tp; bool ok = false;
         const Value& emb = W["embeddedWTData"];
@@ -237,7 +301,7 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
       const Value& R = P["RoutingSlot4"]; const std::string rd = str(R, "kParamRoutingDest", "kRoutingDestMaster"); sub.route = rd == "kRoutingDestFilter" ? 1 : rd == "kRoutingDestNone" ? -1 : rd == "kRoutingDestDirect" ? 2 : 0; sub.bal = num(R, "kParamFilterBalance", -100) / 100.f; sub.bus[0] = num(R, "kParamFXBus1Level", 0) / 100.f; sub.bus[1] = num(R, "kParamFXBus2Level", 0) / 100.f; }
     { const Value& O = P["Oscillator3"]; noise = Noise{}; noise.on = num(O, "kParamEnable", 0) > .5f; noise.vol = num(O, "kParamVolume", .75f); noise.pan = num(O, "kParamPan", 0) / 50.f;
       const std::string s = str(O["NoiseOsc3"], "kParamNoiseType", ""); noise.type = s == "Pink" ? 1 : s == "Brown" ? 2 : s == "Geiger" ? 3 : 0; noise.color = num(O["NoiseOsc3"], "kParamColor", .5f);
-      { const std::string rel = O["NoiseOsc3"]["relativePathToNoiseSample"].strOr(""); nsmp_.reset();
+      { std::string rel = O["NoiseOsc3"]["relativePathToNoiseSample"].strOr(""); while (!rel.empty() && rel[0] == '/') rel.erase(0, 1); nsmp_.reset();
         if (noise.on && pp(O["NoiseOsc3"])["kParamNoiseType"].type != Value::String && !rel.empty()) {   // a noise sample (Serum's Noises folder)
             std::string bytes; auto v = std::make_shared<std::vector<float>>(); int rate = 44100; bool ok = false;
             for (const std::string& pre : {std::string("Samples/Factory Non-Tonal/Noises/"), std::string("Samples/"), std::string()})
@@ -266,9 +330,9 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
     const Value& G = P["Global0"];
     master = num(G, "kParamMasterVolume", .7f); mono = num(G, "kParamMonoToggle", 0) > .5f; legato = num(G, "kParamLegato", 0) > .5f; porta = num(G, "kParamPortamentoTime", 0);
     portaAlways = num(G, "kParamPortaAlways", 0) > .5f; poly = std::max(1, std::min(32, (int)std::lround(num(G, "kParamPolyCount", 8)))); transpose = num(G, "kParamTranspose", 0);
-    fx_ = FxRack{}; fx_.build(P["FXRack0"], log); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;   // (v441) the main effects rack
+    fx_ = FxRack{}; fx_.build(P["FXRack0"], log, load); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;   // (v441) the main effects rack
     for (int b = 0; b < 2; ++b) { busFx_[b] = FxRack{}; busOn_[b] = osc[0].bus[b] > 0 || osc[1].bus[b] > 0 || osc[2].bus[b] > 0 || sub.bus[b] > 0 || noise.bus[b] > 0;
-        if (busOn_[b]) busFx_[b].build(P["FXRack" + std::to_string(b + 1)], log); busFx_[b].prepare(sr_, maxBlock_); }
+        if (busOn_[b]) busFx_[b].build(P["FXRack" + std::to_string(b + 1)], log, load); busFx_[b].prepare(sr_, maxBlock_); }
     for (auto& v : v_) v = Voice{}; held_.clear();
     return true;
 }
@@ -283,6 +347,10 @@ void Synth::start(Voice& v, int note, float vel, bool retrig) {
         v.lfoT = 0; v.rnd1 = rnd(); v.rnd2 = rnd(); alt_ = 1 - alt_; v.alt = alt_;
         for (int o = 0; o < 3; ++o) for (int u = 0; u < 16; ++u) v.ph[o][u] = osc[o].randPhase > 0 ? osc[o].phase + osc[o].randPhase * rnd() : osc[o].phase;
         v.subPh = 0; if (nsmp_ && !nsmp_->empty()) v.npos = rnd() * nsmp_->size();
+        for (int o = 0; o < 3; ++o) { v.sreg[o] = -1; const Osc& O = osc[o]; if (!O.kind || !O.ss) continue;   // (v442) the region for this key and velocity, the read heads
+            v.sreg[o] = O.ss->pick(note, (int)std::lround(vel * 127)); if (v.sreg[o] < 0) continue;
+            const int N = (int)O.ss->au[O.ss->reg[v.sreg[o]].a]->L.size(); const bool rev = O.loop == 3;
+            for (int u = 0; u < 16; ++u) { const double st = std::min(.999, (double)O.sStart + O.randStart * rnd()) * N; v.spos[o][u] = rev && O.sStart <= 0 ? N - 3 : st; v.sdir[o][u] = rev ? -1 : 1; } }
     }
 }
 
@@ -370,7 +438,41 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
             if (route < 0) return; if (route == 0) { bufD[k] += l; bufDR[k] += r; return; } if (route == 2) { bufX[k] += l; bufXR[k] += r; return; }
             const float b = std::min(1.f, std::max(-1.f, bal)), a2 = (1 + b) * .5f, a1 = 1 - a2; bufF[0][k] += l * a1; bufFR[0][k] += r * a1; bufF[1][k] += l * a2; bufFR[1][k] += r * a2; };
         for (int o = 0; o < 3; ++o) {
-            const Osc& O = osc[o]; if (!O.on || O.table < 0) continue; const Table& T = *tables_[O.table];
+            const Osc& O = osc[o];
+            if (O.kind) {   // (v442) a sample / multisample: read heads per unison voice, looped as the preset says
+                if (!O.on || !O.ss || v.sreg[o] < 0) continue;
+                const SampleSet& SS = *O.ss; const SampleSet::Reg& Rg = SS.reg[v.sreg[o]]; const SampleSet::Audio& A = *SS.au[Rg.a]; const int N = (int)A.L.size(); if (N < 4) continue;
+                const bool st = !A.R.empty();
+                const float note = (O.keytrack ? v.pitch : (float)Rg.key) + O.oct * 12 + oOct[o] * 12 + O.semi + oSemi[o] + (O.coarse + oCoarse[o]) + (O.fine + oFine[o]) / 100.f + gTune;
+                const double base = std::exp2((note - Rg.key + Rg.tune / 100.f) / 12.f) * A.rate / sr_ * O.speed;
+                const float vol = std::max(0.f, O.vol + oVol[o]) * Rg.gain, pan = std::min(1.f, std::max(-1.f, O.pan + oPan[o]));
+                const int U = O.uni; const float det = std::max(0.f, O.detune + oDet[o]), cents = 100.f * std::pow(det, 1.4f), wid = std::min(1.f, std::max(-1.f, O.width + oWid[o])), bl = std::min(1.f, std::max(0.f, O.blend + oBl[o]));
+                const int lm = O.loop >= 0 ? O.loop : (Rg.mode ? 1 : 0);
+                double ls = O.loop >= 0 ? O.lStart * N : (Rg.ls >= 0 ? Rg.ls : 0), le = O.loop >= 0 ? O.lEnd * N : (Rg.le > 0 ? Rg.le : N - 1); if (le > N - 2) le = N - 2; if (le <= ls + 2) { ls = 0; le = N - 2; }
+                const double end = std::min((double)N - 2, std::max(2.0, (double)O.sEnd * N));
+                float gsum = 0, ug[16], gl[16], gr[16]; double rate[16];
+                for (int u = 0; u < U; ++u) { const float off = U > 1 ? (2.f * u / (U - 1) - 1.f) : 0.f; const bool center = U == 1 || (U % 2 == 1 && u == U / 2);
+                    rate[u] = base * std::exp2(off * cents / 1200.f); ug[u] = center ? 1.f : (U == 2 ? 1.f : bl); gsum += ug[u] * ug[u];
+                    const float pp2 = std::min(1.f, std::max(-1.f, pan + off * wid)); gl[u] = std::cos((pp2 + 1) * kPi / 4) * 1.41421f; gr[u] = std::sin((pp2 + 1) * kPi / 4) * 1.41421f; }
+                const float norm = vol / std::sqrt(std::max(1e-6f, gsum));
+                for (int u = 0; u < U; ++u) {
+                    double ps = v.spos[o][u]; signed char dir = v.sdir[o][u]; if (!dir) continue; const float g = ug[u] * norm;
+                    for (int k = 0; k < m; ++k) {
+                        const int a = (int)ps; const float f = (float)(ps - a); const int b2 = std::min(N - 1, a + 1);
+                        const float l = A.L[a] + (A.L[b2] - A.L[a]) * f, r = st ? A.R[a] + (A.R[b2] - A.R[a]) * f : l;
+                        mix(O.route, O.bal, l * g * gl[u], r * g * gr[u], k, O.bus);
+                        ps += rate[u] * dir;
+                        if (lm == 0) { if (ps >= end || ps < 0) { dir = 0; break; } }
+                        else if (lm == 2) { if (ps >= le) { ps = 2 * le - ps; dir = -1; } else if (dir < 0 && ps <= ls) { ps = 2 * ls - ps; dir = 1; } }
+                        else if (dir > 0) { if (ps >= le) ps -= le - ls; }
+                        else { if (ps <= ls) ps += le - ls; }
+                        if (ps < 0) ps = 0; if (ps > N - 2) ps = N - 2;
+                    }
+                    v.spos[o][u] = ps; v.sdir[o][u] = dir;
+                }
+                continue;
+            }
+            if (!O.on || O.table < 0) continue; const Table& T = *tables_[O.table];
             const float note = v.pitch + O.oct * 12 + oOct[o] * 12 + O.semi + oSemi[o] + (O.coarse + oCoarse[o]) + (O.fine + oFine[o]) / 100.f + gTune;
             const float f0 = 440.f * std::exp2((note - 69.f) / 12.f);
             const float vol = std::max(0.f, O.vol + oVol[o]), pan = std::min(1.f, std::max(-1.f, O.pan + oPan[o]));

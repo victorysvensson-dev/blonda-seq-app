@@ -1,5 +1,6 @@
 // BLONDA WAVE – Serum 2's main effects rack, rebuilt (v441). See blonda/wavefx.hpp.
 #include "blonda/wavefx.hpp"
+#include "blonda/audiofile.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -69,7 +70,7 @@ int filtType(const std::string& s) {   // 0 lp12 1 lp24 2 hp12 3 hp24 4 bp 5 not
 }
 
 // ------------------------------------------------------------------ reading the rack
-void FxRack::build(const Value& rack, std::string* log) {
+void FxRack::build(const Value& rack, std::string* log, const FxLoader& load) {
     m.clear(); const Value& F = rack["FX"]; if (F.type != Value::Array) return;
     for (const Value& e : F.arr) {
         FxModule x; std::string key; for (const auto& kv : e.obj) if (kv.first.compare(0, 2, "FX") == 0) { key = kv.first; break; }
@@ -102,7 +103,12 @@ void FxRack::build(const Value& rack, std::string* log) {
         else if (key == "FXSplit") { x.kind = FxModule::Split; x.p[0] = num(M, "kParamFreq", 200); x.c1 = (int)num(M, "kParamModuleCount1", 0); x.c2 = (int)num(M, "kParamModuleCount2", 0); }
         else if (key == "FXSplit3") { x.kind = FxModule::Split3; x.p[0] = num(M, "kParamFreq", 200); x.p[1] = num(M, "kParamFreq2", 2500); x.c1 = (int)num(M, "kParamModuleCount1", 0); x.c2 = (int)num(M, "kParamModuleCount2", 0); x.c3 = (int)num(M, "kParamModuleCount3", 0); }
         else if (key == "FXSplitMS") { x.kind = FxModule::SplitMS; x.c1 = (int)num(M, "kParamModuleCount1", 0); x.c2 = (int)num(M, "kParamModuleCount2", 0); }
-        else if (key == "FXConv") { x.kind = FxModule::Conv; if (log && x.wet > 0) *log += "convolve (coming)\n"; }
+        else if (key == "FXConv") { x.kind = FxModule::Conv; x.p[0] = num(M, "kParamSize", 100) / 100.f; x.p[1] = num(M, "kParamDecay", 0); x.p[2] = num(M, "kParamTone", 0) / 100.f;
+            x.p[3] = db(num(M, "kParamIpTrim", 0)); x.p[4] = num(M, "kParamPredelay", 0); x.p[5] = num(M, "kParamAttack", 0);
+            std::string rel = M["relativePathToIR"].strOr(""); while (!rel.empty() && rel[0] == '/') rel.erase(0, 1);
+            if (x.wet > 0 && !rel.empty()) { std::string bytes; auto a = std::make_shared<std::vector<std::vector<float>>>(); int rate = 44100;
+                if (load && load("Impulses/" + rel, bytes) && audiofile::decode(bytes, *a, rate) && !a->empty()) { x.ir = a; x.irRate = (float)rate; }
+                else if (log) *log += "missing impulse " + rel + "\n"; } }
         else if (key == "FXBode") { x.kind = FxModule::Bode; if (log && x.wet > 0) *log += "frequency shifter (coming)\n"; }
         else { if (log) *log += key.substr(2) + " (coming)\n"; continue; }
         m.push_back(x);
@@ -116,13 +122,24 @@ void FxRack::alloc(FxModule& x) {
     case FxModule::Delay: n = 2 * ((int)(sr * 4.f) + 16); break;
     case FxModule::Chorus: case FxModule::Hyper: case FxModule::Flanger: n = 2 * ((int)(sr * .08f) + 16); break;
     case FxModule::Filter: if (x.sub == 6 || x.sub == 7) n = 2 * ((int)(sr * .1f) + 16); break;
+    case FxModule::Conv: n = 2 * maxBlock; break;   // scratch for the wet signal
     default: break;
+    }
+    if (x.kind == FxModule::Conv && x.ir) {   // the impulse at this rate, stretched by Size, with pre-delay, attack and decay
+        const auto& A = *x.ir; const float step = x.irRate / sr / std::max(.1f, x.p[0]); const size_t srcN = A[0].size();
+        const int pre = (int)(std::max(0.f, x.p[4]) * sr), len = std::min((int)(srcN / step) + pre, (int)(sr * 20));
+        std::vector<float> L(std::max(1, len), 0.f), R(std::max(1, len), 0.f);
+        for (int i = pre; i < len; ++i) { const double at = (i - pre) * (double)step; const size_t a = (size_t)at; if (a + 1 >= srcN) break; const float f = (float)(at - a);
+            const std::vector<float>& cl = A[0]; const std::vector<float>& cr = A.size() > 1 ? A[1] : A[0];
+            float g = 1; const float t = (float)(i - pre) / sr; if (x.p[5] > 0 && t < x.p[5]) g = t / x.p[5]; if (x.p[1] > 0) g *= std::pow(10.f, -3.f * t / x.p[1]);
+            L[i] = (cl[a] + (cl[a + 1] - cl[a]) * f) * g; R[i] = (cr[a] + (cr[a + 1] - cr[a]) * f) * g; }
+        x.conv = Convolver(); x.conv.setIR(L.data(), R.data(), len, sr, true);
     }
     x.buf.assign((size_t)n, 0.f); x.len = n; x.pos = 0; std::memset(x.st, 0, sizeof x.st);
 }
 
-void FxRack::prepare(float s, int maxBlock) {
-    sr = s; maxBlock = std::max(16, maxBlock);
+void FxRack::prepare(float s, int mb) {
+    sr = s; maxBlock = std::max(16, mb);
     tL.assign(maxBlock, 0); tR.assign(maxBlock, 0); for (int b = 0; b < 3; ++b) { bL[b].assign(maxBlock, 0); bR[b].assign(maxBlock, 0); }
     for (auto& x : m) alloc(x);
 }
@@ -155,7 +172,7 @@ void FxRack::run(int from, int to, float* L, float* R, int n) {
 }
 
 void FxRack::one(FxModule& x, float* L, float* R, int n) {
-    if (x.kind == FxModule::Conv || x.kind == FxModule::Bode || x.kind == FxModule::None) return;
+    if (x.kind == FxModule::Bode || x.kind == FxModule::None || (x.kind == FxModule::Conv && !x.ir)) return;
     const float wet = clampf(x.wet, 0, 1); if (wet <= 0 && x.kind != FxModule::Utils && x.kind != FxModule::EQ) { if (x.level != 1) for (int k = 0; k < n; ++k) { L[k] *= x.level; R[k] *= x.level; } return; }
     float* dL = tL.data(); float* dR = tR.data(); std::memcpy(dL, L, sizeof(float) * n); std::memcpy(dR, R, sizeof(float) * n);
     switch (x.kind) {
@@ -190,7 +207,7 @@ void FxRack::one(FxModule& x, float* L, float* R, int n) {
         for (int c = 0; c < 2; ++c) { float* s = c ? R : L; for (int k = 0; k < n; ++k) s[k] = b[1].run(b[0].run(s[k], x.st + c * 8), x.st + c * 8 + 2); }
         break; }
     case FxModule::Filter: {
-        const float hz = fhz(x.p[0]), q = .5f + x.p[1] * x.p[1] * 20.f, drv = 1 + x.p[2] * 4.f, dn = 1.f / drv;   // drive saturates without making it louder
+        const float hz = 20.f * std::pow(1000.f, clampf(x.p[0], 0, 1)), q = .5f + x.p[1] * x.p[1] * 20.f, drv = 1 + x.p[2] * 4.f, dn = 1.f / drv;   // 20 Hz–20 kHz (matched on a render)   // drive saturates without making it louder
         if (x.sub == 6 || x.sub == 7) { const int half = x.len / 2; const float dt = x.sub == 6 ? sr / std::max(20.f, hz) : sr * (.002f + x.p[0] * .03f), fb = x.sub == 6 ? .2f + x.p[1] * .75f : .6f;
             for (int k = 0; k < n; ++k) { for (int c = 0; c < 2; ++c) { float* b = x.buf.data() + c * half; const float d = lerpRead(b, half, (float)x.pos - dt * (c ? 1.07f : 1.f));
                     float* s = c ? R : L; const float in = std::tanh(s[k] * drv) * dn;
@@ -257,6 +274,15 @@ void FxRack::one(FxModule& x, float* L, float* R, int n) {
             const float dw = clampf(x.p[4], 0, 1), d = (.004f + x.p[3] * .02f) * sr;
             for (int k = 0; k < n; ++k) { const float l = L[k], r = R[k]; float& a = x.st[30]; float& b = x.st[31]; a += (r - a) * std::min(1.f, 300.f / d); b += (l - b) * std::min(1.f, 300.f / d); L[k] = l + (a - l * .2f) * dw * .5f; R[k] = r + (b - r * .2f) * dw * .5f; }
         }
+        break; }
+    case FxModule::Conv: {
+        float* wl = x.buf.data(); float* wr = wl + maxBlock; const int nn = std::min(n, maxBlock);
+        std::fill(wl, wl + nn, 0.f); std::fill(wr, wr + nn, 0.f);
+        for (int k = 0; k < nn; ++k) { L[k] *= x.p[3]; R[k] *= x.p[3]; }
+        x.conv.process(L, R, wl, wr, nn);
+        const float tone = clampf(x.p[2], -1, 1), c = std::exp(-2 * kPi * 1200.f / sr);   // tone: tilt, darker below 0, brighter above
+        for (int k = 0; k < nn; ++k) { float& zl = x.st[0]; float& zr = x.st[1]; zl = wl[k] + (zl - wl[k]) * c; zr = wr[k] + (zr - wr[k]) * c;
+            L[k] = tone < 0 ? wl[k] + (zl - wl[k]) * -tone : wl[k] + (wl[k] - zl) * tone; R[k] = tone < 0 ? wr[k] + (zr - wr[k]) * -tone : wr[k] + (wr[k] - zr) * tone; }
         break; }
     case FxModule::Phaser: {
         const int poles = std::min(16, (int)x.p[4]); const float inc = x.p[1] / sr, depth = clampf(x.p[2], 0, 1), fb = clampf(x.p[3], 0, .95f), wph = x.p[5] / 360.f;
