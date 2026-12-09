@@ -1,0 +1,86 @@
+// BLONDA WAVE – a wavetable synth that plays Serum 2 presets (.SerumPreset) from the user's own Serum 2 library.
+// (v440, step 1) The preset file: "XferJson\0" + u64 length + JSON metadata, then a small header and a zstd frame with the
+// patch as CBOR (named modules with "plainParams"; only values that differ from the default are stored). Wavetables are
+// read from the user's Serum 2 "Tables" folder by the path the preset names (or from data embedded in the preset); nothing
+// from Serum is shipped in the app.
+// Step 1: three wavetable oscillators (band-limited mip-maps, frame morphing, unison with detune / blend / width, a few
+// warp modes), sub and noise oscillators, two voice filters with routing, four envelopes with curves, ten LFOs (drawn
+// curves, trigger / free / envelope modes), the mod matrix (sources and destinations used most in presets, aux source),
+// macros, mono / legato / glide. Effects come in step 2. Real-time safe: all allocation happens in setPreset().
+#pragma once
+#include "blonda/json.hpp"
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace blonda { namespace wave {
+
+using Value = blonda::json::Value;
+
+// The decoded patch (CBOR → the same Value tree the JSON code uses; byte strings land in str).
+struct PresetFile { Value meta, patch; };
+bool readPreset(const std::string& fileBytes, PresetFile& out, std::string* err = nullptr);
+
+// A wavetable: frames of 2048 samples, with band-limited copies. Mip level k keeps 1024 >> k harmonics and is stored at
+// len[k] = max(16, 2048 >> k) samples per frame (about twice the memory of the table itself). Shared between copies of a
+// synth (the host keeps one, the engine plays another); never changed after it is built.
+struct Table {
+    int frames = 0;
+    static constexpr int N = 2048, Mips = 11;
+    std::vector<float> mip[Mips]; int len[Mips] = {};
+    bool loadWav(const std::string& wavBytes);
+    void fromSamples(const float* s, size_t n);
+  private:
+    std::vector<float> src_;
+    void build();
+};
+
+// Loads a file by the path a preset names, relative to the Serum 2 presets folder ("Tables/…", "Samples/…").
+using FileLoader = std::function<bool(const std::string& rel, std::string& bytes)>;
+
+struct Curve { std::vector<float> x, y, c; float value(float ph) const; bool empty() const { return x.size() < 2; } };
+
+struct Synth {
+    void prepare(float sampleRate, int maxBlock = 512);
+    bool setPreset(const PresetFile& p, const FileLoader& load, std::string* log = nullptr);
+    void noteOn(int note, float vel);
+    void noteOff(int note);
+    void allNotesOff();
+    void setTempo(float bpm) { bpm_ = bpm > 20 ? bpm : 120; }
+    void setModWheel(float v) { modWheel_ = v; }
+    void process(float* L, float* R, int n);   // adds into L / R
+    std::string name;
+
+    // ---- the patch, as plain numbers (filled by setPreset) ----
+    struct Osc { bool on = false; int table = -1; float vol = .75f, pan = 0, oct = 0, semi = 0, fine = 0, coarse = 0, pos = 1, warp = 0, warp2 = 0;
+                 int warpMode = 0, warpMode2 = 0, uni = 1; float detune = .25f, blend = .75f, width = 1, randPhase = 1, phase = 0; int route = 0; float bal = -1; };
+    struct Sub { bool on = false; int shape = 0; float vol = .75f, oct = 0, pan = 0; int route = 1; float bal = -1; };
+    struct Noise { bool on = false; int type = 0; float vol = .75f, color = .5f, pan = 0; int route = 1; float bal = -1; };
+    struct Filt { bool on = false; int type = 0; float freq = .5f, reso = .1f, drive = 0, var = 0, wet = 1, level = 1; bool keytrack = false; };
+    struct Env { float a = .0005f, h = 0, d = 1, s = 1, r = .015f, c1 = 50, c2 = 66.6f, c3 = 66.6f; };
+    struct Lfo { Curve shape; bool sync = true; float rate = 1; int mode = 0; float rise = 0, delay = 0, smooth = 0, phase = 0; bool dotted = false, triplet = false, x10 = false; };
+    struct Mod { int src = 0, aux = 0; int dtype = -1, did = 0, dparam = -1; float amount = 0; bool bipolar = false, auxInv = false; };
+    Osc osc[3]; Sub sub; Noise noise; Filt filt[2]; Env env[4]; Lfo lfo[10]; float macro[8] = {}; std::vector<Mod> mods;
+    float master = .7f, porta = 0; bool mono = false, legato = false, portaAlways = false; int poly = 8; float transpose = 0;
+
+  private:
+    struct EnvState { int stage = 0; float v = 0, t = 0, from = 0; };
+    struct Voice {
+        bool active = false, released = false; int note = 0; float vel = 0, pitch = 0, target = 0; uint32_t age = 0;
+        float ph[3][16] = {}; float subPh = 0; float nz = 0, nzb[3] = {}; EnvState env[4]; float lfoPh[10] = {}, lfoT = 0, lfoOut[10] = {};
+        float rnd1 = 0, rnd2 = 0, alt = 0; float f1[2][4] = {}, f2[2][4] = {}; float lastSrc[64] = {};
+    };
+    float sr_ = 48000, bpm_ = 120, modWheel_ = 0; uint32_t age_ = 0; uint32_t rng_ = 22222; float alt_ = 0;
+    std::vector<std::shared_ptr<const Table>> tables_;
+    std::array<Voice, 32> v_{};
+    std::vector<int> held_;
+    float rnd() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return (rng_ & 0xffffff) / 16777216.f; }
+    void start(Voice& v, int note, float vel, bool retrig);
+    void renderVoice(Voice& v, float* L, float* R, int n);
+    float envNext(EnvState& e, const Env& p, bool released, float dt, float aM, float dM, float sM, float rM);
+};
+
+}} // namespace blonda::wave

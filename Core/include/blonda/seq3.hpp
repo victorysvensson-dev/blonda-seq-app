@@ -17,6 +17,8 @@
 #include "stx.hpp"
 #include "stm.hpp"
 #include "bris/bris.h"   // BLONDA motor (External/blonda-motor, pinned tag)
+#include "wave.hpp"     // BLONDA WAVE: Serum 2 presets (v440)
+#include <memory>
 #include <array>
 #include <bitset>
 #include <unordered_map>
@@ -159,9 +161,9 @@ inline float pumpCurve(const Project& P, int b, float u) { const float a = std::
 // engine names as stored in projects (S.inst); index = id used by the real-time instrument switch
 constexpr int kNumKits = 15;
 static const char* const kKitNames[kNumKits] = {"", "808", "909", "thump", "dist", "rim", "lofi", "snap", "stack", "shaker", "tick", "conga", "cowbell", "clave", "tom"};
-constexpr int kNumEngines = 11;
+constexpr int kNumEngines = 12;
 // "bris6" = BLONDA BRIS from the shared BLONDA motor library (Bree6 clone, same code as the Max for Live plugin)
-static const char* const kEngineNames[kNumEngines] = {"analog", "acid", "sub", "fm", "pluck", "super", "chip", "sh101", "mini", "bris", "bris6"};
+static const char* const kEngineNames[kNumEngines] = {"analog", "acid", "sub", "fm", "pluck", "super", "chip", "sh101", "mini", "bris", "bris6", "wave"};   // "wave" = BLONDA WAVE (v440): plays a Serum 2 preset the host loaded (setWave)
 inline int engineIndex(const std::string& n) { for (int i = 0; i < kNumEngines; ++i) if (n == kEngineNames[i]) return i; return 0; }
 
 // ---- engine parameters by (engine, field index): the sliders of the synth module (ENG[e].ps in the web version)
@@ -247,7 +249,7 @@ public:
     void setMute(int track, bool m) { if (track >= 0 && track < kTracks) { P_.mute[track] = m; applyParams(); } }
     int pattern() const { return P_.pat; }
     // switch a melodic track's instrument (short names fit std::string's small buffer: no allocation)
-    void setInstrument(int k, int idx) { if (k >= 0 && k < kMel && idx >= 0 && idx < kNumEngines) { if (P_.inst[k] == "bris6" && idx != 10) mot_[k].allNotesOff(); P_.inst[k] = kEngineNames[idx]; applyParams(); } }
+    void setInstrument(int k, int idx) { if (k >= 0 && k < kMel && idx >= 0 && idx < kNumEngines) { if (P_.inst[k] == "bris6" && idx != 10) mot_[k].allNotesOff(); if (P_.inst[k] == "wave" && idx != 11 && wav_[k]) wav_[k]->allNotesOff(); P_.inst[k] = kEngineNames[idx]; applyParams(); } }
     void setEngParam(int k, int e, int f, float v) { if (float* x = engFloat(P_, k, e, f)) { *x = v; if (e == 9) applyParams(); } }
     void setEngOpt(int k, int e, int f, int v) { if (engOpt(P_, k, e, f, nullptr, &v) && e == 9) applyParams(); }
     // live (web: XY pad + beat repeat). f −1..1 = lowpass/highpass, fx 0..1 = echo + space throw.
@@ -272,6 +274,10 @@ public:
     void setMotorPreset(int k, int i) { if (k < 0 || k >= kMel) return; mot_[k].loadPreset(i); P_.motor[k].preset = i; for (int p = 0; p < bris::kNumParams; ++p) P_.motor[k].vals[p] = mot_[k].getParam(p); }
     void setMotorParam(int k, int p, double v) { if (k < 0 || k >= kMel || p < 0 || p >= bris::kNumParams) return; mot_[k].setParam(p, v); P_.motor[k].vals[p] = mot_[k].getParam(p); }
     double motorMeter(int k) const { return (k >= 0 && k < kMel) ? motEnv_[k] : 0; }
+    // BLONDA WAVE (engine "wave", v440): the host builds and prepares the synth off the audio thread and hands it over here;
+    // the old one comes back so the host can free it (retire queue). Pending note events for the track are dropped.
+    wave::Synth* setWave(int k, wave::Synth* s) { if (k < 0 || k >= kMel) return s; wave::Synth* o = wav_[k].release(); wav_[k].reset(s); wavN_[k] = 0; return o; }
+    bool hasWave(int k) const { return k >= 0 && k < kMel && wav_[k] != nullptr; }
     // drum kit of track i (web: S.dk[id]); index into kKitNames
     void setKit(int i, int idx) { if (!isDrumT(i) || idx < 0 || idx >= kNumKits) return; dsmp_[i] = nullptr; P_.kit[i] = kKitNames[idx]; drums_[i].setKit(kKitNames[idx]); }
     void setGlideT(float v) { P_.glideT = v; }
@@ -407,6 +413,10 @@ private:
     std::array<std::array<uint32_t, 128>, kMel> motGen_{}; std::array<double, kMel> motEnv_{};
     void motorEvent(int k, long long f, int note, float vel, bool on, uint32_t gen = 0) { if (motN_[k] < 128) motQ_[k][motN_[k]++] = {f, note, vel, on, gen}; }
     void renderMotor(int k, long long b0, int n, float* L, float* R);
+    std::array<std::unique_ptr<wave::Synth>, kMel> wav_;
+    std::array<std::array<MotEv, 128>, kMel> wavQ_{}; std::array<int, kMel> wavN_{}; std::array<std::array<uint32_t, 128>, kMel> wavGen_{};
+    void waveEvent(int k, long long f, int note, float vel, bool on, uint32_t gen = 0) { if (wavN_[k] < 128) wavQ_[k][wavN_[k]++] = {f, note, vel, on, gen}; }
+    void renderWave(int k, long long b0, int n, float* L, float* R);
     struct LoopRt { const SampleData* s = nullptr; float srcBpm = 120; int bars = 1; float norm = 1; };
     std::array<LoopRt, 4> loopRt_{}; std::array<const SampleData*, kTracks> dsmp_{}; std::array<float, kTracks> dnorm_{};
     std::array<SampleVoice, 32> svox_{}; std::array<bool, kTracks> sampleTail_{}; std::array<LoopVoice, 16> lvox_{}; long long sAge_ = 0;

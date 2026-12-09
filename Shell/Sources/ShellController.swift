@@ -529,6 +529,16 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         case "roots": answer(["roots": L.roots()])
         case "pick": L.pick(kind, from: self) { ok in answer(["ok": ok, "roots": L.roots()]) }
         case "forget": L.forget(kind); answer(["roots": L.roots()])
+        case "wave":   // (v440) BLONDA WAVE: a Serum 2 preset from the "serum" folder onto melodic track tr (read and built off the main thread)
+            let rel = b["rel"] as? String ?? "", tr = (b["tr"] as? NSNumber)?.intValue ?? -1
+            guard tr >= 0, tr < 8, !rel.isEmpty else { answer(["err": "no preset"]); break }
+            DispatchQueue.global(qos: .userInitiated).async {
+                guard let d = L.read("serum", rel) else { DispatchQueue.main.async { answer(["err": L.root("serum") == nil ? "no Serum folder" : "could not read " + rel]) }; return }
+                let r = NativeAudio.shared().loadWave(track: tr, preset: d, files: { L.read("serum", $0) })
+                DispatchQueue.main.async { answer(r as? [String: Any] ?? [:]) }
+            }
+        case "wave-clear":
+            NativeAudio.shared().clearWave(track: (b["tr"] as? NSNumber)?.intValue ?? -1); answer(["ok": true])
         case "scan": L.scan(kind, progress: { [weak self] n in self?.call("__blonda.libProgress", ["kind": kind, "n": n]) }) { n, err in answer(["n": n, "err": err.map { $0 as Any } ?? NSNull(), "roots": L.roots()]) }
         case "keep": let e = L.keepInCore(b["rel"] as? String ?? ""); answer(["ok": e == nil, "err": e.map { $0 as Any } ?? NSNull()])
         default: answer(["err": "unknown"])

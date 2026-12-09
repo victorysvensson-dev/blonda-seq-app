@@ -866,6 +866,23 @@ void Seq3::renderMotor(int k, long long b0, int n, float* L, float* R) {
     motEnv_[k] = m.envelope();
 }
 
+// ---------------------------------------------------------------- BLONDA WAVE (v440)
+void Seq3::renderWave(int k, long long b0, int n, float* L, float* R) {
+    wave::Synth* w = wav_[k].get();
+    if (!w) { wavN_[k] = 0; return; }
+    w->setTempo(P_.bpm); int at = 0;
+    for (;;) {
+        int best = -1; long long bf = LLONG_MAX;
+        for (int i = 0; i < wavN_[k]; ++i) if (wavQ_[k][i].f < b0 + n && wavQ_[k][i].f < bf) { bf = wavQ_[k][i].f; best = i; }
+        if (best < 0) break;
+        const MotEv e = wavQ_[k][best]; wavQ_[k][best] = wavQ_[k][--wavN_[k]];
+        const int to = (int)std::max(0LL, e.f - b0); if (to > at) { w->process(L + at, R + at, to - at); at = to; }
+        if (e.on) w->noteOn(e.note, std::max(.01f, std::min(1.f, e.vel)));
+        else if (e.gen == 0 || e.gen == wavGen_[k][e.note]) w->noteOff(e.note);
+    }
+    if (n > at) w->process(L + at, R + at, n - at);
+}
+
 void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = arrW_; for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
@@ -1041,7 +1058,12 @@ void Seq3::dispatch(long long blockStart, int frames) {
             else { const auto& sc = SCALE(); const int idx = scaleIndex(sc, ev.note);
                    if (idx < 0 || idx + 6 >= (int)sc.size()) { iv[0] = 0; iv[1] = 7; iv[2] = 10; iv[3] = 15; }
                    else { iv[0] = 0; iv[1] = sc[idx + 2] - ev.note; iv[2] = sc[idx + 4] - ev.note; iv[3] = sc[idx + 6] - ev.note; } n = 4; }
-            if (P_.inst[k] == "bris6") {   // BLONDA motor: note on now, note off after the note length (a newer hit of the same note wins)
+            if (P_.inst[k] == "wave") {   // BLONDA WAVE: like the motor, note on now and off after the note length
+                const long long f0 = blockStart + off, f1 = f0 + std::max<long long>(1, (long long)std::llround(len * sr_));
+                const int tr = (int)std::lround(P_.params[melT(k)].tune);
+                for (int x = 0; x < n; ++x) { const int nn = std::max(0, std::min(127, ev.note + iv[x] + tr)); const uint32_t g = ++wavGen_[k][nn];
+                    waveEvent(k, f0, nn, ev.vel, true); waveEvent(k, f1, nn, 0, false, g); }
+            } else if (P_.inst[k] == "bris6") {   // BLONDA motor: note on now, note off after the note length (a newer hit of the same note wins)
                 const long long f0 = blockStart + off, f1 = f0 + std::max<long long>(1, (long long)std::llround(len * sr_));
                 const int tr = (int)std::lround(P_.params[melT(k)].tune);
                 for (int x = 0; x < n; ++x) { const int nn = std::max(0, std::min(127, ev.note + iv[x] + tr)); const uint32_t g = ++motGen_[k][nn];
@@ -1075,6 +1097,7 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
         return; }
     const int k = melK(track);
     if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
+    if (P_.inst[k] == "wave") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++wavGen_[k][nn]; waveEvent(k, frame_, nn, vel, true); } else waveEvent(k, frame_, nn, 0, false, wavGen_[k][nn]); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
     if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, 120.f, iv, 1, 0, nullptr, note); } else stx_[k].releaseLive(note, 0); return; }   // (v347) held as long as the key, then its own release
     if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, 120.f, iv, 1, 0, note); } else msx_[k].releaseLive(note, 0); return; }   // (v347) as long as the key
@@ -1179,7 +1202,7 @@ void Seq3::render(float* L, float* R, int frames) {
             bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.mods[9].xOn ? &P_.mods[9] : nullptr;   // web 187: the efter chain on every Bris voice
             bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
         if (stxAny_) { std::memset(stxPL_.data(), 0, sizeof(float) * n); std::memset(stxPR_.data(), 0, sizeof(float) * n); std::memset(stxDL_.data(), 0, sizeof(float) * n); std::memset(stxDR_.data(), 0, sizeof(float) * n); }
-        for (int k = 0; k < kMel; ++k) renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data());
+        for (int k = 0; k < kMel; ++k) { renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data()); renderWave(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data()); }
         std::memset(busL_.data(), 0, sizeof(float) * n); std::memset(busR_.data(), 0, sizeof(float) * n);
         std::memset(dInL_.data(), 0, sizeof(float) * n); std::memset(dInR_.data(), 0, sizeof(float) * n);
         std::memset(rInL_.data(), 0, sizeof(float) * n); std::memset(rInR_.data(), 0, sizeof(float) * n);
@@ -1191,7 +1214,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
-            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
+            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || P_.inst[melK(i)] == "wave" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
             for (int x = 0; x < n; ++x) {

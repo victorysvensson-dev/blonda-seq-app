@@ -152,4 +152,20 @@
     float x[blonda::kExtraMeters]; _host->extraMeters(x); NSMutableArray *a5 = [NSMutableArray array]; for (int k = 0; k < blonda::kExtraMeters; ++k) [a5 addObject:@(std::isfinite(x[k]) ? x[k] : 0.f)];
     return @{@"s": [d base64EncodedStringWithOptions:0], @"n": @(m), @"tp": a1, @"tr": a2, @"bp": a3, @"br": a4, @"x": a5};
 }
+// (v440) BLONDA WAVE
+- (NSDictionary *)loadWave:(NSInteger)track preset:(NSData *)bytes files:(NSData * _Nullable (^)(NSString *rel))files {
+    blonda::wave::PresetFile pf; std::string err, log;
+    const std::string b((const char *)bytes.bytes, bytes.length);
+    if (!blonda::wave::readPreset(b, pf, &err)) return @{@"err": [NSString stringWithUTF8String:err.c_str()] ?: @"unreadable"};
+    auto s = std::make_unique<blonda::wave::Synth>(); s->prepare(_host->sampleRate);
+    s->setPreset(pf, [&](const std::string &rel, std::string &out) {
+        NSData *d = files ? files([NSString stringWithUTF8String:rel.c_str()] ?: @"") : nil;
+        if (!d) return false; out.assign((const char *)d.bytes, d.length); return true;
+    }, &log);
+    NSString *name = [NSString stringWithUTF8String:s->name.c_str()] ?: @"";
+    blonda::wave::Synth *raw = s.release(); std::shared_ptr<blonda::Host> host = _host; const int k = (int)track;
+    dispatch_async(dispatch_get_main_queue(), ^{ host->setWave(k, std::unique_ptr<blonda::wave::Synth>(raw)); });
+    return @{@"name": name, @"log": [NSString stringWithUTF8String:log.c_str()] ?: @""};
+}
+- (void)clearWave:(NSInteger)track { _host->setWave((int)track, nullptr); }
 @end

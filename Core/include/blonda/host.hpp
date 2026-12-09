@@ -24,8 +24,8 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud, Knob };
-    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kRacks>* racks = nullptr; Seq3::ClipQ* clip = nullptr; char key[48] = {}; };   // key: Knob (a knob's MIDI-learn key)
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud, Knob, WaveSet };
+    struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kRacks>* racks = nullptr; Seq3::ClipQ* clip = nullptr; wave::Synth* wav = nullptr; char key[48] = {}; };   // key: Knob (a knob's MIDI-learn key)
 
     ~Host() { shutdown(); }
 
@@ -35,6 +35,7 @@ public:
         Project p; if (!p.loadJSON(json, err)) return false;
         base_ = json; hist_.clear(); redo_.clear();   // undo does not reach into another project
         ui = p; auto* e = new Seq3(); e->setWant(&want_); e->prepare(sampleRate); e->load(p);   // allocations happen here, not in audio
+        for (int k = 0; k < kMel; ++k) if (wavProto_[k]) e->setWave(k, waveCopy(k));   // (v440) the loaded Serum presets go on with the new engine
         { rackSig_.fill(std::string()); std::array<FxRack*, kRacks> r{}; buildRacks(p, r); e->swapRacks(r); for (auto* x : r) delete x; }
         Cmd c; c.type = Swap; c.engine = e; send(c); bindSig_.clear(); rebindSamples(); return true;
     }
@@ -411,6 +412,14 @@ public:
 
     // the project in the web format (for saving); `base` keeps fields the app does not model
     std::string toJSON() const { return ui.toJSON(base_); }
+    // ---- BLONDA WAVE (v440, UI thread): track k plays a Serum 2 preset. The host keeps the loaded synth (`proto`, never
+    // played) and gives the engine a prepared copy; the wavetables are shared, so a copy is cheap. nullptr clears the track.
+    void setWave(int k, std::unique_ptr<wave::Synth> proto) {
+        if (k < 0 || k >= kMel) return; wavProto_[k] = std::move(proto);
+        Cmd c; c.type = WaveSet; c.a = k; c.wav = wavProto_[k] ? waveCopy(k) : nullptr; send(c);
+    }
+    bool hasWave(int k) const { return k >= 0 && k < kMel && wavProto_[k] != nullptr; }
+    std::string waveName(int k) const { return hasWave(k) ? wavProto_[k]->name : std::string(); }
     // ---- samples (UI thread). The bank owns the audio; the engine only borrows pointers.
     /// Adds (or replaces) a sample; L/R at `sampleRate`. Allocates here, never on the audio thread.
     void addSample(const std::string& id, const float* L, const float* R, int frames) {
@@ -557,10 +566,10 @@ public:
     long long blockFrame() const { return blockFrame_.load(std::memory_order_relaxed); }
     int currentStep() const { return step_.load(std::memory_order_relaxed); }
     bool isPlaying() const { return playing_.load(std::memory_order_relaxed); }
-    void collect() { Cmd c; while (retire_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } delete c.clip; } }   // free what audio handed back
+    void collect() { Cmd c; while (retire_.pop(c)) { delete c.wav; delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } delete c.clip; } }   // free what audio handed back
     // call after the audio callback can no longer run
     void shutdown() {
-        collect(); Cmd c; while (toAudio_.pop(c)) { delete c.roll; delete c.engine; delete c.rev; delete c.proj; delete c.stx; if (c.type == Drop) delete c.smp; }
+        collect(); Cmd c; while (toAudio_.pop(c)) { delete c.wav; delete c.roll; delete c.engine; delete c.rev; delete c.proj; delete c.stx; if (c.type == Drop) delete c.smp; }
         delete engine_; engine_ = nullptr;
         for (auto& kv : bank_) delete kv.second; bank_.clear();
     }
@@ -590,6 +599,7 @@ public:
                     if (c.a && c.f > 0) { startIn_ = (int64_t)std::llround((double)c.f * sampleRate); break; }   // start later, inside a block
                     startIn_ = -1;
                     if (e) { if (c.a && !e->playing()) { e->setPreroll(preroll_); e->play(); } else if (!c.a && e->playing()) e->stop(); } break;
+                case WaveSet: { Cmd r; r.type = WaveSet; r.wav = e ? e->setWave(c.a, c.wav) : c.wav; if (r.wav) retire_.push(r); break; }
                 case Update: { if (e) e->adopt(*c.proj); Cmd r; r.type = Update; r.proj = c.proj; retire_.push(r); break; }
                 case ClipQueue: { if (e) e->clipQueue(*c.clip); Cmd r; r.type = ClipQueue; r.clip = c.clip; retire_.push(r); break; }
                 case Racks: { if (e) e->swapRacks(*c.racks); Cmd r; r.type = Racks; r.racks = c.racks; retire_.push(r); break; }
@@ -765,6 +775,8 @@ public:
     }
 private:
     std::string base_;
+    std::array<std::unique_ptr<wave::Synth>, kMel> wavProto_;
+    wave::Synth* waveCopy(int k) const { auto* s = new wave::Synth(*wavProto_[k]); s->prepare(sampleRate); return s; }
     std::unordered_map<std::string, SampleData*> bank_;
     std::string bindSig_;
     void dropPtr(SampleData* d) { Cmd c; c.type = Drop; c.smp = d; send(c); }

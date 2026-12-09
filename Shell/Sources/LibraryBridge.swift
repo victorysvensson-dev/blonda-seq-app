@@ -9,9 +9,11 @@ import UniformTypeIdentifiers
 /// and "keep" copies a sound from the big folder into the core folder so it follows to the other device.
 /// Nothing is copied into the app unless you add a sound to SEQ.3's own library; the packs stay where they are
 /// (their licences cover making music with them, not shipping them inside an app).
+/// (v440) A third place, "serum", is the Serum 2 presets folder (on the Mac /Library/Audio/Presets/Xfer Records/Serum 2 Presets,
+/// on the iPad a copy in Files/iCloud). Its index lists the .SerumPreset files; BLONDA WAVE reads a preset and the wavetables it names.
 final class LibraryBridge: NSObject, UIDocumentPickerDelegate {
     static let shared = LibraryBridge()
-    static let kinds = ["core", "big"]
+    static let kinds = ["core", "big", "serum"]   // (v440) "serum": the Serum 2 presets folder (presets + Tables), for BLONDA WAVE
     static let audioExt: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "mp3", "m4a", "flac", "caf", "ogg"]
     private var pickKind = "", pickDone: ((Bool) -> Void)?
     private let q = DispatchQueue(label: "se.blonda.seq3.lib", qos: .userInitiated)
@@ -80,7 +82,8 @@ final class LibraryBridge: NSObject, UIDocumentPickerDelegate {
                     name = String(name.dropFirst().dropLast(7)); rel = (rel as NSString).deletingLastPathComponent
                     rel = rel.isEmpty ? name : rel + "/" + name
                 } else if name.hasPrefix(".") { if (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true { en?.skipDescendants() }; continue }
-                guard Self.audioExt.contains((name as NSString).pathExtension.lowercased()) else { continue }
+                let ext = (name as NSString).pathExtension.lowercased()
+                if kind == "serum" { guard ext == "serumpreset" else { continue } } else { guard Self.audioExt.contains(ext) else { continue } }
                 let size = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
                 files.append([rel, size])
                 if files.count % 2000 == 0 { DispatchQueue.main.async { progress(files.count) } }

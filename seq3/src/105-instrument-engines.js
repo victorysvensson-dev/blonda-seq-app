@@ -45,10 +45,12 @@ const ENG={
    {k:'detune',l:'detune',f:v=>[String(Math.round(v*40)),'ct']},{k:'attack',l:'attack',f:v=>msF(.01+v*1.5)},{k:'release',l:'release',f:v=>msF(.1+v*3)},
    {k:'bright',l:'ljus',f:pc},{k:'width',l:'bredd',f:pc},{k:'air',l:'luft',f:pc}]},
 };
+/* (v440) BLONDA WAVE: Serum 2 presets, played only by the app's C++ engine (piece 256zf); not in the browser version */
+if(window.BLONDA_NATIVE){ENG.wave={name:'Wave',tag:'serum 2 presets · app engine',dot:'#7FE3D0',ps:[],opts:[]};DEFS.eng.wave={}}
 function engOvf(){const e=document.getElementById('engs');if(e)e.classList.toggle('ovf',e.scrollWidth>e.clientWidth+2)}
 addEventListener('resize',()=>{engOvf();requestAnimationFrame(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}})});
 try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();
-const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx'];
+const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx'];if(ENG.wave)ENG_ORDER.splice(1,0,'wave');
 let GL=null;
 /* (v272) VGL: the glide from the track's last note (voice mode), on top of any glide drawn in the notes */
 let VGL=null,VMONO=false;const VMS={};
