@@ -16,7 +16,20 @@ const DKV={
     env(g,t,.001,v*1.1,d);chain(o,bq('lowpass',700+p.tone*1200),g,out);
     const s=osc('sine',48*tr,t,t+d+.15),sg=ctx.createGain();env(sg,t,.004,v*.5,d*1.4);chain(s,sg,out);pump(t)},
   dist(t,v,p,out){const tr=TR(p),d=.3+p.decay*1.1,o=osc('sine',140*tr,t,t+d+.1),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(50*tr,t+.05);o.frequency.exponentialRampToValueAtTime(41*tr,t+d);
-    env(g,t,.001,v*.55,d);chain(o,shp(.55+p.tone*.4),bq('lowpass',1800+p.tone*3000,.9),g,out);pump(t)}},
+    env(g,t,.001,v*.55,d);chain(o,shp(.55+p.tone*.4),bq('lowpass',1800+p.tone*3000,.9),g,out);pump(t)},
+  /* (v438) studio kicks: a fast pitch drop (less boom at 100–160 Hz, more deep sub), an instant attack and a click that cuts
+     through. Same graph in the native engine (Core/src/drums.cpp). */
+  deep(t,v,p,out){const tr=TR(p),d=.32+p.decay*.9,o=osc('sine',230*tr,t,t+d+.1),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(58*tr,t+.028);o.frequency.exponentialRampToValueAtTime(46*tr,t+d);
+    env(g,t,.0006,v*1.08,d);chain(o,shp(.06+p.tone*.2),g,out);
+    const c=osc('sine',1500*tr,t,t+.02),cg=ctx.createGain();env(cg,t,.0003,v*(.12+p.tone*.25),.006);chain(c,cg,out);
+    const n=noiseSrc(t,.012),ng=ctx.createGain();env(ng,t,.0003,v*(.08+p.tone*.2),.008);chain(n,bq('highpass',3500,0),ng,out);pump(t)},
+  punch(t,v,p,out){const tr=TR(p),d=.2+p.decay*.6,o=osc('sine',320*tr,t,t+d+.1),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(64*tr,t+.016);o.frequency.exponentialRampToValueAtTime(50*tr,t+d);
+    env(g,t,.0005,v,d);chain(o,shp(.22+p.tone*.3),bq('lowpass',3200+p.tone*4000,0),g,out);
+    const n=noiseSrc(t,.02),ng=ctx.createGain();env(ng,t,.0004,v*(.18+p.tone*.3),.012);chain(n,bq('bandpass',5000,.9),ng,out);pump(t)},
+  hard(t,v,p,out){const tr=TR(p),d=.26+p.decay*.8,o=osc('sine',260*tr,t,t+d+.1),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(55*tr,t+.03);o.frequency.exponentialRampToValueAtTime(44*tr,t+d);
+    env(g,t,.0005,v*.7,d);chain(o,shp(.6+p.tone*.35),bq('lowpass',1400+p.tone*2600,1),g,out);pump(t)},
+  soft(t,v,p,out){const tr=TR(p),d=.18+p.decay*.5,o=osc('triangle',150*tr,t,t+d+.1),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(56*tr,t+.03);o.frequency.exponentialRampToValueAtTime(48*tr,t+d);
+    env(g,t,.003,v*1.1,d);chain(o,bq('lowpass',500+p.tone*900,0),shp(.1),g,out);pump(t)}},
  snare:{
   '808'(t,v,p,out){const tr=TR(p),d=.1+p.decay*.35;[[180,.5],[330,.35]].forEach(([f,a])=>{const o=osc('triangle',f*tr,t,t+.25),g=ctx.createGain();env(g,t,.001,v*a,.09+p.decay*.08);chain(o,g,out)});
     const n=noiseSrc(t,d),g=ctx.createGain();env(g,t,.001,v*.6,d);chain(n,bq('highpass',1600+p.tone*2500),bq('lowpass',9000),g,out)},
@@ -25,7 +38,14 @@ const DKV={
   rim(t,v,p,out){const tr=TR(p),d=.025+p.decay*.05,o=osc('square',1650*tr,t,t+.1),g=ctx.createGain();env(g,t,.0005,v*1.1,d);chain(o,bq('bandpass',1650*tr,6),g,out);
     const o2=osc('triangle',480*tr,t,t+.08),g2=ctx.createGain();env(g2,t,.0005,v*.9,.02+p.tone*.03);chain(o2,g2,out)},
   lofi(t,v,p,out){const tr=TR(p),d=.12+p.decay*.35,n=noiseSrc(t,d),g=ctx.createGain();env(g,t,.002,v*.7,d);chain(n,bq('bandpass',(1100+p.tone*1500)*tr,1.1),shp(.6),bq('lowpass',4500),g,out);
-    const o=osc('sine',190*tr,t,t+.2),og=ctx.createGain();env(og,t,.002,v*.5,.08);chain(o,shp(.4),og,out)}},
+    const o=osc('sine',190*tr,t,t+.2),og=ctx.createGain();env(og,t,.002,v*.5,.08);chain(o,shp(.4),og,out)},
+  /* (v438) snares with a body: two tuned shell modes, the wires as band-passed noise around 2–3 kHz, a short crack on top */
+  body(t,v,p,out){const tr=TR(p),d=.12+p.decay*.35,s1=shp(.15),g=ctx.createGain(),o=osc('sine',200*tr,t,t+.3),o2=osc('sine',335*tr,t,t+.3);o.frequency.exponentialRampToValueAtTime(180*tr,t+.03);o2.frequency.exponentialRampToValueAtTime(310*tr,t+.03);
+    o.connect(s1);o2.connect(s1);env(g,t,.0008,v*.62,.09+p.decay*.1);chain(s1,g,out);
+    const n=noiseSrc(t,d),ng=ctx.createGain();env(ng,t,.0008,v*.8,d);chain(n,bq('bandpass',(1700+p.tone*1600)*tr,.55),bq('lowpass',9000,0),ng,out);
+    const n2=noiseSrc(t,.03),cg=ctx.createGain();env(cg,t,.0005,v*.35,.015);chain(n2,bq('highpass',4500,0),cg,out)},
+  tight(t,v,p,out){const tr=TR(p),d=.08+p.decay*.25,o=osc('sine',240*tr,t,t+.15),og=ctx.createGain();o.frequency.exponentialRampToValueAtTime(200*tr,t+.02);env(og,t,.0005,v*.5,.06);chain(o,og,out);
+    const n=noiseSrc(t,d),ng=ctx.createGain();env(ng,t,.0005,v*.85,d);chain(n,bq('bandpass',(2600+p.tone*1800)*tr,.8),shp(.3),ng,out)}},
  clap:{
   '808'(t,v,p,out){const d=.25+p.decay*.8,n=noiseSrc(t,d+.06),g=ctx.createGain();g.gain.setValueAtTime(.0001,t);[0,.01,.02,.031].forEach(o=>{g.gain.setValueAtTime(v*.85,t+o);g.gain.exponentialRampToValueAtTime(v*.12,t+o+.008)});
     g.gain.setValueAtTime(v*.55,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.04+d);chain(n,bq('bandpass',(1000+p.tone*900)*TR(p),1.2),bq('highpass',600),g,out)},
@@ -39,7 +59,11 @@ const DKV={
   shaker(t,v,p,out,open){const d=open?.12+p.decay*.4:.05+p.decay*.08,n=noiseSrc(t,d+.02),g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*.95,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.014+d);
     chain(n,bq('bandpass',(5200+p.tone*3000)*TR(p),2.2),g,out);hatChoke(g,open,t)},
   tick(t,v,p,out,open){const d=open?.08+p.decay*.3:.008+p.decay*.03,o=osc('sine',8800*TR(p),t,t+d+.05),g=ctx.createGain();env(g,t,.0004,v*.32,d);chain(o,g,out);
-    const n=noiseSrc(t,d),ng=ctx.createGain();env(ng,t,.0004,v*.3,d);chain(n,bq('highpass',9000+p.tone*3000),ng,out);hatChoke(g,open,t)}},
+    const n=noiseSrc(t,d),ng=ctx.createGain();env(ng,t,.0004,v*.3,d);chain(n,bq('highpass',9000+p.tone*3000),ng,out);hatChoke(g,open,t)},
+  /* (v438) silk: the 808 metal lower and softer (band-pass 7.6 kHz, the top rolled off at 13.5 kHz) with more air: less fizz */
+  silk(t,v,p,out,open){const tr=TR(p),d=open?.16+p.decay*.7:.022+p.decay*.07,g=ctx.createGain(),b=bq('bandpass',7600*tr,.6),h=bq('highpass',5200+p.tone*2500,0),l=bq('lowpass',13500,0);
+    [2,3,4.16,5.43,6.79,8.21].forEach(r=>{const o=ctx.createOscillator();o.type='square';o.frequency.value=150*r*tr;o.start(t);o.stop(t+d+.05);o.connect(b)});
+    const n=noiseSrc(t,d),ng=ctx.createGain();ng.gain.value=.8;n.connect(ng);ng.connect(h);env(g,t,.0008,v*.5,d);chain(b,h,l,g,out);hatChoke(g,open,t)}},
  perc:{
   conga(t,v,p,out){const tr=TR(p),d=.16+p.decay*.35,o=osc('sine',390*tr,t,t+d+.05),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(320*tr,t+.03);env(g,t,.001,v*.85,d);chain(o,g,out);
     const n=noiseSrc(t,.02),ng=ctx.createGain();env(ng,t,.001,v*(.15+p.tone*.4),.015);chain(n,bq('bandpass',2600,2),ng,out)},
@@ -48,10 +72,10 @@ const DKV={
   clave(t,v,p,out){const d=.03+p.decay*.08,o=osc('sine',2450*TR(p),t,t+d+.05),g=ctx.createGain();env(g,t,.0004,v*1.15,d);chain(o,bq('bandpass',2450*TR(p),4+p.tone*6),g,out)},
   tom(t,v,p,out){const tr=TR(p),d=.22+p.decay*.6,o=osc('sine',170*tr,t,t+d+.05),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(95*tr,t+d);env(g,t,.002,v*.95,d);chain(o,shp(.08+p.tone*.3),g,out);
     const n=noiseSrc(t,.03),ng=ctx.createGain();env(ng,t,.001,v*.18*p.tone,.02);chain(n,bq('bandpass',1200,1),ng,out)}}};
-const DKM={kick:[['','blonda','rund · tight'],['808','808','lång boom'],['909','909','punch · klick'],['thump','thump','kort · djup'],['dist','dist','smutsig']],
- snare:[['','blonda','klassisk'],['808','808','tonad'],['909','909','frasig'],['rim','rim','kantslag'],['lofi','lo-fi','krossad']],
+const DKM={kick:[['','blonda','rund · tight'],['808','808','lång boom'],['909','909','punch · klick'],['thump','thump','kort · djup'],['dist','dist','smutsig'],['deep','deep','deep sub · click'],['punch','punch','club punch'],['hard','hard','driven · rumble'],['soft','soft','warm · round']],
+ snare:[['','blonda','klassisk'],['808','808','tonad'],['909','909','frasig'],['rim','rim','kantslag'],['lofi','lo-fi','krossad'],['body','body','full body'],['tight','tight','crack']],
  clap:[['','blonda','tight'],['808','808','rumsklang'],['snap','snap','fingerknäpp'],['stack','stack','bred']],
- hat:[['','metall','808-metall'],['909','909','brus · ljus'],['shaker','shaker','mjuk'],['tick','tick','minimal']],
+ hat:[['','metall','808-metall'],['909','909','brus · ljus'],['shaker','shaker','mjuk'],['tick','tick','minimal'],['silk','silk','soft metal']],
  perc:[['','blonda','rim-tom'],['conga','conga','varm'],['cowbell','cowbell','808-klocka'],['clave','clave','trä'],['tom','toms','låg tom']]};
 const DEF_P={
  kick:{level:.8,tune:0,decay:.45,tone:.35,pan:0,echo:0,space:.03},

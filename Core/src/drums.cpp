@@ -4,10 +4,10 @@
 namespace blonda {
 
 namespace {
-enum Kit { KBlonda, K808, K909, KThump, KDist, KRim, KLofi, KSnap, KStack, KShaker, KTick, KConga, KCowbell, KClave, KTom };
+enum Kit { KBlonda, K808, K909, KThump, KDist, KRim, KLofi, KSnap, KStack, KShaker, KTick, KConga, KCowbell, KClave, KTom, KDeep, KPunch, KHard, KSoft, KBody, KTight, KSilk };   // (v438) + studio kits
 int kitFromName(const char* s) {
-    static const char* names[] = {"", "808", "909", "thump", "dist", "rim", "lofi", "snap", "stack", "shaker", "tick", "conga", "cowbell", "clave", "tom"};
-    for (int i = 0; i < 15; ++i) if (!std::strcmp(s ? s : "", names[i])) return i;
+    static const char* names[] = {"", "808", "909", "thump", "dist", "rim", "lofi", "snap", "stack", "shaker", "tick", "conga", "cowbell", "clave", "tom", "deep", "punch", "hard", "soft", "body", "tight", "silk"};
+    for (int i = 0; i < 22; ++i) if (!std::strcmp(s ? s : "", names[i])) return i;
     return KBlonda;
 }
 }
@@ -100,6 +100,18 @@ void DrumTrack::build(Voice& v, float vel) {
             Chain& s = chain(v); osc(s, Sine, 48 * tr, d + .15); env(s.gain, 0, .004f, V * .5f, d * 1.4f); }
         else if (kit_ == KDist) { const float d = .3f + p.decay * 1.1f; Chain& c = chain(v); auto& o = osc(c, Sine, 140 * tr, d + .1);
             o.freq.exponentialRampToValueAtTime(50 * tr, .05); o.freq.exponentialRampToValueAtTime(41 * tr, d); env(c.gain, 0, .001f, V * .55f, d); shp(c, .55f + p.tone * .4f); bq(c, LP, 1800 + p.tone * 3000, .9f); }
+        // (v438) studio kicks, as web 102 DKV.kick.deep / punch / hard / soft
+        else if (kit_ == KDeep) { const float d = .32f + p.decay * .9f; Chain& c = chain(v); auto& o = osc(c, Sine, 230 * tr, d + .1);
+            o.freq.exponentialRampToValueAtTime(58 * tr, .028); o.freq.exponentialRampToValueAtTime(46 * tr, d); env(c.gain, 0, .0006f, V * 1.08f, d); shp(c, .06f + p.tone * .2f);
+            Chain& k = chain(v); osc(k, Sine, 1500 * tr, .02); env(k.gain, 0, .0003f, V * (.12f + p.tone * .25f), .006f);
+            Chain& n = chain(v); noise(n, .012); bq(n, HP, 3500, 0); env(n.gain, 0, .0003f, V * (.08f + p.tone * .2f), .008f); }
+        else if (kit_ == KPunch) { const float d = .2f + p.decay * .6f; Chain& c = chain(v); auto& o = osc(c, Sine, 320 * tr, d + .1);
+            o.freq.exponentialRampToValueAtTime(64 * tr, .016); o.freq.exponentialRampToValueAtTime(50 * tr, d); env(c.gain, 0, .0005f, V, d); shp(c, .22f + p.tone * .3f); bq(c, LP, 3200 + p.tone * 4000, 0);
+            Chain& n = chain(v); noise(n, .02); bq(n, BP, 5000, .9f); env(n.gain, 0, .0004f, V * (.18f + p.tone * .3f), .012f); }
+        else if (kit_ == KHard) { const float d = .26f + p.decay * .8f; Chain& c = chain(v); auto& o = osc(c, Sine, 260 * tr, d + .1);
+            o.freq.exponentialRampToValueAtTime(55 * tr, .03); o.freq.exponentialRampToValueAtTime(44 * tr, d); env(c.gain, 0, .0005f, V * .7f, d); shp(c, .6f + p.tone * .35f); bq(c, LP, 1400 + p.tone * 2600, 1); }
+        else if (kit_ == KSoft) { const float d = .18f + p.decay * .5f; Chain& c = chain(v); auto& o = osc(c, Tri, 150 * tr, d + .1);
+            o.freq.exponentialRampToValueAtTime(56 * tr, .03); o.freq.exponentialRampToValueAtTime(48 * tr, d); env(c.gain, 0, .003f, V * 1.1f, d); bq(c, LP, 500 + p.tone * 900, 0); shp(c, .1f); }
         else { const float d = .18f + p.decay * .7f; Chain& c = chain(v); auto& o = osc(c, Sine, 165 * tr, d + .05);
             o.freq.exponentialRampToValueAtTime(48 * tr, .045 + p.tone * .05); o.freq.exponentialRampToValueAtTime(38 * tr, d); env(c.gain, 0, .002f, V, d);
             Chain& n = chain(v); noise(n, .02); bq(n, HP, 2500, 1); env(n.gain, 0, .001f, V * .25f * p.tone + .05f, .012f); }
@@ -114,6 +126,13 @@ void DrumTrack::build(Voice& v, float vel) {
             Chain& c2 = chain(v); osc(c2, Tri, 480 * tr, .08); env(c2.gain, 0, .0005f, V * .9f, .02f + p.tone * .03f); }
         else if (kit_ == KLofi) { const float d = .12f + p.decay * .35f; Chain& n = chain(v); noise(n, d); env(n.gain, 0, .002f, V * .7f, d); bq(n, BP, (1100 + p.tone * 1500) * tr, 1.1f); shp(n, .6f); bq(n, LP, 4500, 1);
             Chain& c = chain(v); osc(c, Sine, 190 * tr, .2); env(c.gain, 0, .002f, V * .5f, .08f); shp(c, .4f); }
+        // (v438) snares with a body, as web 102 DKV.snare.body / tight
+        else if (kit_ == KBody) { const float d = .12f + p.decay * .35f; Chain& c = chain(v); auto& o = osc(c, Sine, 200 * tr, .3); auto& o2 = osc(c, Sine, 335 * tr, .3);
+            o.freq.exponentialRampToValueAtTime(180 * tr, .03); o2.freq.exponentialRampToValueAtTime(310 * tr, .03); shp(c, .15f); env(c.gain, 0, .0008f, V * .62f, .09f + p.decay * .1f);
+            Chain& n = chain(v); noise(n, d); bq(n, BP, (1700 + p.tone * 1600) * tr, .55f); bq(n, LP, 9000, 0); env(n.gain, 0, .0008f, V * .8f, d);
+            Chain& k = chain(v); noise(k, .03); bq(k, HP, 4500, 0); env(k.gain, 0, .0005f, V * .35f, .015f); }
+        else if (kit_ == KTight) { const float d = .08f + p.decay * .25f; Chain& c = chain(v); auto& o = osc(c, Sine, 240 * tr, .15); o.freq.exponentialRampToValueAtTime(200 * tr, .02); env(c.gain, 0, .0005f, V * .5f, .06f);
+            Chain& n = chain(v); noise(n, d); bq(n, BP, (2600 + p.tone * 1800) * tr, .8f); shp(n, .3f); env(n.gain, 0, .0005f, V * .85f, d); }
         else { const float d = .09f + p.decay * .3f; Chain& c = chain(v); auto& o = osc(c, Tri, 240 * tr, .2); o.freq.exponentialRampToValueAtTime(170 * tr, .05); env(c.gain, 0, .001f, V * .55f, .1f);
             Chain& n = chain(v); noise(n, d); bq(n, HP, 900 + p.tone * 3500, 1); env(n.gain, 0, .001f, V * .7f, d); }
         break;
@@ -139,6 +158,9 @@ void DrumTrack::build(Voice& v, float vel) {
             n.gain.setValueAtTime(.0001f, 0); n.gain.linearRampToValueAtTime(V * .95f, .014); n.gain.exponentialRampToValueAtTime(.0001f, .014 + d); bq(n, BP, (5200 + p.tone * 3000) * tr, 2.2f); }
         else if (kit_ == KTick) { const float d = open ? .08f + p.decay * .3f : .008f + p.decay * .03f; Chain& c = chain(v); osc(c, Sine, 8800 * tr, d + .05); env(c.gain, 0, .0004f, V * .32f, d);
             Chain& n = chain(v); noise(n, d); env(n.gain, 0, .0004f, V * .3f, d); bq(n, HP, 9000 + p.tone * 3000, 1); }
+        else if (kit_ == KSilk) { const float d = open ? .16f + p.decay * .7f : .022f + p.decay * .07f; Chain& c = chain(v);   // (v438) as web 102 DKV.hat.silk
+            for (float r : {2.f, 3.f, 4.16f, 5.43f, 6.79f, 8.21f}) osc(c, Square, 150 * r * tr, d + .05, 0).freq.reset(150 * r * tr);
+            noise(c, d, 1, .8f); bq(c, BP, 7600 * tr, .6f); bq(c, HP, 5200 + p.tone * 2500, 0); bq(c, LP, 13500, 0); env(c.gain, 0, .0008f, V * .5f, d); }
         else { const float d = open ? .12f + p.decay * .6f : .025f + p.decay * .09f; Chain& c = chain(v);
             for (float r : {2.f, 3.f, 4.16f, 5.43f, 6.79f, 8.21f}) osc(c, Square, 160 * r * tr, d + .05, 0).freq.reset(160 * r * tr);   // web sets .value here (no 440 Hz start)
             noise(c, d, 1, .5f); bq(c, BP, 9000 * tr, .8f); bq(c, HP, 6000 + p.tone * 3000, 1); env(c.gain, 0, .001f, V * .5f, d); }

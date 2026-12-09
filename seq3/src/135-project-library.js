@@ -64,6 +64,8 @@ function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
   PKEYS.forEach(k=>{if(KEEP.has(k)){if(S[k]!==undefined)d[k]=JSON.parse(JSON.stringify(S[k]))}else d[k]=S_DEF[k]!==undefined?JSON.parse(JSON.stringify(S_DEF[k])):null});d.pats=demo().map(pt=>pt.map((row,ti)=>row.map(()=>({v:0,n:defN((TRACKS[ti]||{}).id)}))));
   d.roll=d.pats.map(()=>{const o={};TRACKS.forEach(t=>{if(t.mel)o[t.id]=[]});return o});d.chain=[0,0,0,0,0,0,0,0];d.song=0;d.pat=0;
   d.duoMem=[null,null,null,null];   /* (v403) the idea memories, empty (null broke the idea screen) */
+  /* (v438) a new project starts on the studio drums (deep kick, snare with a body, silk hats); saved projects keep theirs */
+  d.dk={kick:'deep',snare:'body',hat:'silk',ohat:'silk'};
   d.mute=TRACKS.map(()=>0);d.solo=-1;d.trk=null;/* a new project starts with 10 drums and 4 synths */d.orb=null;/* (v348) and an empty Orbit */
   /* (v355) and an empty studio: no clips from the project before, and a song of one part on A (was: the old clip grid and four parts on empty patterns) */
   /* (v355) and a mixer at its start: every channel's fader and pan as a fresh start has them, the buses at their defaults, master at .75 */

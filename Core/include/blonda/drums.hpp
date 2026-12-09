@@ -15,7 +15,7 @@ struct DrumParams { float tune = 0, decay = 0.45f, tone = 0.35f; };
 class DrumTrack {
 public:
     void prepare(float sampleRate, DrumKind kind);
-    // kit: "" (blonda), "808", "909", "thump", "dist", "rim", "lofi", "snap", "stack", "shaker", "tick", "conga", "cowbell", "clave", "tom"
+    // kit: "" (blonda), "808", "909", "thump", "dist", "rim", "lofi", "snap", "stack", "shaker", "tick", "conga", "cowbell", "clave", "tom", (v438) "deep", "punch", "hard", "soft", "body", "tight", "silk"
     void setKit(const char* kit);
     DrumParams params;
     DrumTrack* chokeTarget = nullptr;   // closed hat -> open hat track
