@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         sub("Edit", [item("Undo", #selector(undo), "z", target: self), item("Redo", #selector(redo), "z", [.command, .shift], target: self), .separator(),
                      item("Cut", #selector(PianoRollView.cut(_:)), "x"), item("Copy", #selector(PianoRollView.copy(_:)), "c"),
                      item("Paste", #selector(PianoRollView.paste(_:)), "v"), item("Duplicate", #selector(PianoRollView.duplicate(_:)), "d"),
-                     item("Delete", #selector(PianoRollView.delete(_:))), item("Select All", #selector(PianoRollView.selectAll(_:)), "a")])
+                     item("Delete", #selector(PianoRollView.delete(_:))), item("Select All", #selector(NSResponder.selectAll(_:)), "a")])
         sub("Transport", [item("Play / Stop  (Space)", #selector(playStop), target: self),
                           item("Arrangement On / Off", #selector(toggleArr), "r", [.command, .shift], target: self),
                           item("Loop", #selector(toggleLoop), "l", [.command, .shift], target: self)])

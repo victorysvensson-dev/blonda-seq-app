@@ -23,8 +23,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly) double load;
 /// Toppvärden per spår (24) sedan förra anropet.
 - (NSArray<NSNumber *> *)trackPeaks;
-- (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)velocity;
-- (void)noteOff:(NSInteger)track note:(NSInteger)note;
+- (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)velocity NS_SWIFT_NAME(noteOn(track:note:velocity:));
+- (void)noteOff:(NSInteger)track note:(NSInteger)note NS_SWIFT_NAME(noteOff(track:note:));
 @end
 
 NS_ASSUME_NONNULL_END

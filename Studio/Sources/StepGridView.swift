@@ -76,8 +76,8 @@ final class StepGridView: NSView {
         let (t, s) = h
         p.editTrack = t
         if s < 0 {
-            let e = StudioEngine.shared(); e.noteOn(t, note: 60, velocity: 0.9)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { e.noteOff(t, note: 60) }
+            let e = StudioEngine.shared(); e.noteOn(track: t, note: 60, velocity: 0.9)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { e.noteOff(track: t, note: 60) }
             return
         }
         let v = (p.stepValue(p.editPattern, t, s) + 1) % 3

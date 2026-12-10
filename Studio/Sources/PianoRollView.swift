@@ -131,8 +131,8 @@ final class PianoRollView: NSView {
     }
     private func audition(_ n: Int, _ v: Double = 0.8) {
         let e = StudioEngine.shared(), t = track
-        e.noteOn(t, note: n, velocity: Float(v))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { e.noteOff(t, note: n) }
+        e.noteOn(track: t, note: n, velocity: Float(v))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { e.noteOff(track: t, note: n) }
     }
     private func noteIndex(at pt: NSPoint) -> Int? {
         for i in notes.indices.reversed() where noteRect(notes[i]).insetBy(dx: -1, dy: 0).contains(pt) { return i }
@@ -261,7 +261,7 @@ final class PianoRollView: NSView {
         notes = notes.enumerated().filter { !sel.contains($0.offset) }.map(\.element)
         sel.removeAll(); write()
     }
-    @objc func selectAll(_ sender: Any?) { sel = Set(notes.indices); needsDisplay = true }
+    @objc override func selectAll(_ sender: Any?) { sel = Set(notes.indices); needsDisplay = true }
     @objc func copy(_ sender: Any?) {
         Self.clipboard = sel.sorted().map { var n = notes[$0]; n.raw.removeValue(forKey: "id"); n.raw.removeValue(forKey: "g"); return n }
     }
