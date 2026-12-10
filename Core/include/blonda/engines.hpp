@@ -81,6 +81,7 @@ public:
     const ModSet* mod = nullptr;   // S.mods[engine], or none
     double modT0 = 0;              // web MOD_T0: free LFOs and the steps follow the song position from play
     float testRnd = 9;             // tests only: a fixed per-note random value (-1..1); outside that range = random
+    int vmM = 0; float vmGl = 0;   // (v452) the synth screen's voice row for this track: 0 poly, 1 mono, 2 legato; glide 0..1
     // intervals = chord voicing (semitones from note), len = note length in seconds (sequencer step length * steps)
     void trigger(float velocity, int note, float lenSec, const int* intervals, int nIntervals, int offset = 0, const Glide* glide = nullptr, bool live = false);
     // release a held live note (keyboard / MIDI): fades with the engine's release time, like the web keyboard
@@ -92,6 +93,8 @@ private:
     struct Live { int kind = -1; int nf = 0; int16_t f[3]{}; int16_t q = -1; float c0 = 0, q0 = 0, lc = 0, lq = 0; bool acc = false;
         bool md = false; double mt0 = 0; float ml = 0, mv = 0, mr = 0, off0 = 0; };   // md: the note's modulation moves cutoff/resonance inside the note (v398)
     struct Pending { int off; float vel; int note; float len; int iv[6]; int n; Glide gl; bool live; };
+    struct Vms { double t = -1, end = -1; int n = -1, graph = -1; } vms_; struct Vgl { bool on = false; float iv = 0, time = 0; } vgl_; bool vmOn_ = false;
+    void voiceMode(Pending& p, double t);
     const Glide* gl_ = nullptr;
     void glide(wg::Param& prm, float f0, double t);
     int newGraph(double t);

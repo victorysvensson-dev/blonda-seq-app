@@ -573,7 +573,7 @@ void Seq3::applyParams() {
         const std::string& in = P_.inst[k]; MelodicTrack& M = mel_[k];
         M.engine = in == "acid" ? Eng::Acid : in == "sub" ? Eng::Sub : in == "fm" ? Eng::FM : in == "pluck" ? Eng::Pluck : in == "chip" ? Eng::Chip : in == "super" ? Eng::Super :
                    in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : in == "grime" ? Eng::Grime : Eng::Analog;
-        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.mod = M.engine == Eng::Grime ? &P_.mods[12] : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
+        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.vmM = P_.vmM[k]; M.vmGl = P_.vmGl[k]; M.mod = M.engine == Eng::Grime ? &P_.mods[12] : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
@@ -1096,8 +1096,9 @@ void Seq3::dispatch(long long blockStart, int frames) {
                     motorEvent(k, f0, nn, ev.vel, true); motorEvent(k, f1, nn, 0, false, g); }
             } else if (P_.inst[k] == "bris") {
                 Bris& B = bris_[k]; BrisParams mp; float mr = 0; const bool md = brisMod(k, ev.vel, len, blockStart + off, mp, &mr);
-                const float vm = md ? mp.vmode : B.params.vmode; const int nn = vm > .5f && vm < 1.5f ? 1 : n;
-                for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr, md ? &mp : nullptr, mr);
+                const float vm = md ? mp.vmode : B.params.vmode; int nn = vm > .5f && vm < 1.5f ? 1 : n;
+                float gIv = 0, gT = 0; bool cut = false; brisVoiceMode(k, ev.note, len, (double)(blockStart + off) / sr_, nn, gIv, gT, cut);   // (v452) the voice row
+                for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr, md ? &mp : nullptr, mr, gIv, gT, cut && x == 0);
             } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);   // Simple / Sampler: the Starter's engine
             else if (msxOn_[k]) msx_[k].trigger(ev.vel, ev.note, len, iv, n, off);    // Sample+
             else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
@@ -1123,7 +1124,8 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
         return; }
     const int k = melK(track);
     if (P_.inst[k] == "bris") {   // (v449) a live note gets the modulation too (held: the rows' env sustains until it is let go)
-        if (on) { BrisParams mp; float mr = 0; const bool md = brisMod(k, vel, 8.f, liveF_ >= 0 ? liveF_ : frame_, mp, &mr); bris_[k].noteOn(note, vel, 0, 1, 0.f, nullptr, md ? &mp : nullptr, mr); }
+        if (on) { BrisParams mp; float mr = 0; const long long lf = liveF_ >= 0 ? liveF_ : frame_; const bool md = brisMod(k, vel, 8.f, lf, mp, &mr); int nn = 1; float gIv = 0, gT = 0; bool cut = false; brisVoiceMode(k, note, .2f, (double)lf / sr_, nn, gIv, gT, cut);
+            bris_[k].noteOn(note, vel, 0, 1, 0.f, nullptr, md ? &mp : nullptr, mr, gIv, gT, cut); }
         else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "wave") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++wavGen_[k][nn]; waveEvent(k, frame_, nn, vel, true); } else waveEvent(k, frame_, nn, 0, false, wavGen_[k][nn]); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
@@ -1162,6 +1164,16 @@ void Seq3::processMb(int n) {
         busL_[x] = busL_[x] * d + (lo[0][x] * g0 + mi[0][x] * g1 + hi[0][x] * g2) * w; busR_[x] = busR_[x] * d + (lo[1][x] * g0 + mi[1][x] * g1 + hi[1][x] * g2) * w; }
 }
 // the page's modulation wrapper for bris: rows on bris's own knobs are read when the note starts (a copy of S.eng.bris)
+// (v452) the synth screen's voice row on Bris (web 105 melVoice around brisVoice): mono / legato one note (the chord collapses), the last
+// note cut; a glide from the track's last note (legato: only when the notes touch; the glide knob sets the time)
+void Seq3::brisVoiceMode(int k, int note, float len, double t, int& nn, float& iv, float& time, bool& cut) {
+    const int m = P_.vmM[k]; const float gl = P_.vmGl[k]; iv = 0; time = 0; cut = false; if (!m && !(gl > 0)) return;
+    VmsB& L = vmsB_[k]; const bool has = L.n >= 0, touch = has && t < L.end + .012 && t >= L.t, g = has && t > L.t && (m == 2 ? touch : t - L.t < 4);
+    const float tm = gl > 0 ? .006f + gl * gl * 1.4f : m == 2 ? .045f : 0.f;
+    if (g && tm > 0 && L.n != note) { iv = (float)(L.n - note); time = tm; }
+    if (m) { nn = 1; cut = has; }
+    L.t = t; L.end = t + (len > 0 ? len : .2f); L.n = note;
+}
 bool Seq3::brisMod(int k, float vel, float len, long long frame, BrisParams& out, float* rndOut) {
     (void)k; const ModSet& M = P_.mods[9]; if (!M.rowsAny) return false;
     bool any = false; for (int q = 0; q < M.nrows; ++q) { const ModSet::Row& R = M.rows[q]; if (R.amt && R.x == ModSet::XNONE && !R.pitch) any = true; }

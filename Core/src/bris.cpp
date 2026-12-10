@@ -25,17 +25,18 @@ void Bris::reset() {
     choPh[0] = choPh[1] = 0; fxInit = false; nEvents = 0; now = 0; for (auto& c : chs) c = ModChain{};
 }
 
-void Bris::noteOn(int note, float velocity, int offset, int chordSize, float lengthSec, const Glide* glide, const BrisParams* P, float modRnd) {
-    if (nEvents < (int)events.size()) { Event& e = events[nEvents++]; e = {offset, note, velocity, chordSize, true, lengthSec, {}}; if (glide) e.gl = *glide; e.own = P != nullptr; if (P) e.P = *P; e.rnd = modRnd; }
+void Bris::noteOn(int note, float velocity, int offset, int chordSize, float lengthSec, const Glide* glide, const BrisParams* P, float modRnd, float vglIv, float vglTime, bool cutPrev) {
+    if (nEvents < (int)events.size()) { Event& e = events[nEvents++]; e = {offset, note, velocity, chordSize, true, lengthSec, {}}; if (glide) e.gl = *glide; e.own = P != nullptr; if (P) e.P = *P; e.rnd = modRnd; e.vIv = vglIv; e.vTime = vglTime; e.cut = cutPrev; }
 }
 void Bris::noteOff(int note, int offset) {
     if (nEvents < (int)events.size()) events[nEvents++] = {offset, note, 0.f, 1, false, 0.f, {}};
 }
+void Bris::cutAll() { for (auto& v : voices) if (v.used && !v.stealing) v.stealing = true; }
 void Bris::allNotesOff() { for (auto& v : voices) if (v.used && v.held) { v.held = false; if (v.live) v.liveOff = true; } }
 
 int Bris::activeVoices() const { int n = 0; for (auto& v : voices) if (v.used && !v.stealing) ++n; return n; }
 
-void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide* G, const BrisParams* P, float rnd) {
+void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide* G, const BrisParams* P, float rnd, float vIv, float vTime) {
     const BrisParams& E = P ? *P : params;
     const int mode = (int)E.vmode;
     const int limit = mode == 1 ? 1 : 6;
@@ -63,6 +64,7 @@ void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide*
         v.glideFrom = lastFreq;
         v.glideLen = v.glideLeft = (int)((0.005f + E.glide * E.glide * 1.2f) * osr);
     }
+    if (vTime > 0.f) { v.glideFrom = fr * std::exp2(vIv / 12.f); v.glideLen = v.glideLeft = std::max(1, (int)(vTime * osr)); }   // (v452) the voice row's glide from the track's last note (web glideOsc VGL)
     lastFreq = fr; lastTime = now;
     // glideOsc: slide through the tied notes (setValueAtTime(last, max(t+.002, tt-gt)) + exponentialRamp(f, tt))
     if (G && G->n > 0) { float last = 1.f;
@@ -102,7 +104,8 @@ void Bris::runEvents(int frame) {
     for (int i = 0; i < nEvents; ++i) {
         if (events[i].frame != frame) continue;
         evT_ = absT + (double)frame / sr;
-        if (events[i].on) startVoice(events[i].note, events[i].vel, events[i].chord, events[i].len, events[i].gl.n ? &events[i].gl : nullptr, events[i].own ? &events[i].P : nullptr, events[i].rnd);
+        if (events[i].on && events[i].cut) cutAll();   // (v452) mono: the last note goes as this one starts
+        if (events[i].on) startVoice(events[i].note, events[i].vel, events[i].chord, events[i].len, events[i].gl.n ? &events[i].gl : nullptr, events[i].own ? &events[i].P : nullptr, events[i].rnd, events[i].vIv, events[i].vTime);
         else releaseNote(events[i].note);
     }
 }

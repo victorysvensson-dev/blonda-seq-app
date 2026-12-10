@@ -42,8 +42,22 @@ void MelodicTrack::releaseLive(int note, float relIn) {
     for (int k = 0; k < nPend_; ++k) if (pend_[k].live && pend_[k].note == note) { pend_[k].live = false; pend_[k].len = std::min(pend_[k].len, .03f); }
 }
 
+// (v452) the synth screen's voice row (web 105 melVoice, v272): mono / legato play one note at a time and cut the last one (6 ms),
+// a glide comes from the track's last note (legato: only when the notes touch; the glide knob sets the time). Before every note.
+void MelodicTrack::voiceMode(Pending& p, double t) {
+    vmOn_ = vmM > 0 || vmGl > 0; vgl_.on = false; if (!vmOn_) return;
+    const bool has = vms_.n >= 0, touch = has && t < vms_.end + .012 && t >= vms_.t;
+    const bool g = has && t > vms_.t && (vmM == 2 ? touch : t - vms_.t < 4);
+    const float time = vmGl > 0 ? .006f + vmGl * vmGl * 1.4f : vmM == 2 ? .045f : 0.f;
+    if (g && time > 0 && vms_.n != p.note) { vgl_.on = true; vgl_.iv = (float)(vms_.n - p.note); vgl_.time = time; }
+    if (vmM > 0) {
+        if (has && vms_.graph >= 0 && g_[vms_.graph].active()) g_[vms_.graph].release(t, .006f, t + .06);   // the last note is cut
+        p.n = 1; p.iv[0] = 0;   // one note: a chord's voicing collapses to the note (web VMONO)
+    }
+}
 // glideOsc(): slide the parameter through the chain of tied notes
 void MelodicTrack::glide(Param& prm, float f0, double t) {
+    if (vgl_.on && f0 > 0) { prm.setValueAtTime(f0 * std::exp2(vgl_.iv / 12.f), t); prm.exponentialRampToValueAtTime(f0, t + vgl_.time); }   // (v452) the voice row's glide, before any glide drawn in the notes
     if (!gl_ || gl_->n == 0) return; float last = f0;
     for (int i = 0; i < gl_->n; ++i) { const double tt = t + gl_->at[i] * gl_->sd; const float f = f0 * std::exp2((gl_->note[i] - gl_->n0) / 12.f);
         prm.setValueAtTime(last, std::max(t + .002, tt - gl_->gt)); prm.exponentialRampToValueAtTime(f, tt); last = f; }
@@ -141,8 +155,9 @@ void MelodicTrack::process(float* L, float* R, int frames) {
     const double dt = 1.0 / sr_;
     for (int i = 0; i < frames; ++i) {
         const double t = now_ + i * dt;
-        for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) { gl_ = pend_[k].gl.n ? &pend_[k].gl : nullptr; if (mod && (mod->rowsAny || mod->xOn)) modBuild(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t);   // web: modulation wraps melVoice
-            else { build(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t); mv_[lastGraph_].on = false; } gl_ = nullptr; if (pend_[k].live && lastGraph_ >= 0) liveNote_[lastGraph_] = pend_[k].note; }
+        for (int k = 0; k < nPend_; ++k) if (pend_[k].off == i) { gl_ = pend_[k].gl.n ? &pend_[k].gl : nullptr; voiceMode(pend_[k], t); if (mod && (mod->rowsAny || mod->xOn)) modBuild(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t);   // web: modulation wraps melVoice
+            else { build(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t); mv_[lastGraph_].on = false; } gl_ = nullptr; if (pend_[k].live && lastGraph_ >= 0) liveNote_[lastGraph_] = pend_[k].note;
+            if (vmOn_) { vms_.t = t; vms_.end = t + (pend_[k].len > 0 ? pend_[k].len : .2f); vms_.n = pend_[k].note; vms_.graph = lastGraph_; } vgl_.on = false; }
         float l = 0, r = 0;
         for (int gi = 0; gi < kGraphs; ++gi) { Graph& g = g_[gi]; if (!g.active()) continue;
             if (!mv_[gi].on) { g.tick(t, l, r); continue; }

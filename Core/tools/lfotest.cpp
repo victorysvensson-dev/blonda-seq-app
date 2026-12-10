@@ -73,6 +73,21 @@ int main(int argc, char** argv) {
         expect(diff(a0, render(w2(R"({"rows":[]})"), secs)) < 1e-9, "Bris: no rows, exactly as before");
         expect(diff(a0, render(w2(R"({"rows":[{"src":"l1","dst":"cut","amt":0}]})"), secs)) < 1e-9, "Bris: an amount of 0 changes nothing");
     }
+    // (v452) the voice row (S.vm: mono / legato / glide) in the app's engine, as the page's melVoice: no row = as before; mono cuts the
+    // first note when the second starts; glide bends into the second note; the same on Bris
+    for (const char* eng : {"analog", "bris"}) {
+        V Q; blonda::json::parse(base, Q); Q.at("inst").at("bass") = V::string_(eng);
+        { V r; blonda::json::parse(R"([{"bass":[{"s":0,"l":16,"n":45,"v":0.8},{"s":6,"l":8,"n":52,"v":0.8}],"keys":[],"lead":[],"pad":[]},{"bass":[],"keys":[],"lead":[],"pad":[]},{"bass":[],"keys":[],"lead":[],"pad":[]},{"bass":[],"keys":[],"lead":[],"pad":[]}])", r); Q.at("roll") = r; }
+        const std::string b3 = blonda::json::dump(Q);
+        auto vm = [&](const char* j) { V Z; blonda::json::parse(b3, Z); V v; blonda::json::parse(j, v); Z.at("vm") = v; return blonda::json::dump(Z); };
+        const auto p0 = render(b3, secs), pP = render(vm(R"({"bass":{"m":0,"gl":0}})"), secs), pM = render(vm(R"({"bass":{"m":1,"gl":0}})"), secs), pG = render(vm(R"({"bass":{"m":0,"gl":0.5}})"), secs);
+        // the first note's tail after the second starts (step 6 at 120 bpm = 0.75 s): mono leaves only the second note
+        const size_t a = 48000 * 9 / 10, b2 = 48000 * 13 / 10; double eP = 0, eM = 0; for (size_t i = a; i < b2 && i < pP.size(); ++i) { eP += pP[i] * pP[i]; eM += pM[i] * pM[i]; }
+        std::printf("     %s voice row: poly vs none %.6f, mono vs poly %.4f (energy after the 2nd note %.1f / %.1f), glide vs poly %.4f\n", eng, diff(p0, pP), diff(pP, pM), eP, eM, diff(pP, pG));
+        expect(diff(p0, pP) < 1e-9, eng[0] == 'a' ? "analog: voice row poly, no glide = exactly as before" : "bris: voice row poly, no glide = exactly as before");
+        expect(diff(pP, pM) > 1e-3 && eM < eP, eng[0] == 'a' ? "analog: mono cuts the first note" : "bris: mono cuts the first note");
+        expect(diff(pP, pG) > 1e-3, eng[0] == 'a' ? "analog: glide bends into the next note" : "bris: glide bends into the next note");
+    }
     std::puts(fails ? "LFOTEST FAIL" : "LFOTEST OK");
     return fails ? 1 : 0;
 }

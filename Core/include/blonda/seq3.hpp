@@ -453,6 +453,8 @@ private:
     // what is kept out of the glitch (web 186): copies of the first three buses (Orbit is never kept out) (same settings and pump) that only the kept sounds go
     // through; the glitch works on the mix minus the copy and adds the copy back clean
     std::array<BusRt, 3> kb_; std::vector<float> keepL_, keepR_; bool gxKeep_ = false;
+    struct VmsB { double t = -1, end = -1; int n = -1; }; std::array<VmsB, kMel> vmsB_{};   // (v452) Bris: the track's last note, for the voice row
+    void brisVoiceMode(int k, int note, float len, double t, int& nn, float& iv, float& time, bool& cut);
     double brisModT0_ = 0; Noise brisRng_;   // bris modulation (web piece 187): song start for free LFOs / steps, the per-note random value
     bool brisMod(int k, float vel, float len, long long frame, BrisParams& out, float* rndOut = nullptr);   // this note's settings moved by S.mods.bris
     std::array<FxRack*, kRacks> rack_{};   // the racks playing (owned here, freed by the Host)
