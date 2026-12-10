@@ -53,4 +53,5 @@ jobs:
           git add -A && git commit -qm "studio mac ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "studio-mac-${GITHUB_REF_NAME}"
       - name: Fail if the self-test failed
-        run: grep -q '"allOK" : true' studio-out/selftest.json
+        run: |
+          grep -q '"allOK" : true' studio-out/selftest.json
