@@ -12,6 +12,7 @@
 #include "blonda/json.hpp"
 #include "blonda/wavefx.hpp"
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -61,6 +62,12 @@ struct Synth {
     void allNotesOff();
     void setTempo(float bpm) { bpm_ = bpm > 20 ? bpm : 120; }
     void setModWheel(float v) { modWheel_ = v; }
+    // (v445) what the player changes on the card (written from the audio thread through Seq3::motSet, plain floats)
+    struct User { float macro[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, cut = 0, res = 0, atk = 0, rel = 0, fx = 1, gain = 1; } user;   // macro -1 = the preset's value
+    void setUser(const char* name, float v);
+    // (v445) renders a test note on a copy and sets the output trim so the preset plays at about -20 dBFS RMS (call off the audio thread)
+    void matchLevel(int note = 48);
+    float trimDb() const { return 20.f * std::log10(trim_); }
     void process(float* L, float* R, int n);   // adds into L / R
     std::string name;
 
@@ -87,6 +94,8 @@ struct Synth {
     };
     float sr_ = 48000, bpm_ = 120, modWheel_ = 0; uint32_t age_ = 0; uint32_t rng_ = 22222; float alt_ = 0;
     std::vector<std::shared_ptr<const Table>> tables_;
+    struct FxMod { int src = 0, aux = 0, slot = -1, param = -100; float amount = 0, range = 1, base = 0; bool bipolar = false, auxInv = false, logHz = false; Curve curve; };
+    std::vector<FxMod> fxMods_; float trim_ = 1; int newest_ = -1;
     std::shared_ptr<const std::vector<float>> nsmp_; float nsmpRate_ = 44100;   // the noise oscillator's sample (mono)
     std::array<Voice, 32> v_{};
     std::vector<int> held_;
@@ -94,7 +103,7 @@ struct Synth {
     void start(Voice& v, int note, float vel, bool retrig);
     void renderVoice(Voice& v, float* L, float* R, float* xL, float* xR, int n);
     std::shared_ptr<const SampleSet> loadSamples(const Value& O, int i, int kind, const FileLoader& load, std::string* log);
-    FxRack fx_, busFx_[2]; bool busOn_[2] = {false, false}; std::vector<float> mL_, mR_, xL_, xR_, busL_[2], busR_[2]; int maxBlock_ = 512, fxTail_ = 0;
+    FxRack fx_, busFx_[2]; bool busOn_[2] = {false, false}; std::vector<float> mL_, mR_, xL_, xR_, dryL_, dryR_, busL_[2], busR_[2]; int maxBlock_ = 512, fxTail_ = 0;
     float envNext(EnvState& e, const Env& p, bool released, float dt, float aM, float dM, float sM, float rM);
 };
 

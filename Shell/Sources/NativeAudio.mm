@@ -162,10 +162,15 @@
         NSData *d = files ? files([NSString stringWithUTF8String:rel.c_str()] ?: @"") : nil;
         if (!d) return false; out.assign((const char *)d.bytes, d.length); return true;
     }, &log);
+    s->matchLevel(48);   // (v445) every preset at about the same level
     NSString *name = [NSString stringWithUTF8String:s->name.c_str()] ?: @"";
+    NSMutableArray *macros = [NSMutableArray array];   // the preset's eight macros: name and value 0..1
+    for (int i = 0; i < 8; ++i) { const std::string mn = pf.patch["Macro" + std::to_string(i)]["name"].strOr("");
+        [macros addObject:@{@"name": [NSString stringWithUTF8String:mn.c_str()] ?: @"", @"v": @(s->macro[i])}]; }
+    const float trim = s->trimDb();
     blonda::wave::Synth *raw = s.release(); std::shared_ptr<blonda::Host> host = _host; const int k = (int)track;
     dispatch_async(dispatch_get_main_queue(), ^{ host->setWave(k, std::unique_ptr<blonda::wave::Synth>(raw)); });
-    return @{@"name": name, @"log": [NSString stringWithUTF8String:log.c_str()] ?: @""};
+    return @{@"name": name, @"log": [NSString stringWithUTF8String:log.c_str()] ?: @"", @"macros": macros, @"trim": @(trim)};
 }
 - (void)clearWave:(NSInteger)track { _host->setWave((int)track, nullptr); }
 @end

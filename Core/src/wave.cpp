@@ -260,7 +260,7 @@ std::shared_ptr<const SampleSet> Synth::loadSamples(const Value& O, int i, int k
     return set;
 }
 
-void Synth::prepare(float sr, int maxBlock) { sr_ = sr; maxBlock_ = std::max(16, maxBlock); mL_.assign(maxBlock_, 0.f); mR_.assign(maxBlock_, 0.f); xL_.assign(maxBlock_, 0.f); xR_.assign(maxBlock_, 0.f); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;
+void Synth::prepare(float sr, int maxBlock) { sr_ = sr; maxBlock_ = std::max(16, maxBlock); mL_.assign(maxBlock_, 0.f); mR_.assign(maxBlock_, 0.f); xL_.assign(maxBlock_, 0.f); xR_.assign(maxBlock_, 0.f); dryL_.assign(maxBlock_, 0.f); dryR_.assign(maxBlock_, 0.f); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;
     for (int b = 0; b < 2; ++b) { busL_[b].assign(maxBlock_, 0.f); busR_[b].assign(maxBlock_, 0.f); busFx_[b].prepare(sr_, maxBlock_); } for (auto& v : v_) v = Voice{}; held_.clear(); held_.reserve(128); }
 
 bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* log) {
@@ -336,6 +336,17 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
     master = num(G, "kParamMasterVolume", .7f); mono = num(G, "kParamMonoToggle", 0) > .5f; legato = num(G, "kParamLegato", 0) > .5f; porta = num(G, "kParamPortamentoTime", 0);
     portaAlways = num(G, "kParamPortaAlways", 0) > .5f; poly = std::max(1, std::min(32, (int)std::lround(num(G, "kParamPolyCount", 8)))); transpose = num(G, "kParamTranspose", 0);
     fx_ = FxRack{}; fx_.build(P["FXRack0"], log, load); fx_.prepare(sr_, maxBlock_); fxTail_ = 0;   // (v441) the main effects rack
+    fxMods_.clear();   // (v445) modulation of the main rack's knobs
+    for (int i = 0; i < 64; ++i) { const Value& M = P["ModSlot" + std::to_string(i)]; if (!M.has("source")) continue; const std::string ty = M["destModuleTypeString"].strOr("");
+        if (ty.compare(0, 2, "FX") != 0 || num(M, "kParamBypass", 0) > .5f) continue;
+        FxMod f; f.slot = fx_.find((int)M["destModuleID"].numOr(-1)); if (f.slot < 0) continue;
+        f.param = FxRack::target(fx_.m[f.slot].kind, M["destModuleParamName"].strOr(""), f.range, f.logHz); if (f.param == -100) continue;
+        f.src = (int)M["source"][0].numOr(0); f.aux = (int)M["source"][1].numOr(0); f.amount = num(M, "kParamAmount", 0) / 100.f; f.bipolar = num(M, "kParamBipolar", 0) > .5f; f.auxInv = num(M, "kParamAuxInverted", 0) > .5f;
+        if (f.src <= 0 || f.amount == 0) continue;
+        if (num(M, "kParamMainCurveData", 0) > .5f) { const Value& C = M["flex"][0]; const Value &X = C["xVals"], &Y = C["yVals"], &K = C["curveVals"];
+            if (X.arr.size() >= 2 && X.arr.size() == Y.arr.size()) for (size_t k = 0; k < X.arr.size(); ++k) { f.curve.x.push_back((float)X.arr[k].num); f.curve.y.push_back((float)Y.arr[k].num); f.curve.c.push_back(k < K.arr.size() ? (float)K.arr[k].num : .5f); } }
+        f.base = f.param >= 0 ? fx_.m[f.slot].p[f.param] : 0; fxMods_.push_back(f); }
+    trim_ = 1;
     for (int b = 0; b < 2; ++b) { busFx_[b] = FxRack{}; busOn_[b] = osc[0].bus[b] > 0 || osc[1].bus[b] > 0 || osc[2].bus[b] > 0 || sub.bus[b] > 0 || noise.bus[b] > 0;
         if (busOn_[b]) busFx_[b].build(P["FXRack" + std::to_string(b + 1)], log, load); busFx_[b].prepare(sr_, maxBlock_); }
     for (auto& v : v_) v = Voice{}; held_.clear();
@@ -350,7 +361,7 @@ void Synth::start(Voice& v, int note, float vel, bool retrig) {
         for (int e = 0; e < 4; ++e) { v.env[e].stage = 1; v.env[e].t = 0; v.env[e].from = v.env[e].v; }
         for (int l = 0; l < 10; ++l) if (lfo[l].mode != 1) v.lfoPh[l] = lfo[l].phase;
         v.lfoT = 0; v.rnd1 = rnd(); v.rnd2 = rnd(); alt_ = 1 - alt_; v.alt = alt_;
-        for (int o = 0; o < 3; ++o) for (int u = 0; u < 16; ++u) v.ph[o][u] = osc[o].randPhase > 0 ? osc[o].phase + osc[o].randPhase * rnd() : osc[o].phase;
+        for (int o = 0; o < 3; ++o) for (int u = 0; u < 16; ++u) { const float ph0 = osc[o].randPhase > 0 ? osc[o].phase + osc[o].randPhase * rnd() : osc[o].phase; v.ph[o][u] = ph0 - std::floor(ph0); }
         v.subPh = 0; if (nsmp_ && !nsmp_->empty()) v.npos = rnd() * nsmp_->size();
         for (int o = 0; o < 3; ++o) { v.sreg[o] = -1; const Osc& O = osc[o]; if (!O.kind || !O.ss) continue;   // (v442) the region for this key and velocity, the read heads
             v.sreg[o] = O.ss->pick(note, (int)std::lround(vel * 127)); if (v.sreg[o] < 0) continue;
@@ -413,8 +424,9 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
             if (L.mode == 2 && v.lfoPh[l] >= 1) v.lfoPh[l] = 1; else { v.lfoPh[l] += hz * bdt; if (L.mode != 2) v.lfoPh[l] -= std::floor(v.lfoPh[l]); else v.lfoPh[l] = std::min(1.f, v.lfoPh[l]); }
             float y = L.shape.value(std::min(.99999f, v.lfoPh[l])); if (v.lfoT < L.delay) y = L.shape.value(0); else if (L.rise > 0 && v.lfoT < L.delay + L.rise) { const float r = (v.lfoT - L.delay) / L.rise; y = L.shape.value(0) * (1 - r) + y * r; }
             if (L.smooth > 0) { const float c = 1 - std::exp(-bdt / (L.smooth * .05f + 1e-4f)); v.lfoOut[l] += (y - v.lfoOut[l]) * c; } else v.lfoOut[l] = y; src[6 + l] = v.lfoOut[l]; }
-        src[1] = v.env[0].v; src[3] = v.env[1].v; src[4] = v.env[2].v; src[5] = v.env[3].v;   // 2 is not an envelope (rare)
-        src[16] = v.vel; src[17] = (v.note - 60) / 60.f + .5f; src[18] = modWheel_; src[21] = v.rnd1; src[22] = v.rnd2; src[23] = v.alt; src[24] = 1 - v.alt; for (int k = 0; k < 8; ++k) src[25 + k] = macro[k]; src[38] = 1;
+        src[1] = v.env[0].v; src[2] = v.env[0].v; src[3] = v.env[1].v; src[4] = v.env[2].v; src[5] = v.env[3].v;   // 2 behaves as env 1 in the presets that use it
+        src[16] = v.vel; src[17] = (v.note - 60) / 60.f + .5f; src[18] = modWheel_; src[21] = v.rnd1; src[22] = v.rnd2; src[23] = v.alt; src[24] = 1 - v.alt; for (int k = 0; k < 8; ++k) src[25 + k] = user.macro[k] >= 0 ? user.macro[k] : macro[k]; src[38] = 1;
+        std::memcpy(v.lastSrc, src, sizeof v.lastSrc);   // (v445) the effects follow the newest voice's sources
         // modulation sums per destination
         float oVol[5] = {}, oPan[5] = {}, oFine[5] = {}, oCoarse[5] = {}, oOct[5] = {}, oSemi[5] = {}, oDet[5] = {}, oWid[5] = {}, oBl[5] = {}, wPos[3] = {}, wW[3] = {}, wW2[3] = {}, fF[2] = {}, fR[2] = {}, fD[2] = {}, fWet[2] = {},
               eA[4] = {}, eD[4] = {}, eS[4] = {}, eR[4] = {}, gVol = 0, gAmp = 0, gTune = 0;
@@ -433,7 +445,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
             }
         }
         // envelopes advance (amp env decides when the voice ends)
-        for (int e = 0; e < 4; ++e) envNext(v.env[e], env[e], v.released, bdt, eA[e], eD[e], eS[e], eR[e]);
+        for (int e = 0; e < 4; ++e) envNext(v.env[e], env[e], v.released, bdt, eA[e] + (e == 0 ? user.atk : 0), eD[e], eS[e], eR[e] + (e == 0 ? user.rel : 0));
         if (v.env[0].stage == 0) { v.active = false; return; }
         const float amp0 = v.env[0].v, ampEnd = amp0;
         // ---- audio rate
@@ -523,7 +535,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
                 float ph = v.ph[o][u]; const float inc = uinc[u], g = ug[u] * norm;
                 for (int k = 0; k < m; ++k) {
                     float p = ph;
-                    auto warpPh = [&](int mode, float w, float q) -> float {
+                    auto warpPh = [&](int mode, float w, float q) -> float { q = q < 0 ? 0 : q >= 1 ? .99999f : q;   // (v445) a phase past 1 made pow() of a negative number (NaN)
                         switch (mode) { case 1: case 2: return std::fmod(q * (1 + w * 15), 1.f);
                                         case 3: return std::pow(q, 1.f / (1 + w * 4)); case 4: return 1 - std::pow(1 - q, 1.f / (1 + w * 4));
                                         case 5: return q < .5f ? .5f * std::pow(2 * q, 1.f / (1 + w * 4)) : 1 - .5f * std::pow(2 - 2 * q, 1.f / (1 + w * 4));
@@ -560,8 +572,8 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
             if (fi == 1) { if (filt[0].route == 1) for (int k = 0; k < m; ++k) { bufF[1][k] += bufF[0][k]; bufFR[1][k] += bufFR[0][k]; } else if (filt[0].route == 0) for (int k = 0; k < m; ++k) { bufD[k] += bufF[0][k]; bufDR[k] += bufFR[0][k]; } else if (filt[0].route == 2) for (int k = 0; k < m; ++k) { bufX[k] += bufF[0][k]; bufXR[k] += bufFR[0][k]; } }
             float* xl = bufF[fi]; float* xr = bufFR[fi];
             if (F.on) {
-                const float fn = std::min(1.f, std::max(0.f, F.freq + fF[fi])); const float fk = 1.2f; float hz = 8.f * std::pow(2750.f, std::pow(fn, fk)); if (F.keytrack) hz *= std::exp2(key);
-                hz = std::min(hz, sr_ * .45f); const float g = std::tan(kPi * hz / sr_), res = std::min(.99f, std::max(0.f, F.reso + fR[fi])), drive = std::max(0.f, F.drive + fD[fi]), wet = std::min(1.f, std::max(0.f, F.wet + fWet[fi]));
+                const float fn = std::min(1.f, std::max(0.f, F.freq + fF[fi] + user.cut)); const float fk = 1.2f; float hz = 8.f * std::pow(2750.f, std::pow(fn, fk)); if (F.keytrack) hz *= std::exp2(key);
+                hz = std::min(hz, sr_ * .45f); const float g = std::tan(kPi * hz / sr_), res = std::min(.99f, std::max(0.f, F.reso + fR[fi] + user.res)), drive = std::max(0.f, F.drive + fD[fi]), wet = std::min(1.f, std::max(0.f, F.wet + fWet[fi]));
                 const bool ladder = F.type >= ML6; const float k2 = 2.f - 1.95f * res;
                 for (int c = 0; c < 2; ++c) {
                     float* x = c ? xr : xl; float* s = c ? v.f2[fi] : v.f1[fi];
@@ -595,6 +607,22 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
     }
 }
 
+void Synth::setUser(const char* n, float v) {
+    if (n[0] == 'm' && n[1] >= '0' && n[1] <= '7' && !n[2]) { user.macro[n[1] - '0'] = v; return; }
+    if (!std::strcmp(n, "cut")) user.cut = v; else if (!std::strcmp(n, "res")) user.res = v; else if (!std::strcmp(n, "atk")) user.atk = v;
+    else if (!std::strcmp(n, "rel")) user.rel = v; else if (!std::strcmp(n, "fx")) user.fx = v; else if (!std::strcmp(n, "gain")) user.gain = v;
+}
+
+void Synth::matchLevel(int note) {
+    Synth t(*this); t.prepare(sr_, 512); t.trim_ = 1; t.user = User{}; const int N = (int)(sr_ * 1.6f); std::vector<float> L(N), R(N);
+    t.noteOn(note, 100 / 127.f); for (int i = 0; i < N; i += 256) t.process(&L[i], &R[i], std::min(256, N - i));
+    double e = 0; float pk = 0; for (int i = 0; i < N; ++i) { const float mm = (L[i] + R[i]) * .5f; e += mm * mm; pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i]))); }
+    const double rms = std::sqrt(e / N);
+    // about -20 dBFS RMS over the note, never a peak above -6 dBFS (short plucks and hits are not pushed up into clicks), at most +-24 dB
+    float g = rms < 1e-7 ? 1.f : (float)(.1 / rms); if (pk > 1e-6f) g = std::min(g, .5f / pk);
+    trim_ = std::min(15.85f, std::max(.063f, g));
+}
+
 // voices into the main bus (through the effects rack) and the direct bus (past it); then both onto L / R
 void Synth::process(float* L, float* R, int n) {
     const int B = (int)mL_.size(); if (B == 0) return;
@@ -603,9 +631,23 @@ void Synth::process(float* L, float* R, int n) {
         std::fill(mL_.begin(), mL_.begin() + m, 0.f); std::fill(mR_.begin(), mR_.begin() + m, 0.f); std::fill(xL_.begin(), xL_.begin() + m, 0.f); std::fill(xR_.begin(), xR_.begin() + m, 0.f);
         for (int b = 0; b < 2; ++b) { std::fill(busL_[b].begin(), busL_[b].begin() + m, 0.f); std::fill(busR_[b].begin(), busR_[b].begin() + m, 0.f); }
         for (auto& v : v_) if (v.active) { renderVoice(v, mL_.data(), mR_.data(), xL_.data(), xR_.data(), m); any = true; }
-        if (!fx_.empty() && (any || fxTail_ > 0)) {   /* the racks stop 12 s after the last voice (reverb and delay tails) */ fx_.bpm = bpm_; fx_.process(mL_.data(), mR_.data(), m); fxTail_ = any ? (int)(sr_ * 12) : fxTail_ - m; }
+        if (!fxMods_.empty()) {   // (v445) the rack's knobs follow the newest voice's mod sources
+            const Voice* nv = nullptr; for (const auto& v : v_) if (v.active && (!nv || v.age > nv->age)) nv = &v;
+            for (auto& x : fx_.m) { x.mw = x.ml = 0; std::memset(x.mp, 0, sizeof x.mp); }
+            if (nv) for (const FxMod& f : fxMods_) {
+                float s = nv->lastSrc[std::min(63, f.src)]; if (!f.curve.empty()) s = f.curve.value(std::min(1.f, std::max(0.f, s))); if (f.bipolar) s = s * 2 - 1;
+                if (f.aux > 0) { float a = nv->lastSrc[std::min(63, f.aux)]; if (f.auxInv) a = 1 - a; s *= a; }
+                const float d = s * f.amount; FxModule& x = fx_.m[f.slot];
+                if (f.param == -1) x.mw += d; else if (f.param == -2) x.ml += d; else x.mp[f.param] += f.logHz ? f.base * (std::exp2(d * f.range) - 1) : d * f.range; }
+        }
+        if (!fx_.empty() && (any || fxTail_ > 0)) {   /* the racks stop 12 s after the last voice (reverb and delay tails) */ fx_.bpm = bpm_;
+            const float fxm = std::min(1.f, std::max(0.f, user.fx));
+            if (fxm < .999f) { std::copy(mL_.begin(), mL_.begin() + m, dryL_.begin()); std::copy(mR_.begin(), mR_.begin() + m, dryR_.begin()); }
+            fx_.process(mL_.data(), mR_.data(), m);
+            if (fxm < .999f) for (int k = 0; k < m; ++k) { mL_[k] = mL_[k] * fxm + dryL_[k] * (1 - fxm); mR_[k] = mR_[k] * fxm + dryR_[k] * (1 - fxm); } fxTail_ = any ? (int)(sr_ * 12) : fxTail_ - m; }
         for (int b = 0; b < 2; ++b) if (busOn_[b]) { busFx_[b].bpm = bpm_; busFx_[b].process(busL_[b].data(), busR_[b].data(), m); for (int k = 0; k < m; ++k) { mL_[k] += busL_[b][k]; mR_[k] += busR_[b][k]; } }   // buses 1 / 2: their own racks
-        for (int k = 0; k < m; ++k) { L[at + k] += mL_[k] + xL_[k]; R[at + k] += mR_[k] + xR_[k]; }
+        const float og = trim_ * std::max(0.f, user.gain);
+        for (int k = 0; k < m; ++k) { L[at + k] += (mL_[k] + xL_[k]) * og; R[at + k] += (mR_[k] + xR_[k]) * og; }
     }
 }
 

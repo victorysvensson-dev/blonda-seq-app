@@ -18,6 +18,7 @@ struct FxModule {
     enum Kind { None, Dist, Comp, EQ, Filter, Reverb, Delay, Utils, Chorus, Hyper, Flanger, Phaser, Split, Split3, SplitMS, Conv, Bode };
     int kind = None, sub = 0, c1 = 0, c2 = 0, c3 = 0;   // sub: mode / type; c*: modules in each band of a splitter
     float wet = 1, level = 1, p[16] = {};
+    int src = -1; float mw = 0, ml = 0, mp[16] = {};   // (v445) src: its place in the preset's rack; m*: modulation this block (wet, level, params)
     std::vector<float> buf;                       // delay lines (one block for all of this module's lines)
     float st[64] = {};                            // filter and envelope state
     int pos = 0, len = 0; float ph = 0, ph2 = 0, hold[2] = {}; int cnt = 0;
@@ -33,9 +34,13 @@ struct FxRack {
     void prepare(float sampleRate, int maxBlock);
     void process(float* L, float* R, int n);
     bool empty() const { return m.empty(); }
+    int find(int src) const { for (size_t i = 0; i < m.size(); ++i) if (m[i].src == src) return (int)i; return -1; }
+    // a modulation target: -1 wet, -2 level, 0..15 a parameter; range = the knob's full range in the param's units, logHz: frequency in octaves (range = octaves)
+    static int target(int kind, const std::string& name, float& range, bool& logHz);
   private:
     void run(int from, int to, float* L, float* R, int n);   // modules [from, to) in series, splitters inside
     void one(FxModule& x, float* L, float* R, int n);
+    void oneRaw(FxModule& x, float* L, float* R, int n);
     void alloc(FxModule& x);
 };
 

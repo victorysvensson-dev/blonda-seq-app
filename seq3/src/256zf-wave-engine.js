@@ -16,6 +16,8 @@
    - other devices / the browser: without the app the engine is not offered (105 registers it only with BLONDA_NATIVE);
      a project with 'wave' opened in the browser falls back to the track's default engine (stateHealEng), as with any
      unknown engine. On another device the same relative path is looked up in that device's Serum folder.
+   - (v445) knobs: the preset's eight macros (with its own names) and cutoff, reso, attack, release, fx and level, in
+     S.wv[id].c; each preset is level-matched on load (about -20 dBFS). A new preset starts from its own macro values.
    - iPad and Mac: the picker list (190 pickShow, with search and folder groups) and the card's own option row are used,
      so the layout is the synth card's own on both.
    ========================================================================================================== */
@@ -35,13 +37,30 @@
   /* load what S.wv says into the engine (each melodic track that plays Wave) */
   async function load(k,rel){const id=MEL_IDS[k];ST.loading[k]=rel;refresh();
     try{const o=await N().call('wave',{kind:'serum',rel,tr:k});if(ST.loading[k]!==rel)return;
-      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||''};const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name}}
+      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||'',macros:o.macros||[],trim:o.trim};sendAll(k);const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name}}
     catch(e){ST.info[k]={err:String(e&&e.message||e)}}finally{if(ST.loading[k]===rel)delete ST.loading[k];refresh()}}
+  /* (v445) the knobs: the preset's eight macros (named as in the preset) and six of our own; kept in S.wv[id].c, sent live
+     to the engine as w.<track>.<name> (Seq3::motSet → Synth::setUser) and again after every load */
+  const OWN=[['cut','cutoff',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['res','reso',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['atk','attack',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],
+    ['rel','release',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['fx','fx',0,1,1,v=>Math.round(v*100)+'%'],['gain','level',0,2,1,v=>v<=0?'off':((v>=1?'+':'')+(20*Math.log10(v)).toFixed(1)+' dB')]];
+  const ctl=id=>{const W=wv()[id];if(!W)return {};if(!W.c||typeof W.c!=='object')W.c={};return W.c};
+  function send(k,name,v){try{if(window.NATIVE&&NATIVE.knob)NATIVE.knob('w.'+k+'.'+name,v)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  function sendAll(k){const c=ctl(MEL_IDS[k]);for(const n in c)if(typeof c[n]==='number')send(k,n,c[n])}
+  function dials(id){const box=document.getElementById('engDials');if(!box)return;box.innerHTML='';const k=MEL_IDS.indexOf(id),inf=ST.info[k]||{},c=ctl(id);if(!wv()[id])return;
+    const list=[];(inf.macros||[]).forEach((m,i)=>{if(m&&m.name)list.push(['m'+i,m.name.toLowerCase(),0,1,m.v,v=>Math.round(v*100)])});OWN.forEach(o=>list.push(o));
+    list.forEach(([n,l,lo,hi,def,f])=>{const el=document.createElement('div');el.className='edial';el.title='Drag up / down · double-tap: back to the preset';
+      el.innerHTML=`<small></small><b><span></span><sup></sup></b><div class="bar"><i></i></div>`;el.querySelector('small').textContent=l;box.appendChild(el);
+      const get=()=>typeof c[n]==='number'?c[n]:def,upd=()=>{const v=get();el.querySelector('span').textContent=f(v);el.querySelector('.bar i').style.width=((v-lo)/(hi-lo)*100)+'%';el.classList.toggle('wv-set',typeof c[n]==='number')};upd();
+      let y0=0,v0=0,moved=false;
+      el.addEventListener('pointerdown',ev=>{ev.preventDefault();el.setPointerCapture(ev.pointerId);y0=ev.clientY;v0=get();moved=false;el.classList.add('act')});
+      el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;const v=Math.min(hi,Math.max(lo,v0+(y0-ev.clientY)/200*(hi-lo)));if(Math.abs(v-get())>1e-4){c[n]=v;moved=true;upd();send(k,n,v)}});
+      const up=()=>{if(el.classList.contains('act')){el.classList.remove('act');if(moved)save()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+      el.addEventListener('dblclick',()=>{delete c[n];upd();send(k,n,n[0]==='m'&&n.length===2?-1:def);save()})})}
   function sync(){MEL_IDS.forEach((id,k)=>{const W=wv()[id],want=S.inst[id]==='wave'&&W&&W.rel?W.rel:null;
     if(want&&ST.loaded[k]!==want&&ST.loading[k]!==want)load(k,want);
     else if(!want&&S.inst[id]==='wave'&&ST.loaded[k]&&ST.loading[k]==null){ST.loaded[k]=null;delete ST.info[k];N().call('wave-clear',{tr:k}).catch(()=>{})}})}   /* a project without a preset on this track: silence, not the last one */
   setInterval(()=>{try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}},700);
-  function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:f.rel,name:f.name};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
+  function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
     load(k,f.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   async function browse(anchor){const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
@@ -60,15 +79,15 @@
       window.__natIsOn&&!__natIsOn()?'Wave plays in the app engine: it switches on when you pick a preset.':
       inf.log?inf.log.trim().split('\n').map(l=>l.replace(/^missing table /,'missing table: ').replace(/ not yet$/,' (coming)')).slice(0,3).join(' · '):'';
     if(msg){const s=document.createElement('small');s.className='wv-msg';s.textContent=msg;ob.appendChild(s)}p.title=W?W.rel:''}
-  function refresh(){try{if(TRACKS[synT]&&S.inst[TRACKS[synT].id]==='wave')card()}catch(e){globalThis.__el&&globalThis.__el(e)}}
-  {const _ri=refreshInst;refreshInst=function(){const r=_ri.apply(this,arguments);try{card()}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
+  function refresh(){try{if(TRACKS[synT]&&S.inst[TRACKS[synT].id]==='wave'){card();dials(TRACKS[synT].id)}}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  {const _ri=refreshInst;refreshInst=function(){const r=_ri.apply(this,arguments);try{card();if(S.inst[TRACKS[synT].id]==='wave')dials(TRACKS[synT].id)}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
   /* the engine picture: the preset's name */
   {const _d=drawEng;drawEng=function(now){const id=TRACKS[synT].id;if(S.inst[id]!=='wave')return _d.apply(this,arguments);const f=fit($('#engCv'));if(!f)return;const {c,w,h}=f;
     const W=wv()[id],k=MEL_IDS.indexOf(id),hh=hitT.get(synT),el=hh&&ctx?ctx.currentTime-hh.t:99,a=el>=0&&el<2?Math.exp(-el*2):0;
     c.strokeStyle=rgba(engCol.acc,.25+a*.5);c.lineWidth=1.4;c.beginPath();for(let x=0;x<=w;x+=3){const u=x/w,y=h*.5+Math.sin(u*Math.PI*6+now/600)*h*.18*(.4+a)*Math.sin(u*Math.PI);x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
     c.fillStyle=engCol.fg;c.font='300 22px "BLONDA Sans",system-ui';c.fillText((W&&W.name)||'Wave',10,30);
     c.font='500 9px "BLONDA Mono",monospace';c.globalAlpha=.6;c.fillText(ST.loading[k]!=null?'loading…':W?'serum 2 preset · app engine':'pick a preset below',10,h-10);c.globalAlpha=1}}
-  const css=document.createElement('style');css.textContent='.wv-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='.edial.wv-set small::after{content:" ·"}.wv-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}';document.head.appendChild(css);
   roots().then(()=>{index();sync()});
   window.__wave={st:ST,sync,load,index};
 })();

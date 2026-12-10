@@ -247,7 +247,7 @@
       if(ok&&to-now>.002&&to-now<2.5){NA.note(i,Math.round(n),0,false,to-VC.off);return}NA.note(i,Math.round(n),0,false)},
     timed:()=>!!(K.on&&VC.off!=null),
     /* (v352) a knob moved live (the keyboard's slide, a learned MIDI knob): the engine takes it now, the project follows at the next sync */
-    knob(key,v){if(!K.on||!NA.knob||!/^[espfmx]\./.test(key))return;NA.knob(key,v)},
+    knob(key,v){if(!K.on||!NA.knob||!/^[espfmxw]\./.test(key))return;NA.knob(key,v)},   /* (v445) w.: BLONDA WAVE knobs */
     /* (v351) every note on a track off (the keyboard's all-off: nothing it started can ring on in the engine) */
     allOff(i){if(!K.on)return;for(let n=0;n<128;n++)NA.note(i,n,0,false);for(const k of [...NOTE_T.keys()])if(Math.floor(k/128)===i)NOTE_T.delete(k)},
     /* used by the app's self-test: switch on, a pad, the sequencer, read the engine's output, back as it was */

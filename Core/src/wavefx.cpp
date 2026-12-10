@@ -72,8 +72,9 @@ int filtType(const std::string& s) {   // 0 lp12 1 lp24 2 hp12 3 hp24 4 bp 5 not
 // ------------------------------------------------------------------ reading the rack
 void FxRack::build(const Value& rack, std::string* log, const FxLoader& load) {
     m.clear(); const Value& F = rack["FX"]; if (F.type != Value::Array) return;
+    int at = -1;
     for (const Value& e : F.arr) {
-        FxModule x; std::string key; for (const auto& kv : e.obj) if (kv.first.compare(0, 2, "FX") == 0) { key = kv.first; break; }
+        FxModule x; x.src = ++at; std::string key; for (const auto& kv : e.obj) if (kv.first.compare(0, 2, "FX") == 0) { key = kv.first; break; }
         const Value& M = e[key]; if (key.empty()) continue;
         if (num(M, "kParamEnable", 1) < .5f) continue;
         x.wet = num(M, "kParamWet", 100) / 100.f; x.level = num(M, "kParamLevelOut", 1);
@@ -171,7 +172,36 @@ void FxRack::run(int from, int to, float* L, float* R, int n) {
     }
 }
 
+int FxRack::target(int kind, const std::string& n, float& range, bool& logHz) {
+    range = 1; logHz = false;
+    if (n == "kParamWet") return -1; if (n == "kParamLevelOut") return -2;
+    switch (kind) {
+    case FxModule::Dist: if (n == "kParamDrive") return 0; if (n == "kParamFreq") return 2; break;
+    case FxModule::EQ: if (n == "kParamGain1") { range = 48; return 1; } if (n == "kParamGain2") { range = 48; return 5; } if (n == "kParamFreq1") { logHz = true; range = 10; return 0; } if (n == "kParamFreq2") { logHz = true; range = 10; return 4; } break;
+    case FxModule::Filter: if (n == "kParamFreq") return 0; if (n == "kParamReso") return 1; if (n == "kParamDrive") return 2; if (n == "kParamVar") return 3; break;
+    case FxModule::Reverb: if (n == "kParamSize") return 0; if (n == "kParamFreq") return 2; if (n == "kParamFreqB") return 3; break;
+    case FxModule::Delay: if (n == "kParamFeedback") return 2; if (n == "kParamFreq") { logHz = true; range = 10; return 3; } break;
+    case FxModule::Utils: if (n == "kParamWidth") { range = 2; return 0; } if (n == "kParamHPF") { logHz = true; range = 10; return 3; } if (n == "kParamLPF") { logHz = true; range = 10; return 4; } break;
+    case FxModule::Conv: if (n == "kParamTone") { range = 2; return 2; } break;
+    case FxModule::Flanger: if (n == "kParamFeedback") return 2; if (n == "kParamDepth") return 1; break;
+    case FxModule::Phaser: if (n == "kParamFreq") { logHz = true; range = 10; return 0; } if (n == "kParamFeedback") return 3; break;
+    default: break;
+    }
+    return -100;
+}
+
+// the module with this block's modulation on top, then back to its own values
 void FxRack::one(FxModule& x, float* L, float* R, int n) {
+    bool any = x.mw != 0 || x.ml != 0; for (int i = 0; i < 16 && !any; ++i) any = x.mp[i] != 0;
+    if (!any) { oneRaw(x, L, R, n); return; }
+    const float w = x.wet, l = x.level; float p[16]; std::memcpy(p, x.p, sizeof p);
+    x.wet = clampf(w + x.mw, 0, 1); x.level = std::max(0.f, l + x.ml);
+    for (int i = 0; i < 16; ++i) if (x.mp[i] != 0) { x.p[i] += x.mp[i]; }
+    oneRaw(x, L, R, n);
+    x.wet = w; x.level = l; std::memcpy(x.p, p, sizeof p);
+}
+
+void FxRack::oneRaw(FxModule& x, float* L, float* R, int n) {
     if (x.kind == FxModule::Bode || x.kind == FxModule::None || (x.kind == FxModule::Conv && !x.ir)) return;
     const float wet = clampf(x.wet, 0, 1); if (wet <= 0 && x.kind != FxModule::Utils && x.kind != FxModule::EQ) { if (x.level != 1) for (int k = 0; k < n; ++k) { L[k] *= x.level; R[k] *= x.level; } return; }
     float* dL = tL.data(); float* dR = tR.data(); std::memcpy(dL, L, sizeof(float) * n); std::memcpy(dR, R, sizeof(float) * n);
@@ -213,8 +243,16 @@ void FxRack::one(FxModule& x, float* L, float* R, int n) {
                     float* s = c ? R : L; const float in = std::tanh(s[k] * drv) * dn;
                     if (x.sub == 6) { b[x.pos % half] = in + d * fb; s[k] = (in + d) * .5f; } else { const float v = in + d * fb; b[x.pos % half] = v; s[k] = d - v * fb; } }
                 x.pos = (x.pos + 1) % half; }
-        } else { BQ f; const int t = x.sub == 2 || x.sub == 3 ? 1 : x.sub == 4 ? 2 : x.sub == 5 ? 3 : 0; f.set(t, hz, q, 0, sr);
-            for (int c = 0; c < 2; ++c) { float* s = c ? R : L; for (int k = 0; k < n; ++k) { float v = drv > 1.001f ? std::tanh(s[k] * drv) * dn : s[k]; v = f.run(v, x.st + c * 4); if (x.sub == 1 || x.sub == 3) v = f.run(v, x.st + c * 4 + 2); s[k] = v; } } }
+        } else {   // (v445) zero-delay state-variable filters: stable when the frequency and resonance move fast (the biquads blew up)
+            const float g = std::tan(kPi * std::min(hz, sr * .45f) / sr), kq = 1.f / q, k1 = 1.4142f;
+            auto svf = [&](float in, float* z, float kk, float& lp, float& bp, float& hp) { const float a1 = 1 / (1 + g * (g + kk)); hp = (in - (kk + g) * z[0] - z[1]) * a1; const float v1 = g * hp + z[0]; bp = v1; const float v2 = g * v1 + z[1]; lp = v2; z[0] = g * hp + v1; z[1] = g * v1 + v2; };
+            const bool two = x.sub == 1 || x.sub == 3;
+            for (int c = 0; c < 2; ++c) { float* sg = c ? R : L; float* z = x.st + c * 4;
+                for (int k = 0; k < n; ++k) { float v = drv > 1.001f ? std::tanh(sg[k] * drv) * dn : sg[k]; float lp, bp, hp;
+                    if (two) { svf(v, z, k1, lp, bp, hp); v = x.sub == 1 ? lp : hp; }
+                    svf(v, z + 2, kq, lp, bp, hp);
+                    v = x.sub == 2 || x.sub == 3 ? hp : x.sub == 4 ? bp * kq : x.sub == 5 ? lp + hp : lp;
+                    sg[k] = std::isfinite(v) ? v : 0.f; if (!std::isfinite(z[0] + z[1] + z[2] + z[3])) { z[0] = z[1] = z[2] = z[3] = 0; } } } }
         break; }
     case FxModule::Reverb: {   // 8-line feedback delay network; size sets the room, the type the colour
         static const float base[8] = {.0297f, .0371f, .0411f, .0437f, .0533f, .0599f, .0671f, .0773f};
@@ -268,7 +306,8 @@ void FxRack::one(FxModule& x, float* L, float* R, int n) {
                 yl += lerpRead(bl, half, (float)x.pos - std::max(1.f, b + depth * (1 + ml) * .5f)); yr += lerpRead(br, half, (float)x.pos - std::max(1.f, b + depth * (1 + mr) * .5f)); }
             yl /= std::sqrt((float)voices); yr /= std::sqrt((float)voices);
             if (filt) { yl = f.run(yl, x.st); yr = f.run(yr, x.st + 2); }
-            bl[x.pos] = L[k] + yl * fb; br[x.pos] = R[k] + yr * fb;
+            const float fbs = std::min(.9f, fb) / std::sqrt((float)voices);   // (v445) the feedback of the summed voices stays below 1 (it ran away)
+            bl[x.pos] = L[k] + yl * fbs; br[x.pos] = R[k] + yr * fbs;
             L[k] = yl; R[k] = yr; x.pos = (x.pos + 1) % half; x.ph += inc; if (x.ph >= 1) x.ph -= 1; }
         if (x.kind == FxModule::Hyper && x.p[4] > 0 && x.p[3] > 0) {   // the dimension part: short crossed delays on the result
             const float dw = clampf(x.p[4], 0, 1), d = (.004f + x.p[3] * .02f) * sr;

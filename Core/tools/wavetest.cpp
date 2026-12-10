@@ -67,6 +67,18 @@ int main(int argc, char** argv) {
         expect(fin && held > 1 && pk < 8, "rack plays, finite, sane level");
         expect(tail > 1e-4 && end < 1e-6, "tail rings on, then stops");
     }
+    // 1c) (v445) level match and the player's knobs
+    {
+        wave::Synth s; s.prepare(48000); s.setPreset(pf, none); s.matchLevel(48);
+        std::vector<float> L(48000), R(48000); s.noteOn(48, 100 / 127.f); s.process(L.data(), R.data(), 48000);
+        double e = 0; for (int i = 4800; i < 48000; ++i) { const float m = (L[i] + R[i]) * .5f; e += m * m; } const double db = 10 * std::log10(e / 43200);
+        std::printf("     matched level %.1f dB (trim %.1f dB)\n", db, s.trimDb());
+        expect(db > -24 && db < -16, "level matched near -20 dBFS");
+        wave::Synth t = s; t.prepare(48000); t.setUser("cut", -.4f); t.setUser("gain", .5f); t.setUser("m0", .3f);
+        std::vector<float> l2(48000), r2(48000); t.noteOn(48, 100 / 127.f); t.process(l2.data(), r2.data(), 48000);
+        double e2 = 0; for (int i = 4800; i < 48000; ++i) { const float m = (l2[i] + r2[i]) * .5f; e2 += m * m; }
+        expect(e2 < e * .25 && t.user.macro[0] == .3f, "knobs change the sound (cutoff down, level down, macro set)");
+    }
     // 2) a table that is missing falls back (a saw) and is reported
     {
         wave::PresetFile q = pf; q.patch.obj["Oscillator0"].obj["WTOsc0"].obj.erase("embeddedWTData"); q.patch.obj["Oscillator0"].obj["WTOsc0"].obj["relativePathToWT"] = json::Value::string_("Analog/Nope.wav");

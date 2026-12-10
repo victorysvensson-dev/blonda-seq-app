@@ -62,3 +62,6 @@ add_executable(wavetest tools/wavetest.cpp)
 target_link_libraries(wavetest blonda_core)
 add_executable(s2render tools/s2render.cpp)
 target_link_libraries(s2render blonda_core)
+
+add_executable(s2batch tools/s2batch.cpp)
+target_link_libraries(s2batch blonda_core)

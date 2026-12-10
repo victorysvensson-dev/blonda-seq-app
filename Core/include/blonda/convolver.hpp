@@ -53,6 +53,7 @@ public:
     bool active() const { return P_ > 0; }
     // push one input sample; when a block completes, add its contribution into ring at (blockStartFrame + start)
     void push(float x, float* ring, int ringMask, long long frame) {
+        if (P_ <= 0) return;   // (v445) an impulse shorter than this stage's start has nothing here (a modulo by zero crashed)
         in_[B_ + fill_] = x;
         if (++fill_ < B_) return;
         fill_ = 0; const long long blockStart = frame - B_ + 1;

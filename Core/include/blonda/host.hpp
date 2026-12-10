@@ -125,7 +125,9 @@ public:
     void noteOn(int track, int note, float vel) { Cmd c; c.type = NoteOn; c.a = track; c.b = note; c.f = vel; send(c); }
     void noteOff(int track, int note) { Cmd c; c.type = NoteOff; c.a = track; c.b = note; send(c); }
     // (v352) a knob moved live (the keyboard's slide, a MIDI controller): the engine takes it at once, without waiting for the next project
-    void knob(const char* key, float v) { if (!key) return; Cmd c; c.type = Knob; std::snprintf(c.key, sizeof c.key, "%s", key); c.f = v; send(c); }
+    void knob(const char* key, float v) { if (!key) return;
+        if (key[0] == 'w' && key[1] == '.' && key[2] >= '0' && key[2] <= '7' && key[3] == '.') { const int k = key[2] - '0'; if (wavProto_[k]) wavProto_[k]->setUser(key + 4, v); }   // (v445) a Wave knob: the kept preset too, so a new engine has it
+        Cmd c; c.type = Knob; std::snprintf(c.key, sizeof c.key, "%s", key); c.f = v; send(c); }
     /// a live note on an engine frame (see blockFrame()): played on that frame, at once if it has passed
     void noteAt(int track, int note, float vel, bool on, long long frame) { Cmd c; c.type = NoteAt; c.a = track; c.b = note; c.c = on ? 1 : 0; c.f = vel; c.d = (double)frame; send(c); }
     // from the MIDI thread (a second producer, so it gets its own queue; notes never allocate)
