@@ -449,7 +449,7 @@ private:
     // through; the glitch works on the mix minus the copy and adds the copy back clean
     std::array<BusRt, 3> kb_; std::vector<float> keepL_, keepR_; bool gxKeep_ = false;
     double brisModT0_ = 0; Noise brisRng_;   // bris modulation (web piece 187): song start for free LFOs / steps, the per-note random value
-    bool brisMod(int k, float vel, float len, long long frame, BrisParams& out);   // this note's settings moved by S.mods.bris
+    bool brisMod(int k, float vel, float len, long long frame, BrisParams& out, float* rndOut = nullptr);   // this note's settings moved by S.mods.bris
     std::array<FxRack*, kRacks> rack_{};   // the racks playing (owned here, freed by the Host)
     // clips playing: per track pattern (-1 = silent), loops on/off, the queue and the last scene (web CLX)
     std::array<int8_t, kTracks> clipPlay_{}; bool clipLp_ = false, clipStx_ = false, clipActive_ = false; ClipQ clipQ_{}; int clipLast_ = 0;

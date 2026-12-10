@@ -115,7 +115,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       const [n,u]=q.f?q.f(v):[String(Math.round(v/mx*100)),'%'];lab.innerHTML=`${n}<sup>${u||''}</sup>`;
       if(opt.noMod)return;const rows=modOf(e).rows.filter(r=>r.dst===q.k&&r.amt);mds.innerHTML=rows.map((r,i)=>{const rr=30+i*3.2,a2=ang(v+r.amt*mx);return `<path class="md" d="${arcP(rr,a,a2)}" stroke="${MOD_SC[r.src]}"/>`}).join('');
       badge.innerHTML=rows.map(r=>`<i style="background:${MOD_SC[r.src]}"></i>`).join('');el._rows=rows};
-    el.live=()=>{if(!el._rows||!el._rows.length||!ctx){live.style.display='none';return}const M=modOf(e),T=ctx.currentTime,n={t0:RS.lastT||T,len:.5,vel:.8,rnd:RS.lastR||0};let s=0;el._rows.forEach(r=>s+=r.amt*modSrc(M,r.src,T,n));
+    el.live=()=>{if(!el._rows||!el._rows.length||!ctx){live.style.display='none';return}const M=modOf(e),T=ctx.currentTime,n=rsNoteCtx(T);let s=0;el._rows.forEach(r=>s+=r.amt*modSrc(M,r.src,T,n));
       const v0=(opt.get?opt.get():rsGet(e,q.k)),v=v0+s*mx,a=ang(v)*Math.PI/180;live.style.display='';live.setAttribute('cx',(Math.sin(a)*26).toFixed(2));live.setAttribute('cy',(-Math.cos(a)*26).toFixed(2));
       /* (v399) the movement shown: an arc in the source's colour from the knob to where the modulation has it right now */
       let mv=el._mv;if(!mv){mv=el._mv=document.createElementNS('http://www.w3.org/2000/svg','path');mv.setAttribute('class','mvl');live.before(mv)}
@@ -196,7 +196,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       return `<div class="rs-mr" data-i="${i}" style="--c:${c}"><span data-plist='${JSON.stringify(MOD_SRC.map(s=>s[1]))}' data-pcur="${MOD_SRC.findIndex(s=>s[0]===r.src)}" data-pf="src"><button class="src">${(MOD_SRC.find(s=>s[0]===r.src)||[0,'?'])[1]} ▾</button></span>
         <span data-plist='${JSON.stringify(T.map(k=>rsLabel(e,k))).replace(/'/g,"&#39;")}' data-pcur="${T.indexOf(r.dst)}" data-pf="dst"><button class="dst">→ ${rsLabel(e,r.dst)} ▾</button></span><button class="del" data-del="${i}" aria-label="Ta bort">×</button>
         <div class="rs-amt" data-amt="${i}"><i style="left:${r.amt<0?50-x:50}%;width:${x}%"></i><em>${r.amt>0?'+':''}${Math.round(r.amt*100)}%</em></div></div>`}).join(''):'')
-      +`<p class="rs-help"><b style="color:#EDEBE3">How to link:</b> drag the round dot of a source (lfo, env, step …) to a knob. Or press the dot and then drag any knob – that sets how much. The ring around the knob shows the depth, the white dot where it is right now.${RS_CLONE[RS.e]?' On the Moog, 101 and Bris panels the sound changes from note to note; the after part moves all the time.':RS.e==='grime'?' In grime, cutoff, wob, growl, formant, vowel, drive, fold, sub, level and pitch move inside every note.':' The engine\'s knobs change from note to note; the after part moves all the time.'}</p>`;
+      +`<p class="rs-help"><b style="color:#EDEBE3">How to link:</b> drag the round dot of a source (lfo, env, step …) to a knob. Or press the dot and then drag any knob – that sets how much. The ring around the knob shows the depth, the white dot where it is right now.${RS.e==='bris'?' On Bris the knobs move inside the note (in the app): the coloured ring on a knob shows where the source has it right now.':RS_CLONE[RS.e]?' On the Moog and 101 panels cutoff and resonance move inside the note, the other knobs change from note to note; the coloured ring shows where the source has a knob right now.':RS.e==='grime'?' In grime, cutoff, wob, growl, formant, vowel, drive, fold, sub, level and pitch move inside every note.':' The engine\'s knobs change from note to note; the after part moves all the time.'}</p>`;
     mat.querySelector('[data-add]').onclick=()=>{const free=MOD_SRC.find(s=>!M.rows.some(r=>r.src===s[0]))||MOD_SRC[0];M.rows.push({src:free[0],dst:'x.cut',amt:.25});save();paintAll()};
     mat.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{M.rows.splice(+b.dataset.del,1);save();paintAll()});
     mat.querySelectorAll('[data-pf]').forEach(w=>w.addEventListener('pick',ev=>{const i=+w.closest('[data-i]').dataset.i,r=M.rows[i];if(w.dataset.pf==='src')r.src=MOD_SRC[ev.detail][0];else r.dst=T[ev.detail];save();paintAll()}));
@@ -271,11 +271,16 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   ob.onclick=ev=>{ev.stopPropagation();open()};window.rsOpen=open;window.rsClose=close;window.rsPaint=()=>{if(RS.open)paintAll()};
   addEventListener('keydown',ev=>{if(ev.key==='Escape'&&RS.open&&!document.querySelector('.pk-pop')){ev.preventDefault();close()}});
   /* remember the last note's start and random value, so the knobs' live dots match what you hear */
-  {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){if(RS.open&&id===RS.id){RS.lastT=t;RS.lastR=MODN&&MODN.n?MODN.n.rnd:0}return _mv.apply(this,arguments)}}
+  {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){if(RS.open&&id===RS.id){RS.lastT=t;RS.lastL=len;RS.lastV=v;RS.lastR=MODN&&MODN.n?MODN.n.rnd:0}return _mv.apply(this,arguments)}}
+  /* (v449) the note the live dots follow: the page's own voice, or (the app's engine plays, the page builds no voice) the track's
+     last hit with its real length, so an env with a long attack is drawn rising for as long as the note is held */
+  window.rsNoteCtx=T=>{const i=TRACKS.findIndex(t=>t.id===RS.id),h=typeof hitT!=='undefined'&&hitT.get?hitT.get(i):null;
+    if(h&&(!RS.lastT||h.t>RS.lastT+.001))return {t0:h.t,len:h.len||.5,vel:h.v!=null?h.v:.8,rnd:RS.lastR||0};
+    return {t0:RS.lastT||T,len:RS.lastL||.5,vel:RS.lastV!=null?RS.lastV:.8,rnd:RS.lastR||0}};
   const drawCv=()=>{if(!RS.open)return;const e=RS.e,M=modOf(e),T=ctx?ctx.currentTime:performance.now()/1000;
     modBox.querySelectorAll('canvas[data-cv]').forEach(cv=>{const k=cv.dataset.cv,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
       const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const col=MOD_SC[k];c.strokeStyle='rgba(255,255,255,.07)';c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();
-      const n={t0:RS.lastT||T,len:.5,vel:.8,rnd:RS.lastR||0};
+      const n=rsNoteCtx(T);
       if(k==='l1'||k==='l2'){const L=M[k],per=MOD_RATES[L.rate][0]/(S.bpm/15),span=per*2;c.strokeStyle=col;c.lineWidth=2;c.beginPath();
         for(let x=0;x<=w;x+=2){const tt=T-span+x/w*span,v=modSrc(M,k,tt,n);x?c.lineTo(x,h/2-v*h*.4):c.moveTo(x,h/2-v*h*.4)}c.stroke();const v=modSrc(M,k,T,n);c.fillStyle='#fff';c.beginPath();c.arc(w-3,h/2-v*h*.4,3.5,0,6.283);c.fill()}
       else if(k==='env'){const E=M.env,a=.002+E.a*E.a*3,d=.01+E.d*E.d*3,r=.01+E.r*E.r*4,g=Math.max(a+d,.6),tot=g+r*1.2;c.strokeStyle=col;c.lineWidth=2;c.beginPath();

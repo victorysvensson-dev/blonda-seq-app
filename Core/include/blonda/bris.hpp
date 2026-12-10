@@ -47,13 +47,16 @@ public:
     float trackDecay = 0.25f;
     // the page's "efter" chain (web 187 modChain on every voice, before Bris's chorus / delay): set by the host per block
     const ModSet* mod = nullptr;   // null = off
-    double modT0 = 0, absT = 0;    // the modulation clock's start and the engine time at this block's start   // the track's "decay" parameter: gate = length * (0.5 + 2*decay), as in the web version
+    double modT0 = 0, absT = 0;
+    // (v449) the page's rows on Bris's own knobs move inside the note (an env with a long attack opens the filter as it rises, an
+    // LFO keeps moving a held chord): set by the host per block, null = no rows. Knobs that sound continuously only (see liveMod).
+    const ModSet* rows = nullptr;    // the modulation clock's start and the engine time at this block's start   // the track's "decay" parameter: gate = length * (0.5 + 2*decay), as in the web version
 
     // offset = sample position inside the next process() block; chordSize = notes triggered together (level scaling).
     // lengthSec > 0: sequenced note with known length (envelopes follow the web version's scheduled timeline exactly).
     // lengthSec <= 0: live note (keyboard / MIDI) - scheduled like the web keyboard (24 steps) and faded out on noteOff.
     // P: this note's own settings (the page's modulation, read when the note starts); null = the shared params
-    void noteOn(int note, float velocity, int offset = 0, int chordSize = 1, float lengthSec = 0.f, const Glide* glide = nullptr, const BrisParams* P = nullptr);
+    void noteOn(int note, float velocity, int offset = 0, int chordSize = 1, float lengthSec = 0.f, const Glide* glide = nullptr, const BrisParams* P = nullptr, float modRnd = 0.f);
     void noteOff(int note, int offset = 0);
     void allNotesOff();
 
@@ -80,11 +83,13 @@ private:
         // filter
         SvfLP f1, f2; int coefCount = 0;
         bool own = false; BrisParams P;   // the note's own (modulated) settings
+        double mt0 = 0; float mlen = .5f, mrnd = 0;   // (v449) the note's start (engine clock), length and random value, for the rows inside the note
         int ch = -1; HalfbandDecimator vdec; float o2[2]{};   // its efter chain (a slot in chs), decimated on its own
     };
-    struct Event { int frame; int note; float vel; int chord; bool on; float len; Glide gl; bool own = false; BrisParams P; };
+    struct Event { int frame; int note; float vel; int chord; bool on; float len; Glide gl; bool own = false; BrisParams P; float rnd = 0; };
 
-    void startVoice(int note, float vel, int chord, float lenSec, const Glide* gl, const BrisParams* P = nullptr);
+    void startVoice(int note, float vel, int chord, float lenSec, const Glide* gl, const BrisParams* P = nullptr, float rnd = 0.f);
+    void liveMod(double T);   // (v449) the rows on the continuous knobs, for every voice with its own settings
     void releaseNote(int note);
     float renderVoice(Voice& v);   // one oversampled sample
     void runEvents(int frame);

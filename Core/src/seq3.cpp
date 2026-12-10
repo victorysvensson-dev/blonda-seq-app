@@ -1069,9 +1069,9 @@ void Seq3::dispatch(long long blockStart, int frames) {
                 for (int x = 0; x < n; ++x) { const int nn = std::max(0, std::min(127, ev.note + iv[x] + tr)); const uint32_t g = ++motGen_[k][nn];
                     motorEvent(k, f0, nn, ev.vel, true); motorEvent(k, f1, nn, 0, false, g); }
             } else if (P_.inst[k] == "bris") {
-                Bris& B = bris_[k]; BrisParams mp; const bool md = brisMod(k, ev.vel, len, blockStart + off, mp);
+                Bris& B = bris_[k]; BrisParams mp; float mr = 0; const bool md = brisMod(k, ev.vel, len, blockStart + off, mp, &mr);
                 const float vm = md ? mp.vmode : B.params.vmode; const int nn = vm > .5f && vm < 1.5f ? 1 : n;
-                for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr, md ? &mp : nullptr);
+                for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr, md ? &mp : nullptr, mr);
             } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);   // Simple / Sampler: the Starter's engine
             else if (msxOn_[k]) msx_[k].trigger(ev.vel, ev.note, len, iv, n, off);    // Sample+
             else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
@@ -1096,7 +1096,9 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
         }
         return; }
     const int k = melK(track);
-    if (P_.inst[k] == "bris") { if (on) bris_[k].noteOn(note, vel, 0, 1, 0.f); else bris_[k].noteOff(note, 0); return; }
+    if (P_.inst[k] == "bris") {   // (v449) a live note gets the modulation too (held: the rows' env sustains until it is let go)
+        if (on) { BrisParams mp; float mr = 0; const bool md = brisMod(k, vel, 8.f, liveF_ >= 0 ? liveF_ : frame_, mp, &mr); bris_[k].noteOn(note, vel, 0, 1, 0.f, nullptr, md ? &mp : nullptr, mr); }
+        else bris_[k].noteOff(note, 0); return; }
     if (P_.inst[k] == "wave") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++wavGen_[k][nn]; waveEvent(k, frame_, nn, vel, true); } else waveEvent(k, frame_, nn, 0, false, wavGen_[k][nn]); return; }
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
     if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, 120.f, iv, 1, 0, nullptr, note); } else stx_[k].releaseLive(note, 0); return; }   // (v347) held as long as the key, then its own release
@@ -1134,11 +1136,11 @@ void Seq3::processMb(int n) {
         busL_[x] = busL_[x] * d + (lo[0][x] * g0 + mi[0][x] * g1 + hi[0][x] * g2) * w; busR_[x] = busR_[x] * d + (lo[1][x] * g0 + mi[1][x] * g1 + hi[1][x] * g2) * w; }
 }
 // the page's modulation wrapper for bris: rows on bris's own knobs are read when the note starts (a copy of S.eng.bris)
-bool Seq3::brisMod(int k, float vel, float len, long long frame, BrisParams& out) {
+bool Seq3::brisMod(int k, float vel, float len, long long frame, BrisParams& out, float* rndOut) {
     (void)k; const ModSet& M = P_.mods[9]; if (!M.rowsAny) return false;
     bool any = false; for (int q = 0; q < M.nrows; ++q) { const ModSet::Row& R = M.rows[q]; if (R.amt && R.x == ModSet::XNONE && !R.pitch) any = true; }
     if (!any) return false;
-    out = P_.bris; const double t = (double)frame / sr_; const float rnd = brisRng_.uni() * 2 - 1, nl = std::max(.05f, len);
+    out = P_.bris; const double t = (double)frame / sr_; const float rnd = brisRng_.uni() * 2 - 1, nl = std::max(.05f, len); if (rndOut) *rndOut = rnd;
     auto field = [](BrisParams& o, const char* d) -> float* {
 #define BF(f) if (!std::strcmp(d, #f)) return &o.f;
         BF(wave) BF(pw) BF(det) BF(sub) BF(noise) BF(glide) BF(drift) BF(cut) BF(res) BF(fenv) BF(kt) BF(fvel) BF(fA) BF(fD) BF(fS) BF(fR) BF(aA) BF(aD) BF(aS) BF(aR)
@@ -1199,7 +1201,7 @@ void Seq3::render(float* L, float* R, int frames) {
         dunk_.advance(n);
         renderSamples(b0, n);
         for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n);
-            bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.mods[9].xOn ? &P_.mods[9] : nullptr;   // web 187: the efter chain on every Bris voice
+            bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.mods[9].xOn ? &P_.mods[9] : nullptr; bris_[k].rows = P_.mods[9].rowsAny ? &P_.mods[9] : nullptr;   // (v449) rows inside the note   // web 187: the efter chain on every Bris voice
             bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
         if (stxAny_) { std::memset(stxPL_.data(), 0, sizeof(float) * n); std::memset(stxPR_.data(), 0, sizeof(float) * n); std::memset(stxDL_.data(), 0, sizeof(float) * n); std::memset(stxDR_.data(), 0, sizeof(float) * n); }
         for (int k = 0; k < kMel; ++k) { renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data()); renderWave(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data()); }

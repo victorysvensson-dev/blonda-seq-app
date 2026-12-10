@@ -55,6 +55,24 @@ int main(int argc, char** argv) {
         expect(s1 > 4, eng[0] == 'f' ? "FM: an LFO on bright moves inside the note" : "Super: an LFO on bright moves inside the note");
         expect(diff(a0, render(w2(R"({"rows":[]})"), secs)) < 1e-9, "no rows: exactly as before");
     }
+    // (v449) Bris: rows on its own knobs move inside the note (before, read only when the note started: an env with a long
+    // attack did nothing, an LFO did not move a held note)
+    {
+        V Q; blonda::json::parse(base, Q); Q.at("inst").at("bass") = V::string_("bris");
+        if (Q.at("eng").type != V::Object) Q.at("eng") = V::object();
+        { V b; blonda::json::parse(R"({"cut":0.25,"res":0.3,"fenv":0,"lfoAmt":0,"cho":0,"dly":0,"aA":0.1,"aS":1})", b); Q.at("eng").at("bris") = b; }
+        const std::string b2 = blonda::json::dump(Q);
+        auto w2 = [&](const std::string& mods) { V Z; blonda::json::parse(b2, Z); V m; blonda::json::parse(mods, m); if (Z.at("mods").type != V::Object) Z.at("mods") = V::object(); Z.at("mods").at("bris") = m; return blonda::json::dump(Z); };
+        const auto a0 = render(b2, secs), aL = render(w2(R"({"l1":{"rate":4,"shape":0},"rows":[{"src":"l1","dst":"cut","amt":0.5}]})"), secs);
+        const double sL = spreadVs(aL, a0); std::printf("     bris: lfo on cutoff, highs against no modulation move %.1f dB within the note\n", sL);
+        expect(sL > 6, "Bris: an LFO on cutoff moves the filter inside a long note");
+        const auto aE = render(w2(R"({"env":{"a":0.8,"d":0.4,"s":1,"r":0.3},"rows":[{"src":"env","dst":"cut","amt":0.6}]})"), secs);
+        const double e1 = highs(aE, 12000, 18000) - highs(a0, 12000, 18000), e2 = highs(aE, 60000, 66000) - highs(a0, 60000, 66000);
+        std::printf("     bris: env (long attack) on cutoff, highs against none: early %.1f dB, later %.1f dB\n", e1, e2);
+        expect(e2 > e1 + 6, "Bris: an env with a long attack opens the filter as it rises");
+        expect(diff(a0, render(w2(R"({"rows":[]})"), secs)) < 1e-9, "Bris: no rows, exactly as before");
+        expect(diff(a0, render(w2(R"({"rows":[{"src":"l1","dst":"cut","amt":0}]})"), secs)) < 1e-9, "Bris: an amount of 0 changes nothing");
+    }
     std::puts(fails ? "LFOTEST FAIL" : "LFOTEST OK");
     return fails ? 1 : 0;
 }

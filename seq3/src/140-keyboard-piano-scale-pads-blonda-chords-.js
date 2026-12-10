@@ -46,7 +46,7 @@
   /* ---------------- sound ---------------- */
   const vc=new Map();/* note -> {ng,t,i,c} with ref count c */
   function voiceStart(n,v,t,len){const i=kTrack(),tr=TRACKS[i],ng=ctx.createGain();
-    if(window.NATIVE&&NATIVE.on()){NATIVE.note(i,n,v,true,t);if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i,nat:n}}   /* the app's C++ engine plays it */
+    if(window.NATIVE&&NATIVE.on()){NATIVE.note(i,n,v,true,t);if(!isMuted(i))hitT.set(i,{t,v,len:8});/* (v449) a held key: the modulation dots treat it as held */return {ng,t,i,nat:n}}   /* the app's C++ engine plays it */
     ng.connect(A.ch[i].inp||A.ch[i].g);VOIC1=K().ch.on||single;
     try{VOICE[tr.id](t,v,S.params[tr.id],ng,null,n,len)}catch(e){console.warn(e)}finally{VOIC1=false}if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i}}
   let single=false;

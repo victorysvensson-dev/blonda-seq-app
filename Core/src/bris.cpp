@@ -25,8 +25,8 @@ void Bris::reset() {
     choPh[0] = choPh[1] = 0; fxInit = false; nEvents = 0; now = 0; for (auto& c : chs) c = ModChain{};
 }
 
-void Bris::noteOn(int note, float velocity, int offset, int chordSize, float lengthSec, const Glide* glide, const BrisParams* P) {
-    if (nEvents < (int)events.size()) { Event& e = events[nEvents++]; e = {offset, note, velocity, chordSize, true, lengthSec, {}}; if (glide) e.gl = *glide; e.own = P != nullptr; if (P) e.P = *P; }
+void Bris::noteOn(int note, float velocity, int offset, int chordSize, float lengthSec, const Glide* glide, const BrisParams* P, float modRnd) {
+    if (nEvents < (int)events.size()) { Event& e = events[nEvents++]; e = {offset, note, velocity, chordSize, true, lengthSec, {}}; if (glide) e.gl = *glide; e.own = P != nullptr; if (P) e.P = *P; e.rnd = modRnd; }
 }
 void Bris::noteOff(int note, int offset) {
     if (nEvents < (int)events.size()) events[nEvents++] = {offset, note, 0.f, 1, false, 0.f, {}};
@@ -35,7 +35,7 @@ void Bris::allNotesOff() { for (auto& v : voices) if (v.used && v.held) { v.held
 
 int Bris::activeVoices() const { int n = 0; for (auto& v : voices) if (v.used && !v.stealing) ++n; return n; }
 
-void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide* G, const BrisParams* P) {
+void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide* G, const BrisParams* P, float rnd) {
     const BrisParams& E = P ? *P : params;
     const int mode = (int)E.vmode;
     const int limit = mode == 1 ? 1 : 6;
@@ -53,6 +53,7 @@ void Bris::startVoice(int note, float vel, int chord, float lenSec, const Glide*
     }
     Voice& v = voices[slot];
     v = Voice{}; if (P) { v.own = true; v.P = *P; }
+    v.mt0 = evT_; v.mlen = std::max(.05f, lenSec > 0 ? lenSec : 8.f); v.mrnd = rnd;   // (v449) a live note: held (8 s, until it is let go)
     v.used = true; v.held = true; v.note = note; v.vel = vel; v.age = ++ageCounter; v.chord = chord < 1 ? 1 : chord;
     rng.next(); v.nz.seed(rng.s ^ (ageCounter * 2654435761u));
     const float fr = mtof((float)note + trackTune);
@@ -101,7 +102,7 @@ void Bris::runEvents(int frame) {
     for (int i = 0; i < nEvents; ++i) {
         if (events[i].frame != frame) continue;
         evT_ = absT + (double)frame / sr;
-        if (events[i].on) startVoice(events[i].note, events[i].vel, events[i].chord, events[i].len, events[i].gl.n ? &events[i].gl : nullptr, events[i].own ? &events[i].P : nullptr);
+        if (events[i].on) startVoice(events[i].note, events[i].vel, events[i].chord, events[i].len, events[i].gl.n ? &events[i].gl : nullptr, events[i].own ? &events[i].P : nullptr, events[i].rnd);
         else releaseNote(events[i].note);
     }
 }
@@ -230,6 +231,7 @@ void Bris::process(float* L, float* R, int frames) {
 
     for (int i = 0; i < frames; ++i) {
         if (nEvents) runEvents(i);
+        if (rows && (i & 31) == 0) liveMod(absT + (double)i / sr);   // (v449) about 1.5 kHz, like a control rate
         float os[2] = {0.f, 0.f};
         for (int k = 0; k < kOS; ++k) for (auto& v : voices) if (v.used) { const float x = renderVoice(v); if (v.ch >= 0) v.o2[k] = x; else if (v.ch == -1) os[k] += x; }
         float mono = dec.process(os[0], os[1]);
@@ -312,4 +314,29 @@ const BrisPreset* brisPresets(int& count) {
     return kP;
 }
 
+
+// (v449) the page's rows on Bris's own knobs, inside the note: for every voice that has its own settings (a modulated note), each
+// continuous knob is the knob now plus the rows now (like the page's liveTick: "the knob + the rows now, held in 0..range").
+// Choices (wave, voice mode, sync, lfo destination), the envelope times and the effects stay as they were when the note started.
+void Bris::liveMod(double T) {
+    const ModSet& M = *rows; if (!M.rowsAny) return;
+    static const char* kLive[] = {"pw", "det", "sub", "noise", "drift", "cut", "res", "fenv", "kt", "fvel", "fS", "aS", "lfoR", "lfoAmt", "vol"};
+    auto field = [](BrisParams& o, const char* d) -> float* {
+#define BF(f) if (!std::strcmp(d, #f)) return &o.f;
+        BF(pw) BF(det) BF(sub) BF(noise) BF(drift) BF(cut) BF(res) BF(fenv) BF(kt) BF(fvel) BF(fS) BF(aS) BF(lfoR) BF(lfoAmt) BF(vol)
+#undef BF
+        return nullptr; };
+    int idx[24]; int nIdx = 0;   // the rows that move a continuous knob
+    for (int q = 0; q < M.nrows && nIdx < 24; ++q) { const ModSet::Row& R = M.rows[q]; if (!R.amt || R.x != ModSet::XNONE || R.pitch) continue;
+        for (const char* k : kLive) if (!std::strcmp(R.dst, k)) { idx[nIdx++] = q; break; } }
+    if (!nIdx) return;
+    for (auto& v : voices) { if (!v.used || !v.own) continue;
+        bool done[24] = {};
+        for (int a = 0; a < nIdx; ++a) { if (done[a]) continue; const ModSet::Row& R0 = M.rows[idx[a]];
+            float* dst = field(v.P, R0.dst); float* base = field(params, R0.dst); if (!dst || !base) continue;
+            float s = 0, mx = R0.max;
+            for (int b = a; b < nIdx; ++b) { const ModSet::Row& R = M.rows[idx[b]]; if (std::strcmp(R.dst, R0.dst)) continue; done[b] = true;
+                s += R.amt * modSrcOf(M, R.src, T, v.mt0, v.mlen, v.vel, v.mrnd, bpm, modT0) * R.max; mx = R.max; }
+            *dst = std::max(0.f, std::min(mx, *base + s)); } }
+}
 } // namespace blonda

@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v448</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v449</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6125,7 +6125,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   /* ---------------- sound ---------------- */
   const vc=new Map();/* note -> {ng,t,i,c} with ref count c */
   function voiceStart(n,v,t,len){const i=kTrack(),tr=TRACKS[i],ng=ctx.createGain();
-    if(window.NATIVE&&NATIVE.on()){NATIVE.note(i,n,v,true,t);if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i,nat:n}}   /* the app's C++ engine plays it */
+    if(window.NATIVE&&NATIVE.on()){NATIVE.note(i,n,v,true,t);if(!isMuted(i))hitT.set(i,{t,v,len:8});/* (v449) a held key: the modulation dots treat it as held */return {ng,t,i,nat:n}}   /* the app's C++ engine plays it */
     ng.connect(A.ch[i].inp||A.ch[i].g);VOIC1=K().ch.on||single;
     try{VOICE[tr.id](t,v,S.params[tr.id],ng,null,n,len)}catch(e){console.warn(e)}finally{VOIC1=false}if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i}}
   let single=false;
@@ -10843,7 +10843,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       const [n,u]=q.f?q.f(v):[String(Math.round(v/mx*100)),'%'];lab.innerHTML=`${n}<sup>${u||''}</sup>`;
       if(opt.noMod)return;const rows=modOf(e).rows.filter(r=>r.dst===q.k&&r.amt);mds.innerHTML=rows.map((r,i)=>{const rr=30+i*3.2,a2=ang(v+r.amt*mx);return `<path class="md" d="${arcP(rr,a,a2)}" stroke="${MOD_SC[r.src]}"/>`}).join('');
       badge.innerHTML=rows.map(r=>`<i style="background:${MOD_SC[r.src]}"></i>`).join('');el._rows=rows};
-    el.live=()=>{if(!el._rows||!el._rows.length||!ctx){live.style.display='none';return}const M=modOf(e),T=ctx.currentTime,n={t0:RS.lastT||T,len:.5,vel:.8,rnd:RS.lastR||0};let s=0;el._rows.forEach(r=>s+=r.amt*modSrc(M,r.src,T,n));
+    el.live=()=>{if(!el._rows||!el._rows.length||!ctx){live.style.display='none';return}const M=modOf(e),T=ctx.currentTime,n=rsNoteCtx(T);let s=0;el._rows.forEach(r=>s+=r.amt*modSrc(M,r.src,T,n));
       const v0=(opt.get?opt.get():rsGet(e,q.k)),v=v0+s*mx,a=ang(v)*Math.PI/180;live.style.display='';live.setAttribute('cx',(Math.sin(a)*26).toFixed(2));live.setAttribute('cy',(-Math.cos(a)*26).toFixed(2));
       /* (v399) the movement shown: an arc in the source's colour from the knob to where the modulation has it right now */
       let mv=el._mv;if(!mv){mv=el._mv=document.createElementNS('http://www.w3.org/2000/svg','path');mv.setAttribute('class','mvl');live.before(mv)}
@@ -10924,7 +10924,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       return `<div class="rs-mr" data-i="${i}" style="--c:${c}"><span data-plist='${JSON.stringify(MOD_SRC.map(s=>s[1]))}' data-pcur="${MOD_SRC.findIndex(s=>s[0]===r.src)}" data-pf="src"><button class="src">${(MOD_SRC.find(s=>s[0]===r.src)||[0,'?'])[1]} ▾</button></span>
         <span data-plist='${JSON.stringify(T.map(k=>rsLabel(e,k))).replace(/'/g,"&#39;")}' data-pcur="${T.indexOf(r.dst)}" data-pf="dst"><button class="dst">→ ${rsLabel(e,r.dst)} ▾</button></span><button class="del" data-del="${i}" aria-label="Ta bort">×</button>
         <div class="rs-amt" data-amt="${i}"><i style="left:${r.amt<0?50-x:50}%;width:${x}%"></i><em>${r.amt>0?'+':''}${Math.round(r.amt*100)}%</em></div></div>`}).join(''):'')
-      +`<p class="rs-help"><b style="color:#EDEBE3">How to link:</b> drag the round dot of a source (lfo, env, step …) to a knob. Or press the dot and then drag any knob – that sets how much. The ring around the knob shows the depth, the white dot where it is right now.${RS_CLONE[RS.e]?' On the Moog, 101 and Bris panels the sound changes from note to note; the after part moves all the time.':RS.e==='grime'?' In grime, cutoff, wob, growl, formant, vowel, drive, fold, sub, level and pitch move inside every note.':' The engine\'s knobs change from note to note; the after part moves all the time.'}</p>`;
+      +`<p class="rs-help"><b style="color:#EDEBE3">How to link:</b> drag the round dot of a source (lfo, env, step …) to a knob. Or press the dot and then drag any knob – that sets how much. The ring around the knob shows the depth, the white dot where it is right now.${RS.e==='bris'?' On Bris the knobs move inside the note (in the app): the coloured ring on a knob shows where the source has it right now.':RS_CLONE[RS.e]?' On the Moog and 101 panels cutoff and resonance move inside the note, the other knobs change from note to note; the coloured ring shows where the source has a knob right now.':RS.e==='grime'?' In grime, cutoff, wob, growl, formant, vowel, drive, fold, sub, level and pitch move inside every note.':' The engine\'s knobs change from note to note; the after part moves all the time.'}</p>`;
     mat.querySelector('[data-add]').onclick=()=>{const free=MOD_SRC.find(s=>!M.rows.some(r=>r.src===s[0]))||MOD_SRC[0];M.rows.push({src:free[0],dst:'x.cut',amt:.25});save();paintAll()};
     mat.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{M.rows.splice(+b.dataset.del,1);save();paintAll()});
     mat.querySelectorAll('[data-pf]').forEach(w=>w.addEventListener('pick',ev=>{const i=+w.closest('[data-i]').dataset.i,r=M.rows[i];if(w.dataset.pf==='src')r.src=MOD_SRC[ev.detail][0];else r.dst=T[ev.detail];save();paintAll()}));
@@ -10999,11 +10999,16 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   ob.onclick=ev=>{ev.stopPropagation();open()};window.rsOpen=open;window.rsClose=close;window.rsPaint=()=>{if(RS.open)paintAll()};
   addEventListener('keydown',ev=>{if(ev.key==='Escape'&&RS.open&&!document.querySelector('.pk-pop')){ev.preventDefault();close()}});
   /* remember the last note's start and random value, so the knobs' live dots match what you hear */
-  {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){if(RS.open&&id===RS.id){RS.lastT=t;RS.lastR=MODN&&MODN.n?MODN.n.rnd:0}return _mv.apply(this,arguments)}}
+  {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){if(RS.open&&id===RS.id){RS.lastT=t;RS.lastL=len;RS.lastV=v;RS.lastR=MODN&&MODN.n?MODN.n.rnd:0}return _mv.apply(this,arguments)}}
+  /* (v449) the note the live dots follow: the page's own voice, or (the app's engine plays, the page builds no voice) the track's
+     last hit with its real length, so an env with a long attack is drawn rising for as long as the note is held */
+  window.rsNoteCtx=T=>{const i=TRACKS.findIndex(t=>t.id===RS.id),h=typeof hitT!=='undefined'&&hitT.get?hitT.get(i):null;
+    if(h&&(!RS.lastT||h.t>RS.lastT+.001))return {t0:h.t,len:h.len||.5,vel:h.v!=null?h.v:.8,rnd:RS.lastR||0};
+    return {t0:RS.lastT||T,len:RS.lastL||.5,vel:RS.lastV!=null?RS.lastV:.8,rnd:RS.lastR||0}};
   const drawCv=()=>{if(!RS.open)return;const e=RS.e,M=modOf(e),T=ctx?ctx.currentTime:performance.now()/1000;
     modBox.querySelectorAll('canvas[data-cv]').forEach(cv=>{const k=cv.dataset.cv,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
       const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const col=MOD_SC[k];c.strokeStyle='rgba(255,255,255,.07)';c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();
-      const n={t0:RS.lastT||T,len:.5,vel:.8,rnd:RS.lastR||0};
+      const n=rsNoteCtx(T);
       if(k==='l1'||k==='l2'){const L=M[k],per=MOD_RATES[L.rate][0]/(S.bpm/15),span=per*2;c.strokeStyle=col;c.lineWidth=2;c.beginPath();
         for(let x=0;x<=w;x+=2){const tt=T-span+x/w*span,v=modSrc(M,k,tt,n);x?c.lineTo(x,h/2-v*h*.4):c.moveTo(x,h/2-v*h*.4)}c.stroke();const v=modSrc(M,k,T,n);c.fillStyle='#fff';c.beginPath();c.arc(w-3,h/2-v*h*.4,3.5,0,6.283);c.fill()}
       else if(k==='env'){const E=M.env,a=.002+E.a*E.a*3,d=.01+E.d*E.d*3,r=.01+E.r*E.r*4,g=Math.max(a+d,.6),tot=g+r*1.2;c.strokeStyle=col;c.lineWidth=2;c.beginPath();
@@ -11689,7 +11694,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v448</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v449</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16132,7 +16137,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     {const tr0=TRACKS[i];if(tr0&&!tr0.mel&&typeof CHOPK!=='undefined'&&CHOPK!=null&&typeof chopOf==='function'){const C=chopOf(tr0.id);if(C){const n=C.cuts.length,k=(((CHOPK|0)%n)+n)%n;note=1000+k;
       if(typeof SE!=='undefined'&&SE.open&&SE.tid===tr0.id)SE.lastK={k,t:ctx.currentTime}}}
       if(tr0&&!tr0.mel&&typeof seMark==='function')seMark(i,t,CHOPK)}
-    const len=60/S.bpm/4*(ls||1);if(SCHED&&window.MIDIX&&MIDIX.notesOut)MIDIX.note(i,t,vel,note,len);if(!isMuted(i))hitT.set(i,{t,v:vel});
+    const len=60/S.bpm/4*(ls||1);if(SCHED&&window.MIDIX&&MIDIX.notesOut)MIDIX.note(i,t,vel,note,len);if(!isMuted(i))hitT.set(i,{t,v:vel,len});   /* (v449) len: the knobs' live modulation dots follow the real note */
     if(!SCHED)live(i,note,vel,len,t)}}
   /* played live (pads, auditions, the keyboard): straight to the C++ engine; a synth note is let go after its length */
   /* (v383) chop hold mode: a pad let go stops its part in the engine (the engine fades the live hits with that note) */
@@ -19835,6 +19840,48 @@ pattern is enough. Say what you did with the patterns.
   setInterval(()=>{try{ensure()}catch(e){globalThis.__el&&globalThis.__el(e)}},300);
   try{new MutationObserver(()=>{try{if(document.body.classList.contains('rs-on'))ensure()}catch(e){globalThis.__el&&globalThis.__el(e)}}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
   window.__wvEd={ensure,flush,ui:UI};
+})();
+/* ================= (v449) Modulation you can see on the front panels (Bris, Moog, SH-101) =================
+   Victory: an env with a long attack on Bris's filter should be seen moving the filter knob, in pink because the env is pink.
+   The synth screen's own knobs already draw their modulation (189: the range as arcs and a live dot); the docked front panels
+   (Bris, Moog, SH-101) only got a coloured outline. Now each modulated knob on a panel gets a ring around its face:
+   - a thin arc per row in the source's colour from the knob to where the full amount would take it (the range), and
+   - a bright arc and a dot in the first row's colour from the knob to where the modulation has it right now, so a slow env
+     is seen rising and an LFO swinging, as the sound does.
+   The live value follows the track's last note (rsNoteCtx in 189: the page's voice, or the app engine's hit with its real
+   length), so the env is drawn for as long as the note is held. Only drawing: nothing here changes the sound, the project or
+   undo. The rings follow the panel when the synth screen opens, the engine or track changes or the rows change. iPad and Mac
+   alike (pointer-events: none, so the knobs are dragged as before). The web version works the same where it has these panels.
+   ========================================================================================================== */
+(()=>{
+  const css=document.createElement('style');css.textContent=`
+.mvo{position:absolute;left:50%;top:50%;width:calc(100% + 18px);height:calc(100% + 18px);transform:translate(-50%,-50%);pointer-events:none;overflow:visible;z-index:3}
+.mvo path{fill:none;stroke-linecap:round}
+.mvo .rg{stroke-width:2;opacity:.45}
+.mvo .lv{stroke-width:3.2}
+.mvo circle{stroke:#111211;stroke-width:1.2}
+`;document.head.appendChild(css);
+  const A0=-135,A1=135,R0=47;
+  const arc=(r,a0,a1)=>{if(Math.abs(a1-a0)<.6)a1=a0+.6;const lo=Math.min(a0,a1),hi=Math.max(a0,a1),p=a=>[Math.sin(a*Math.PI/180)*r,-Math.cos(a*Math.PI/180)*r],[x0,y0]=p(lo),[x1,y1]=p(hi);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${hi-lo>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
+  const ang=n=>A0+Math.max(0,Math.min(1,n))*(A1-A0);
+  const FACE='.bk-w,.cl-kw';
+  let last=0;
+  function tick(now){requestAnimationFrame(tick);if(now-last<33)return;last=now;
+    try{if(!document.body.classList.contains('rs-on')||typeof RS==='undefined'){return}
+      const box=document.querySelector('#rs .rs-eng'),card=box&&box.querySelector('[data-clone]');if(!card)return;
+      const e=RS.e,M=modOf(e),T=ctx?ctx.currentTime:0,n=window.rsNoteCtx?rsNoteCtx(T):{t0:T,len:.5,vel:.8,rnd:0};
+      card.querySelectorAll('[data-k]').forEach(el=>{const face=el.querySelector(FACE);if(!face)return;const k=el.dataset.k,rows=M.rows.filter(r=>r.dst===k&&r.amt);
+        let svg=face.querySelector(':scope>.mvo');
+        if(!rows.length){if(svg)svg.remove();return}
+        if(!svg){if(getComputedStyle(face).position==='static')face.style.position='relative';svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','mvo');svg.setAttribute('viewBox','-50 -50 100 100');face.appendChild(svg)}
+        const mx=modMax(e,k)||1,v=rsGet(e,k);if(typeof v!=='number')return;const b=v/mx,a=ang(b);
+        let s=0;if(ctx)rows.forEach(r=>{s+=r.amt*modSrc(M,r.src,T,n)});const lv=ang(b+s),col=MOD_SC[rows[0].src]||'#F2C318';
+        let h='';rows.forEach((r,i)=>{h+=`<path class="rg" d="${arc(R0-i*3.4,a,ang(b+r.amt))}" stroke="${MOD_SC[r.src]||'#fff'}"/>`});
+        const p=lv*Math.PI/180;h+=`<path class="lv" d="${arc(R0,a,lv)}" stroke="${col}"/><circle cx="${(Math.sin(p)*R0).toFixed(2)}" cy="${(-Math.cos(p)*R0).toFixed(2)}" r="4" fill="${col}"/>`;
+        if(svg._h!==h){svg.innerHTML=h;svg._h=h}})}
+    catch(err){globalThis.__el&&globalThis.__el(err)}}
+  requestAnimationFrame(tick);
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
