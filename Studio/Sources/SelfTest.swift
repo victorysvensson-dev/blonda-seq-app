@@ -32,8 +32,8 @@ enum SelfTest {
 
         // 3. arrangemang
         p.checkpoint()
-        p.sections = [p.newSection(after: -1), p.newSection(after: 0)]
-        var list = p.sections; list[1].bars = 2; list[1].muted = ["kick"]; p.sections = list
+        p.sections = [p.newSection(after: -1)]
+        var list = p.sections; list.append(p.newSection(after: 0)); list[1].bars = 2; list[1].muted = ["kick"]; p.sections = list
         p.arrOn = true; p.commit()
         r["arrOK"] = p.totalBars == 6 && p.sections[1].isMuted(0) && p.sections[1].p == 1
 
