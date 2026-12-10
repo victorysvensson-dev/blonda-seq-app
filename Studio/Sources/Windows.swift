@@ -72,6 +72,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         layoutBottom()
         arrange.updateSize()
         PlayClock.shared.start(on: arrange)
+        window?.initialFirstResponder = arrange
+        window?.makeFirstResponder(arrange)   // inte tempofältet: då skulle mellanslag skriva i fältet i stället för att spela
+        DispatchQueue.main.async { [weak self] in self?.editor.roll.scrollToNotes() }   // efter att allt fått sin storlek
     }
 
     @objc private func scrolled() { arrange.needsDisplay = true }
