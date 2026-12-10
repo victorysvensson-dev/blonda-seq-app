@@ -142,7 +142,11 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     /// itself (no view had keyboard focus, so space and the other shortcuts went to the app frame and were lost).
     /// The web view takes focus when the page has loaded and whenever the window becomes active.
     private func focusPage(_ why: String) {
-        let ok = web.becomeFirstResponder()
+        // (v453) the web view's own content view takes the keyboard: then the page gets real key events, and text fields get the
+        // typed text (with only the WKWebView as first responder, keys came here and reached the page as bare key events, so a
+        // text field such as Suno's prompt could not be typed in)
+        let content = Self.contentView(of: web)
+        let ok = (content?.becomeFirstResponder() ?? false) || web.becomeFirstResponder()
         Diagnostics.log("focus page (\(why)): \(ok)")
     }
 
@@ -161,16 +165,30 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         if !rest.isEmpty { super.pressesEnded(rest, with: event) }
     }
 
+    /// WKWebView's inner content view (the view that takes text input)
+    static func contentView(of web: UIView) -> UIView? {
+        var stack: [UIView] = [web]
+        while let v = stack.popLast() { if String(describing: Swift.type(of: v)).hasPrefix("WKContent") { return v }; stack.append(contentsOf: v.subviews) }
+        return nil
+    }
+
     private func forward(_ k: UIKey, type: String) -> Bool {
         guard let (key, code) = Self.domKey(k) else { return false }
         let f = k.modifierFlags
         // ⌘-shortcuts belong to macOS and the menus (⌘Q, ⌘W, ⌘H …) – only ⌘Z / ⇧⌘Z (undo / redo) are the page's own
         if f.contains(.command) && code != "KeyZ" { return false }
-        let args: [Any] = [type, key, code, f.contains(.shift), f.contains(.alternate), f.contains(.control), f.contains(.command)]
+        let args: [Any] = [type, key, code, f.contains(.shift), f.contains(.alternate), f.contains(.control), f.contains(.command), k.characters]
         guard let data = try? JSONSerialization.data(withJSONObject: args), let json = String(data: data, encoding: .utf8) else { return false }
         web.evaluateJavaScript("""
             ((a)=>{if(a[0]==='keydown'&&window.__undoTouch)window.__undoTouch();const el=(document.activeElement&&document.activeElement!==document.documentElement)?document.activeElement:document.body;
-            el.dispatchEvent(new KeyboardEvent(a[0],{key:a[1],code:a[2],shiftKey:a[3],altKey:a[4],ctrlKey:a[5],metaKey:a[6],bubbles:true,cancelable:true,composed:true}))})(\(json))
+            const go=el.dispatchEvent(new KeyboardEvent(a[0],{key:a[1],code:a[2],shiftKey:a[3],altKey:a[4],ctrlKey:a[5],metaKey:a[6],bubbles:true,cancelable:true,composed:true}));
+            /* (v453) a text field that has focus gets the typed text too (a bare key event types nothing), unless a handler took the key */
+            const ed=el&&(el.isContentEditable||el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!/^(button|checkbox|radio|range|submit|reset|color|file)$/i.test(el.type||'')));
+            if(go&&ed&&a[0]==='keydown'&&!a[5]&&!a[6]){const t=a[7]||'';
+              if(a[1]==='Backspace')document.execCommand('delete');else if(a[1]==='Delete')document.execCommand('forwardDelete');
+              else if(a[1]==='Enter'){if(el.tagName==='TEXTAREA'||el.isContentEditable)document.execCommand('insertText',false,'\\n')}
+              else if((a[1]==='ArrowLeft'||a[1]==='ArrowRight')&&typeof el.selectionStart==='number'){const p=Math.max(0,Math.min(el.value.length,(a[1]==='ArrowLeft'?el.selectionStart-1:el.selectionEnd+1)));el.setSelectionRange(p,p)}
+              else if(t.length&&t.charCodeAt(0)>=32&&t!=='\\u{7f}')document.execCommand('insertText',false,t)}})(\(json))
             """, completionHandler: nil)
         Diagnostics.log("forwarded \(type) \(code) to the page")
         return true
