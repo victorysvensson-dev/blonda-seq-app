@@ -1,0 +1,76 @@
+import AppKit
+
+/// Självtest för CI (`STUDIO -selftest`): redigerar, ångrar, sparar och öppnar igen, spelar en stund och skriver
+/// resultatet som JSON mellan STUDIO-SELFTEST-BEGIN/END. Ändrar inget hos användaren (filen läggs i en temp-mapp).
+enum SelfTest {
+    static var enabled: Bool { CommandLine.arguments.contains("-selftest") }
+
+    static func run(main: MainWindowController) {
+        var r: [String: Any] = ["version": Theme.version]
+        let p = StudioProject.current
+        let e = StudioEngine.shared()
+        r["sampleRate"] = e.sampleRate
+        r["tracksVisible"] = p.visibleTracks.count
+
+        // 1. pianorulle: lägg till en ton, ångra, gör om
+        let before = p.notes(0, 6).count
+        p.checkpoint()
+        p.setNotes(0, 6, p.notes(0, 6) + [RollNote(s: 3.5, l: 2, n: 50, v: 0.8)])
+        p.commit()
+        let added = p.notes(0, 6).count
+        let cellOn = p.stepValue(0, 6, 3)
+        p.undo()
+        let undone = p.notes(0, 6).count
+        p.redo()
+        let redone = p.notes(0, 6).count
+        r["roll"] = ["before": before, "added": added, "undone": undone, "redone": redone, "cell3": cellOn]
+        r["rollOK"] = added == before + 1 && undone == before && redone == added && cellOn >= 1
+
+        // 2. trumsteg
+        p.checkpoint(); p.setStep(1, 0, 5, 2); p.commit()
+        r["stepOK"] = p.stepValue(1, 0, 5) == 2
+
+        // 3. arrangemang
+        p.checkpoint()
+        p.sections = [p.newSection(after: -1), p.newSection(after: 0)]
+        var list = p.sections; list[1].bars = 2; list[1].muted = ["kick"]; p.sections = list
+        p.arrOn = true; p.commit()
+        r["arrOK"] = p.totalBars == 6 && p.sections[1].isMuted(0) && p.sections[1].p == 1
+
+        // 4. mixer
+        p.checkpoint(); p.setParam(7, "level", 0.33); p.setMuted(2, true); p.setSolo(3, true); p.commit()
+        r["mixOK"] = abs(p.param(7, "level") - 0.33) < 1e-9 && p.isMuted(2) && p.isSolo(3)
+        p.setSolo(3, false); p.setMuted(2, false); p.commit()
+
+        // 5. spara och öppna igen (samma omslag som SEQ.3:s export)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("studio-selftest.blonda.json")
+        do {
+            try p.fileData().write(to: url, options: .atomic)
+            let (S, w) = try StudioProject.parse(Data(contentsOf: url))
+            let q = StudioProject(S: S, wrapper: w)
+            r["saveOK"] = q.notes(0, 6).count == redone && q.totalBars == 6 && (w?["blonda"] as? String) == "seq3" && ((S["pats"] as? [Any])?.count == 4)
+        } catch { r["saveOK"] = false; r["saveError"] = "\(error)" }
+
+        // 6. spela: arrangemanget ska gå framåt
+        e.setPlaying(true)
+        var steps = Set<Int>(), bars = Set<Int>()
+        let t0 = Date()
+        Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { timer in
+            let s = e.currentStep; if s >= 0 { steps.insert(s) }
+            let b = PlayClock.shared.bar; if b >= 0 { bars.insert(b) }
+            guard Date().timeIntervalSince(t0) > 5 else { return }
+            timer.invalidate()
+            e.setPlaying(false)
+            r["play"] = ["steps": steps.count, "bars": Array(bars).sorted(), "load": e.load, "peak": e.peak]
+            r["playOK"] = steps.count >= 12 && bars.count >= 2
+            let keys = ["rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK"]
+            r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
+            if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
+                print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)
+            }
+            // fönstret får stå kvar en stund så CI hinner ta en skärmbild
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12) { exit(0) }
+        }
+        _ = main
+    }
+}

@@ -567,6 +567,7 @@ public:
     bool popMidiOut(MidiOutEv& e) { return midiOut_.pop(e); }
     long long blockFrame() const { return blockFrame_.load(std::memory_order_relaxed); }
     int currentStep() const { return step_.load(std::memory_order_relaxed); }
+    int arrangementBar() const { return arrBar_.load(std::memory_order_relaxed); }   // (Studio) -1 when the arrangement is not playing
     bool isPlaying() const { return playing_.load(std::memory_order_relaxed); }
     void collect() { Cmd c; while (retire_.pop(c)) { delete c.wav; delete c.roll; delete c.engine; delete c.rev; delete c.smp; delete c.proj; delete c.stx; if (c.racks) { for (auto* x : *c.racks) delete x; delete c.racks; } delete c.clip; } }   // free what audio handed back
     // call after the audio callback can no longer run
@@ -673,7 +674,7 @@ public:
             for (int k = 12; k + 1 < kExtraMeters; k += 17) if ((int)x[k] == (int)FxClipper) { mX_[k + 1].store(clipHold_[(k - 12) / 17] = std::max(clipHold_[(k - 12) / 17], x[k + 1]), std::memory_order_relaxed); }   // (v403) a clipper's peak, held until the page reads it
         }
         for (int k = 0; k < engine_->midiOutCount(); ++k) midiOut_.push(engine_->midiOut()[k]); engine_->clearMidiOut();   // a full queue just drops (nobody reads it without MIDI out)
-        step_.store(engine_->currentStep(), std::memory_order_relaxed); playing_.store(engine_->playing(), std::memory_order_relaxed);
+        step_.store(engine_->currentStep(), std::memory_order_relaxed); playing_.store(engine_->playing(), std::memory_order_relaxed); arrBar_.store(engine_->arrangementBar(), std::memory_order_relaxed);
         for (int k = 0; k < 4; ++k) motMeter_[k].store((float)engine_->motorMeter(k), std::memory_order_relaxed);
         glitchShown_.store(engine_->glitchActive(), std::memory_order_relaxed); glitchMask_.store(engine_->glitchMaskNow(), std::memory_order_relaxed);
         {   // master scope for the yellow deck (waveform, stereo, spectrum, peak/rms): the last kScope samples
@@ -784,7 +785,7 @@ private:
     void dropPtr(SampleData* d) { Cmd c; c.type = Drop; c.smp = d; send(c); }
     SPSC<Cmd, 4096> toAudio_, retire_; SPSC<Cmd, 256> midi_; SPSC<MidiOutEv, 2048> midiOut_; std::atomic<long long> blockFrame_{0}; std::atomic<int> clipRead_{0}; int clipSeen_ = 0; float clipHold_[4] = {-60.f, -60.f, -60.f, -60.f}; std::atomic<float> gr_{0}, busPk_[kBuses]{}, mTp_[kTracks]{}, mTm_[kTracks]{}, mBp_[kBuses]{}, mBm_[kBuses]{}, mX_[kExtraMeters]{};
     int64_t startIn_ = -1; float preroll_ = .06f;   // audio thread: frames until a delayed start
-    std::atomic<int> step_{-1}; std::atomic<bool> playing_{false}; std::atomic<int> audioPat_{0}, chainIdx_{-1}; std::atomic<float> motMeter_[4] = {}; std::atomic<int> glitchShown_{0}, glitchMask_{0};
+    std::atomic<int> arrBar_{-1}; std::atomic<int> step_{-1}; std::atomic<bool> playing_{false}; std::atomic<int> audioPat_{0}, chainIdx_{-1}; std::atomic<float> motMeter_[4] = {}; std::atomic<int> glitchShown_{0}, glitchMask_{0};
 };
 
 } // namespace blonda

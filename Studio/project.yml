@@ -1,0 +1,55 @@
+# BLONDA STUDIO – SEQ.3:s riktiga Mac-program (AppKit + Swift), samma C++-ljudmotor (Core) som SEQ.3-appen.
+# `brew install xcodegen && cd Studio && xcodegen` skapar Studio.xcodeproj. Se PLAN.md.
+name: Studio
+options:
+  bundleIdPrefix: se.blonda
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Studio:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+      - path: ../App/Resources/Fonts
+        type: folder
+        buildPhase: resources
+      - path: ../App/Resources/default_project.json
+        buildPhase: resources
+      - path: ../Core/src          # C++-ljudmotorn; alltid optimerad, även i Debug
+        compilerFlags: ["-O3"]
+    dependencies:
+      - sdk: AVFoundation.framework
+      - sdk: CoreAudio.framework
+      - sdk: QuartzCore.framework
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: BLONDA STUDIO
+        CFBundleName: STUDIO
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.music
+        LSMinimumSystemVersion: "14.0"
+        NSPrincipalClass: NSApplication
+        NSHighResolutionCapable: true
+        NSSupportsAutomaticTermination: false
+        NSSupportsSuddenTermination: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.blonda.studio
+        PRODUCT_NAME: STUDIO
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Studio-Bridging-Header.h
+        HEADER_SEARCH_PATHS: ["$(PROJECT_DIR)/../Core/include", "$(PROJECT_DIR)/../External/blonda-motor/include", "$(PROJECT_DIR)/../External/blonda-motor/motorer"]
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        OTHER_CPLUSPLUSFLAGS: $(inherited) -Wno-unused-parameter -Wno-shorten-64-to-32
+        OTHER_LDFLAGS: -lc++
+        ENABLE_HARDENED_RUNTIME: NO
+        COMBINE_HIDPI_IMAGES: YES

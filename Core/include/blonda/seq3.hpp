@@ -330,6 +330,7 @@ public:
     void swapRacks(std::array<FxRack*, kRacks>& racks);
     void render(float* L, float* R, int frames);
     int currentStep() const { return audible_; }   // the step you hear right now (-1 when stopped)
+    int arrangementBar() const { return arrActive_ ? arrBar_ : -1; }   // (Studio) the arrangement's bar being played (scheduled a little ahead of the sound), -1 = not in the arrangement
     double timeSec() const { return (double)frame_ / sr_; }
     long long frame() const { return frame_; }
 private:

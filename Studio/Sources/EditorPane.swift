@@ -1,0 +1,92 @@
+import AppKit
+
+/// Nedre delen av huvudfönstret: den valda regionen. Melodispår → pianorulle, trumspår → trumsteg.
+/// Raden överst visar vilket mönster och spår det är, och mönster A–D för att redigera ett annat mönster.
+final class EditorPane: NSView {
+    private var p: StudioProject { StudioProject.current }
+    private let header = EditorHeader()
+    private let rollScroll = NSScrollView()
+    let roll = PianoRollView(frame: NSRect(x: 0, y: 0, width: 800, height: 128 * PianoRollView.rowH))
+    private let steps = StepGridView(frame: .zero)
+    private let stepScroll = NSScrollView()
+    private var shownTrack = -1, shownPattern = -1
+
+    override var isFlipped: Bool { true }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        addSubview(header)
+        for sv in [rollScroll, stepScroll] {
+            sv.hasVerticalScroller = true
+            sv.hasHorizontalScroller = false
+            sv.drawsBackground = true
+            sv.backgroundColor = Theme.bg
+            sv.scrollerStyle = .overlay
+            sv.autohidesScrollers = true
+            addSubview(sv)
+        }
+        rollScroll.documentView = roll
+        stepScroll.documentView = steps
+        NotificationCenter.default.addObserver(self, selector: #selector(selection), name: StudioProject.selectionChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(selection), name: StudioProject.changed, object: nil)
+        selection()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    @objc private func selection() {
+        let mel = Tracks.isMel(p.editTrack)
+        rollScroll.isHidden = !mel
+        stepScroll.isHidden = mel
+        header.needsDisplay = true
+        if mel && (p.editTrack != shownTrack || p.editPattern != shownPattern) {
+            shownTrack = p.editTrack; shownPattern = p.editPattern
+            needsLayout = true; layoutSubtreeIfNeeded()
+            roll.scrollToNotes()
+        }
+        if !mel { shownTrack = p.editTrack; needsLayout = true }
+    }
+
+    override func layout() {
+        super.layout()
+        header.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 34)
+        let body = NSRect(x: 0, y: 34, width: bounds.width, height: max(0, bounds.height - 34))
+        rollScroll.frame = body
+        stepScroll.frame = body
+        roll.setFrameSize(NSSize(width: rollScroll.contentSize.width, height: 0))
+        let sh = max(body.height, steps.intrinsicContentSize.height)
+        steps.frame = NSRect(x: 0, y: 0, width: stepScroll.contentSize.width, height: sh)
+    }
+}
+
+final class EditorHeader: NSView {
+    private var p: StudioProject { StudioProject.current }
+    private var hits: [(NSRect, Int)] = []
+    override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        Theme.panel.setFill(); bounds.fill()
+        Theme.line.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill(); NSRect(x: 0, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()
+        hits.removeAll()
+        let mel = Tracks.isMel(p.editTrack)
+        let title = mel ? Tracks.name(p.editTrack) : "DRUMS"
+        Theme.draw(title, at: NSPoint(x: 14, y: 9), font: Theme.mono(13, medium: true), color: mel ? Theme.pink : Theme.accent)
+        var x: CGFloat = 120
+        Theme.draw("PATTERN", at: NSPoint(x: x, y: 11), font: Theme.mono(10), color: Theme.dim)
+        x += 58
+        for i in 0..<4 {
+            let r = NSRect(x: x, y: 5, width: 24, height: 24)
+            let on = p.editPattern == i
+            (on ? Theme.patternColor(i) : Theme.panel2).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+            Theme.draw(Theme.patternLetters[i], at: NSPoint(x: r.midX, y: r.minY + 4), font: Theme.mono(12, medium: true), color: on ? Theme.bg : Theme.patternColor(i), center: true)
+            hits.append((r, i)); x += 28
+        }
+        let hint = mel ? "double-click or cmd-click: add  ·  drag: move  ·  alt-drag: copy  ·  edge: length  ·  ctrl: fine grid"
+                       : "click: on / accent / off  ·  drag: paint  ·  click a name: listen"
+        Theme.draw(hint, at: NSPoint(x: x + 20, y: 11), font: Theme.mono(10), color: Theme.faint, maxWidth: max(0, bounds.width - x - 30))
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        if let i = hits.first(where: { $0.0.contains(pt) })?.1 { p.editPattern = i }
+    }
+}

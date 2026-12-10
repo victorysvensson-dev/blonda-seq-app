@@ -1,0 +1,56 @@
+name: BLONDA STUDIO (Mac)
+# Bygger STUDIO (Studio/: SEQ.3:s riktiga Mac-program, AppKit + samma C++-motor), kör självtestet och tar en
+# skärmbild. Resultat + appen (ad hoc-signerad zip) läggs på grenen studio-mac-<gren>.
+on:
+  push:
+    paths: ['Studio/**', 'Core/**', '.github/workflows/studio.yml']
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build
+        run: |
+          cd Studio && xcodegen && mkdir -p ../studio-out
+          set +e
+          xcodebuild -project Studio.xcodeproj -scheme Studio -configuration Release -destination 'generic/platform=macOS' \
+            -derivedDataPath dd CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= ONLY_ACTIVE_ARCH=NO build > build.log 2>&1
+          rc=$?
+          tail -25 build.log
+          grep -E "error:" build.log | sort -u | head -40 | sed 's#^/Users/runner/work/blonda-seq-app/blonda-seq-app/##' \
+            | while IFS= read -r l; do echo "::error::$l"; done
+          grep -E "error:" build.log | sort -u | head -80 > ../studio-out/errors.txt
+          cp build.log ../studio-out/build.log
+          exit $rc
+      - name: Self-test and screenshot
+        run: |
+          cd Studio
+          APP=$(find dd -name "STUDIO.app" -path "*Release*" | head -1)
+          echo "app: $APP"
+          codesign --force --deep -s - "$APP"
+          "$APP/Contents/MacOS/STUDIO" -selftest > ../studio-out/stdout.txt 2>&1 &
+          pid=$!
+          sleep 12
+          screencapture -x ../studio-out/studio.png || true
+          for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          kill $pid 2>/dev/null || true
+          sed -n '/STUDIO-SELFTEST-BEGIN/,/STUDIO-SELFTEST-END/p' ../studio-out/stdout.txt | sed '1d;$d' > ../studio-out/selftest.json
+          cat ../studio-out/selftest.json
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "../studio-out/STUDIO (Mac).zip"
+      - name: Publish to the studio-mac branch
+        if: always()
+        run: |
+          cd studio-out || exit 0
+          git init -q && git checkout -q -b "studio-mac-${GITHUB_REF_NAME}"
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "studio mac ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "studio-mac-${GITHUB_REF_NAME}"
+      - name: Fail if the self-test failed
+        run: grep -q '"allOK" : true' studio-out/selftest.json
