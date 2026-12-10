@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v446</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v447</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11689,7 +11689,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v446</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v447</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15708,22 +15708,63 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   const IDEA_GR={house:0,techno:0,disco:0,minimal:1,brk:2,breaks:2,electro:3,synthwave:3,psy:4,trap:5,drill:5,hiphop:6,lofi:6,garage:7,afro:7,dub:8};
   window.orbIdea=()=>{const o=ost();if(!o.r.some(R=>R.s.some(x=>x)))return false;const st=S.dice&&S.dice.style,g=st!=null&&IDEA_GR[st]!=null?IDEA_GR[st]:o.sty;
     o.sty=g;genPattern(g);done();return true};
+  /* (v447) the generator breeds, the way Sonic Charge's Patternarium does (every pattern there is the cross of two others,
+     then mutated): Victory found that new patterns and sounds were too alike, because each one was one of our grooves or kits
+     with a few small changes.
+     - pattern: every ring is bred from two parent rows – one from the chosen style's groove, one from any groove and a channel of
+       a related role (hats ↔ perc ↔ rim, snare ↔ clap, tom ↔ perc) – crossed beat by beat, then mutated (steps flip, moves a step,
+       accents, now and then an odd ring length so it phases against the bar). The kick keeps the downbeat most of the time and the
+       backbeat stays where the style has one, so it still grooves. Euclid stays its own style (bred lengths and rotations).
+     - sound: every channel is bred from the same channel of two of our kits, by groups (oscillator, its pitch envelope, noise,
+       mix) so a patch stays a whole sound, then mutated much more widely (pitch, lengths, filter and envelope types, waves); the
+       last three channels (perc, tom, rim) can borrow a whole voice from another role. The kit gets a made-up name.
+     Connections: only the data the generator writes changes – S.orb.r (rings) and S.dunk.p/kit/fat – with the same fields and the
+     ranges fix() keeps, so the native C++ engine (it reads the same params), saved projects, undo (the buttons push history first),
+     the idea button (orbIdea calls genPattern), fill and the iPad / Mac layouts are untouched. Levels stay near the parents'
+     and come down when the bred drive goes up, so no channel jumps out. */
+  const ROLE=[[0],[1,2],[2,1],[3,5,7,4],[4,3],[5,7,6,3],[6,5],[7,5,3]];
+  const rowOf=(g,c)=>{const t=GROOVES[g][1][MAP[c]];if(!t)return null;const r=new Array(16).fill(0);for(let q=0;q<16;q++)r[q]=t[q]==='X'?2:t[q]==='x'?1:0;return r};
+  const DENS=[.45,.3,.3,.85,.4,.5,.4,.4];   /* the most a ring is allowed to fill, by role */
   function genPattern(si){const o=ost();
-    if(si<GROOVES.length){const G=GROOVES[si][1];
-      MAP.forEach((id,c)=>{const src=G[id]||'',R=o.r[c];R.l=16;R.rot=0;for(let q=0;q<16;q++)R.s[q]=src[q]==='X'?2:src[q]==='x'?1:0;
-        if(c===0){if(rr()<.35){const q=pk([3,7,10,11,14,15]);if(!R.s[q])R.s[q]=1}}
-        else if(c===1||c===2){if(rr()<.3){const q=pk([7,9,14,15]);if(!R.s[q])R.s[q]=1}}
-        else if(c===3){if(rr()<.4)for(let q=1;q<16;q+=2)if(!R.s[q]&&rr()<.25)R.s[q]=1}
-        else if(c===4){if(rr()<.25)putE(R,pk([2,3,4]),16,2)}
-        else if((!src&&rr()<.45)||rr()<.3){const L=pk([16,12,10,7,5,13]);putE(R,clp(Math.round(L*(.15+rr()*.3)),1,L-1),L,Math.floor(rr()*L))}})}
-    else{const D=[[[4,16],[3,16],[5,16]],[[2,16]],[[2,16],[3,16]],[[8,16],[6,16],[11,16],[7,12]],[[4,16],[2,16],[3,16]],[[3,8],[5,12],[4,10],[5,7],[3,16]],[[1,16],[2,12],[3,10]],[[2,8],[3,7],[5,13],[4,11]]];
-      MAP.forEach((id,c)=>{const R=o.r[c],[k,L]=pk(D[c]),rot=c===0?0:c===1||c===2?4:c===4?2:Math.floor(rr()*L);putE(R,k,L,rot);
-        if(c===0&&R.s[0])R.s[0]=2;if(c>4&&rr()<.25)R.s.fill(0)})}}
-  function genSound(){const d=st(),base=pk(KITS),J=(v,oc)=>v*Math.pow(2,(rr()*2-1)*oc);
-    d.kit=('Gen · '+base.name).slice(0,24);d.fat=clp((+base.fat||.3)+(rr()-.5)*.3,0,.8);d.fill=null;d.trim=0;
-    d.p=base.p.map((q0,c)=>{const p=fix(q0),big=c===0||c===6;p.freq=clp(J(p.freq,big?.18:.3),20,12000);p.dcy=clp(J(p.dcy,.45),1,8000);p.nfreq=clp(J(p.nfreq,.4),20,20000);p.ndcy=clp(J(p.ndcy,.45),1,8000);
-      p.dist=clp(p.dist+(rr()-.5)*24,0,70);p.mix=clp(p.mix+(rr()-.5)*20,0,100);p.amt=clp(p.amt*(.7+rr()*.6),-96,96);p.eqg=clp(p.eqg+(rr()-.5)*4,-24,24);
-      if(c===0)p.sub=clp(rr()*.45,0,1);if(rr()<.12)p.crush=clp(rr()*.35,0,1);return fix(p)})}
+    if(si<GROOVES.length){const wild=.04+rr()*.08;
+      MAP.forEach((id,c)=>{const R=o.r[c];let A=rowOf(si,c);let B=null;for(let t=0;t<6&&!B;t++)B=rowOf(Math.floor(rr()*GROOVES.length),pk(ROLE[c]));
+        if(!B)B=new Array(16).fill(0);if(!A)A=c>4&&rr()<.4?new Array(16).fill(0):B;
+        const pa=c===0||c===1||c===2?.7:.5,row=new Array(16).fill(0);
+        for(let beat=0;beat<4;beat++){const P=rr()<pa?A:B;for(let q=beat*4;q<beat*4+4;q++)row[q]=P[q]}   /* crossover, beat by beat */
+        const back=(c===1||c===2)&&(A[4]||A[12]);
+        for(let q=0;q<16;q++){if(c===0&&q%4===0&&A[q])continue;if(back&&(q===4||q===12))continue;
+          if(rr()<wild*(c===3?1.4:1))row[q]=row[q]?0:(rr()<.15?2:1)}   /* mutation: flip */
+        if(rr()<.25){const q=Math.floor(rr()*16),d=rr()<.5?1:-1,q2=(q+d+16)%16;if(row[q]&&!row[q2]&&!(c===0&&q%4===0)){row[q2]=row[q];row[q]=0}}   /* a hit moves a step */
+        for(let q=0;q<16;q++)if(row[q])row[q]=(c===0&&q%8===0)||rr()<(q%4===0?.3:.08)?2:1;   /* accents */
+        let n=row.filter(Boolean).length;const mx=Math.max(1,Math.round(16*DENS[c]));while(n>mx){const q=Math.floor(rr()*16);if(row[q]&&!(c===0&&q===0)&&!(back&&(q===4||q===12))){row[q]=0;n--}}
+        let L=16;if(c>2&&rr()<(c>4?.3:.12))L=pk([12,10,14,7,9,11,13,15,6]);   /* now and then a ring that phases against the bar */
+        R.l=L;R.rot=0;for(let q=0;q<16;q++)R.s[q]=q<L?row[q]:0});
+      const K=o.r[0];if(!K.s.slice(0,K.l).some(x=>x)){K.s[0]=2}if(rr()<.85&&!K.s[0])K.s[0]=2;
+      if(o.r.filter(R=>R.s.some(x=>x)).length<3){const R=o.r[3];R.l=16;for(let q=2;q<16;q+=4)R.s[q]=1}}
+    else{const D=[[[4,16],[3,16],[5,16],[5,16]],[[2,16],[3,16]],[[2,16],[3,16],[1,16]],[[8,16],[6,16],[11,16],[7,12],[9,16],[5,8]],[[4,16],[2,16],[3,16],[3,10]],[[3,8],[5,12],[4,10],[5,7],[3,16],[7,15],[4,9]],[[1,16],[2,12],[3,10],[2,7],[3,13]],[[2,8],[3,7],[5,13],[4,11],[2,9],[5,14]]];
+      MAP.forEach((id,c)=>{const R=o.r[c],[k,L]=pk(D[c]),rot=c===0?0:c===1||c===2?4%L:c===4?2:Math.floor(rr()*L);putE(R,k,L,rot);
+        for(let q=0;q<L;q++)if(R.s[q]&&rr()<.18)R.s[q]=2;if(c===0&&R.s[0])R.s[0]=2;if(c>4&&rr()<.25)R.s.fill(0)})}}
+  /* a made-up kit name, two invented words (as Patternarium names its patterns) */
+  const SYL=['ka','lo','ver','dun','pal','ize','cre','ness','tor','mi','sa','bri','gon','ul','zen','rak','oto','fa','lum','dex','ar','qui','bel','nox'];
+  const word=()=>{let w='';const n=2+(rr()<.4?1:0);for(let i=0;i<n;i++)w+=pk(SYL);return w[0].toUpperCase()+w.slice(1)};
+  const GRP=[['wave','freq','atk','dcy','sub'],['mod','rate','amt'],['nf','nfreq','q','st','ne','natk','ndcy'],['mix','dist','eqf','eqg','crush']];
+  function genSound(){const d=st(),J=(v,oc)=>v*Math.pow(2,(rr()*2-1)*oc),ka=pk(KITS),kb=pk(KITS),wild=.5+rr()*.8;
+    d.kit=(word()+' '+word()).slice(0,24);d.fat=clp(((+ka.fat||.3)+(+kb.fat||.3))/2+(rr()-.5)*.35,0,.8);d.fill=null;d.trim=0;
+    d.p=MAP.map((id,c)=>{let pa=ka.p[c],pb=kb.p[c];
+      if(c>4&&rr()<.3){const oc=pk(ROLE[c].slice(1).concat([1,3]));pb=pk(KITS).p[oc]}   /* perc, tom, rim can borrow a voice from another role */
+      const p=fix(pa),lv=(pa.lvl+pb.lvl)/2,d0=(pa.dist+pb.dist)/2;
+      GRP.forEach(g=>{if(rr()<.5)g.forEach(k=>p[k]=pb[k])});   /* crossover by groups, so a patch stays a whole sound */
+      const big=c===0||c===6;
+      p.freq=J(p.freq,(big?.3:.6)*wild);p.dcy=J(p.dcy,.8*wild);p.nfreq=J(p.nfreq,.8*wild);p.ndcy=J(p.ndcy,.8*wild);
+      p.rate=J(p.rate,.9*wild);p.q=clp(J(p.q,.9*wild),.3,12);p.amt=clp(p.amt*(.4+rr()*1.4),-96,96);
+      p.dist=clp(p.dist+(rr()-.5)*40*wild,0,80);p.mix=clp(p.mix+(rr()-.5)*40*wild,0,100);p.eqf=J(p.eqf,.6*wild);p.eqg=clp(p.eqg+(rr()-.5)*6,-12,12);
+      if(rr()<.2*wild)p.wave=Math.floor(rr()*3);if(c>0&&rr()<.15*wild)p.mod=Math.floor(rr()*3);if(c>0&&rr()<.18*wild)p.nf=Math.floor(rr()*3);if(c>0&&rr()<.12*wild)p.ne=Math.floor(rr()*3);if(c>0&&rr()<.12)p.st=p.st?0:1;
+      if(c===0){p.freq=clp(p.freq,32,95);p.dcy=clp(p.dcy,90,1800);p.mix=clp(p.mix,60,100);p.mod=pa.mod;p.sub=clp(rr()*.45,0,1)}
+      if(c===3||c===4){p.nfreq=clp(p.nfreq,2500,16000);p.ck=1;if(c===3)p.dcy=Math.min(p.dcy,80),p.ndcy=Math.min(p.ndcy,90)}
+      if(c===6)p.freq=clp(p.freq,50,500);
+      p.crush=rr()<.15?clp(rr()*.4,0,1):(rr()<.5?pa.crush:0);
+      p.lvl=clp(lv-Math.max(0,p.dist-d0)*.08+(rr()-.5)*2,-30,6);p.name=(pa.name||'').slice(0,24);
+      return fix(p)})}
   /* (v356) a plain message is the same toast as new chords and dice (one style everywhere); only a question with buttons stays in the card */
   function msg(t,btns){if(!btns&&typeof toast==='function'){toast(t);return}const m=body&&body.querySelector('.dk-msg');if(!m)return;m.innerHTML='';const s=document.createElement('span');s.textContent=t;m.appendChild(s);
     (btns||[]).forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{m.innerHTML='';f()};m.appendChild(b)});if(!btns){clearTimeout(msg._t);msg._t=setTimeout(()=>{if(m.firstChild===s)m.innerHTML=''},4000)}}
