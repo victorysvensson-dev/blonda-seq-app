@@ -131,6 +131,33 @@ int main(int argc, char** argv) {
     const std::string again = h->toJSON(); h->load(again, &err); run(4); for (int t = 0; t < 10; ++t) h->setMute(t, t != 8);
     h->noteOn(8, 60, .8f); const double re = run(200); h->noteOff(8, 60); run(1200);
     expect(re > 1, "preset survives a project load");
+    {   // (v451) SEQ.3's rows, out row and voice on Wave, through the host and the project
+        auto withJ = [&](const char* modsWave, const char* vm) { json::Value Q; json::parse(again, Q); json::Value m; json::parse(modsWave, m);
+            if (Q.at("mods").type != json::Value::Object) Q.at("mods") = json::Value::object(); Q.at("mods").at("wave") = m;
+            if (vm) { json::Value v; json::parse(vm, v); Q.at("vm") = v; } return json::dump(Q); };
+        auto playOne = [&](const std::string& js) { h->load(js, &err); run(4); for (int t = 0; t < 10; ++t) h->setMute(t, t != 8); h->noteOn(8, 60, .8f); run(8); const double e = run(200); h->noteOff(8, 60); run(1200); return e; };
+        const double r0 = playOne(withJ(R"({"rows":[]})", nullptr));
+        const double rv = playOne(withJ(R"({"rows":[{"src":"vel","dst":"w:g.master","amt":-1}]})", nullptr));
+        const double ra = playOne(withJ(R"({"rows":[],"x":{"amp":0}})", nullptr));
+        const double rc = playOne(withJ(R"({"rows":[],"x":{"cut":0.15}})", nullptr));
+        std::printf("     rows: none %.2f, velocity -> master -100%% %.5f, out level 0 %.5f, out filter low %.3f\n", r0, rv, ra, rc);
+        expect(rv < r0 * 1e-3, "a modulation row on an editor knob (w:g.master) reaches the engine");
+        expect(ra < r0 * 1e-4, "the out row's level reaches Wave");
+        expect(rc < r0 * .7 && rc > 0, "the out row's filter darkens Wave");
+        const double rr = playOne(withJ(R"({"rows":[]})", nullptr)); expect(std::fabs(rr - r0) < r0 * .02, "rows gone: the knob is back where it was");
+        h->load(again, &err); run(4);
+    }
+    {   // (v451) Synth level: mods sit on top of the knob, the knob still moves under them; voice row; out row bypassed by default
+        wave::Synth s; s.prepare(48000); s.setPreset(pf, none); const float m0 = s.master;
+        s.beginMods(); s.setMod("g.master", -.5f); s.endMods(); const float m1 = s.master;
+        s.setParam("g.master", .4f); s.beginMods(); s.setMod("g.master", -.5f); s.endMods(); const float m2 = s.master;
+        s.beginMods(); s.endMods(); const float m3 = s.master;
+        std::printf("     master %.3f, -50%% %.3f, knob to .4 under it %.3f, row gone %.3f\n", m0, m1, m2, m3);
+        expect(std::fabs(m1 - std::max(0.f, m0 - .5f)) < 1e-4 && std::fabs(m2 - 0.f) < 1e-4 && std::fabs(m3 - .4f) < 1e-4, "setMod / endMods: offset in the knob's travel, the knob moves under it, back when the row goes");
+        s.user.vm = 1; expect(s.effMono() && !s.effLegato(), "voice row: mono"); s.user.vm = 2; expect(s.effMono() && s.effLegato() && s.effPorta() > 0, "voice row: legato glides");
+        s.user.vm = 0; s.user.glide = .5f; expect(std::fabs(s.effPorta() - (.006f + .25f * 1.4f)) < 1e-5, "glide knob: the page's glide time");
+        expect(!s.post.on, "out row bypassed until it is used");
+    }
     // clearing the track
     h->setWave(2, nullptr); run(4); h->noteOn(8, 60, .8f); const double cl = run(200); h->noteOff(8, 60);
     std::printf("     cleared %.6f\n", cl); expect(!h->hasWave(2) && cl < re * 1e-5, "cleared track is silent");

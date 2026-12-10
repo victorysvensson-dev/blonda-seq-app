@@ -63,7 +63,16 @@ struct Synth {
     void setTempo(float bpm) { bpm_ = bpm > 20 ? bpm : 120; }
     void setModWheel(float v) { modWheel_ = v; }
     // (v445) what the player changes on the card (written from the audio thread through Seq3::motSet, plain floats)
-    struct User { float macro[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, cut = 0, res = 0, atk = 0, rel = 0, fx = 1, gain = 1; } user;   // macro -1 = the preset's value
+    struct User { float macro[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, cut = 0, res = 0, atk = 0, rel = 0, fx = 1, gain = 1;
+                  int vm = 0; float glide = 0, tone = .5f; } user;   // macro -1 = the preset's value. (v451) vm / glide: SEQ.3's voice row (0 = the preset's own, 1 mono, 2 legato; glide 0 = the preset's); tone: the track's tone (.5 = as the preset)
+    // (v451) SEQ.3's modulation (lfo, env, step, random, velocity) on editor knobs: per block the host calls beginMods(), setMod() for every
+    // knob a row moves (the offset in the knob's own travel, -1..1: log for frequencies, cube-root for times, as the editor's knob) and
+    // endMods(); a knob no longer moved goes back to its value. The player's own changes (setParam) move the knob under the modulation.
+    void beginMods() { for (auto& u : umod_) u.live = false; }
+    bool setMod(const char* key, float off);
+    void endMods();
+    // (v451) SEQ.3's "out" row after the synth (filter, reso, drive, pan, level, 0..1 as the page's chain), set per block; on = false: bypassed
+    struct Post { bool on = false; float cut = 1, res = 0, drv = 0, pan = .5f, amp = 1; } post;
     void setUser(const char* name, float v);
     // (v448) the editor: every knob of the patch by a short key – "o0.pos" (oscillator A), "sub.vol", "nz.color", "f1.freq"
     // (filter 2), "e0.a" (envelope 1), "l2.rate" (LFO 3), "m5.amt" (mod slot 6), "x3.wet" / "x3.p1" / "x3.on" (main fx
@@ -73,6 +82,9 @@ struct Synth {
     struct ParamInfo { std::string key, label, sect, unit, opts; float lo = 0, hi = 1, v = 0; char kind = 'f'; };
     std::vector<ParamInfo> params() const;
     bool setParam(const char* key, float v);
+    bool effMono() const { return user.vm >= 1 ? true : mono; }
+    bool effLegato() const { return user.vm == 2 ? true : user.vm == 1 ? false : legato; }
+    float effPorta() const { return user.glide > .004f ? .006f + user.glide * user.glide * 1.4f : (user.vm == 2 && porta <= 0 ? .045f : porta); }   // (v451) web 105 melVoice's glide times
     // (v445) renders a test note on a copy and sets the output trim so the preset plays at about -20 dBFS RMS (call off the audio thread)
     void matchLevel(int note = 48);
     float trimDb() const { return 20.f * std::log10(trim_); }
@@ -95,6 +107,11 @@ struct Synth {
 
   private:
     template <class F> void visitParams(char only, F&& f);
+    bool writeParam(const char* key, float v);
+    struct UMod { char key[24] = {}; float off = 0, base = 0, lo = 0, hi = 1; float* f = nullptr; const Synth* owner = nullptr; uint8_t map = 0; bool used = false, live = false; };   // map: 0 linear, 1 log, 2 cube
+    std::array<UMod, 24> umod_{};
+    bool resolveMod(UMod& u);
+    float pz_[2][2] = {};   // the out row's filter state
     struct EnvState { int stage = 0; float v = 0, t = 0, from = 0; };
     struct Voice {
         bool active = false, released = false; int note = 0; float vel = 0, pitch = 0, target = 0; uint32_t age = 0;

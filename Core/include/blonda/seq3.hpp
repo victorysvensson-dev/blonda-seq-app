@@ -79,8 +79,9 @@ struct Project {
     std::array<TrackParams, kTracks> params; std::array<TrackFX, kTracks> tfx; std::array<int, kTracks> len{};
     MasterParams master; FxParams fx;
     std::array<std::string, kMel> inst{"analog", "analog", "pluck", "pad", "bris", "fm", "sh101", "acid"};
+    std::array<int, kMel> vmM{}; std::array<float, kMel> vmGl{};   // (v451) S.vm: the synth screen's voice (0 poly, 1 mono, 2 legato) and glide (0..1), per melodic track
     EngineParams eng; BrisParams bris; std::array<AnalogP, kMel> synth;
-    std::array<ModSet, 14> mods;   // + enkel (10), msx (11), grime (12), mfx (13: the master fx, v349)
+    std::array<ModSet, 15> mods;   // + enkel (10), msx (11), grime (12), mfx (13: the master fx, v349), wave (14: v451)
     // the Starter's engine for Simple / Sampler tracks: S.eng.enkel, S.enkT[id] over it, S.enk[id] (sound), S.smpk[id] (slot), S.stx (+ _stxSmp from the page)
     StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<uint16_t, kMel> enkMask{}; /* which knobs the track sets itself */ std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx; StmState stm;
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
@@ -408,14 +409,18 @@ private:
     WebParam duck_{1.f};
     // master
     std::array<bris::Bris, kMel> mot_;
-    struct MotEv { long long f; int note; float vel; bool on; uint32_t gen; };
+    struct MotEv { long long f; int note; float vel; bool on; uint32_t gen; float len = 0; };   // len (v451): a Wave note's length for its modulation (0: held / live)
     std::array<std::array<MotEv, 128>, kMel> motQ_{}; std::array<int, kMel> motN_{};
     std::array<std::array<uint32_t, 128>, kMel> motGen_{}; std::array<double, kMel> motEnv_{};
     void motorEvent(int k, long long f, int note, float vel, bool on, uint32_t gen = 0) { if (motN_[k] < 128) motQ_[k][motN_[k]++] = {f, note, vel, on, gen}; }
     void renderMotor(int k, long long b0, int n, float* L, float* R);
     std::array<std::unique_ptr<wave::Synth>, kMel> wav_;
     std::array<std::array<MotEv, 128>, kMel> wavQ_{}; std::array<int, kMel> wavN_{}; std::array<std::array<uint32_t, 128>, kMel> wavGen_{};
-    void waveEvent(int k, long long f, int note, float vel, bool on, uint32_t gen = 0) { if (wavN_[k] < 128) wavQ_[k][wavN_[k]++] = {f, note, vel, on, gen}; }
+    void waveEvent(int k, long long f, int note, float vel, bool on, uint32_t gen = 0, float len = 0) { if (wavN_[k] < 128) wavQ_[k][wavN_[k]++] = {f, note, vel, on, gen, len}; }
+    // (v451) Wave's modulation (S.mods.wave): the newest note's start, length, velocity and random value per track
+    std::array<double, kMel> wmT0_{}; std::array<float, kMel> wmLen_{}, wmVel_{}, wmRnd_{}; Noise wmRng_;
+    void waveMods(int k, double T);
+    int vmM_(int k) const { return P_.vmM[k]; } float vmGl_(int k) const { return P_.vmGl[k]; }
     void renderWave(int k, long long b0, int n, float* L, float* R);
     struct LoopRt { const SampleData* s = nullptr; float srcBpm = 120; int bars = 1; float norm = 1; };
     std::array<LoopRt, 4> loopRt_{}; std::array<const SampleData*, kTracks> dsmp_{}; std::array<float, kTracks> dnorm_{};

@@ -359,7 +359,7 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
 void Synth::start(Voice& v, int note, float vel, bool retrig) {
     v.note = note; v.vel = vel; v.target = (float)note + transpose; v.released = false;
     if (retrig || !v.active) {
-        if (!v.active || porta <= 0 || !(portaAlways || mono)) v.pitch = v.target;
+        if (!v.active || effPorta() <= 0 || !(portaAlways || effMono())) v.pitch = v.target;
         v.active = true; v.age = ++age_;
         for (int e = 0; e < 4; ++e) { v.env[e].stage = 1; v.env[e].t = 0; v.env[e].from = v.env[e].v; }
         for (int l = 0; l < 10; ++l) if (lfo[l].mode != 1) v.lfoPh[l] = lfo[l].phase;
@@ -376,7 +376,7 @@ void Synth::start(Voice& v, int note, float vel, bool retrig) {
 
 void Synth::noteOn(int note, float vel) {
     held_.erase(std::remove(held_.begin(), held_.end(), note), held_.end()); held_.push_back(note);
-    if (mono) { Voice& v = v_[0]; const bool wasOn = v.active && !v.released; start(v, note, vel, !(legato && wasOn)); if (legato && wasOn) { v.target = (float)note + transpose; } return; }
+    if (effMono()) { Voice& v = v_[0]; const bool wasOn = v.active && !v.released; const bool leg = effLegato(); start(v, note, vel, !(leg && wasOn)); if (leg && wasOn) { v.target = (float)note + transpose; } return; }
     Voice* best = nullptr;
     for (int i = 0; i < poly; ++i) { Voice& v = v_[i]; if (!v.active) { best = &v; break; } }
     if (!best) { uint32_t oa = UINT32_MAX; for (int i = 0; i < poly; ++i) { Voice& v = v_[i]; const uint32_t a = v.age + (v.released ? 0 : 0x40000000u); if (a < oa) { oa = a; best = &v; } } }
@@ -385,7 +385,7 @@ void Synth::noteOn(int note, float vel) {
 
 void Synth::noteOff(int note) {
     held_.erase(std::remove(held_.begin(), held_.end(), note), held_.end());
-    if (mono) { Voice& v = v_[0]; if (v.note != note) return; if (!held_.empty()) { const int n = held_.back(); if (legato) { v.note = n; v.target = (float)n + transpose; } else start(v, n, v.vel, true); return; } v.released = true; return; }
+    if (effMono()) { Voice& v = v_[0]; if (v.note != note) return; if (!held_.empty()) { const int n = held_.back(); if (effLegato()) { v.note = n; v.target = (float)n + transpose; } else start(v, n, v.vel, true); return; } v.released = true; return; }
     for (auto& v : v_) if (v.active && !v.released && v.note == note) v.released = true;
 }
 void Synth::allNotesOff() { held_.clear(); for (auto& v : v_) if (v.active) v.released = true; }
@@ -421,7 +421,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
     for (int i0 = 0; i0 < n; i0 += blk) {
         const int m = std::min(blk, n - i0), mb = m; const float bdt = m * dt;
         // ---- control rate: pitch glide, envelopes, LFOs, the mod matrix
-        if (porta > 0 && v.pitch != v.target) { const float c = 1 - std::exp(-bdt / std::max(1e-4f, porta * .4f)); v.pitch += (v.target - v.pitch) * c; if (std::fabs(v.pitch - v.target) < 1e-3f) v.pitch = v.target; } else v.pitch = v.target;
+        if (effPorta() > 0 && v.pitch != v.target) { const float c = 1 - std::exp(-bdt / std::max(1e-4f, effPorta() * .4f)); v.pitch += (v.target - v.pitch) * c; if (std::fabs(v.pitch - v.target) < 1e-3f) v.pitch = v.target; } else v.pitch = v.target;
         float src[64] = {}; v.lfoT += bdt;
         for (int l = 0; l < 10; ++l) { const Lfo& L = lfo[l]; float hz = L.sync ? L.rate * bpm_ / 60.f / 4.f : L.rate * (L.x10 ? 10.f : 1.f); if (L.dotted && L.sync) hz /= 1.5f; if (L.triplet && L.sync) hz *= 1.5f;
             if (L.mode == 2 && v.lfoPh[l] >= 1) v.lfoPh[l] = 1; else { v.lfoPh[l] += hz * bdt; if (L.mode != 2) v.lfoPh[l] -= std::floor(v.lfoPh[l]); else v.lfoPh[l] = std::min(1.f, v.lfoPh[l]); }
@@ -575,7 +575,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
             if (fi == 1) { if (filt[0].route == 1) for (int k = 0; k < m; ++k) { bufF[1][k] += bufF[0][k]; bufFR[1][k] += bufFR[0][k]; } else if (filt[0].route == 0) for (int k = 0; k < m; ++k) { bufD[k] += bufF[0][k]; bufDR[k] += bufFR[0][k]; } else if (filt[0].route == 2) for (int k = 0; k < m; ++k) { bufX[k] += bufF[0][k]; bufXR[k] += bufFR[0][k]; } }
             float* xl = bufF[fi]; float* xr = bufFR[fi];
             if (F.on) {
-                const float fn = std::min(1.f, std::max(0.f, F.freq + fF[fi] + user.cut)); const float fk = .75f;   /* (v446) cutoff curve fitted on the five Logic renders */ float hz = 8.f * std::pow(2750.f, std::pow(fn, fk)); if (F.keytrack) hz *= std::exp2(key);
+                const float fn = std::min(1.f, std::max(0.f, F.freq + fF[fi] + user.cut)); const float fk = .75f;   /* (v446) cutoff curve fitted on the five Logic renders */ float hz = 8.f * std::pow(2750.f, std::pow(fn, fk)) * (.6f + std::min(1.f, std::max(0.f, user.tone)) * .8f);   /* (v451) the track's tone, as on the other engines */ if (F.keytrack) hz *= std::exp2(key);
                 hz = std::min(hz, sr_ * .45f); const float g = std::tan(kPi * hz / sr_), res = std::min(.99f, std::max(0.f, F.reso + fR[fi] + user.res)), drive = std::max(0.f, F.drive + fD[fi]), wet = std::min(1.f, std::max(0.f, F.wet + fWet[fi]));
                 const bool ladder = F.type >= ML6; const float k2 = 2.f - 1.95f * res;
                 for (int c = 0; c < 2; ++c) {
@@ -654,6 +654,16 @@ void Synth::process(float* L, float* R, int n) {
         // (v448) a safety ceiling: an edit pushed to extremes (fx gains, drive, unison at full) can not get louder than +12 dBFS;
         // below +6 dBFS nothing changes (a level-matched preset peaks at -6 dBFS), above it bends softly towards 4.0
         auto ceil = [](float x) { const float a = std::fabs(x); if (a <= 2.f) return x; const float y = 2.f + 2.f * std::tanh((a - 2.f) * .5f); return x < 0 ? -y : y; };
+        if (post.on) {   // (v451) SEQ.3's out row: lowpass (TPT state variable), drive, pan, level – as the page's chain (187 modChain)
+            const float hz = std::min(20000.f, std::min(sr_ * .45f, 20.f * std::pow(2.f, std::min(1.f, std::max(0.f, post.cut)) * 10.f))), g = std::tan(kPi * hz / sr_), q = .5f + std::min(1.f, std::max(0.f, post.res)) * 14.f, kk = 1.f / q;
+            const float a1 = 1.f / (1.f + g * (g + kk)), drv = std::min(1.f, std::max(0.f, post.drv)), pre = 1.f + drv * 4.f, pst = 1.f / (1.f + drv * 2.f), pan = std::min(1.f, std::max(0.f, post.pan)) * 2.f - 1.f, amp = std::max(0.f, post.amp);
+            const float gl = pan <= 0 ? 1.f : 1.f - pan, gr = pan >= 0 ? 1.f : 1.f + pan;   // balance for a stereo source (as Web Audio's StereoPanner on two channels, roughly)
+            for (int k = 0; k < m; ++k) { float io[2] = {mL_[k] + xL_[k], mR_[k] + xR_[k]};
+                for (int c = 0; c < 2; ++c) { float& s1 = pz_[c][0]; float& s2 = pz_[c][1]; const float v3 = io[c] - s2, v1 = a1 * (s1 + g * v3), v2 = s2 + g * v1; s1 = 2 * v1 - s1; s2 = 2 * v2 - s2; float y = v2;
+                    if (drv > .001f) y = std::tanh(y * pre) * pst; io[c] = y; }
+                if (!std::isfinite(pz_[0][0] + pz_[0][1] + pz_[1][0] + pz_[1][1])) { pz_[0][0] = pz_[0][1] = pz_[1][0] = pz_[1][1] = 0; }
+                L[at + k] += ceil(io[0] * gl * amp * og); R[at + k] += ceil(io[1] * gr * amp * og); }
+        } else
         for (int k = 0; k < m; ++k) { L[at + k] += ceil((mL_[k] + xL_[k]) * og); R[at + k] += ceil((mR_[k] + xR_[k]) * og); }
     }
 }
@@ -746,6 +756,11 @@ std::vector<Synth::ParamInfo> Synth::params() const {
 
 bool Synth::setParam(const char* key, float v) {
     if (!key || !key[0] || !std::isfinite(v)) return false;
+    for (auto& u : umod_) if (u.used && !std::strcmp(u.key, key)) { u.base = std::min(u.hi, std::max(u.lo, v)); return true; }   // (v451) under modulation: the knob moves, the row stays on top (applied in endMods)
+    return writeParam(key, v);
+}
+bool Synth::writeParam(const char* key, float v) {
+    if (!key || !key[0] || !std::isfinite(v)) return false;
     bool hit = false;
     visitParams(key[0] == 'n' ? 'n' : key[0] == 's' ? 's' : key[0], [&](const char* k, const char*, const char*, const char*, const char*, float lo, float hi, char kind, const PRef& r) {
         if (hit || std::strcmp(k, key)) return; hit = true;
@@ -758,5 +773,34 @@ bool Synth::setParam(const char* key, float v) {
             if (b && k[0] == 'o' && kind == 'b') { const Osc& o = osc[k[1] - '0']; if (o.kind == 0 ? o.table < 0 : !o.ss) b = false; }   // an oscillator without a table / sample stays off
             *r.b = b; } });
     return hit;
+}
+
+// ------------------------------------------------------------------ (v451) SEQ.3's modulation on editor knobs
+bool Synth::resolveMod(UMod& u) {
+    u.f = nullptr; u.owner = this;
+    visitParams(u.key[0], [&](const char* k, const char* lab, const char*, const char* unit, const char*, float lo, float hi, char kind, const PRef& r) {
+        if (u.f || kind != 'f' || !r.f || std::strcmp(k, u.key)) return;
+        u.f = r.f; u.lo = lo; u.hi = hi;
+        const bool lg = (!std::strcmp(unit, "hz") || !std::strcmp(lab, "per bar") || std::strstr(k, ".rate")) && lo > 0;
+        u.map = lg ? 1 : !std::strcmp(unit, "s") ? 2 : 0; });
+    return u.f != nullptr;
+}
+bool Synth::setMod(const char* key, float off) {
+    if (!key || !key[0] || !std::isfinite(off)) return false;
+    UMod* hit = nullptr; for (auto& u : umod_) if (u.used && !std::strcmp(u.key, key)) { hit = &u; break; }
+    if (!hit) { for (auto& u : umod_) if (!u.used) { hit = &u; break; } if (!hit) return false;
+        std::snprintf(hit->key, sizeof hit->key, "%s", key); if (!resolveMod(*hit)) { hit->key[0] = 0; return false; }
+        hit->base = *hit->f; hit->used = true; }
+    else if (hit->owner != this && !resolveMod(*hit)) { hit->used = false; return false; }   // a copy of the synth: its own fields
+    hit->off = std::max(-2.f, std::min(2.f, off)); hit->live = true; return true;
+}
+void Synth::endMods() {
+    for (auto& u : umod_) { if (!u.used) continue;
+        if (u.owner != this && !resolveMod(u)) { u.used = false; continue; }
+        if (!u.live) { *u.f = u.base; u.used = false; continue; }   // no row any more: back to the knob
+        const float lo = u.lo, hi = u.hi; float n;
+        if (u.map == 1) n = std::log(std::max(lo, u.base) / lo) / std::log(hi / lo); else if (u.map == 2) n = std::cbrt(std::max(0.f, (u.base - lo) / (hi - lo))); else n = (u.base - lo) / (hi - lo);
+        n = std::min(1.f, std::max(0.f, n + u.off));
+        *u.f = u.map == 1 ? lo * std::pow(hi / lo, n) : u.map == 2 ? lo + (hi - lo) * n * n * n : lo + (hi - lo) * n; }
 }
 }} // namespace blonda::wave

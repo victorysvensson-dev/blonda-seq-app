@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v450</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v451</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -10924,7 +10924,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       return `<div class="rs-mr" data-i="${i}" style="--c:${c}"><span data-plist='${JSON.stringify(MOD_SRC.map(s=>s[1]))}' data-pcur="${MOD_SRC.findIndex(s=>s[0]===r.src)}" data-pf="src"><button class="src">${(MOD_SRC.find(s=>s[0]===r.src)||[0,'?'])[1]} ▾</button></span>
         <span data-plist='${JSON.stringify(T.map(k=>rsLabel(e,k))).replace(/'/g,"&#39;")}' data-pcur="${T.indexOf(r.dst)}" data-pf="dst"><button class="dst">→ ${rsLabel(e,r.dst)} ▾</button></span><button class="del" data-del="${i}" aria-label="Ta bort">×</button>
         <div class="rs-amt" data-amt="${i}"><i style="left:${r.amt<0?50-x:50}%;width:${x}%"></i><em>${r.amt>0?'+':''}${Math.round(r.amt*100)}%</em></div></div>`}).join(''):'')
-      +`<p class="rs-help"><b style="color:#EDEBE3">How to link:</b> drag the round dot of a source (lfo, env, step …) to a knob. Or press the dot and then drag any knob – that sets how much. The ring around the knob shows the depth, the white dot where it is right now.${RS.e==='bris'?' On Bris the knobs move inside the note (in the app): the coloured ring on a knob shows where the source has it right now.':RS_CLONE[RS.e]?' On the Moog and 101 panels cutoff and resonance move inside the note, the other knobs change from note to note; the coloured ring shows where the source has a knob right now.':RS.e==='grime'?' In grime, cutoff, wob, growl, formant, vowel, drive, fold, sub, level and pitch move inside every note.':' The engine\'s knobs change from note to note; the after part moves all the time.'}</p>`;
+      +`<p class="rs-help"><b style="color:#EDEBE3">How to link:</b> drag the round dot of a source (lfo, env, step …) to a knob. Or press the dot and then drag any knob – that sets how much. The ring around the knob shows the depth, the white dot where it is right now.${RS.e==='wave'?' On Wave every knob in the editor can be a target; the rows follow the newest note and move the knob all the time (in the app).':RS.e==='bris'?' On Bris the knobs move inside the note (in the app): the coloured ring on a knob shows where the source has it right now.':RS_CLONE[RS.e]?' On the Moog and 101 panels cutoff and resonance move inside the note, the other knobs change from note to note; the coloured ring shows where the source has a knob right now.':RS.e==='grime'?' In grime, cutoff, wob, growl, formant, vowel, drive, fold, sub, level and pitch move inside every note.':' The engine\'s knobs change from note to note; the after part moves all the time.'}</p>`;
     mat.querySelector('[data-add]').onclick=()=>{const free=MOD_SRC.find(s=>!M.rows.some(r=>r.src===s[0]))||MOD_SRC[0];M.rows.push({src:free[0],dst:'x.cut',amt:.25});save();paintAll()};
     mat.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{M.rows.splice(+b.dataset.del,1);save();paintAll()});
     mat.querySelectorAll('[data-pf]').forEach(w=>w.addEventListener('pick',ev=>{const i=+w.closest('[data-i]').dataset.i,r=M.rows[i];if(w.dataset.pf==='src')r.src=MOD_SRC[ev.detail][0];else r.dst=T[ev.detail];save();paintAll()}));
@@ -11701,7 +11701,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v450</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v451</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -19695,7 +19695,13 @@ pattern is enough. Say what you did with the patterns.
 .rs-wv .wv-pill{height:30px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.06);color:inherit;font:500 11px var(--f-mono,ui-monospace,monospace);cursor:pointer;white-space:nowrap}
 .rs-wv .wv-pill:hover{background:rgba(255,255,255,.1)}
 .rs-wv .wv-pill.on{background:#ECEAE3;color:#111211}
-.rs-wv .wv-name{min-width:200px;max-width:min(420px,60vw);overflow:hidden;text-overflow:ellipsis;text-align:left;font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);height:34px;padding:0 16px}
+.rs-wv .wv-name{flex:none;width:min(340px,52vw);overflow:hidden;text-align:left;font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);height:34px;padding:0 14px;display:flex;align-items:center;gap:8px}
+.rs-wv .wv-name .nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
+.rs-wv .wv-name .nm.fit{-webkit-mask:none;mask:none}
+.rs-wv .wv-name .nm span{display:inline-block;will-change:transform}
+.rs-wv .wv-name .nm.run span{animation:wvRun var(--d,8s) linear infinite}
+@keyframes wvRun{0%,12%{transform:translateX(0)}50%,62%{transform:translateX(var(--x,0))}100%{transform:translateX(0)}}
+.rs-wv .wv-name i{font-style:normal;opacity:.6;flex:none}
 .rs-wv .wv-meta{font:500 10px var(--f-mono,monospace);opacity:.55;margin-left:4px}
 .rs-wv .wv-sp{flex:1}
 .rs-wv .wv-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);margin:4px 0 12px;flex-wrap:wrap}
@@ -19771,13 +19777,19 @@ pattern is enough. Say what you did with the patterns.
     if(isInt(p))return (lo<0&&v>0?'+':'')+Math.round(v);return Math.abs(hi-lo)>=20?(Math.round(v*10)/10)+'':(Math.round(v*100)/100)+''}
 
   /* ---- one knob: drag up / down (shift: fine), double-tap: back to the preset ---- */
-  function knob(o){const el=document.createElement('div');el.className='wk'+(o.bi?' bi':'');el.title=(o.tip||o.label)+' · drag up / down · double-tap: back to the preset';
+  function knob(o){const el=document.createElement('div');el.className='wk'+(o.bi?' bi':'');if(o.mk){el.dataset.mk=o.mk;el._n=()=>o.norm(o.get())}el.title=(o.tip||o.label)+' · drag up / down · double-tap: back to the preset';
     el.innerHTML='<div class="ring"></div><b></b><small></small>';el.querySelector('small').textContent=o.label;
     const paint=()=>{const v=o.get(),n=o.norm(v);el.style.setProperty('--v',n.toFixed(4));el.style.setProperty('--b',(n*2-1).toFixed(4));el.querySelector('b').textContent=o.text(v);el.classList.toggle('set',!!o.isSet())};paint();
     let y0=0,n0=0,moved=false,lt=0;
-    el.addEventListener('pointerdown',ev=>{ev.preventDefault();const t=performance.now();if(t-lt<300){o.reset();paint();lt=0;return}lt=t;el.setPointerCapture(ev.pointerId);y0=ev.clientY;n0=o.norm(o.get());moved=false;el.classList.add('act')});
-    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;const n=n0+(y0-ev.clientY)/(ev.shiftKey?800:200);const v=o.denorm(n);if(Math.abs(v-o.get())>1e-7){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}o.set(v);paint()}});
-    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(moved){W().save();o.after&&o.after()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    let arow=null,a0=0;
+    el.addEventListener('pointerdown',ev=>{ev.preventDefault();
+      /* (v451) a source is armed (press its dot): dragging the knob sets how much it moves this knob, as on the other engines */
+      if(o.mk&&typeof RS!=='undefined'&&RS.arm){const M=modOf('wave');arow=M.rows.find(r=>r.src===RS.arm&&r.dst===o.mk);if(!arow){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}arow={src:RS.arm,dst:o.mk,amt:0};M.rows.push(arow)}a0=arow.amt;el.setPointerCapture(ev.pointerId);y0=ev.clientY;el.classList.add('act');return}
+      arow=null;const t=performance.now();if(t-lt<300){o.reset();paint();lt=0;return}lt=t;el.setPointerCapture(ev.pointerId);y0=ev.clientY;n0=o.norm(o.get());moved=false;el.classList.add('act')});
+    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;
+      if(arow){arow.amt=Math.round(Math.max(-1,Math.min(1,a0+(y0-ev.clientY)/(ev.shiftKey?700:200)))*100)/100;try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}
+      const n=n0+(y0-ev.clientY)/(ev.shiftKey?800:200);const v=o.denorm(n);if(Math.abs(v-o.get())>1e-7){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}o.set(v);paint()}});
+    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(arow){const M=modOf('wave');if(!arow.amt)M.rows=M.rows.filter(r=>r!==arow);arow=null;W().save();try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}if(moved){W().save();o.after&&o.after()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
     el.paint=paint;return el}
 
   /* ---- the editor's values ---- */
@@ -19786,7 +19798,7 @@ pattern is enough. Say what you did with the patterns.
     send(k,'p:'+p.k,v);(sent[k]||(sent[k]={}));if(same)delete sent[k][p.k];else sent[k][p.k]=v}
   const preview=()=>{try{if(!playing&&typeof prevNote==='function')prevNote()}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
-  function pKnob(k,id,p,after){const E=edits(id);return knob({label:p.l,tip:p.s+' · '+p.l,bi:+p.lo<0&&Math.abs(+p.lo+(+p.hi))<1e-6,get:()=>cur(p,E),norm:v=>toN(p,v),denorm:n=>fromN(p,n),text:v=>fmt(p,v),
+  function pKnob(k,id,p,after){const E=edits(id);return knob({mk:p.t==='f'?'w:'+p.k:null,label:p.l,tip:p.s+' · '+p.l,bi:+p.lo<0&&Math.abs(+p.lo+(+p.hi))<1e-6,get:()=>cur(p,E),norm:v=>toN(p,v),denorm:n=>fromN(p,n),text:v=>fmt(p,v),
     isSet:()=>typeof E[p.k]==='number',set:v=>{setP(k,id,p,v);after&&after()},reset:()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}setP(k,id,p,+p.v);W().save();after&&after();preview()},after:preview})}
   function pChoice(k,id,p,rebuild){const E=edits(id),opts=String(p.o||'').split('|'),b=document.createElement('button');b.className='wv-pill';
     const paint=()=>{const v=Math.round(cur(p,E)),i=v-(+p.lo);b.innerHTML='<b></b><span></span> ▾';b.querySelector('b').textContent=p.l;b.querySelector('span').textContent=opts[i]!=null?opts[i]:String(v);b.classList.toggle('on',typeof E[p.k]==='number')};paint();
@@ -19822,7 +19834,11 @@ pattern is enough. Say what you did with the patterns.
     /* top: the preset */
     const top=document.createElement('div');top.className='wv-top';sec.appendChild(top);
     const pill=(t,fn,cls)=>{const b=document.createElement('button');b.className='wv-pill'+(cls?' '+cls:'');b.textContent=t;b.onclick=fn;top.appendChild(b);return b};
-    pill('‹',()=>W().step(-1));pill((busy?'loading · ':'')+(w&&w.name?w.name:'pick a Serum preset')+' ▾',ev=>W().browse(ev.currentTarget),'wv-name');pill('›',()=>W().step(1));
+    pill('‹',()=>W().step(-1));
+    /* (v451) the name keeps one width, so ‹ and › never move; a long name scrolls slowly inside it */
+    {const nb=pill('',ev=>W().browse(ev.currentTarget),'wv-name');nb.innerHTML='<span class="nm"><span></span></span><i>▾</i>';nb.querySelector('.nm span').textContent=(busy?'loading · ':'')+(w&&w.name?w.name:'pick a Serum preset');nb.title=w&&w.name?w.name:'';
+      requestAnimationFrame(()=>{const box=nb.querySelector('.nm'),t=box.firstChild,over=t.scrollWidth-box.clientWidth;if(over>2){box.classList.add('run');box.style.setProperty('--x',(-over-6)+'px');box.style.setProperty('--d',Math.max(6,over/18+4)+'s')}else box.classList.add('fit')})}
+    pill('›',()=>W().step(1));
     const meta=document.createElement('span');meta.className='wv-meta';const n=Object.keys(E).length;meta.textContent=w&&w.rel?w.rel.split('/').slice(1,-1).filter(x=>x!=='Presets').slice(-2).join(' · ')+(n?' · '+n+' changed':''):'';top.appendChild(meta);
     const sp=document.createElement('span');sp.className='wv-sp';top.appendChild(sp);
     if(n)pill('reset all',()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const e=edits(id);for(const x in e)delete e[x];flush();W().save();builtSig='';ensure();preview()});
@@ -19877,6 +19893,12 @@ pattern is enough. Say what you did with the patterns.
       bar.title='drag left / right · double-tap: back to the preset';box.appendChild(r)});
     const m=document.createElement('div');m.className='wv-note';m.textContent='The preset\'s own routes. Drag a bar to change how much the source moves its target.';box.appendChild(m)}
 
+  /* (v451) SEQ.3's modulation (lfo 1, lfo 2, env, step, random, velocity) on Wave's editor knobs: the knobs are targets "w:<key>"
+     (drag a source's dot onto one, or arm a source and drag the knob for the amount). The app's engine applies the rows on top of
+     the knob (Seq3::waveMods → Synth::setMod), following the newest note on the track; 256zh draws the ring in the source's colour. */
+  const wTargets=()=>{if(typeof RS==='undefined')return [];const k=MEL().indexOf(RS.id),P=(infoK(k).params||[]);return P.filter(p=>p.t==='f').map(p=>({k:'w:'+p.k,l:p.s+' · '+p.l,max:1}))};
+  if(typeof rsParams==='function'){const _rp=rsParams;rsParams=function(e){const L=_rp.apply(this,arguments);if(e==='wave')wTargets().forEach(q=>L.push(q));return L}}
+  if(typeof rsTargets==='function'){const _rt=rsTargets;rsTargets=function(e){const L=_rt.apply(this,arguments);if(e==='wave')wTargets().forEach(q=>{if(!L.includes(q.k))L.push(q.k)});return L}}
   /* keep the section where it belongs: the synth screen opening, another track or engine, a preset loading, undo */
   setInterval(()=>{try{ensure()}catch(e){globalThis.__el&&globalThis.__el(e)}},300);
   try{new MutationObserver(()=>{try{if(document.body.classList.contains('rs-on'))ensure()}catch(e){globalThis.__el&&globalThis.__el(e)}}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -19897,6 +19919,7 @@ pattern is enough. Say what you did with the patterns.
 (()=>{
   const css=document.createElement('style');css.textContent=`
 .mvo{position:absolute;left:50%;top:50%;width:calc(100% + 18px);height:calc(100% + 18px);transform:translate(-50%,-50%);pointer-events:none;overflow:visible;z-index:3}
+.mvo.wvm{left:50%;top:23px;width:50px;height:50px}
 .mvo path{fill:none;stroke-linecap:round}
 .mvo .rg{stroke-width:2;opacity:.45}
 .mvo .lv{stroke-width:3.2}
@@ -19910,7 +19933,16 @@ pattern is enough. Say what you did with the patterns.
   let last=0;
   function tick(now){requestAnimationFrame(tick);if(now-last<33)return;last=now;
     try{if(!document.body.classList.contains('rs-on')||typeof RS==='undefined'){return}
-      const box=document.querySelector('#rs .rs-eng'),card=box&&box.querySelector('[data-clone]');if(!card)return;
+      const box=document.querySelector('#rs .rs-eng');if(!box)return;
+      /* (v451) Wave's editor knobs: the same ring, on the knob's own circle (its value from the editor) */
+      if(RS.e==='wave'){const M=modOf('wave'),T=ctx?ctx.currentTime:0,n=window.rsNoteCtx?rsNoteCtx(T):{t0:T,len:.5,vel:.8,rnd:0};
+        box.querySelectorAll('.rs-wv .wk[data-mk]').forEach(el=>{const face=el.querySelector('.ring');if(!face)return;const rows=M.rows.filter(r=>r.dst===el.dataset.mk&&r.amt);let svg=el.querySelector(':scope>.mvo');
+          if(!rows.length){if(svg)svg.remove();return}
+          if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','mvo wvm');svg.setAttribute('viewBox','-50 -50 100 100');el.appendChild(svg)}
+          const b=el._n?el._n():0,a=ang(b);let s=0;if(ctx)rows.forEach(r=>{s+=r.amt*modSrc(M,r.src,T,n)});const lv=ang(b+s),col=MOD_SC[rows[0].src]||'#F2C318';
+          let h='';rows.forEach((r,i)=>{h+=`<path class="rg" d="${arc(R0-i*3.4,a,ang(b+r.amt))}" stroke="${MOD_SC[r.src]||'#fff'}"/>`});const p=lv*Math.PI/180;
+          h+=`<path class="lv" d="${arc(R0,a,lv)}" stroke="${col}"/><circle cx="${(Math.sin(p)*R0).toFixed(2)}" cy="${(-Math.cos(p)*R0).toFixed(2)}" r="4" fill="${col}"/>`;if(svg._h!==h){svg.innerHTML=h;svg._h=h}});return}
+      const card=box.querySelector('[data-clone]');if(!card)return;
       const e=RS.e,M=modOf(e),T=ctx?ctx.currentTime:0,n=window.rsNoteCtx?rsNoteCtx(T):{t0:T,len:.5,vel:.8,rnd:0};
       card.querySelectorAll('[data-k]').forEach(el=>{const face=el.querySelector(FACE);if(!face)return;const k=el.dataset.k,rows=M.rows.filter(r=>r.dst===k&&r.amt);
         let svg=face.querySelector(':scope>.mvo');

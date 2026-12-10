@@ -96,6 +96,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     for (int k = 0; k < kMel; ++k) {
         static const char* defI[kMel] = {"analog", "analog", "pluck", "super", "bris", "fm", "sh101", "acid"};
         inst[k] = S["inst"][kMelIds[k]].strOr(defI[k]);
+        vmM[k] = (int)S["vm"][kMelIds[k]]["m"].numOr(0); vmGl[k] = (float)S["vm"][kMelIds[k]]["gl"].numOr(0);   // (v451) voice mode and glide (web 105 melVoice)
         const json::Value& sy = S["synth"][kMelIds[k]]; AnalogP& a = synth[k];
         const std::string w = sy["wave"].strOr("sawtooth"); a.wave = w == "sine" ? 0 : w == "square" ? 1 : w == "triangle" ? 3 : 2;
         a.a = (float)sy["a"].numOr(a.a); a.d = (float)sy["d"].numOr(a.d); a.s = (float)sy["s"].numOr(a.s); a.r = (float)sy["r"].numOr(a.r);
@@ -123,11 +124,11 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
 #undef NF
 #undef NI
     {   // S.mods (web piece 187): modulation per engine; _modMeta (sent by the page) has each target's range and step
-        static const char* kE[14] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime", "mfx"};   // enkel, msx, grime after the Eng order; mfx the master fx (v349)
+        static const char* kE[15] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime", "mfx", "wave"};   // enkel, msx, grime after the Eng order; mfx the master fx (v349); wave (v451)
         static const char* kX[5] = {"x.cut", "x.res", "x.drv", "x.pan", "x.amp"};
         static const char* kS[6] = {"l1", "l2", "env", "stp", "rnd", "vel"};
         const json::Value& MS = S["mods"]; const json::Value& MM = S["_modMeta"];
-        for (int e = 0; e < 14; ++e) {
+        for (int e = 0; e < 15; ++e) {
             ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type != json::Value::Object) continue;
             for (int q = 0; q < 2; ++q) { const json::Value& L = j[q ? "l2" : "l1"]; M.l[q].rate = (int)L["rate"].numOr(M.l[q].rate); M.l[q].shape = (int)L["shape"].numOr(M.l[q].shape); M.l[q].retrig = (int)L["retrig"].numOr(0); }
             const json::Value& En = j["env"]; M.ea = (float)En["a"].numOr(M.ea); M.ed = (float)En["d"].numOr(M.ed); M.es = (float)En["s"].numOr(M.es); M.er = (float)En["r"].numOr(M.er);
@@ -871,16 +872,41 @@ void Seq3::renderWave(int k, long long b0, int n, float* L, float* R) {
     wave::Synth* w = wav_[k].get();
     if (!w) { wavN_[k] = 0; return; }
     w->setTempo(P_.bpm); int at = 0;
+    waveMods(k, (double)b0 / sr_);   // (v451) SEQ.3's voice, tone, out row and modulation rows
     for (;;) {
         int best = -1; long long bf = LLONG_MAX;
         for (int i = 0; i < wavN_[k]; ++i) if (wavQ_[k][i].f < b0 + n && wavQ_[k][i].f < bf) { bf = wavQ_[k][i].f; best = i; }
         if (best < 0) break;
         const MotEv e = wavQ_[k][best]; wavQ_[k][best] = wavQ_[k][--wavN_[k]];
         const int to = (int)std::max(0LL, e.f - b0); if (to > at) { w->process(L + at, R + at, to - at); at = to; }
-        if (e.on) w->noteOn(e.note, std::max(.01f, std::min(1.f, e.vel)));
+        if (e.on) { w->noteOn(e.note, std::max(.01f, std::min(1.f, e.vel)));
+            wmT0_[k] = (double)e.f / sr_; wmLen_[k] = e.len > 0 ? std::max(.05f, e.len) : 8.f; wmVel_[k] = std::max(.01f, std::min(1.f, e.vel)); wmRnd_[k] = wmRng_.uni() * 2 - 1; }   // the newest note leads the modulation
         else if (e.gen == 0 || e.gen == wavGen_[k][e.note]) w->noteOff(e.note);
     }
     if (n > at) w->process(L + at, R + at, n - at);
+}
+// (v451) Wave in SEQ.3's synth screen like the other engines: the voice row (poly / mono / legato, glide), the track's tone, the out row
+// (filter, reso, drive, pan, level, and its rows) and the modulation rows on editor knobs ("w:<key>"). The rows follow the newest note
+// on the track (Wave plays many voices; one shared modulation, like a mono synth's LFO and mod envelope), on the engine clock.
+void Seq3::waveMods(int k, double T) {
+    wave::Synth* w = wav_[k].get(); if (!w) return;
+    w->user.vm = vmM_(k); w->user.glide = vmGl_(k); w->user.tone = P_.params[melT(k)].tone;
+    const ModSet& M = P_.mods[14];
+    float x[5] = {M.xc, M.xr, M.xd, M.xp, M.xa}; bool xAny = M.xOn;
+    w->beginMods();
+    if (M.rowsAny) {
+        char keys[24][24]; float sum[24]; int nk = 0;
+        for (int q = 0; q < M.nrows; ++q) { const ModSet::Row& R = M.rows[q]; if (!R.amt) continue;
+            const float sv = modSrcOf(M, R.src, T, wmT0_[k], wmLen_[k] > 0 ? wmLen_[k] : .5f, wmVel_[k] > 0 ? wmVel_[k] : .8f, wmRnd_[k], P_.bpm, brisModT0_) * R.amt;
+            if (R.x != ModSet::XNONE) { x[(int)R.x] += sv; xAny = true; continue; }
+            if (R.dst[0] != 'w' || R.dst[1] != ':') continue;
+            int j = 0; while (j < nk && std::strcmp(keys[j], R.dst + 2)) ++j;
+            if (j == nk) { if (nk >= 24) continue; std::snprintf(keys[nk], sizeof keys[nk], "%s", R.dst + 2); sum[nk++] = 0; }
+            sum[j] += sv; }
+        for (int j = 0; j < nk; ++j) w->setMod(keys[j], sum[j]);
+    }
+    w->endMods();
+    w->post.on = xAny; w->post.cut = x[0]; w->post.res = x[1]; w->post.drv = x[2]; w->post.pan = x[3]; w->post.amp = x[4];
 }
 
 void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = arrW_; for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
@@ -1062,7 +1088,7 @@ void Seq3::dispatch(long long blockStart, int frames) {
                 const long long f0 = blockStart + off, f1 = f0 + std::max<long long>(1, (long long)std::llround(len * sr_));
                 const int tr = (int)std::lround(P_.params[melT(k)].tune);
                 for (int x = 0; x < n; ++x) { const int nn = std::max(0, std::min(127, ev.note + iv[x] + tr)); const uint32_t g = ++wavGen_[k][nn];
-                    waveEvent(k, f0, nn, ev.vel, true); waveEvent(k, f1, nn, 0, false, g); }
+                    waveEvent(k, f0, nn, ev.vel, true, 0, len); waveEvent(k, f1, nn, 0, false, g); }
             } else if (P_.inst[k] == "bris6") {   // BLONDA motor: note on now, note off after the note length (a newer hit of the same note wins)
                 const long long f0 = blockStart + off, f1 = f0 + std::max<long long>(1, (long long)std::llround(len * sr_));
                 const int tr = (int)std::lround(P_.params[melT(k)].tune);

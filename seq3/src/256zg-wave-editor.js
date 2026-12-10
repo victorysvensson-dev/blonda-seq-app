@@ -31,7 +31,13 @@
 .rs-wv .wv-pill{height:30px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.06);color:inherit;font:500 11px var(--f-mono,ui-monospace,monospace);cursor:pointer;white-space:nowrap}
 .rs-wv .wv-pill:hover{background:rgba(255,255,255,.1)}
 .rs-wv .wv-pill.on{background:#ECEAE3;color:#111211}
-.rs-wv .wv-name{min-width:200px;max-width:min(420px,60vw);overflow:hidden;text-overflow:ellipsis;text-align:left;font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);height:34px;padding:0 16px}
+.rs-wv .wv-name{flex:none;width:min(340px,52vw);overflow:hidden;text-align:left;font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);height:34px;padding:0 14px;display:flex;align-items:center;gap:8px}
+.rs-wv .wv-name .nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
+.rs-wv .wv-name .nm.fit{-webkit-mask:none;mask:none}
+.rs-wv .wv-name .nm span{display:inline-block;will-change:transform}
+.rs-wv .wv-name .nm.run span{animation:wvRun var(--d,8s) linear infinite}
+@keyframes wvRun{0%,12%{transform:translateX(0)}50%,62%{transform:translateX(var(--x,0))}100%{transform:translateX(0)}}
+.rs-wv .wv-name i{font-style:normal;opacity:.6;flex:none}
 .rs-wv .wv-meta{font:500 10px var(--f-mono,monospace);opacity:.55;margin-left:4px}
 .rs-wv .wv-sp{flex:1}
 .rs-wv .wv-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);margin:4px 0 12px;flex-wrap:wrap}
@@ -107,13 +113,19 @@
     if(isInt(p))return (lo<0&&v>0?'+':'')+Math.round(v);return Math.abs(hi-lo)>=20?(Math.round(v*10)/10)+'':(Math.round(v*100)/100)+''}
 
   /* ---- one knob: drag up / down (shift: fine), double-tap: back to the preset ---- */
-  function knob(o){const el=document.createElement('div');el.className='wk'+(o.bi?' bi':'');el.title=(o.tip||o.label)+' · drag up / down · double-tap: back to the preset';
+  function knob(o){const el=document.createElement('div');el.className='wk'+(o.bi?' bi':'');if(o.mk){el.dataset.mk=o.mk;el._n=()=>o.norm(o.get())}el.title=(o.tip||o.label)+' · drag up / down · double-tap: back to the preset';
     el.innerHTML='<div class="ring"></div><b></b><small></small>';el.querySelector('small').textContent=o.label;
     const paint=()=>{const v=o.get(),n=o.norm(v);el.style.setProperty('--v',n.toFixed(4));el.style.setProperty('--b',(n*2-1).toFixed(4));el.querySelector('b').textContent=o.text(v);el.classList.toggle('set',!!o.isSet())};paint();
     let y0=0,n0=0,moved=false,lt=0;
-    el.addEventListener('pointerdown',ev=>{ev.preventDefault();const t=performance.now();if(t-lt<300){o.reset();paint();lt=0;return}lt=t;el.setPointerCapture(ev.pointerId);y0=ev.clientY;n0=o.norm(o.get());moved=false;el.classList.add('act')});
-    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;const n=n0+(y0-ev.clientY)/(ev.shiftKey?800:200);const v=o.denorm(n);if(Math.abs(v-o.get())>1e-7){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}o.set(v);paint()}});
-    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(moved){W().save();o.after&&o.after()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    let arow=null,a0=0;
+    el.addEventListener('pointerdown',ev=>{ev.preventDefault();
+      /* (v451) a source is armed (press its dot): dragging the knob sets how much it moves this knob, as on the other engines */
+      if(o.mk&&typeof RS!=='undefined'&&RS.arm){const M=modOf('wave');arow=M.rows.find(r=>r.src===RS.arm&&r.dst===o.mk);if(!arow){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}arow={src:RS.arm,dst:o.mk,amt:0};M.rows.push(arow)}a0=arow.amt;el.setPointerCapture(ev.pointerId);y0=ev.clientY;el.classList.add('act');return}
+      arow=null;const t=performance.now();if(t-lt<300){o.reset();paint();lt=0;return}lt=t;el.setPointerCapture(ev.pointerId);y0=ev.clientY;n0=o.norm(o.get());moved=false;el.classList.add('act')});
+    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;
+      if(arow){arow.amt=Math.round(Math.max(-1,Math.min(1,a0+(y0-ev.clientY)/(ev.shiftKey?700:200)))*100)/100;try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}
+      const n=n0+(y0-ev.clientY)/(ev.shiftKey?800:200);const v=o.denorm(n);if(Math.abs(v-o.get())>1e-7){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}o.set(v);paint()}});
+    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(arow){const M=modOf('wave');if(!arow.amt)M.rows=M.rows.filter(r=>r!==arow);arow=null;W().save();try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}if(moved){W().save();o.after&&o.after()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
     el.paint=paint;return el}
 
   /* ---- the editor's values ---- */
@@ -122,7 +134,7 @@
     send(k,'p:'+p.k,v);(sent[k]||(sent[k]={}));if(same)delete sent[k][p.k];else sent[k][p.k]=v}
   const preview=()=>{try{if(!playing&&typeof prevNote==='function')prevNote()}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
-  function pKnob(k,id,p,after){const E=edits(id);return knob({label:p.l,tip:p.s+' · '+p.l,bi:+p.lo<0&&Math.abs(+p.lo+(+p.hi))<1e-6,get:()=>cur(p,E),norm:v=>toN(p,v),denorm:n=>fromN(p,n),text:v=>fmt(p,v),
+  function pKnob(k,id,p,after){const E=edits(id);return knob({mk:p.t==='f'?'w:'+p.k:null,label:p.l,tip:p.s+' · '+p.l,bi:+p.lo<0&&Math.abs(+p.lo+(+p.hi))<1e-6,get:()=>cur(p,E),norm:v=>toN(p,v),denorm:n=>fromN(p,n),text:v=>fmt(p,v),
     isSet:()=>typeof E[p.k]==='number',set:v=>{setP(k,id,p,v);after&&after()},reset:()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}setP(k,id,p,+p.v);W().save();after&&after();preview()},after:preview})}
   function pChoice(k,id,p,rebuild){const E=edits(id),opts=String(p.o||'').split('|'),b=document.createElement('button');b.className='wv-pill';
     const paint=()=>{const v=Math.round(cur(p,E)),i=v-(+p.lo);b.innerHTML='<b></b><span></span> ▾';b.querySelector('b').textContent=p.l;b.querySelector('span').textContent=opts[i]!=null?opts[i]:String(v);b.classList.toggle('on',typeof E[p.k]==='number')};paint();
@@ -158,7 +170,11 @@
     /* top: the preset */
     const top=document.createElement('div');top.className='wv-top';sec.appendChild(top);
     const pill=(t,fn,cls)=>{const b=document.createElement('button');b.className='wv-pill'+(cls?' '+cls:'');b.textContent=t;b.onclick=fn;top.appendChild(b);return b};
-    pill('‹',()=>W().step(-1));pill((busy?'loading · ':'')+(w&&w.name?w.name:'pick a Serum preset')+' ▾',ev=>W().browse(ev.currentTarget),'wv-name');pill('›',()=>W().step(1));
+    pill('‹',()=>W().step(-1));
+    /* (v451) the name keeps one width, so ‹ and › never move; a long name scrolls slowly inside it */
+    {const nb=pill('',ev=>W().browse(ev.currentTarget),'wv-name');nb.innerHTML='<span class="nm"><span></span></span><i>▾</i>';nb.querySelector('.nm span').textContent=(busy?'loading · ':'')+(w&&w.name?w.name:'pick a Serum preset');nb.title=w&&w.name?w.name:'';
+      requestAnimationFrame(()=>{const box=nb.querySelector('.nm'),t=box.firstChild,over=t.scrollWidth-box.clientWidth;if(over>2){box.classList.add('run');box.style.setProperty('--x',(-over-6)+'px');box.style.setProperty('--d',Math.max(6,over/18+4)+'s')}else box.classList.add('fit')})}
+    pill('›',()=>W().step(1));
     const meta=document.createElement('span');meta.className='wv-meta';const n=Object.keys(E).length;meta.textContent=w&&w.rel?w.rel.split('/').slice(1,-1).filter(x=>x!=='Presets').slice(-2).join(' · ')+(n?' · '+n+' changed':''):'';top.appendChild(meta);
     const sp=document.createElement('span');sp.className='wv-sp';top.appendChild(sp);
     if(n)pill('reset all',()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const e=edits(id);for(const x in e)delete e[x];flush();W().save();builtSig='';ensure();preview()});
@@ -213,6 +229,12 @@
       bar.title='drag left / right · double-tap: back to the preset';box.appendChild(r)});
     const m=document.createElement('div');m.className='wv-note';m.textContent='The preset\'s own routes. Drag a bar to change how much the source moves its target.';box.appendChild(m)}
 
+  /* (v451) SEQ.3's modulation (lfo 1, lfo 2, env, step, random, velocity) on Wave's editor knobs: the knobs are targets "w:<key>"
+     (drag a source's dot onto one, or arm a source and drag the knob for the amount). The app's engine applies the rows on top of
+     the knob (Seq3::waveMods → Synth::setMod), following the newest note on the track; 256zh draws the ring in the source's colour. */
+  const wTargets=()=>{if(typeof RS==='undefined')return [];const k=MEL().indexOf(RS.id),P=(infoK(k).params||[]);return P.filter(p=>p.t==='f').map(p=>({k:'w:'+p.k,l:p.s+' · '+p.l,max:1}))};
+  if(typeof rsParams==='function'){const _rp=rsParams;rsParams=function(e){const L=_rp.apply(this,arguments);if(e==='wave')wTargets().forEach(q=>L.push(q));return L}}
+  if(typeof rsTargets==='function'){const _rt=rsTargets;rsTargets=function(e){const L=_rt.apply(this,arguments);if(e==='wave')wTargets().forEach(q=>{if(!L.includes(q.k))L.push(q.k)});return L}}
   /* keep the section where it belongs: the synth screen opening, another track or engine, a preset loading, undo */
   setInterval(()=>{try{ensure()}catch(e){globalThis.__el&&globalThis.__el(e)}},300);
   try{new MutationObserver(()=>{try{if(document.body.classList.contains('rs-on'))ensure()}catch(e){globalThis.__el&&globalThis.__el(e)}}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}

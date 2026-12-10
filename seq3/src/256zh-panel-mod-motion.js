@@ -13,6 +13,7 @@
 (()=>{
   const css=document.createElement('style');css.textContent=`
 .mvo{position:absolute;left:50%;top:50%;width:calc(100% + 18px);height:calc(100% + 18px);transform:translate(-50%,-50%);pointer-events:none;overflow:visible;z-index:3}
+.mvo.wvm{left:50%;top:23px;width:50px;height:50px}
 .mvo path{fill:none;stroke-linecap:round}
 .mvo .rg{stroke-width:2;opacity:.45}
 .mvo .lv{stroke-width:3.2}
@@ -26,7 +27,16 @@
   let last=0;
   function tick(now){requestAnimationFrame(tick);if(now-last<33)return;last=now;
     try{if(!document.body.classList.contains('rs-on')||typeof RS==='undefined'){return}
-      const box=document.querySelector('#rs .rs-eng'),card=box&&box.querySelector('[data-clone]');if(!card)return;
+      const box=document.querySelector('#rs .rs-eng');if(!box)return;
+      /* (v451) Wave's editor knobs: the same ring, on the knob's own circle (its value from the editor) */
+      if(RS.e==='wave'){const M=modOf('wave'),T=ctx?ctx.currentTime:0,n=window.rsNoteCtx?rsNoteCtx(T):{t0:T,len:.5,vel:.8,rnd:0};
+        box.querySelectorAll('.rs-wv .wk[data-mk]').forEach(el=>{const face=el.querySelector('.ring');if(!face)return;const rows=M.rows.filter(r=>r.dst===el.dataset.mk&&r.amt);let svg=el.querySelector(':scope>.mvo');
+          if(!rows.length){if(svg)svg.remove();return}
+          if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','mvo wvm');svg.setAttribute('viewBox','-50 -50 100 100');el.appendChild(svg)}
+          const b=el._n?el._n():0,a=ang(b);let s=0;if(ctx)rows.forEach(r=>{s+=r.amt*modSrc(M,r.src,T,n)});const lv=ang(b+s),col=MOD_SC[rows[0].src]||'#F2C318';
+          let h='';rows.forEach((r,i)=>{h+=`<path class="rg" d="${arc(R0-i*3.4,a,ang(b+r.amt))}" stroke="${MOD_SC[r.src]||'#fff'}"/>`});const p=lv*Math.PI/180;
+          h+=`<path class="lv" d="${arc(R0,a,lv)}" stroke="${col}"/><circle cx="${(Math.sin(p)*R0).toFixed(2)}" cy="${(-Math.cos(p)*R0).toFixed(2)}" r="4" fill="${col}"/>`;if(svg._h!==h){svg.innerHTML=h;svg._h=h}});return}
+      const card=box.querySelector('[data-clone]');if(!card)return;
       const e=RS.e,M=modOf(e),T=ctx?ctx.currentTime:0,n=window.rsNoteCtx?rsNoteCtx(T):{t0:T,len:.5,vel:.8,rnd:0};
       card.querySelectorAll('[data-k]').forEach(el=>{const face=el.querySelector(FACE);if(!face)return;const k=el.dataset.k,rows=M.rows.filter(r=>r.dst===k&&r.amt);
         let svg=face.querySelector(':scope>.mvo');
