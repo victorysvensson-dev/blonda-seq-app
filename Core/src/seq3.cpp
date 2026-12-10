@@ -1404,10 +1404,10 @@ void Seq3::knobRun(long long upTo) {
 // the keys MIDI learn knows: e.<engine>.<param>, s.<track>.<param>, p.<track>.<param>, f.<track>.<param>, m.<param>, x.k.<param>
 bool Seq3::motSet(const char* key, float v) {
     auto part = [](const char*& s, char* out, int cap) { int n = 0; while (*s && *s != '.' && n < cap - 1) out[n++] = *s++; out[n] = 0; if (*s == '.') ++s; };
-    const char* s = key; char a[8], b[24], c[24]; part(s, a, sizeof a); part(s, b, sizeof b); part(s, c, sizeof c);
+    const char* s = key; char a[8], b[24], c[24]; part(s, a, sizeof a); part(s, b, sizeof b); const char* rest = s; part(s, c, sizeof c);
     auto track = [&](const char* id) { for (int i = 0; i < kTracks; ++i) if (!std::strcmp(id, kTrackIds[i])) return i; return -1; };
     auto setF = [&](float& f) { if (std::fabs(f - v) < 1e-6f) return false; f = v; return true; };
-    if (!std::strcmp(a, "w")) { const int k = std::atoi(b); if (k >= 0 && k < kMel && wav_[k]) wav_[k]->setUser(c, v); return false; }   // (v445) BLONDA WAVE: w.<track>.<macro m0–m7 | cut res atk rel fx gain>
+    if (!std::strcmp(a, "w")) { const int k = std::atoi(b); if (k >= 0 && k < kMel && wav_[k]) wav_[k]->setUser(rest, v); return false; }   // (v448) the rest of the key whole: editor keys have dots ("p:o0.pos")   // (v445) BLONDA WAVE: w.<track>.<macro m0–m7 | cut res atk rel fx gain>
     if (!std::strcmp(a, "e")) {
         if (!std::strcmp(b, "enkel")) {   // the shared Simple knobs, and every track that does not set that knob itself
             static const char* kn[12] = {"drv", "br", "tejp", "ton", "len", "tail", "vol", "a", "d", "s", "r", "eko"};

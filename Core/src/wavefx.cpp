@@ -151,7 +151,7 @@ void FxRack::process(float* L, float* R, int n) { if (!m.empty()) run(0, (int)m.
 void FxRack::run(int from, int to, float* L, float* R, int n) {
     for (int i = from; i < to; ++i) {
         FxModule& x = m[i];
-        if (x.kind != FxModule::Split && x.kind != FxModule::Split3 && x.kind != FxModule::SplitMS) { one(x, L, R, n); continue; }
+        if (x.kind != FxModule::Split && x.kind != FxModule::Split3 && x.kind != FxModule::SplitMS) { if (!x.off) one(x, L, R, n); continue; }
         const int nb = x.kind == FxModule::Split3 ? 3 : 2, cnt[3] = {x.c1, x.c2, x.c3};
         float *aL = bL[0].data(), *aR = bR[0].data(), *hL = bL[1].data(), *hR = bR[1].data(), *mL = bL[2].data(), *mR = bR[2].data();
         if (x.kind == FxModule::SplitMS) { for (int k = 0; k < n; ++k) { const float mid = (L[k] + R[k]) * .5f, side = (L[k] - R[k]) * .5f; aL[k] = aR[k] = mid; hL[k] = side; hR[k] = -side; } }
@@ -336,4 +336,28 @@ void FxRack::oneRaw(FxModule& x, float* L, float* R, int n) {
     for (int k = 0; k < n; ++k) { L[k] = (L[k] * wg + dL[k] * dry) * lv; R[k] = (R[k] * wg + dR[k] * dry) * lv; }
 }
 
+
+const char* FxRack::kindName(int k) {
+    static const char* n[] = {"none", "distortion", "compressor", "eq", "filter", "reverb", "delay", "utility", "chorus", "hyper / dimension", "flanger", "phaser", "split", "split 3", "mid / side", "convolve", "frequency shifter"};
+    return k >= 0 && k <= FxModule::Bode ? n[k] : "?";
+}
+int FxRack::knobs(int k, const Knob*& out) {   // (v448) ranges in the units build() stores
+    static const Knob dist[] = {{-1, "mix", 0, 1, "%"}, {0, "drive", 0, 1, "%"}, {2, "freq", 0, 1, "%"}, {3, "bw", 0, 7.6f, ""}, {4, "pre / post", 0, 1, "%"}};
+    static const Knob comp[] = {{-1, "mix", 0, 1, "%"}, {0, "threshold", -60, 0, "db"}, {1, "ratio", 1, 20, ""}, {2, "attack", .0001f, .5f, "s"}, {3, "release", .001f, 2, "s"}};
+    static const Knob eq[] = {{-1, "mix", 0, 1, "%"}, {0, "freq 1", 20, 20000, "hz"}, {1, "gain 1", -24, 24, "db"}, {2, "q 1", 0, 100, ""}, {4, "freq 2", 20, 20000, "hz"}, {5, "gain 2", -24, 24, "db"}, {6, "q 2", 0, 100, ""}};
+    static const Knob filt[] = {{-1, "mix", 0, 1, "%"}, {0, "cutoff", 0, 1, "%"}, {1, "reso", 0, 1, "%"}, {2, "drive", 0, 1, "%"}, {3, "var", 0, 1, "%"}};
+    static const Knob rev[] = {{-1, "mix", 0, 1, "%"}, {0, "size", 0, 1, "%"}, {1, "decay", 0, 1, "%"}, {2, "low cut", 0, 1, "%"}, {3, "high cut", 0, 1, "%"}, {4, "width", 0, 1, "%"}};
+    static const Knob del[] = {{-1, "mix", 0, 1, "%"}, {2, "feedback", 0, 1, "%"}, {3, "filter", 20, 20000, "hz"}, {4, "bw", .1f, 8, ""}};
+    static const Knob util[] = {{0, "width", 0, 2, "%"}, {5, "balance", -1, 1, ""}};
+    static const Knob cho[] = {{-1, "mix", 0, 1, "%"}, {2, "depth", 0, 20, "ms"}, {3, "rate", .01f, 10, "hz"}, {4, "feedback", 0, 1, "%"}};
+    static const Knob hyp[] = {{-1, "mix", 0, 1, "%"}, {1, "rate", 0, 1, "%"}, {2, "detune", 0, 1, "%"}, {3, "size", 0, 1, "%"}, {4, "dimension", 0, 1, "%"}};
+    static const Knob fla[] = {{-1, "mix", 0, 1, "%"}, {0, "rate", .01f, 10, "hz"}, {1, "depth", 0, 1, "%"}, {2, "feedback", 0, 1, "%"}};
+    static const Knob pha[] = {{-1, "mix", 0, 1, "%"}, {0, "freq", 20, 18000, "hz"}, {1, "rate", .01f, 10, "hz"}, {2, "depth", 0, 1, "%"}, {3, "feedback", 0, 1, "%"}};
+    static const Knob conv[] = {{-1, "mix", 0, 1, "%"}, {0, "size", .1f, 2, "%"}, {1, "decay", 0, 1, "%"}, {2, "tone", -1, 1, ""}};
+#define K_(a) out = a; return (int)(sizeof a / sizeof *a)
+    switch (k) { case FxModule::Dist: K_(dist); case FxModule::Comp: K_(comp); case FxModule::EQ: K_(eq); case FxModule::Filter: K_(filt); case FxModule::Reverb: K_(rev);
+                 case FxModule::Delay: K_(del); case FxModule::Utils: K_(util); case FxModule::Chorus: K_(cho); case FxModule::Hyper: K_(hyp); case FxModule::Flanger: K_(fla);
+                 case FxModule::Phaser: K_(pha); case FxModule::Conv: K_(conv); default: out = nullptr; return 0; }
+#undef K_
+}
 }} // namespace blonda::wave

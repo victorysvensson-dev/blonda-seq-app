@@ -292,13 +292,13 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
               if (o.on) { o.ss = loadSamples(O, i, o.kind == 2 ? 2 : 1, load, log); if (!o.ss || o.ss->reg.empty()) { L("osc " + std::to_string(i) + ": samples missing"); o.on = false; } }
               continue; }
           if (ty != "kOsc_WT" && ty != "kOsc_Wavetable") { if (o.on) L("osc " + std::to_string(i) + " type " + ty + " not yet"); o.on = false; } }
-        if (!o.on) continue;
+        // (v448) an oscillator that is off still gets its table, so the editor can switch it on
         auto tp = std::make_shared<Table>(); Table& t = *tp; bool ok = false;
         const Value& emb = W["embeddedWTData"];
         if (emb.type == Value::Array && emb.arr.size() >= 64) { std::vector<float> s(emb.arr.size()); for (size_t k = 0; k < s.size(); ++k) s[k] = (float)emb.arr[k].num; t.fromSamples(s.data(), s.size()); ok = true; }
         else if (emb.type == Value::String && emb.str.size() >= 256) { t.fromSamples((const float*)emb.str.data(), emb.str.size() / 4); ok = true; }
         std::string rel = W["relativePathToWT"].strOr("");
-        if (!ok && !rel.empty()) { while (!rel.empty() && rel[0] == '/') rel.erase(0, 1); std::string bytes; if (load && load("Tables/" + rel, bytes) && t.loadWav(bytes)) ok = true; else L("missing table " + rel); }
+        if (!ok && !rel.empty()) { while (!rel.empty() && rel[0] == '/') rel.erase(0, 1); std::string bytes; if (load && load("Tables/" + rel, bytes) && t.loadWav(bytes)) ok = true; else if (o.on) L("missing table " + rel); }
         if (!ok) { std::vector<float> saw(Table::N); for (int k = 0; k < Table::N; ++k) saw[k] = 1.f - 2.f * k / Table::N; t.fromSamples(saw.data(), saw.size()); }
         o.table = (int)tables_.size(); tables_.push_back(std::move(tp));
     }
@@ -611,6 +611,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
 }
 
 void Synth::setUser(const char* n, float v) {
+    if (n[0] == 'p' && n[1] == ':') { setParam(n + 2, v); return; }   // (v448) an editor knob
     if (n[0] == 'm' && n[1] >= '0' && n[1] <= '7' && !n[2]) { user.macro[n[1] - '0'] = v; return; }
     if (!std::strcmp(n, "cut")) user.cut = v; else if (!std::strcmp(n, "res")) user.res = v; else if (!std::strcmp(n, "atk")) user.atk = v;
     else if (!std::strcmp(n, "rel")) user.rel = v; else if (!std::strcmp(n, "fx")) user.fx = v; else if (!std::strcmp(n, "gain")) user.gain = v;
@@ -650,8 +651,112 @@ void Synth::process(float* L, float* R, int n) {
             if (fxm < .999f) for (int k = 0; k < m; ++k) { mL_[k] = mL_[k] * fxm + dryL_[k] * (1 - fxm); mR_[k] = mR_[k] * fxm + dryR_[k] * (1 - fxm); } fxTail_ = any ? (int)(sr_ * 12) : fxTail_ - m; }
         for (int b = 0; b < 2; ++b) if (busOn_[b]) { busFx_[b].bpm = bpm_; busFx_[b].process(busL_[b].data(), busR_[b].data(), m); for (int k = 0; k < m; ++k) { mL_[k] += busL_[b][k]; mR_[k] += busR_[b][k]; } }   // buses 1 / 2: their own racks
         const float og = trim_ * std::max(0.f, user.gain);
-        for (int k = 0; k < m; ++k) { L[at + k] += (mL_[k] + xL_[k]) * og; R[at + k] += (mR_[k] + xR_[k]) * og; }
+        // (v448) a safety ceiling: an edit pushed to extremes (fx gains, drive, unison at full) can not get louder than +12 dBFS;
+        // below +6 dBFS nothing changes (a level-matched preset peaks at -6 dBFS), above it bends softly towards 4.0
+        auto ceil = [](float x) { const float a = std::fabs(x); if (a <= 2.f) return x; const float y = 2.f + 2.f * std::tanh((a - 2.f) * .5f); return x < 0 ? -y : y; };
+        for (int k = 0; k < m; ++k) { L[at + k] += ceil((mL_[k] + xL_[k]) * og); R[at + k] += ceil((mR_[k] + xR_[k]) * og); }
     }
 }
 
+
+// ------------------------------------------------------------------ (v448) the editor's parameters
+namespace {
+const char* kWarp = "off|sync|sync win|bend +|bend -|bend +/-|pwm|asym +|asym -|asym +/-|flip|mirror|remap|quantize|lpf|hpf|tube|soft|hard|fold|pd|pd 2|fm|fm noise|even / odd";
+const char* kFilt = "lp 12|lp 24|lp 6|hp 12|hp 24|bp 12|notch|moog 6|moog 12|moog 18|moog 24";
+const char* kRoute = "off|main|filter|direct";
+const char* srcName(int s, char* b, size_t n) {
+    if (s == 1 || s == 2) return "env 1"; if (s >= 3 && s <= 5) { std::snprintf(b, n, "env %d", s - 1); return b; }
+    if (s >= 6 && s <= 15) { std::snprintf(b, n, "lfo %d", s - 5); return b; } if (s == 16) return "velocity"; if (s == 17) return "note"; if (s == 18) return "mod wheel";
+    if (s == 21 || s == 22) return "random"; if (s == 23 || s == 24) return "alternate"; if (s >= 25 && s <= 32) { std::snprintf(b, n, "macro %d", s - 24); return b; }
+    if (s == 38) return "fixed"; std::snprintf(b, n, "source %d", s); return b;
+}
+void destName(int t, int id, int prm, char* b, size_t n) {
+    static const char* osc[] = {"level", "pan", "fine", "coarse", "octave", "semi", "detune", "stereo", "blend"};
+    static const char* wt[] = {"position", "warp", "warp 2"};
+    static const char* vf[] = {"cutoff", "reso", "drive", "mix", "var"};
+    static const char* en[] = {"attack", "hold", "decay", "sustain", "release"};
+    static const char* gl[] = {"master", "amp", "tuning"};
+    const char* on = "abc";
+    switch (t) {
+    case 0: std::snprintf(b, n, "osc %c %s", on[std::max(0, std::min(2, id))], prm >= 0 && prm < 9 ? osc[prm] : "?"); break;
+    case 1: std::snprintf(b, n, "osc %c %s", on[std::max(0, std::min(2, id))], prm >= 0 && prm < 3 ? wt[prm] : "?"); break;
+    case 2: std::snprintf(b, n, "filter %d %s", id + 1, prm >= 0 && prm < 5 ? vf[prm] : "?"); break;
+    case 3: std::snprintf(b, n, "env %d %s", id + 1, prm >= 0 && prm < 5 ? en[prm] : "?"); break;
+    case 4: std::snprintf(b, n, "lfo %d rate", id + 1); break;
+    case 5: std::snprintf(b, n, "%s", prm >= 0 && prm < 3 ? gl[prm] : "global"); break;
+    case 6: std::snprintf(b, n, "sub %s", prm >= 0 && prm < 9 ? osc[prm] : "?"); break;
+    case 7: std::snprintf(b, n, "noise %s", prm >= 0 && prm < 9 ? osc[prm] : "?"); break;
+    default: std::snprintf(b, n, "?"); }
+}
+struct PRef { float* f = nullptr; int* i = nullptr; bool* b = nullptr; };
+} // namespace
+
+// f(key, label, section, unit, opts, lo, hi, kind, ref) for every knob; only = the key's first letter (0: all)
+template <class F> void Synth::visitParams(char only, F&& f) {
+    char k[24], l[64], sct[40];
+    auto FL = [&](float& r, const char* key, const char* lab, const char* u, float lo, float hi) { PRef p; p.f = &r; f(key, lab, sct, u, "", lo, hi, 'f', p); };
+    auto IN = [&](int& r, const char* key, const char* lab, const char* u, float lo, float hi, const char* opts) { PRef p; p.i = &r; f(key, lab, sct, u, opts ? opts : "", lo, hi, opts ? 'e' : 'i', p); };
+    auto BO = [&](bool& r, const char* key, const char* lab) { PRef p; p.b = &r; f(key, lab, sct, "", "", 0, 1, 'b', p); };
+#define KEY(...) (std::snprintf(k, sizeof k, __VA_ARGS__), k)
+    if (!only || only == 'o') for (int i = 0; i < 3; ++i) { Osc& o = osc[i]; std::snprintf(sct, sizeof sct, "osc %c", "abc"[i]);
+        BO(o.on, KEY("o%d.on", i), "on"); FL(o.vol, KEY("o%d.vol", i), "level", "%", 0, 1); FL(o.pan, KEY("o%d.pan", i), "pan", "", -1, 1);
+        FL(o.oct, KEY("o%d.oct", i), "octave", "", -4, 4); FL(o.semi, KEY("o%d.semi", i), "semi", "st", -12, 12); FL(o.fine, KEY("o%d.fine", i), "fine", "ct", -100, 100);
+        if (o.kind == 0) { FL(o.pos, KEY("o%d.pos", i), "position", "", 1, 256); IN(o.warpMode, KEY("o%d.wm", i), "warp", "", 0, 24, kWarp); FL(o.warp, KEY("o%d.warp", i), "warp amount", "%", 0, 1);
+            IN(o.warpMode2, KEY("o%d.wm2", i), "warp 2", "", 0, 24, kWarp); FL(o.warp2, KEY("o%d.warp2", i), "warp 2 amount", "%", 0, 1); FL(o.phase, KEY("o%d.ph", i), "phase", "%", 0, 1); FL(o.randPhase, KEY("o%d.rph", i), "rand phase", "%", 0, 1); }
+        else if (o.kind == 3) { FL(o.gPos, KEY("o%d.gpos", i), "position", "%", 0, 1); FL(o.gDens, KEY("o%d.gden", i), "density", "", 1, 100); FL(o.gLen, KEY("o%d.glen", i), "grain length", "", 0, 10);
+            FL(o.gRandPos, KEY("o%d.grp", i), "rand position", "%", 0, 1); FL(o.gRandPitch, KEY("o%d.grt", i), "rand pitch", "", 0, 2); FL(o.gRandPan, KEY("o%d.grn", i), "rand pan", "%", 0, 1); }
+        else { FL(o.sStart, KEY("o%d.ss", i), "start", "%", 0, 1); FL(o.sEnd, KEY("o%d.se", i), "end", "%", 0, 1); FL(o.randStart, KEY("o%d.rs", i), "rand start", "%", 0, 1); }
+        IN(o.uni, KEY("o%d.uni", i), "unison", "", 1, 16, nullptr); FL(o.detune, KEY("o%d.det", i), "detune", "%", 0, 1); FL(o.blend, KEY("o%d.bl", i), "blend", "%", 0, 1); FL(o.width, KEY("o%d.wid", i), "stereo", "%", 0, 1);
+        IN(o.route, KEY("o%d.rt", i), "to", "", -1, 2, kRoute); FL(o.bal, KEY("o%d.bal", i), "filter 1 / 2", "", -1, 1); }
+    if (!only || only == 's') { std::snprintf(sct, sizeof sct, "sub"); BO(sub.on, "sub.on", "on"); IN(sub.shape, "sub.sh", "shape", "", 0, 5, "sine|triangle|saw|square|pulse|round"); FL(sub.vol, "sub.vol", "level", "%", 0, 1);
+        FL(sub.oct, "sub.oct", "octave", "", -4, 4); FL(sub.pan, "sub.pan", "pan", "", -1, 1); IN(sub.route, "sub.rt", "to", "", -1, 2, kRoute); }
+    if (!only || only == 'n') { std::snprintf(sct, sizeof sct, "noise"); BO(noise.on, "nz.on", "on"); if (noise.type < 4) IN(noise.type, "nz.ty", "type", "", 0, 3, "white|pink|brown|geiger");
+        FL(noise.vol, "nz.vol", "level", "%", 0, 1); FL(noise.color, "nz.col", "color", "%", 0, 1); FL(noise.pan, "nz.pan", "pan", "", -1, 1); IN(noise.route, "nz.rt", "to", "", -1, 2, kRoute); }
+    if (!only || only == 'f') for (int i = 0; i < 2; ++i) { Filt& q = filt[i]; std::snprintf(sct, sizeof sct, "filter %d", i + 1);
+        BO(q.on, KEY("f%d.on", i), "on"); IN(q.type, KEY("f%d.ty", i), "type", "", 0, 10, kFilt); FL(q.freq, KEY("f%d.freq", i), "cutoff", "%", 0, 1); FL(q.reso, KEY("f%d.res", i), "reso", "%", 0, 1);
+        FL(q.drive, KEY("f%d.drv", i), "drive", "%", 0, 1); FL(q.var, KEY("f%d.var", i), "var", "%", 0, 1); FL(q.wet, KEY("f%d.mix", i), "mix", "%", 0, 1); BO(q.keytrack, KEY("f%d.kt", i), "key track");
+        if (i == 0) IN(q.route, "f0.rt", "to", "", -1, 2, "off|main|filter 2|direct"); else IN(q.route, "f1.rt", "to", "", -1, 2, "off|main|main|direct"); }
+    if (!only || only == 'e') for (int i = 0; i < 4; ++i) { Env& e = env[i]; std::snprintf(sct, sizeof sct, "env %d", i + 1);
+        FL(e.a, KEY("e%d.a", i), "attack", "s", 0, 32); FL(e.h, KEY("e%d.h", i), "hold", "s", 0, 32); FL(e.d, KEY("e%d.d", i), "decay", "s", 0, 32); FL(e.s, KEY("e%d.s", i), "sustain", "%", 0, 1); FL(e.r, KEY("e%d.r", i), "release", "s", 0, 32);
+        FL(e.c1, KEY("e%d.c1", i), "attack curve", "", 0, 100); FL(e.c2, KEY("e%d.c2", i), "decay curve", "", 0, 100); FL(e.c3, KEY("e%d.c3", i), "release curve", "", 0, 100); }
+    if (!only || only == 'l') for (int i = 0; i < 10; ++i) { Lfo& q = lfo[i]; std::snprintf(sct, sizeof sct, "lfo %d", i + 1);
+        BO(q.sync, KEY("l%d.sync", i), "sync"); FL(q.rate, KEY("l%d.rate", i), q.sync ? "per bar" : "rate", q.sync ? "" : "hz", .01f, 64); IN(q.mode, KEY("l%d.mode", i), "mode", "", 0, 2, "trigger|free|envelope");
+        FL(q.rise, KEY("l%d.rise", i), "rise", "s", 0, 8); FL(q.delay, KEY("l%d.dly", i), "delay", "s", 0, 8); FL(q.smooth, KEY("l%d.sm", i), "smooth", "%", 0, 1); FL(q.phase, KEY("l%d.ph", i), "phase", "%", 0, 1); }
+    if (!only || only == 'm') { std::snprintf(sct, sizeof sct, "matrix"); char a[24];
+        for (size_t i = 0; i < mods.size() && i < 64; ++i) { Mod& m = mods[i]; char d[40]; destName(m.dtype, m.did, m.dparam, d, sizeof d); std::snprintf(l, sizeof l, "%s → %s", srcName(m.src, a, sizeof a), d);
+            FL(m.amount, KEY("m%d.amt", (int)i), l, "%", -1, 1); } }
+    if (!only || only == 'x') for (size_t i = 0; i < fx_.m.size() && i < 32; ++i) { FxModule& x = fx_.m[i];
+        if (x.kind == FxModule::Split || x.kind == FxModule::Split3 || x.kind == FxModule::SplitMS || x.kind == FxModule::None) continue;
+        std::snprintf(sct, sizeof sct, "fx %d · %s", (int)i + 1, FxRack::kindName(x.kind));
+        { PRef p; p.b = &x.off; f(KEY("x%d.on", (int)i), "on", sct, "", "", 0, 1, 'B', p); }   // 'B': on/off shown inverted (the module stores "off")
+        const FxRack::Knob* kn = nullptr; const int nk = FxRack::knobs(x.kind, kn);
+        for (int j = 0; j < nk; ++j) { if (kn[j].idx < 0) FL(x.wet, KEY("x%d.wet", (int)i), kn[j].label, kn[j].unit, kn[j].lo, kn[j].hi); else FL(x.p[kn[j].idx], KEY("x%d.p%d", (int)i, kn[j].idx), kn[j].label, kn[j].unit, kn[j].lo, kn[j].hi); } }
+    if (!only || only == 'g') { std::snprintf(sct, sizeof sct, "global"); FL(master, "g.master", "master", "%", 0, 1); BO(mono, "g.mono", "mono"); BO(legato, "g.leg", "legato");
+        FL(porta, "g.porta", "glide", "s", 0, 5); BO(portaAlways, "g.pall", "glide always"); IN(poly, "g.poly", "voices", "", 1, 32, nullptr); FL(transpose, "g.tr", "transpose", "st", -24, 24); }
+#undef KEY
+}
+
+std::vector<Synth::ParamInfo> Synth::params() const {
+    std::vector<ParamInfo> out; out.reserve(320);
+    const_cast<Synth*>(this)->visitParams(0, [&](const char* key, const char* lab, const char* sct, const char* u, const char* opts, float lo, float hi, char kind, const PRef& r) {
+        ParamInfo p; p.key = key; p.label = lab; p.sect = sct; p.unit = u; p.opts = opts; p.lo = lo; p.hi = hi; p.kind = kind == 'B' ? 'b' : kind;
+        p.v = r.f ? *r.f : r.i ? (float)*r.i : r.b ? (kind == 'B' ? (*r.b ? 0.f : 1.f) : (*r.b ? 1.f : 0.f)) : 0.f; out.push_back(std::move(p)); });
+    return out;
+}
+
+bool Synth::setParam(const char* key, float v) {
+    if (!key || !key[0] || !std::isfinite(v)) return false;
+    bool hit = false;
+    visitParams(key[0] == 'n' ? 'n' : key[0] == 's' ? 's' : key[0], [&](const char* k, const char*, const char*, const char*, const char*, float lo, float hi, char kind, const PRef& r) {
+        if (hit || std::strcmp(k, key)) return; hit = true;
+        const float x = std::min(hi, std::max(lo, v));
+        if (r.f) *r.f = x;
+        else if (r.i) { int n = (int)std::lround(x);
+            if (std::strstr(k, ".ty") && k[0] == 'n' && n == 4 && !nsmp_) n = 0;   // no noise sample loaded: no sample type
+            *r.i = n; }
+        else if (r.b) { bool b = x > .5f; if (kind == 'B') b = !b;
+            if (b && k[0] == 'o' && kind == 'b') { const Osc& o = osc[k[1] - '0']; if (o.kind == 0 ? o.table < 0 : !o.ss) b = false; }   // an oscillator without a table / sample stays off
+            *r.b = b; } });
+    return hit;
+}
 }} // namespace blonda::wave

@@ -16,7 +16,7 @@ namespace blonda { namespace wave {
 
 struct FxModule {
     enum Kind { None, Dist, Comp, EQ, Filter, Reverb, Delay, Utils, Chorus, Hyper, Flanger, Phaser, Split, Split3, SplitMS, Conv, Bode };
-    int kind = None, sub = 0, c1 = 0, c2 = 0, c3 = 0;   // sub: mode / type; c*: modules in each band of a splitter
+    int kind = None, sub = 0, c1 = 0, c2 = 0, c3 = 0; bool off = false;   // (v448) off: switched off in the editor (not splitters)   // sub: mode / type; c*: modules in each band of a splitter
     float wet = 1, level = 1, p[16] = {};
     int src = -1; float mw = 0, ml = 0, mp[16] = {};   // (v445) src: its place in the preset's rack; m*: modulation this block (wet, level, params)
     std::vector<float> buf;                       // delay lines (one block for all of this module's lines)
@@ -37,6 +37,10 @@ struct FxRack {
     int find(int src) const { for (size_t i = 0; i < m.size(); ++i) if (m[i].src == src) return (int)i; return -1; }
     // a modulation target: -1 wet, -2 level, 0..15 a parameter; range = the knob's full range in the param's units, logHz: frequency in octaves (range = octaves)
     static int target(int kind, const std::string& name, float& range, bool& logHz);
+    // (v448) the knobs the editor shows for a module kind: its name, and per knob the param index (-1 wet), label, range and unit
+    struct Knob { int idx; const char* label; float lo, hi; const char* unit; };
+    static const char* kindName(int kind);
+    static int knobs(int kind, const Knob*& out);
   private:
     void run(int from, int to, float* L, float* R, int n);   // modules [from, to) in series, splitters inside
     void one(FxModule& x, float* L, float* R, int n);

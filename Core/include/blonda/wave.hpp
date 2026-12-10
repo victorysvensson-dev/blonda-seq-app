@@ -65,6 +65,14 @@ struct Synth {
     // (v445) what the player changes on the card (written from the audio thread through Seq3::motSet, plain floats)
     struct User { float macro[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, cut = 0, res = 0, atk = 0, rel = 0, fx = 1, gain = 1; } user;   // macro -1 = the preset's value
     void setUser(const char* name, float v);
+    // (v448) the editor: every knob of the patch by a short key – "o0.pos" (oscillator A), "sub.vol", "nz.color", "f1.freq"
+    // (filter 2), "e0.a" (envelope 1), "l2.rate" (LFO 3), "m5.amt" (mod slot 6), "x3.wet" / "x3.p1" / "x3.on" (main fx
+    // module 4), "g.master". params() lists them with the preset's values (off the audio thread); setParam() writes one
+    // (real-time safe: no allocation, plain stores). Kinds: 'f' float, 'i' integer, 'b' on/off, 'e' a choice (opts, "|"-separated,
+    // index = value - lo). Units steer the knob: "s" times (cube-root), "hz" frequency (log), "st" semitones, "ct" cents.
+    struct ParamInfo { std::string key, label, sect, unit, opts; float lo = 0, hi = 1, v = 0; char kind = 'f'; };
+    std::vector<ParamInfo> params() const;
+    bool setParam(const char* key, float v);
     // (v445) renders a test note on a copy and sets the output trim so the preset plays at about -20 dBFS RMS (call off the audio thread)
     void matchLevel(int note = 48);
     float trimDb() const { return 20.f * std::log10(trim_); }
@@ -86,6 +94,7 @@ struct Synth {
     float master = .7f, porta = 0; bool mono = false, legato = false, portaAlways = false; int poly = 8; float transpose = 0;
 
   private:
+    template <class F> void visitParams(char only, F&& f);
     struct EnvState { int stage = 0; float v = 0, t = 0, from = 0; };
     struct Voice {
         bool active = false, released = false; int note = 0; float vel = 0, pitch = 0, target = 0; uint32_t age = 0;

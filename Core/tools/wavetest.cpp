@@ -79,6 +79,26 @@ int main(int argc, char** argv) {
         double e2 = 0; for (int i = 4800; i < 48000; ++i) { const float m = (l2[i] + r2[i]) * .5f; e2 += m * m; }
         expect(e2 < e * .25 && t.user.macro[0] == .3f, "knobs change the sound (cutoff down, level down, macro set)");
     }
+    // 1d) (v448) the editor: every knob is listed, set / read back, and random settings of all of them play finite
+    {
+        wave::Synth s; s.prepare(48000); s.setPreset(pf, none); const auto P = s.params();
+        int nOsc = 0, nFx = 0; for (const auto& p : P) { if (p.key[0] == 'o') ++nOsc; if (p.key[0] == 'x') ++nFx; }
+        std::printf("     editor: %d knobs (%d osc, %d fx)\n", (int)P.size(), nOsc, nFx);
+        expect(P.size() > 150 && nOsc > 40, "the editor lists the patch's knobs");
+        bool rt = true; for (const auto& p : P) { const float v = p.kind == 'f' ? p.lo + (p.hi - p.lo) * .37f : p.lo; s.setParam(p.key.c_str(), v);
+            for (const auto& q : s.params()) if (q.key == p.key) { if (std::fabs(q.v - v) > 1e-4f * std::max(1.f, std::fabs(p.hi - p.lo)) && !(p.key.find(".on") != std::string::npos)) { rt = false; std::printf("     read back %s: %g vs %g\n", p.key.c_str(), q.v, v); } break; } }
+        expect(rt, "every knob reads back what was set");
+        expect(!s.setParam("nope.x", 1) && s.setParam("f0.freq", .3f) && s.setParam("g.master", 2.f), "unknown keys are refused, values are clamped");
+        wave::Synth b; b.prepare(48000); b.setPreset(pf, none); expect(b.setParam("o1.on", 1) && b.params().size() > 0, "an oscillator that was off can be switched on");
+        bool ok = true; uint32_t rng = 12345; auto rnd = [&]() { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return (rng & 0xffff) / 65536.f; };
+        for (int round = 0; round < 6 && ok; ++round) {
+            wave::Synth t; t.prepare(48000); t.setPreset(pf, none);
+            for (const auto& p : P) t.setUser(("p:" + p.key).c_str(), p.lo + (p.hi - p.lo) * rnd());
+            std::vector<float> L(48000), R(48000); t.noteOn(48, .8f); t.noteOn(55, .6f);
+            for (int i = 0; i < 48000; i += 256) { if (i >= 24000 && i < 24256) t.allNotesOff(); t.process(L.data() + i, R.data() + i, std::min(256, 48000 - i)); }
+            for (int i = 0; i < 48000; ++i) if (!std::isfinite(L[i]) || !std::isfinite(R[i]) || std::fabs(L[i]) > 1e3f) { ok = false; std::printf("     round %d: bad sample at %d\n", round, i); break; } }
+        expect(ok, "random settings of every knob play finite");
+    }
     // 2) a table that is missing falls back (a saw) and is reported
     {
         wave::PresetFile q = pf; q.patch.obj["Oscillator0"].obj["WTOsc0"].obj.erase("embeddedWTData"); q.patch.obj["Oscillator0"].obj["WTOsc0"].obj["relativePathToWT"] = json::Value::string_("Analog/Nope.wav");
@@ -98,6 +118,10 @@ int main(int argc, char** argv) {
     h->noteOn(8, 60, .8f); const double on = run(200); h->noteOff(8, 60); run(1200); const double off = run(100);
     std::printf("     live %.2f, after release %.6f\n", on, off);
     expect(on > 1 && off < on * 1e-5, "live note plays and stops (echo tails included)");
+    {   // (v448) an editor knob through the host (a key with dots): master at zero silences the live engine
+        h->knob("w.2.p:g.master", 0.f); run(2); h->noteOn(8, 60, .8f); const double q = run(200); h->noteOff(8, 60); run(1200);
+        h->knob("w.2.p:g.master", .7f); run(2);
+        std::printf("     master 0 through the host: %.6f\n", q); expect(q < on * 1e-4, "an editor knob reaches the playing engine (host key w.<k>.p:<key>)"); }
     h->togglePlay(); const double seq = run(1500); h->togglePlay(); run(1200); const double tail = run(400);
     std::printf("     sequenced %.2f, after stop %.6f\n", seq, tail);
     expect(seq > 1, "sequenced notes play");

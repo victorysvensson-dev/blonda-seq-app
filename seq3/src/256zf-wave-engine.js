@@ -20,6 +20,7 @@
      S.wv[id].c; each preset is level-matched on load (about -20 dBFS). A new preset starts from its own macro values.
    - iPad and Mac: the picker list (190 pickShow, with search and folder groups) and the card's own option row are used,
      so the layout is the synth card's own on both.
+   - (v448) the full editor is piece 256zg (S.wv[id].e: changed knobs by key); a new preset starts with no changes.
    ========================================================================================================== */
 (()=>{if(!window.BLONDA_NATIVE||typeof ENG==='undefined'||!ENG.wave)return;
   const N=()=>{const n=window.__blonda;return n&&n.lib?n.lib:null};
@@ -37,7 +38,7 @@
   /* load what S.wv says into the engine (each melodic track that plays Wave) */
   async function load(k,rel){const id=MEL_IDS[k];ST.loading[k]=rel;refresh();
     try{const o=await N().call('wave',{kind:'serum',rel,tr:k});if(ST.loading[k]!==rel)return;
-      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||'',macros:o.macros||[],trim:o.trim};sendAll(k);const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name}}
+      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||'',macros:o.macros||[],trim:o.trim,params:Array.isArray(o.params)?o.params:[]};sendAll(k);const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name}}
     catch(e){ST.info[k]={err:String(e&&e.message||e)}}finally{if(ST.loading[k]===rel)delete ST.loading[k];refresh()}}
   /* (v445) the knobs: the preset's eight macros (named as in the preset) and six of our own; kept in S.wv[id].c, sent live
      to the engine as w.<track>.<name> (Seq3::motSet → Synth::setUser) and again after every load */
@@ -45,7 +46,8 @@
     ['rel','release',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['fx','fx',0,1,1,v=>Math.round(v*100)+'%'],['gain','level',0,2,1,v=>v<=0?'off':((v>=1?'+':'')+(20*Math.log10(v)).toFixed(1)+' dB')]];
   const ctl=id=>{const W=wv()[id];if(!W)return {};if(!W.c||typeof W.c!=='object')W.c={};return W.c};
   function send(k,name,v){try{if(window.NATIVE&&NATIVE.knob)NATIVE.knob('w.'+k+'.'+name,v)}catch(e){globalThis.__el&&globalThis.__el(e)}}
-  function sendAll(k){const c=ctl(MEL_IDS[k]);for(const n in c)if(typeof c[n]==='number')send(k,n,c[n])}
+  function sendAll(k){const c=ctl(MEL_IDS[k]);for(const n in c)if(typeof c[n]==='number')send(k,n,c[n]);
+    /* (v448) the editor's changes (S.wv[id].e, piece 256zg), after the macros */const W=wv()[MEL_IDS[k]],E=W&&W.e;if(E&&typeof E==='object')for(const n in E)if(typeof E[n]==='number')send(k,'p:'+n,E[n]);try{window.__wvEdSent&&__wvEdSent(k)}catch(e){globalThis.__el&&globalThis.__el(e)}}
   function dials(id){const box=document.getElementById('engDials');if(!box)return;box.innerHTML='';const k=MEL_IDS.indexOf(id),inf=ST.info[k]||{},c=ctl(id);if(!wv()[id])return;
     const list=[];(inf.macros||[]).forEach((m,i)=>{if(m&&m.name)list.push(['m'+i,m.name.toLowerCase(),0,1,m.v,v=>Math.round(v*100)])});OWN.forEach(o=>list.push(o));
     list.forEach(([n,l,lo,hi,def,f])=>{const el=document.createElement('div');el.className='edial';el.title='Drag up / down · double-tap: back to the preset';
@@ -89,5 +91,5 @@
     c.font='500 9px "BLONDA Mono",monospace';c.globalAlpha=.6;c.fillText(ST.loading[k]!=null?'loading…':W?'serum 2 preset · app engine':'pick a preset below',10,h-10);c.globalAlpha=1}}
   const css=document.createElement('style');css.textContent='.edial.wv-set small::after{content:" ·"}.wv-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}';document.head.appendChild(css);
   roots().then(()=>{index();sync()});
-  window.__wave={st:ST,sync,load,index};
+  window.__wave={st:ST,sync,load,index,browse,step,choose,pickFolder,send,sendAll,save:()=>save(),MEL_IDS};   /* (v448) the editor (256zg) uses these */
 })();
