@@ -158,8 +158,9 @@ int filtId(const std::string& s) {
     if (s == "L12") return LP12;
     if (s == "MgL6") return ML6; if (s == "MgL12") return ML12; if (s == "MgL18") return ML18; if (s == "MgL24") return ML24;
     if (s == "L24") return LP24; if (s == "L6") return LP6; if (s == "H12" || s == "HP12") return HP12; if (s == "H24" || s == "HP24") return HP24;
-    if (s == "B12" || s == "BP12") return BP12; if (s == "N12") return NT12; if (s[0] == 'H') return HP12; if (s[0] == 'B') return BP12;
-    return LP12;
+    if (s == "B12" || s == "BP12") return BP12; if (s == "N12" || s == "BandReject") return NT12; if (s[0] == 'H') return HP12; if (s[0] == 'B') return BP12;
+    if (s == "LadderMg" || s == "DirtyMg") return ML24;
+    return LP12;   // the many special types (reverb, scream, combs, formants ...) are a 12 dB low-pass for now
 }
 int modType(const std::string& s) {
     static const char* n[] = {"Oscillator", "WTOsc", "VoiceFilter", "Env", "LFO", "Global", "SubOsc", "NoiseOsc"};
@@ -281,7 +282,9 @@ bool Synth::setPreset(const PresetFile& f, const FileLoader& load, std::string* 
         { const std::string ty = str(O, "kParamType", "kOsc_WT");
           if (ty == "kOsc_Sample" || ty == "kOsc_MultiSample" || ty == "kOsc_Spectral" || ty == "kOsc_Granular") { o.kind = ty == "kOsc_MultiSample" ? 2 : ty == "kOsc_Granular" ? 3 : 1;
               if (ty == "kOsc_Spectral" && o.on) L("osc " + std::to_string(i) + ": spectral played as a sample (close, not exact)");
-              if (o.kind == 3) { const Value& G = O["GranularOsc" + std::to_string(i)]; o.gDens = num(G, "kParamDensity", 0); o.gLen = num(G, "kParamGrainLength", 1); o.gRandPos = num(G, "kParamRandomOffset", 0) / 100.f;
+              if (ty == "kOsc_Spectral" && std::fabs(num(O, "kParamScanRate", 100)) < 50) {   // (v446) a frozen / slow spectral scan: pitched grains at the position (a plain sample read barely moved and gave rumble)
+                  o.kind = 3; o.gDens = 45; o.gLen = .6f; o.gRandPos = .02f; o.gRandPan = .3f; o.gRandPitch = 0; o.gManual = true; o.gPos = num(O, "kParamStart", 0) / 100.f; }
+              if (o.kind == 3 && ty == "kOsc_Granular") { const Value& G = O["GranularOsc" + std::to_string(i)]; o.gDens = num(G, "kParamDensity", 0); o.gLen = num(G, "kParamGrainLength", 1); o.gRandPos = num(G, "kParamRandomOffset", 0) / 100.f;
                   o.gRandPan = num(G, "kParamRandomPan", 0) / 100.f; o.gRandPitch = num(G, "kParamRandomPitch", 0); o.gPos = num(O, "kParamPosition", 0) / 100.f; o.gManual = num(O, "kParamManualPositionMode", 0) > .5f; }
               o.sStart = num(O, "kParamStart", 0) / 100.f; o.sEnd = num(O, "kParamEnd", 100) / 100.f; o.lStart = num(O, "kParamLoopStart", 0) / 100.f; o.lEnd = num(O, "kParamLoopEnd", 100) / 100.f;
               o.speed = num(O, "kParamScanRate", 100) / 100.f; o.randStart = num(O, "kParamRandomStart", 0) / 100.f; o.keytrack = num(O, "kParamPitchTrack", 1) > .5f;
@@ -394,7 +397,7 @@ float Synth::envNext(EnvState& e, const Env& p, bool released, float dt, float a
     if (released && e.stage > 0 && e.stage < 4) { e.stage = 4; e.t = 0; e.from = e.v; }
     e.t += dt;
     switch (e.stage) {
-    case 1: if (A <= 1e-5f || e.t >= A) { e.v = 1; e.stage = 2; e.t = 0; } else e.v = e.from + (1 - e.from) * (1 - shape(1 - e.t / A, 100 - p.c1)); break;
+    case 1: if (A <= 1e-5f || e.t >= A) { e.v = 1; e.stage = 2; e.t = 0; } else e.v = e.from + (1 - e.from) * (1 - shape(1 - e.t / A, p.c1)); break;
     case 2: if (e.t >= p.h) { e.stage = 3; e.t = 0; } e.v = 1; break;
     case 3: e.v = D <= 1e-5f ? S : S + (1 - S) * shape(1 - e.t / D, p.c2); break;
     case 4: e.v = R <= 1e-5f ? 0 : e.from * shape(1 - e.t / R, p.c3); if (e.t >= R) { e.v = 0; e.stage = 0; } break;
@@ -438,7 +441,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
             case 0: if (id >= 0 && id < 5) switch (M.dparam) { case 0: oVol[id] += x; break; case 1: oPan[id] += x * 2; break; case 2: oFine[id] += x * 200; break; case 3: oCoarse[id] += x * 128; break;
                                                        case 4: oOct[id] += x * 8; break; case 5: oSemi[id] += x * 24; break; case 6: oDet[id] += x; break; case 7: oWid[id] += x * 2; break; case 8: oBl[id] += x; break; } break;
             case 1: if (id >= 0 && id < 3) { if (M.dparam == 0) wPos[id] += x * 255; else if (M.dparam == 1) wW[id] += x; else wW2[id] += x; } break;
-            case 2: if (id >= 0 && id < 2) { if (M.dparam == 0) fF[id] += x * std::fabs(s * M.amount); /* filter mods feel quadratic (calibrated on two facit presets) */ else if (M.dparam == 1) fR[id] += x; else if (M.dparam == 2) fD[id] += x; else if (M.dparam == 3) fWet[id] += x; } break;
+            case 2: if (id >= 0 && id < 2) { if (M.dparam == 0) fF[id] += x; /* (v446) linear, like the other targets (fitted on Victory's five Logic renders; the old quadratic law made filters far too dark) */ else if (M.dparam == 1) fR[id] += x; else if (M.dparam == 2) fD[id] += x; else if (M.dparam == 3) fWet[id] += x; } break;
             case 3: if (id >= 0 && id < 4) { if (M.dparam == 0) eA[id] += x; else if (M.dparam == 2) eD[id] += x; else if (M.dparam == 3) eS[id] += x; else if (M.dparam == 4) eR[id] += x; } break;
             case 5: if (M.dparam == 0) gVol += x; else if (M.dparam == 1) gAmp += x; else gTune += x * 24; break;
             default: break;
@@ -572,7 +575,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
             if (fi == 1) { if (filt[0].route == 1) for (int k = 0; k < m; ++k) { bufF[1][k] += bufF[0][k]; bufFR[1][k] += bufFR[0][k]; } else if (filt[0].route == 0) for (int k = 0; k < m; ++k) { bufD[k] += bufF[0][k]; bufDR[k] += bufFR[0][k]; } else if (filt[0].route == 2) for (int k = 0; k < m; ++k) { bufX[k] += bufF[0][k]; bufXR[k] += bufFR[0][k]; } }
             float* xl = bufF[fi]; float* xr = bufFR[fi];
             if (F.on) {
-                const float fn = std::min(1.f, std::max(0.f, F.freq + fF[fi] + user.cut)); const float fk = 1.2f; float hz = 8.f * std::pow(2750.f, std::pow(fn, fk)); if (F.keytrack) hz *= std::exp2(key);
+                const float fn = std::min(1.f, std::max(0.f, F.freq + fF[fi] + user.cut)); const float fk = .75f;   /* (v446) cutoff curve fitted on the five Logic renders */ float hz = 8.f * std::pow(2750.f, std::pow(fn, fk)); if (F.keytrack) hz *= std::exp2(key);
                 hz = std::min(hz, sr_ * .45f); const float g = std::tan(kPi * hz / sr_), res = std::min(.99f, std::max(0.f, F.reso + fR[fi] + user.res)), drive = std::max(0.f, F.drive + fD[fi]), wet = std::min(1.f, std::max(0.f, F.wet + fWet[fi]));
                 const bool ladder = F.type >= ML6; const float k2 = 2.f - 1.95f * res;
                 for (int c = 0; c < 2; ++c) {

@@ -65,3 +65,6 @@ target_link_libraries(s2render blonda_core)
 
 add_executable(s2batch tools/s2batch.cpp)
 target_link_libraries(s2batch blonda_core)
+
+add_executable(s2seq tools/s2seq.cpp)
+target_link_libraries(s2seq blonda_core)
