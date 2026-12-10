@@ -142,11 +142,10 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     /// itself (no view had keyboard focus, so space and the other shortcuts went to the app frame and were lost).
     /// The web view takes focus when the page has loaded and whenever the window becomes active.
     private func focusPage(_ why: String) {
-        // (v453) the web view's own content view takes the keyboard: then the page gets real key events, and text fields get the
-        // typed text (with only the WKWebView as first responder, keys came here and reached the page as bare key events, so a
-        // text field such as Suno's prompt could not be typed in)
-        let content = Self.contentView(of: web)
-        let ok = (content?.becomeFirstResponder() ?? false) || web.becomeFirstResponder()
+        // (v455) back to the web view as first responder: giving the keyboard to WebKit's inner content view (v453) stopped the
+        // spacebar (play / stop) on the Mac. Keys that reach the app are forwarded to the page (forward), and a focused text field
+        // gets the typed text there, so typing works without it.
+        let ok = web.becomeFirstResponder()
         Diagnostics.log("focus page (\(why)): \(ok)")
     }
 
