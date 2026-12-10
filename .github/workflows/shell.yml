@@ -166,7 +166,7 @@ jobs:
   testflight:
     needs: [mac, shell]
     if: github.ref_name == 'ipad-test'
-    runs-on: macos-26   # App Store Connect only takes apps built with the iOS 26 SDK or later
+    runs-on: xcode-27   # (v454) Xcode 27 image: with the iOS 27 SDK the app fills iPhone Duo inner display (older SDKs run in a small compatibility window)
     timeout-minutes: 45
     env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
     steps:

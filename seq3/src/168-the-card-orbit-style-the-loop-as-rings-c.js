@@ -198,7 +198,7 @@
     if(pl.arp&&pl.arp[nTab]){pl.arp[nTab].all.forEach(a=>{const n=a.n+12*(P.ls[nTab].oct||0);if(n<G.lo||n>G.hi)return;const x=G.L0+a.t*G.cw+1,y=H-(n-G.lo+1)*G.rh+1;c.fillStyle=col;c.globalAlpha=.55+.45*a.v;c.fillRect(x,y,Math.max(2,a.d*G.cw-1),Math.max(2,G.rh-2));c.globalAlpha=1})}
     else for(let g=0;g<64;g++){const e=evNotes(pl.steps[g],nTab);if(!e)continue;e.ns.forEach(n=>{if(n<G.lo||n>G.hi)return;const x=G.L0+g*G.cw+1,y=H-(n-G.lo+1)*G.rh+1,w=Math.max(2,e.l*G.cw-2),h=Math.max(2,G.rh-2);
       c.fillStyle=col;c.globalAlpha=e.re?.6:1;c.fillRect(x,y,w,h);c.globalAlpha=1;if(e.own){c.strokeStyle='#E9C54A';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,w-1,h-1)}})}
-    if(cur>=0){c.fillStyle='rgba(233,197,74,.9)';c.fillRect(G.L0+(cur+.5)*G.cw,0,1.5,H);if(RZ.x>1&&RZ.follow&&(cur<RZ.s0||cur>=RZ.s0+G.steps)){RZ.s0=Math.floor(cur/G.steps)*G.steps}}
+    if(cur>=0){const pf=posF>=0?((posF%64)+64)%64:cur+.5;c.fillStyle='rgba(233,197,74,.9)';c.fillRect(G.L0+pf*G.cw,0,1.5,H);if(RZ.x>1&&RZ.follow&&(cur<RZ.s0||cur>=RZ.s0+G.steps)){RZ.s0=Math.floor(cur/G.steps)*G.steps}}
     c.fillStyle='#17181A';c.fillRect(0,0,G.K,H);for(let n=G.lo;n<=G.hi;n++){const y=H-(n-G.lo+1)*G.rh,bk=[1,3,6,8,10].includes(((n%12)+12)%12);c.fillStyle=bk?'rgba(232,230,220,.06)':'rgba(232,230,220,.13)';c.fillRect(0,y+.5,G.K-3,Math.max(1,G.rh-1));
       if(n%12===0||G.rh>=13){c.fillStyle=n%12===0?'rgba(232,230,220,.75)':'rgba(232,230,220,.4)';c.font=(n%12===0?'500 ':'')+'9px '+mono;c.textBaseline='middle';c.fillText(NOTE(n),2,y+G.rh/2)}}
     const bar=cv.parentNode.querySelector('.sx-rbar');if(bar){bar.hidden=RZ.x<=1;const i=bar.firstChild;i.style.left=(RZ.s0/64*100)+'%';i.style.width=(G.steps/64*100)+'%'}}
@@ -230,14 +230,18 @@
     card.classList.toggle('off',!P.on);dirty=true;if(re)draw()}
   const fit=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return null;const W=Math.round(r.width*d);if(cv.width!==W){cv.width=W;cv.height=W}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return {c,w:r.width}};
   const curG=()=>{if(!playing||!ctx||!STX.vis.length)return -1;const t=ctx.currentTime;let g=-1;for(const v of STX.vis)if(v.t<=t)g=v.g;return g};
-  let lastG=-2,lastSlot=-1;
-  function draw(){if(!cv.offsetParent||card.classList.contains('min'))return;const g=curG();if(!dirty&&g===lastG)return;lastG=g;dirty=false;const f=fit();if(!f)return;
+  /* (v453) the playhead between steps: the time since the playing step, over the step's length (from the next step's time,
+     else the tempo), so the line and the hand move smoothly instead of jumping a step at a time */
+  const curPos=()=>{if(!playing||!ctx||!STX.vis.length)return -1;const t=ctx.currentTime;let i=-1;for(let j=0;j<STX.vis.length;j++)if(STX.vis[j].t<=t)i=j;if(i<0)return -1;
+    const v=STX.vis[i],nx=STX.vis[i+1],len=nx&&nx.t>v.t?nx.t-v.t:60/Math.max(20,S.bpm||120)/4;return v.g+Math.max(0,Math.min(.999,(t-v.t)/len))};
+  let lastG=-2,lastSlot=-1,posF=-1;
+  function draw(){if(!cv.offsetParent||card.classList.contains('min'))return;const g=curG();if(!dirty&&g===lastG&&!(playing&&g>=0))return;lastG=g;dirty=false;posF=g>=0?curPos():-1;const f=fit();if(!f)return;
     const {c,w}=f,cx=w/2,P=stx(),pl=stxPlanCached(),cur=g>=0?((g%64)+64)%64:-1,ang=i=>i/64*Math.PI*2-Math.PI/2,R0=w/2;
     c.clearRect(0,0,w,w);const ink='232,230,220',Y='#E9C54A';
     const nC=pl.ch.length,per=64/nC;c.font='500 '+Math.max(9,Math.round(w/44))+'px '+getComputedStyle(document.body).getPropertyValue('--f-mono');c.textAlign='center';c.textBaseline='middle';
     for(let k=0;k<nC;k++){const a0=ang(k*per)+.03,a1=ang((k+1)*per)-.03,isCur=cur>=0&&Math.floor(cur/per)===k;c.beginPath();c.arc(cx,cx,R0*.9,a0,a1);c.strokeStyle=isCur?Y:`rgba(${ink},.28)`;c.lineWidth=isCur?2:1;c.stroke();
       const am=(a0+a1)/2,rr=R0*.965;c.fillStyle=isCur?Y:`rgba(${ink},.6)`;if(P.src!=='piano'||k===0)c.fillText(pl.ch[k].name,cx+Math.cos(am)*rr,cx+Math.sin(am)*rr)}
-    if(cur>=0){const a=ang(cur+.5),gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');
+    if(cur>=0){const a=ang(posF>=0?((posF%64)+64)%64:cur+.5),gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');
       c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*R0*.3,cx+Math.sin(a)*R0*.3);c.lineTo(cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);c.stroke()}
     const rings=[['ack',.8],['klo',.71],['sub',.62],['luft',.53]],dot=Math.max(1.6,Math.min(4.2,R0*.8*Math.PI*2/64*.3));
     rings.forEach(([k,rf],ri)=>{const col=STX_LAY[ri][2],on=!!P.lay[k],R=R0*rf;

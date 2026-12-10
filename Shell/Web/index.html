@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v453</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v454</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -8844,7 +8844,7 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
     if(pl.arp&&pl.arp[nTab]){pl.arp[nTab].all.forEach(a=>{const n=a.n+12*(P.ls[nTab].oct||0);if(n<G.lo||n>G.hi)return;const x=G.L0+a.t*G.cw+1,y=H-(n-G.lo+1)*G.rh+1;c.fillStyle=col;c.globalAlpha=.55+.45*a.v;c.fillRect(x,y,Math.max(2,a.d*G.cw-1),Math.max(2,G.rh-2));c.globalAlpha=1})}
     else for(let g=0;g<64;g++){const e=evNotes(pl.steps[g],nTab);if(!e)continue;e.ns.forEach(n=>{if(n<G.lo||n>G.hi)return;const x=G.L0+g*G.cw+1,y=H-(n-G.lo+1)*G.rh+1,w=Math.max(2,e.l*G.cw-2),h=Math.max(2,G.rh-2);
       c.fillStyle=col;c.globalAlpha=e.re?.6:1;c.fillRect(x,y,w,h);c.globalAlpha=1;if(e.own){c.strokeStyle='#E9C54A';c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,w-1,h-1)}})}
-    if(cur>=0){c.fillStyle='rgba(233,197,74,.9)';c.fillRect(G.L0+(cur+.5)*G.cw,0,1.5,H);if(RZ.x>1&&RZ.follow&&(cur<RZ.s0||cur>=RZ.s0+G.steps)){RZ.s0=Math.floor(cur/G.steps)*G.steps}}
+    if(cur>=0){const pf=posF>=0?((posF%64)+64)%64:cur+.5;c.fillStyle='rgba(233,197,74,.9)';c.fillRect(G.L0+pf*G.cw,0,1.5,H);if(RZ.x>1&&RZ.follow&&(cur<RZ.s0||cur>=RZ.s0+G.steps)){RZ.s0=Math.floor(cur/G.steps)*G.steps}}
     c.fillStyle='#17181A';c.fillRect(0,0,G.K,H);for(let n=G.lo;n<=G.hi;n++){const y=H-(n-G.lo+1)*G.rh,bk=[1,3,6,8,10].includes(((n%12)+12)%12);c.fillStyle=bk?'rgba(232,230,220,.06)':'rgba(232,230,220,.13)';c.fillRect(0,y+.5,G.K-3,Math.max(1,G.rh-1));
       if(n%12===0||G.rh>=13){c.fillStyle=n%12===0?'rgba(232,230,220,.75)':'rgba(232,230,220,.4)';c.font=(n%12===0?'500 ':'')+'9px '+mono;c.textBaseline='middle';c.fillText(NOTE(n),2,y+G.rh/2)}}
     const bar=cv.parentNode.querySelector('.sx-rbar');if(bar){bar.hidden=RZ.x<=1;const i=bar.firstChild;i.style.left=(RZ.s0/64*100)+'%';i.style.width=(G.steps/64*100)+'%'}}
@@ -8876,14 +8876,18 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
     card.classList.toggle('off',!P.on);dirty=true;if(re)draw()}
   const fit=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return null;const W=Math.round(r.width*d);if(cv.width!==W){cv.width=W;cv.height=W}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return {c,w:r.width}};
   const curG=()=>{if(!playing||!ctx||!STX.vis.length)return -1;const t=ctx.currentTime;let g=-1;for(const v of STX.vis)if(v.t<=t)g=v.g;return g};
-  let lastG=-2,lastSlot=-1;
-  function draw(){if(!cv.offsetParent||card.classList.contains('min'))return;const g=curG();if(!dirty&&g===lastG)return;lastG=g;dirty=false;const f=fit();if(!f)return;
+  /* (v453) the playhead between steps: the time since the playing step, over the step's length (from the next step's time,
+     else the tempo), so the line and the hand move smoothly instead of jumping a step at a time */
+  const curPos=()=>{if(!playing||!ctx||!STX.vis.length)return -1;const t=ctx.currentTime;let i=-1;for(let j=0;j<STX.vis.length;j++)if(STX.vis[j].t<=t)i=j;if(i<0)return -1;
+    const v=STX.vis[i],nx=STX.vis[i+1],len=nx&&nx.t>v.t?nx.t-v.t:60/Math.max(20,S.bpm||120)/4;return v.g+Math.max(0,Math.min(.999,(t-v.t)/len))};
+  let lastG=-2,lastSlot=-1,posF=-1;
+  function draw(){if(!cv.offsetParent||card.classList.contains('min'))return;const g=curG();if(!dirty&&g===lastG&&!(playing&&g>=0))return;lastG=g;dirty=false;posF=g>=0?curPos():-1;const f=fit();if(!f)return;
     const {c,w}=f,cx=w/2,P=stx(),pl=stxPlanCached(),cur=g>=0?((g%64)+64)%64:-1,ang=i=>i/64*Math.PI*2-Math.PI/2,R0=w/2;
     c.clearRect(0,0,w,w);const ink='232,230,220',Y='#E9C54A';
     const nC=pl.ch.length,per=64/nC;c.font='500 '+Math.max(9,Math.round(w/44))+'px '+getComputedStyle(document.body).getPropertyValue('--f-mono');c.textAlign='center';c.textBaseline='middle';
     for(let k=0;k<nC;k++){const a0=ang(k*per)+.03,a1=ang((k+1)*per)-.03,isCur=cur>=0&&Math.floor(cur/per)===k;c.beginPath();c.arc(cx,cx,R0*.9,a0,a1);c.strokeStyle=isCur?Y:`rgba(${ink},.28)`;c.lineWidth=isCur?2:1;c.stroke();
       const am=(a0+a1)/2,rr=R0*.965;c.fillStyle=isCur?Y:`rgba(${ink},.6)`;if(P.src!=='piano'||k===0)c.fillText(pl.ch[k].name,cx+Math.cos(am)*rr,cx+Math.sin(am)*rr)}
-    if(cur>=0){const a=ang(cur+.5),gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');
+    if(cur>=0){const a=ang(posF>=0?((posF%64)+64)%64:cur+.5),gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');
       c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*R0*.3,cx+Math.sin(a)*R0*.3);c.lineTo(cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);c.stroke()}
     const rings=[['ack',.8],['klo',.71],['sub',.62],['luft',.53]],dot=Math.max(1.6,Math.min(4.2,R0*.8*Math.PI*2/64*.3));
     rings.forEach(([k,rf],ri)=>{const col=STX_LAY[ri][2],on=!!P.lay[k],R=R0*rf;
@@ -11701,7 +11705,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v453</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v454</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
