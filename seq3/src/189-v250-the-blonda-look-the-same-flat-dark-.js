@@ -212,7 +212,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   function header(e){const D=ENG[e]||{};R.querySelector('.rs-name').textContent=e==='analog'?'Analog':D.name||e;R.querySelector('.rs-tag').textContent=D.tag||'';R.style.setProperty('--ac',D.dot||'#B8F23A');
     selBox.innerHTML=ENG_ORDER.concat(ENG.enkel?['enkel']:[]).map(k=>`<button data-e="${k}" class="${k===e?'on':''}"><i style="--d:${ENG[k].dot}"></i>${ENG[k].name}</button>`).join('');
     trkBox.innerHTML=SYT().map(j=>{const id=TRACKS[j].id,en=S.inst[id]||'analog',E=ENG[en]||{};return `<button data-j="${j}" class="${id===RS.id?'on':''}" title="track ${TRACKS[j].name.toLowerCase()} · plays ${E.name||en}"><i style="--d:${E.dot||'#888'}"></i>${TRACKS[j].name.toLowerCase()}</button>`}).join('');
-    const st=e==='msx'&&window.TEX?((TEX.instruments.get((S.ms||{})[RS.id])||{meta:{name:'–'}}).meta.name):(S.rsPre||{})[e];R.querySelector('.rs-pn').textContent=e==='grime'?(GR_PRE[engE('grime').pre]||['–'])[0]:st||'–';R.querySelector('.rs-mn').textContent=modOf(e).rows.length?modOf(e).rows.length+' länkar':'ingen'}
+    const st=e==='wave'?((S.wv||{})[RS.id]||{}).name:e==='msx'&&window.TEX?((TEX.instruments.get((S.ms||{})[RS.id])||{meta:{name:'–'}}).meta.name):(S.rsPre||{})[e];R.querySelector('.rs-pn').textContent=e==='grime'?(GR_PRE[engE('grime').pre]||['–'])[0]:st||'–';R.querySelector('.rs-mn').textContent=modOf(e).rows.length?modOf(e).rows.length+' länkar':'ingen'}
   selBox.onclick=ev=>{const b=ev.target.closest('[data-e]');if(!b)return;pushHist();S.inst[RS.id]=b.dataset.e;try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}save();build();prevNote()};
   trkBox.onclick=ev=>{const b=ev.target.closest('[data-j]');if(!b)return;try{select(+b.dataset.j)}catch(_){globalThis.__el&&globalThis.__el(_)}build()};
   /* (v272) the "on track" row in a front panel changes which track plays the engine: follow it */
@@ -250,17 +250,24 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     if(e==='msx'&&window.TEX&&TEX.list)TEX.list().forEach(I=>L.push({l:I.meta.name,g:I.meta.dev||'sample+',f:()=>TEX.use(RS.id,I.meta.id)}));
     /* (v269) sounds from BLONDA SYNTHS (every project) */((typeof synImp==='function'?synImp():{})[e]||[]).forEach(u=>{if(u&&u.p)L.push({l:u.n,g:'synths',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass):DEFS.eng[e])),JSON.parse(JSON.stringify(u.p)));S.mods[e]=u.m?JSON.parse(JSON.stringify(u.m)):null;modOf(e);if(e==='bris'){try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}})});
     ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e)}}));
+    /* (v450) Wave: the Serum folder and your own Wave sounds (256zf), no "init" (a Wave sound is always a preset) */
+    if(e==='wave'){if(window.__wave&&__wave.items)__wave.items().forEach(x=>L.push(x));return L}
     L.push({l:'init',g:'grund',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?DEFS.synth[RS.id]:DEFS.eng[e])));S.mods[e]=null;modOf(e)}});
     /* (v250) a preset is the whole sound: a factory preset starts with no modulation (the LFOs, envelope and steps of the
        sound before don't stay on); a saved sound brings its own; a Sample+ sound brings what it was last played with */
     L.forEach(x=>{if(x.g==='sparade'||x.g==='synths'||x.g==='grund'||e==='msx'||String(x.g).startsWith('simple'))return;const f=x.f;x.f=()=>{f();if(!S.mods||typeof S.mods!=='object')S.mods={};S.mods[e]=null;modOf(e)}});
     return L}
   /* (v245) the keyboard's sound picker and MIDI program change use the same list, for any synth track */
-  window.__rsPresets=(e,id)=>presetList(e).map(x=>({l:x.l,g:x.g,f:()=>{const o=RS.id;RS.id=id||o;if(!S.mods)S.mods={};try{x.f()}finally{RS.id=o}}}));
+  window.__rsPresets=(e,id)=>presetList(e).map(x=>({l:x.l,g:x.g,key:x.key||x.l,pack:x.pack,type:x.type,f:()=>{const o=RS.id;RS.id=id||o;if(!S.mods)S.mods={};try{x.f()}finally{RS.id=o}}}));
   R.querySelector('.rs-top').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,e=RS.e;
     if(a==='close')close();else if(a==='prev')prevNote();
-    else if(a==='pre'){const L=presetList(e);if(window.pickShow)pickShow(b,L.map(x=>x.l),-1,i=>{L[i].f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=L[i].l;save();build();prevNote()},L.map(x=>x.g))}
+    else if(a==='pre'){/* (v450) the preset browser (256zi): search, categories, favorites; Wave opens its own (Serum folder by pack / type) */
+      if(e==='wave'&&window.__wave){__wave.browse(b);return}
+      const L=presetList(e),done=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=x.l;save();build();prevNote()};
+      if(window.presetBrowser)presetBrowser(b,{title:(e==='analog'?'analog':(ENG[e]&&ENG[e].name)||e).toLowerCase()+' · presets',ns:'eng:'+e,items:L.map(x=>({l:x.l,g:{grund:'basic',sparade:'saved'}[x.g]||x.g,key:x.key||x.l,f:x.f})),cur:(S.rsPre||{})[e],onPick:done});
+      else if(window.pickShow)pickShow(b,L.map(x=>x.l),-1,i=>done(L[i]),L.map(x=>x.g))}
     else if(a==='mpre'){if(window.pickShow)pickShow(b,MOD_PRE.map(p=>p[0]),-1,i=>{modApplyPre(e,i);build();toast('Modulation: '+MOD_PRE[i][0])})}
+    else if(a==='save'&&e==='wave'&&window.__wave){__wave.saveMine(b)}   /* (v450) a Wave sound: the preset + your changes, in "my sounds" */
     else if(a==='save'){if(window.pickAsk)pickAsk(b,'Namn på ljudet',(ENG[e]?ENG[e].name:'ljud').toLowerCase()+' '+(((S.userPre||{})[e]||[]).length+1),n=>{if(!n)return;if(!S.userPre)S.userPre={};const L=S.userPre[e]=S.userPre[e]||[];
       const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e)))});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
 

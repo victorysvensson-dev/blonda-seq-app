@@ -293,6 +293,7 @@
 256zf-wave-engine.js
 256zg-wave-editor.js
 256zh-panel-mod-motion.js
+256zi-preset-browser.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-error-log-view.js

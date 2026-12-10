@@ -65,11 +65,29 @@
   function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
     load(k,f.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
-  async function browse(anchor){const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
+  async function browse(anchor){if(window.presetBrowser)return browse2(anchor);const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
     const L=await index();if(!L||!L.length){toast('No presets in the index yet: rescanning');const s=await N().call('scan',{kind:'serum'});await index(true);if(!ST.idx||!ST.idx.length){toast('No .SerumPreset files in '+(ST.root&&ST.root.name||'the folder')+(s.err?': '+s.err:''));return}}
     const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
     if(window.pickShow)pickShow(anchor,ST.idx.map(f=>f.name),cur,i=>choose(id,ST.idx[i]),ST.idx.map(f=>f.grp))}
-  function step(d){const id=TRACKS[synT].id;if(!ST.idx||!ST.idx.length)return;const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
+  /* (v450) the preset browser (256zi): the Serum folder by pack and by type, favorites, and your own saved Wave sounds
+     ("my sounds": the preset's path plus your knob changes, kept on this device for every project) */
+  const MINE='blonda.wave.mine';
+  const mine=()=>{try{const v=JSON.parse(localStorage.getItem(MINE)||'[]');return Array.isArray(v)?v.filter(m=>m&&m.rel&&m.n):[]}catch(e){return []}};
+  const packOf=rel=>{const p=String(rel).split('/').slice(1,-1);if(!p.length)return 'presets';if(p[0]==='Factory')return 'Factory';if(/^(Packs|User|Splice)$/.test(p[0]))return p.slice(1).join(' · ')||p[0];return p.join(' · ')};
+  function items(){const L=(ST.idx||[]).map(f=>({l:f.name,g:f.grp,key:f.rel,pack:packOf(f.rel),type:window.presetType?presetType(f.name):'',f:()=>choose(RS.id,f)}));
+    mine().forEach(m=>L.unshift({l:m.n,g:'my sounds',key:'mine:'+m.n,pack:'my sounds',type:window.presetType?presetType(m.name||m.n):'',f:()=>chooseMine(RS.id,m)}));return L}
+  function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
+    if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
+    load(k,m.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
+  function saveMine(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id,W=wv()[id];if(!W||!W.rel){toast('Pick a Serum preset first');return}
+    const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),at:Date.now()});
+      try{localStorage.setItem(MINE,JSON.stringify(L))}catch(e){globalThis.__el&&globalThis.__el(e);toast('Could not save');return}W.name=n;save();toast('Saved: '+n+' · in my sounds');try{refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+    if(window.pickAsk)pickAsk(anchor||document.body,'Name of the sound',(W.name||'wave')+(W.e&&Object.keys(W.e).length?' · mine':''),ask);else ask(W.name)}
+  async function browse2(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id;if(!await roots()){pickFolder();return}
+    if(!ST.idx||!ST.idx.length){await index();if(!ST.idx||!ST.idx.length){const s=await N().call('scan',{kind:'serum'});await index(true);if(!ST.idx||!ST.idx.length){toast('No .SerumPreset files in '+(ST.root&&ST.root.name||'the folder')+(s.err?': '+s.err:''));return}}}
+    const W=wv()[id],cur=W?(mine().some(m=>m.n===W.name&&m.rel===W.rel)?'mine:'+W.name:W.rel):null;
+    presetBrowser(anchor,{title:'wave presets',ns:'eng:wave',items:items(),cur,onPick:x=>x.f(),onSave:a=>saveMine(a)})}
+  function step(d){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id;if(!ST.idx||!ST.idx.length)return;const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
     const i=((cur<0?0:cur+d)%ST.idx.length+ST.idx.length)%ST.idx.length;choose(id,ST.idx[i])}
   /* the synth card: preset, ‹ ›, the folder, and what the engine says about the preset */
   function card(){const id=TRACKS[synT].id;if((S.inst[id]||'analog')!=='wave')return;const ob=document.getElementById('engOpts');if(!ob)return;
@@ -91,5 +109,5 @@
     c.font='500 9px "BLONDA Mono",monospace';c.globalAlpha=.6;c.fillText(ST.loading[k]!=null?'loading…':W?'serum 2 preset · app engine':'pick a preset below',10,h-10);c.globalAlpha=1}}
   const css=document.createElement('style');css.textContent='.edial.wv-set small::after{content:" ·"}.wv-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}';document.head.appendChild(css);
   roots().then(()=>{index();sync()});
-  window.__wave={st:ST,sync,load,index,browse,step,choose,pickFolder,send,sendAll,save:()=>save(),MEL_IDS};   /* (v448) the editor (256zg) uses these */
+  window.__wave={st:ST,sync,load,index,browse,step,choose,pickFolder,send,sendAll,save:()=>save(),MEL_IDS,items,saveMine,chooseMine};   /* (v448) the editor (256zg) uses these */
 })();

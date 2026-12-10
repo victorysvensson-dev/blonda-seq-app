@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v449</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v450</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -10940,7 +10940,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   function header(e){const D=ENG[e]||{};R.querySelector('.rs-name').textContent=e==='analog'?'Analog':D.name||e;R.querySelector('.rs-tag').textContent=D.tag||'';R.style.setProperty('--ac',D.dot||'#B8F23A');
     selBox.innerHTML=ENG_ORDER.concat(ENG.enkel?['enkel']:[]).map(k=>`<button data-e="${k}" class="${k===e?'on':''}"><i style="--d:${ENG[k].dot}"></i>${ENG[k].name}</button>`).join('');
     trkBox.innerHTML=SYT().map(j=>{const id=TRACKS[j].id,en=S.inst[id]||'analog',E=ENG[en]||{};return `<button data-j="${j}" class="${id===RS.id?'on':''}" title="track ${TRACKS[j].name.toLowerCase()} · plays ${E.name||en}"><i style="--d:${E.dot||'#888'}"></i>${TRACKS[j].name.toLowerCase()}</button>`}).join('');
-    const st=e==='msx'&&window.TEX?((TEX.instruments.get((S.ms||{})[RS.id])||{meta:{name:'–'}}).meta.name):(S.rsPre||{})[e];R.querySelector('.rs-pn').textContent=e==='grime'?(GR_PRE[engE('grime').pre]||['–'])[0]:st||'–';R.querySelector('.rs-mn').textContent=modOf(e).rows.length?modOf(e).rows.length+' länkar':'ingen'}
+    const st=e==='wave'?((S.wv||{})[RS.id]||{}).name:e==='msx'&&window.TEX?((TEX.instruments.get((S.ms||{})[RS.id])||{meta:{name:'–'}}).meta.name):(S.rsPre||{})[e];R.querySelector('.rs-pn').textContent=e==='grime'?(GR_PRE[engE('grime').pre]||['–'])[0]:st||'–';R.querySelector('.rs-mn').textContent=modOf(e).rows.length?modOf(e).rows.length+' länkar':'ingen'}
   selBox.onclick=ev=>{const b=ev.target.closest('[data-e]');if(!b)return;pushHist();S.inst[RS.id]=b.dataset.e;try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}save();build();prevNote()};
   trkBox.onclick=ev=>{const b=ev.target.closest('[data-j]');if(!b)return;try{select(+b.dataset.j)}catch(_){globalThis.__el&&globalThis.__el(_)}build()};
   /* (v272) the "on track" row in a front panel changes which track plays the engine: follow it */
@@ -10978,17 +10978,24 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     if(e==='msx'&&window.TEX&&TEX.list)TEX.list().forEach(I=>L.push({l:I.meta.name,g:I.meta.dev||'sample+',f:()=>TEX.use(RS.id,I.meta.id)}));
     /* (v269) sounds from BLONDA SYNTHS (every project) */((typeof synImp==='function'?synImp():{})[e]||[]).forEach(u=>{if(u&&u.p)L.push({l:u.n,g:'synths',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass):DEFS.eng[e])),JSON.parse(JSON.stringify(u.p)));S.mods[e]=u.m?JSON.parse(JSON.stringify(u.m)):null;modOf(e);if(e==='bris'){try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}})});
     ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e)}}));
+    /* (v450) Wave: the Serum folder and your own Wave sounds (256zf), no "init" (a Wave sound is always a preset) */
+    if(e==='wave'){if(window.__wave&&__wave.items)__wave.items().forEach(x=>L.push(x));return L}
     L.push({l:'init',g:'grund',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?DEFS.synth[RS.id]:DEFS.eng[e])));S.mods[e]=null;modOf(e)}});
     /* (v250) a preset is the whole sound: a factory preset starts with no modulation (the LFOs, envelope and steps of the
        sound before don't stay on); a saved sound brings its own; a Sample+ sound brings what it was last played with */
     L.forEach(x=>{if(x.g==='sparade'||x.g==='synths'||x.g==='grund'||e==='msx'||String(x.g).startsWith('simple'))return;const f=x.f;x.f=()=>{f();if(!S.mods||typeof S.mods!=='object')S.mods={};S.mods[e]=null;modOf(e)}});
     return L}
   /* (v245) the keyboard's sound picker and MIDI program change use the same list, for any synth track */
-  window.__rsPresets=(e,id)=>presetList(e).map(x=>({l:x.l,g:x.g,f:()=>{const o=RS.id;RS.id=id||o;if(!S.mods)S.mods={};try{x.f()}finally{RS.id=o}}}));
+  window.__rsPresets=(e,id)=>presetList(e).map(x=>({l:x.l,g:x.g,key:x.key||x.l,pack:x.pack,type:x.type,f:()=>{const o=RS.id;RS.id=id||o;if(!S.mods)S.mods={};try{x.f()}finally{RS.id=o}}}));
   R.querySelector('.rs-top').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,e=RS.e;
     if(a==='close')close();else if(a==='prev')prevNote();
-    else if(a==='pre'){const L=presetList(e);if(window.pickShow)pickShow(b,L.map(x=>x.l),-1,i=>{L[i].f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=L[i].l;save();build();prevNote()},L.map(x=>x.g))}
+    else if(a==='pre'){/* (v450) the preset browser (256zi): search, categories, favorites; Wave opens its own (Serum folder by pack / type) */
+      if(e==='wave'&&window.__wave){__wave.browse(b);return}
+      const L=presetList(e),done=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=x.l;save();build();prevNote()};
+      if(window.presetBrowser)presetBrowser(b,{title:(e==='analog'?'analog':(ENG[e]&&ENG[e].name)||e).toLowerCase()+' · presets',ns:'eng:'+e,items:L.map(x=>({l:x.l,g:{grund:'basic',sparade:'saved'}[x.g]||x.g,key:x.key||x.l,f:x.f})),cur:(S.rsPre||{})[e],onPick:done});
+      else if(window.pickShow)pickShow(b,L.map(x=>x.l),-1,i=>done(L[i]),L.map(x=>x.g))}
     else if(a==='mpre'){if(window.pickShow)pickShow(b,MOD_PRE.map(p=>p[0]),-1,i=>{modApplyPre(e,i);build();toast('Modulation: '+MOD_PRE[i][0])})}
+    else if(a==='save'&&e==='wave'&&window.__wave){__wave.saveMine(b)}   /* (v450) a Wave sound: the preset + your changes, in "my sounds" */
     else if(a==='save'){if(window.pickAsk)pickAsk(b,'Namn på ljudet',(ENG[e]?ENG[e].name:'ljud').toLowerCase()+' '+(((S.userPre||{})[e]||[]).length+1),n=>{if(!n)return;if(!S.userPre)S.userPre={};const L=S.userPre[e]=S.userPre[e]||[];
       const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e)))});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
 
@@ -11694,7 +11701,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v449</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v450</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16321,7 +16328,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   const engDot=e=>(ENG[e]&&ENG[e].dot)||'#B8F23A';
   const msList=()=>window.TEX&&TEX.list?TEX.list():[];
   const presets=(e,i)=>{if(e==='msx')return msList().map(I=>({l:I.meta.name,g:I.meta.dev||'sampled',ms:I.meta.id}));return window.__rsPresets?__rsPresets(e,TRACKS[i].id).map(p=>Object.assign(p,{g:{grund:'basic',sparade:'saved'}[p.g]||p.g})):[]};
-  const presetName=(e,i)=>{const id=TRACKS[i].id;if(e==='msx'){const I=msOf(id);return I?I.meta.name:'–'}if(e==='grime'&&typeof GR_PRE!=='undefined')return (GR_PRE[engE('grime').pre]||['–'])[0];return (S.rsPre||{})[e]||'init'};
+  const presetName=(e,i)=>{const id=TRACKS[i].id;if(e==='wave')return (S.wv&&S.wv[id]&&S.wv[id].name)||'–';/* (v450) Wave: the preset (or your sound) it plays */if(e==='msx'){const I=msOf(id);return I?I.meta.name:'–'}if(e==='grime'&&typeof GR_PRE!=='undefined')return (GR_PRE[engE('grime').pre]||['–'])[0];return (S.rsPre||{})[e]||'init'};
   function after(i){try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}paint(true)}
   function setEngine(i,e){const id=TRACKS[i].id;try{__kb.allOff()}catch(_){globalThis.__el&&globalThis.__el(_)}try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}
     if(e==='msx'){const L=msList();if(!L.length){toast('No sounds in Sample+ yet · autosample one in the Sampler card');return false}const cur=msOf(id);setMs(i,(cur||L[L.length-1]).meta.id);return true}
@@ -16370,6 +16377,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 .kx-p{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;text-align:left;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);min-width:0}
 .kx-p small{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(245,245,242,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kx-p b{font-weight:500;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kx-p{position:relative}.kx-pin{position:absolute;right:6px;top:6px;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;opacity:.25;color:inherit}.kx-p:hover .kx-pin{opacity:.7}.kx-pin.on{opacity:1;color:#F2C418}.kx-p.on .kx-pin.on{color:#111211}.kx-p small{padding-right:22px}
+.kx-q{margin-left:8px;flex:0 1 220px;min-width:90px;height:28px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#F5F5F2;font:inherit;letter-spacing:.04em;text-transform:none;padding:0 12px;outline:none}
+.kx-fv svg{width:12px;height:12px;color:#F2C418;flex:none}
 .kx-p:hover{background:rgba(255,255,255,.08)}.kx-p.on{background:#F5F5F2;color:#111211}.kx-p.on small{color:rgba(17,18,17,.55)}
 .kx-empty{padding:18px 10px;font-size:10.5px;line-height:1.6;color:rgba(245,245,242,.5)}
 @media (max-width:760px){.kx{flex-wrap:wrap}.kx-snd{flex-basis:100%}.kx-env{flex:1 1 auto;justify-content:space-between}.kx-env svg.dr{width:72px}}
@@ -16429,18 +16439,31 @@ function findLoop(L,R,sr,a0,b0,root,opt){
      stays open until you close it (×, the sound name, Esc): playing the keys or anything else on the page leaves it */
   function openSheet(){closeSheet();sheet=document.createElement('div');sheet.className='kx-sh kx-top';document.body.appendChild(sheet);selE=engOf(kTrk());drawSheet();placeSheet()}
   addEventListener('resize',placeSheet);
+  /* (v450) favorites: a pin on every sound (256zi FAV, kept on this device for every project), a "favorites" bank with the
+     pinned sounds of every engine, and a search over the sounds on show */
+  let kq='';const FV=()=>window.FAV;const pkey=p=>p.key||p.l;
   function drawSheet(){if(!sheet)return;const i=kTrk(),cur=engOf(i),id=TRACKS[i].id,B=BANKS();
     const eBtn=(e,n)=>`<button class="kx-e${e===selE?' sel':''}${e===cur?' on':''}" data-e="${e}"><i style="--d:${engDot(e)}"></i>${engName(e)}<small>bank ${n}</small></button>`;
-    const L=presets(selE,i),pcur=selE===cur?L.findIndex(p=>cur==='msx'?p.ms===S.ms[id]:p.l===presetName(cur,i)):-1;
-    const ps=L.length?`<div class="kx-ps">${L.map((p,k)=>`<button class="kx-p${k===pcur?' on':''}" data-p="${k}"><small>${k+1} · ${String(p.g||'').replace(/</g,'&lt;')}</small><b>${String(p.l).replace(/</g,'&lt;')}</b></button>`).join('')}</div>`
-      :selE==='msx'?`<div class="kx-empty">No sounds in Sample+ yet. Open the Sampler card, connect an instrument (OP-XY, OP-1 …) and press autosample – the sound shows up here.</div>`:`<div class="kx-empty">No presets.</div>`;
-    const top=sheet.querySelector('.kx-col.ps');const st=top?top.scrollTop:0;
-    sheet.innerHTML=`<header><span>sound for</span><b>${TRACKS[i].name.toLowerCase()}</b><span class="hint">· midi: bank picks the engine, program the sound</span><button class="x" aria-label="Close">×</button></header>
-      <div class="kx-cols"><div class="kx-col en"><h6>engines</h6>${B.map((e,k)=>eBtn(e,k+1)).join('')}</div><div class="kx-col ps">${ps}</div></div>`;
+    let L,pcur=-1;
+    if(selE==='__fav'){L=[];B.forEach(e=>{if(e==='msx')return;presets(e,i).forEach((p,k)=>{if(FV()&&FV().has('eng:'+e,pkey(p)))L.push(Object.assign({},p,{e,k,g:engName(e)+' · '+(p.g||'')}))})});
+      pcur=L.findIndex(p=>p.e===cur&&p.l===presetName(cur,i))}
+    else{L=presets(selE,i).map((p,k)=>Object.assign({},p,{e:selE,k}));pcur=selE===cur?L.findIndex(p=>cur==='msx'?p.ms===S.ms[id]:p.l===presetName(cur,i)):-1}
+    const q=kq.toLowerCase(),vis=L.map((p,j)=>[p,j]).filter(([p])=>!q||String(p.l).toLowerCase().includes(q)||String(p.g||'').toLowerCase().includes(q)).slice(0,1500);
+    const pin=p=>{const on=!!(FV()&&p.e!=='msx'&&FV().has('eng:'+p.e,pkey(p)));return p.e==='msx'?'':`<span class="kx-pin${on?' on':''}" data-pin="1" title="favorite">${FV()?FV().icon(on):''}</span>`};
+    const ps=vis.length?`<div class="kx-ps">${vis.map(([p,j])=>`<button class="kx-p${j===pcur?' on':''}" data-p="${j}"><small>${p.k+1} · ${String(p.g||'').replace(/</g,'&lt;')}</small><b>${String(p.l).replace(/</g,'&lt;')}</b>${pin(p)}</button>`).join('')}</div>`
+      :selE==='__fav'?`<div class="kx-empty">No favorites yet. Tap the pin on a sound to keep it here, from every engine.</div>`
+      :selE==='msx'?`<div class="kx-empty">No sounds in Sample+ yet. Open the Sampler card, connect an instrument (OP-XY, OP-1 …) and press autosample – the sound shows up here.</div>`:`<div class="kx-empty">${q?'Nothing found.':'No presets.'}</div>`;
+    const top=sheet.querySelector('.kx-col.ps');const st=top?top.scrollTop:0;const hadFocus=document.activeElement&&document.activeElement.classList.contains('kx-q');
+    const nFav=FV()?FV().all().filter(f=>f.ns.startsWith('eng:')).length:0;
+    sheet.innerHTML=`<header><span>sound for</span><b>${TRACKS[i].name.toLowerCase()}</b><input class="kx-q" placeholder="search" aria-label="Search the sounds"><span class="hint">· midi: bank picks the engine, program the sound</span><button class="x" aria-label="Close">×</button></header>
+      <div class="kx-cols"><div class="kx-col en"><h6>engines</h6><button class="kx-e kx-fv${selE==='__fav'?' sel':''}" data-e="__fav">${FV()?FV().icon(true):''}favorites<small>${nFav}</small></button>${B.map((e,k)=>eBtn(e,k+1)).join('')}</div><div class="kx-col ps">${ps}</div></div>`;
     sheet.querySelector('.kx-col.ps').scrollTop=st;
+    const qi=sheet.querySelector('.kx-q');qi.value=kq;qi.oninput=()=>{kq=qi.value;drawSheet()};if(hadFocus){qi.focus();qi.setSelectionRange(kq.length,kq.length)}
     sheet.querySelector('.x').onclick=closeSheet;
-    sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const e=b.dataset.e;selE=e;if(e!==cur&&(e!=='msx'||msList().length))setEngine(i,e);drawSheet()});
-    sheet.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{loadPreset(i,selE,+b.dataset.p);drawSheet()})}
+    sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const e=b.dataset.e;selE=e;if(e!=='__fav'&&e!==cur&&(e!=='msx'||msList().length))setEngine(i,e);drawSheet()});
+    sheet.querySelectorAll('[data-p]').forEach(b=>b.onclick=ev=>{const p=L[+b.dataset.p];if(!p)return;
+      if(ev.target.closest('[data-pin]')){ev.stopPropagation();if(FV())FV().toggle('eng:'+p.e,pkey(p));drawSheet();return}
+      loadPreset(i,p.e,p.k);drawSheet()})}
   addEventListener('keydown',ev=>{if(sheet&&ev.key==='Escape')closeSheet()});
   new MutationObserver(()=>{if(kb.hidden)closeSheet();else paint(true)}).observe(kb,{attributes:true,attributeFilter:['hidden']});
   /* ---- MIDI bank select + program change ---- */
@@ -19593,11 +19616,29 @@ pattern is enough. Say what you did with the patterns.
   function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
     load(k,f.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
-  async function browse(anchor){const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
+  async function browse(anchor){if(window.presetBrowser)return browse2(anchor);const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
     const L=await index();if(!L||!L.length){toast('No presets in the index yet: rescanning');const s=await N().call('scan',{kind:'serum'});await index(true);if(!ST.idx||!ST.idx.length){toast('No .SerumPreset files in '+(ST.root&&ST.root.name||'the folder')+(s.err?': '+s.err:''));return}}
     const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
     if(window.pickShow)pickShow(anchor,ST.idx.map(f=>f.name),cur,i=>choose(id,ST.idx[i]),ST.idx.map(f=>f.grp))}
-  function step(d){const id=TRACKS[synT].id;if(!ST.idx||!ST.idx.length)return;const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
+  /* (v450) the preset browser (256zi): the Serum folder by pack and by type, favorites, and your own saved Wave sounds
+     ("my sounds": the preset's path plus your knob changes, kept on this device for every project) */
+  const MINE='blonda.wave.mine';
+  const mine=()=>{try{const v=JSON.parse(localStorage.getItem(MINE)||'[]');return Array.isArray(v)?v.filter(m=>m&&m.rel&&m.n):[]}catch(e){return []}};
+  const packOf=rel=>{const p=String(rel).split('/').slice(1,-1);if(!p.length)return 'presets';if(p[0]==='Factory')return 'Factory';if(/^(Packs|User|Splice)$/.test(p[0]))return p.slice(1).join(' · ')||p[0];return p.join(' · ')};
+  function items(){const L=(ST.idx||[]).map(f=>({l:f.name,g:f.grp,key:f.rel,pack:packOf(f.rel),type:window.presetType?presetType(f.name):'',f:()=>choose(RS.id,f)}));
+    mine().forEach(m=>L.unshift({l:m.n,g:'my sounds',key:'mine:'+m.n,pack:'my sounds',type:window.presetType?presetType(m.name||m.n):'',f:()=>chooseMine(RS.id,m)}));return L}
+  function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
+    if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
+    load(k,m.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
+  function saveMine(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id,W=wv()[id];if(!W||!W.rel){toast('Pick a Serum preset first');return}
+    const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),at:Date.now()});
+      try{localStorage.setItem(MINE,JSON.stringify(L))}catch(e){globalThis.__el&&globalThis.__el(e);toast('Could not save');return}W.name=n;save();toast('Saved: '+n+' · in my sounds');try{refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+    if(window.pickAsk)pickAsk(anchor||document.body,'Name of the sound',(W.name||'wave')+(W.e&&Object.keys(W.e).length?' · mine':''),ask);else ask(W.name)}
+  async function browse2(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id;if(!await roots()){pickFolder();return}
+    if(!ST.idx||!ST.idx.length){await index();if(!ST.idx||!ST.idx.length){const s=await N().call('scan',{kind:'serum'});await index(true);if(!ST.idx||!ST.idx.length){toast('No .SerumPreset files in '+(ST.root&&ST.root.name||'the folder')+(s.err?': '+s.err:''));return}}}
+    const W=wv()[id],cur=W?(mine().some(m=>m.n===W.name&&m.rel===W.rel)?'mine:'+W.name:W.rel):null;
+    presetBrowser(anchor,{title:'wave presets',ns:'eng:wave',items:items(),cur,onPick:x=>x.f(),onSave:a=>saveMine(a)})}
+  function step(d){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id;if(!ST.idx||!ST.idx.length)return;const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
     const i=((cur<0?0:cur+d)%ST.idx.length+ST.idx.length)%ST.idx.length;choose(id,ST.idx[i])}
   /* the synth card: preset, ‹ ›, the folder, and what the engine says about the preset */
   function card(){const id=TRACKS[synT].id;if((S.inst[id]||'analog')!=='wave')return;const ob=document.getElementById('engOpts');if(!ob)return;
@@ -19619,7 +19660,7 @@ pattern is enough. Say what you did with the patterns.
     c.font='500 9px "BLONDA Mono",monospace';c.globalAlpha=.6;c.fillText(ST.loading[k]!=null?'loading…':W?'serum 2 preset · app engine':'pick a preset below',10,h-10);c.globalAlpha=1}}
   const css=document.createElement('style');css.textContent='.edial.wv-set small::after{content:" ·"}.wv-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}';document.head.appendChild(css);
   roots().then(()=>{index();sync()});
-  window.__wave={st:ST,sync,load,index,browse,step,choose,pickFolder,send,sendAll,save:()=>save(),MEL_IDS};   /* (v448) the editor (256zg) uses these */
+  window.__wave={st:ST,sync,load,index,browse,step,choose,pickFolder,send,sendAll,save:()=>save(),MEL_IDS,items,saveMine,chooseMine};   /* (v448) the editor (256zg) uses these */
 })();
 /* ================= (v448) BLONDA WAVE: the full editor in the synth screen (only in the app) =================
    Victory wanted Wave to be "nearly like Serum": every part of a preset can be changed in the synth screen (#rs), not only
@@ -19882,6 +19923,124 @@ pattern is enough. Say what you did with the patterns.
         if(svg._h!==h){svg.innerHTML=h;svg._h=h}})}
     catch(err){globalThis.__el&&globalThis.__el(err)}}
   requestAnimationFrame(tick);
+})();
+/* ================= (v450) The preset browser, with favorites, for every synth =================
+   Victory wanted presets handled like in SINE (his pictures): a search on top, "all / by pack / by type", favorites and
+   categories on the left, the list on the right, a pin on every row, and favorites on all synths.
+   - window.presetBrowser(anchor, {title, ns, items, cur, onPick, onSave}) opens it. items: {l name, g group, key (stable id,
+     default the name), pack, type, f}. ns: where the favorites are kept ("eng:bris", "eng:wave" …).
+   - window.FAV: favorites and recent picks, kept on this device for every project (localStorage "blonda.fav" / "blonda.recent";
+     a preference, not part of a song, so not in the project or undo). FAV.icon(on) is the pin's own BLONDA-style mark (no emoji).
+   - Used by the synth screen's PRESET button (189, every engine; Wave lists the Serum folder), the Wave editor and card (256zf),
+     and the keyboard's sound picker (235: a pin on each sound, a "favorites" bank over every engine, a search).
+   Thought through: picking runs the item's own f (the same code the old list ran), so undo, saving, the native engine and
+   preset loading behave exactly as before; only the list is new. iPad and Mac: one panel, two columns from 640 px, one column
+   (categories as a row of pills) on a narrow screen; arrows and Enter pick, Esc closes. Nothing here plays or changes sound.
+   ========================================================================================================== */
+(()=>{
+  /* ---- favorites and recent picks ---- */
+  const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'?v:d}catch(e){return d}};
+  const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const FAV={
+    list(ns){const F=LS('blonda.fav',{});return Array.isArray(F[ns])?F[ns]:[]},
+    has(ns,key){return FAV.list(ns).includes(key)},
+    toggle(ns,key){const F=LS('blonda.fav',{});const L=Array.isArray(F[ns])?F[ns]:[];const i=L.indexOf(key);if(i>=0)L.splice(i,1);else L.push(key);F[ns]=L;SV('blonda.fav',F);return i<0},
+    all(){const F=LS('blonda.fav',{}),out=[];for(const ns in F)if(Array.isArray(F[ns]))F[ns].forEach(key=>out.push({ns,key}));return out},
+    recent(ns){const R=LS('blonda.recent',{});return Array.isArray(R[ns])?R[ns]:[]},
+    used(ns,key){const R=LS('blonda.recent',{});const L=(Array.isArray(R[ns])?R[ns]:[]).filter(k=>k!==key);L.unshift(key);R[ns]=L.slice(0,16);SV('blonda.recent',R)},
+    icon(on){return `<svg class="fav-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.75 3.95 4.3.4-3.25 2.85.97 4.2L8 11l-3.77 2.2.97-4.2L1.95 6.15l4.3-.4z" ${on?'fill="currentColor"':'fill="none"'} stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`}};
+  window.FAV=FAV;
+  /* a Serum preset's type, from the way packs name them ("BA - …", "UN_ALLR_SY_…", "…_bass_lead_…") */
+  const TYPES={BA:'bass',BS:'bass',BASS:'bass',SB:'bass',LD:'lead',LEAD:'lead',PD:'pad',PAD:'pad',PL:'pluck',PLK:'pluck',PLUCK:'pluck',SY:'synth',SYN:'synth',SYNTH:'synth',KY:'keys',KEY:'keys',KEYS:'keys',
+    AR:'arp',ARP:'arp',SQ:'sequence',SEQ:'sequence',FX:'fx',SFX:'fx',CH:'chord',CHD:'chord',CHORD:'chord',BL:'bell',BELL:'bell',BR:'brass',ST:'strings',STR:'strings',VX:'vocal',VOX:'vocal',VO:'vocal',
+    DR:'drums',DRM:'drums',PERC:'drums',KK:'drums',KICK:'drums',SN:'drums',HH:'drums',OR:'organ',ORG:'organ',AT:'texture',ATM:'texture',TX:'texture',TEX:'texture',LOOP:'loop',LP:'loop',GT:'guitar',GTR:'guitar'};
+  const WORDS=['bass','lead','pad','pluck','keys','arp','chord','bell','brass','string','vocal','drum','perc','kick','organ','texture','atmos','loop','seq','fx','synth'];
+  window.presetType=name=>{const n=String(name||'');let m=/^([A-Za-z]{2,5})\s*[-–]\s/.exec(n);if(m&&TYPES[m[1].toUpperCase()])return TYPES[m[1].toUpperCase()];
+    m=/^([A-Z]{2,5})[\s_]/.exec(n);if(m&&TYPES[m[1]])return TYPES[m[1]];
+    for(const mm of n.matchAll(/(?:^|_)([A-Z]{2,5})(?=_)/g))if(TYPES[mm[1]])return TYPES[mm[1]];const low=n.toLowerCase();for(const w of WORDS)if(low.includes(w))return w==='string'?'strings':w==='drum'||w==='perc'||w==='kick'?'drums':w==='atmos'?'texture':w==='seq'?'sequence':w;return 'other'};
+
+  const css=document.createElement('style');css.textContent=`
+.pb{position:fixed;z-index:130;display:flex;flex-direction:column;width:min(880px,96vw);height:min(640px,82vh);background:#1A1B1E;color:#EDEBE3;border-radius:18px;
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.08);font:500 11px var(--f-mono,ui-monospace,monospace);overflow:hidden;animation:pbIn .16s ease-out}
+@keyframes pbIn{from{opacity:0;transform:translateY(-6px) scale(.99)}}
+.pb-hd{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
+.pb-hd input{flex:1;height:36px;border:0;border-radius:999px;background:rgba(255,255,255,.07);color:inherit;font:inherit;font-size:12px;padding:0 16px;outline:none}
+.pb-hd input:focus{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.pb-hd .pb-t{font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);padding:0 6px;white-space:nowrap}
+.pb-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:inherit;font-size:16px;cursor:pointer}
+.pb-tabs{display:flex;gap:2px;margin:0 12px 10px;padding:3px;border-radius:999px;background:rgba(255,255,255,.05)}
+.pb-tabs button{flex:1;height:30px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;opacity:.65}
+.pb-tabs button.on{background:#ECEAE3;color:#121314;opacity:1}
+.pb-b{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px;padding:0 12px 12px}
+.pb-side{display:flex;flex-direction:column;gap:10px;overflow:auto;scrollbar-width:thin;min-height:0}
+.pb-box{border-radius:14px;background:rgba(255,255,255,.04);padding:6px}
+.pb-box h6{margin:4px 8px 6px;font:500 9px var(--f-mono,monospace);letter-spacing:.14em;text-transform:uppercase;color:rgba(237,235,227,.45)}
+.pb-c{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pb-c span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pb-c em{font-style:normal;opacity:.45}
+.pb-c:hover{background:rgba(255,255,255,.06)}.pb-c.on{background:rgba(255,255,255,.12)}
+.pb-list{overflow:auto;scrollbar-width:thin;border-radius:14px;background:rgba(255,255,255,.04);padding:6px;min-height:0}
+.pb-g{display:flex;align-items:center;gap:8px;padding:10px 10px 4px;font:500 9px var(--f-mono,monospace);letter-spacing:.14em;text-transform:uppercase;color:rgba(237,235,227,.42)}
+.pb-r{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px 7px 12px;border-radius:9px;cursor:pointer}
+.pb-r:hover,.pb-r.kb{background:rgba(255,255,255,.07)}
+.pb-r.on{background:#ECEAE3;color:#121314}
+.pb-r .d{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;flex:none}.pb-r.on .d{opacity:1}
+.pb-r b{flex:1;min-width:0;font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-r small{opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.pb-f{width:28px;height:28px;flex:none;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer;opacity:.28;display:grid;place-items:center}
+.pb-r:hover .pb-f{opacity:.7}.pb-f.on{opacity:1!important;color:#F2C418}.pb-r.on .pb-f.on{color:#121314}
+.fav-ic{width:15px;height:15px;display:block}
+.pb-empty{padding:20px;opacity:.5;text-align:center}
+.pb-ft{display:flex;align-items:center;gap:8px;padding:0 12px 12px;opacity:.6}
+.pb-ft button{height:28px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:inherit;cursor:pointer}
+@media (max-width:640px){.pb-b{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.pb-side{flex-direction:row;overflow:auto hidden}.pb-box{display:flex;gap:4px;padding:4px;flex:none}.pb-box h6{display:none}.pb-c{white-space:nowrap;width:auto}}
+`;document.head.appendChild(css);
+
+  let pop=null;const close=()=>{if(pop){pop.remove();pop=null}};
+  addEventListener('pointerdown',ev=>{if(pop&&!pop.contains(ev.target)&&!(ev.target.closest&&ev.target.closest('.pk-pop')))close()},true);
+  function open(anchor,o){close();const items=(o.items||[]).map((x,i)=>Object.assign({i,key:x.key||x.l},x));const ns=o.ns||'misc';
+    const hasPack=items.some(x=>x.pack),hasType=items.some(x=>x.type);
+    const st={q:'',tab:'all',cat:'*',kb:-1};
+    pop=document.createElement('div');pop.className='pb';pop.setAttribute('role','dialog');
+    pop.innerHTML=`<div class="pb-hd"><span class="pb-t"></span><input placeholder="search" aria-label="Search"><button class="pb-x" aria-label="Close">×</button></div>
+      ${hasPack||hasType?`<div class="pb-tabs"><button data-t="all" class="on">all</button>${hasPack?'<button data-t="pack">by pack</button>':''}${hasType?'<button data-t="type">by type</button>':''}</div>`:''}
+      <div class="pb-b"><div class="pb-side"></div><div class="pb-list"></div></div>${o.onSave?'<div class="pb-ft"><button data-save>save the current sound</button></div>':''}`;
+    document.body.appendChild(pop);pop.querySelector('.pb-t').textContent=o.title||'presets';
+    const side=pop.querySelector('.pb-side'),list=pop.querySelector('.pb-list'),inp=pop.querySelector('input');
+    const catOf=x=>st.tab==='pack'?(x.pack||'other'):st.tab==='type'?(x.type||'other'):(x.g||'presets');
+    const pick=x=>{close();try{FAV.used(ns,x.key)}catch(e){globalThis.__el&&globalThis.__el(e)}o.onPick(x)};
+    let shown=[];
+    function draw(){const favs=new Set(FAV.list(ns)),rec=FAV.recent(ns);
+      /* the left side: quick access and the categories of this tab */
+      const cats=[];const cnt={};items.forEach(x=>{const c=catOf(x);if(!(c in cnt)){cnt[c]=0;cats.push(c)}cnt[c]++});if(st.tab!=='all')cats.sort((a,b)=>a==='other'?1:b==='other'?-1:a.localeCompare(b));
+      const nFav=items.filter(x=>favs.has(x.key)).length,nRec=rec.filter(k=>items.some(x=>x.key===k)).length;
+      const cb=(id,label,n)=>`<button class="pb-c${st.cat===id?' on':''}" data-c="${String(id).replace(/"/g,'&quot;')}"><span></span><em>${n}</em></button>`;
+      side.innerHTML=`<div class="pb-box"><h6>quick access</h6>${cb('*','all',items.length)}${cb('★','favorites',nFav)}${nRec?cb('↺','recent',nRec):''}</div><div class="pb-box"><h6>${st.tab==='pack'?'packs':st.tab==='type'?'types':'categories'}</h6>${cats.map(c=>cb('c:'+c,c,cnt[c])).join('')}</div>`;
+      side.querySelectorAll('.pb-c').forEach(b=>{const id=b.dataset.c;b.querySelector('span').textContent=id==='*'?'all':id==='★'?'favorites':id==='↺'?'recent':id.slice(2);
+        if(id==='★')b.querySelector('span').insertAdjacentHTML('beforebegin',FAV.icon(true));b.onclick=()=>{st.cat=id;st.kb=-1;draw()}});
+      /* the right side: the filtered list, in groups */
+      const q=st.q.toLowerCase();let L=items.filter(x=>(!q||x.l.toLowerCase().includes(q)||String(x.g||'').toLowerCase().includes(q))&&(st.cat==='*'||(st.cat==='★'&&favs.has(x.key))||(st.cat==='↺'&&rec.includes(x.key))||(st.cat.startsWith('c:')&&catOf(x)===st.cat.slice(2))));
+      if(st.cat==='↺')L.sort((a,b)=>rec.indexOf(a.key)-rec.indexOf(b.key));
+      shown=L;let h='',lg=null;const groupBy=st.cat==='★'||st.cat==='↺'||st.cat==='*'||st.tab!=='all';
+      L.slice(0,2500).forEach((x,j)=>{const g=groupBy?catOf(x):null;if(g!==lg&&groupBy&&st.cat!=='↺'){lg=g;h+=`<div class="pb-g">${String(g).replace(/</g,'&lt;')}</div>`}
+        const on=o.cur!=null&&(x.key===o.cur||x.l===o.cur),fv=favs.has(x.key);
+        h+=`<div class="pb-r${on?' on':''}${j===st.kb?' kb':''}" data-j="${j}"><i class="d"></i><b>${String(x.l).replace(/</g,'&lt;')}</b>${st.tab!=='all'&&x.g?`<small>${String(x.g).replace(/</g,'&lt;')}</small>`:''}<button class="pb-f${fv?' on':''}" data-f="${j}" aria-label="${fv?'Remove from favorites':'Add to favorites'}" title="favorite">${FAV.icon(fv)}</button></div>`});
+      list.innerHTML=h||`<div class="pb-empty">${st.cat==='★'?'No favorites yet: tap the pin on a sound to keep it here.':'Nothing found.'}</div>`;
+      const on=list.querySelector('.pb-r.on');if(on&&st.first){on.scrollIntoView({block:'center'});st.first=false}}
+    list.onclick=ev=>{const f=ev.target.closest('[data-f]');if(f){ev.stopPropagation();const x=shown[+f.dataset.f];if(x){FAV.toggle(ns,x.key);const sc=list.scrollTop;draw();list.scrollTop=sc}return}
+      const r=ev.target.closest('[data-j]');if(r){const x=shown[+r.dataset.j];if(x)pick(x)}};
+    inp.oninput=()=>{st.q=inp.value.trim();st.kb=-1;draw()};
+    inp.onkeydown=ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();st.kb=Math.max(0,Math.min(shown.length-1,st.kb+(ev.key==='ArrowDown'?1:-1)));draw();const k=list.querySelector('.kb');if(k)k.scrollIntoView({block:'nearest'})}
+      else if(ev.key==='Enter'){const x=shown[st.kb>=0?st.kb:0];if(x)pick(x)}else if(ev.key==='Escape'){ev.preventDefault();close()}};
+    pop.querySelectorAll('.pb-tabs button').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;st.cat='*';pop.querySelectorAll('.pb-tabs button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+    pop.querySelector('.pb-x').onclick=close;{const s=pop.querySelector('[data-save]');if(s)s.onclick=()=>{close();o.onSave(anchor)}}
+    st.first=true;draw();
+    /* place: under the anchor when there is room, else centred */
+    const r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():null,w=pop.offsetWidth,hh=pop.offsetHeight;
+    let x=r?r.left+r.width/2-w/2:(innerWidth-w)/2,y=r?r.bottom+8:(innerHeight-hh)/2;if(y+hh>innerHeight-8)y=Math.max(8,(innerHeight-hh)/2);
+    pop.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+'px';pop.style.top=Math.max(8,y)+'px';
+    if(matchMedia('(pointer:fine)').matches)setTimeout(()=>inp.focus(),30)}
+  addEventListener('keydown',ev=>{if(pop&&ev.key==='Escape'){ev.stopPropagation();ev.preventDefault();close()}},true);
+  window.presetBrowser=open;window.presetBrowserClose=close;
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

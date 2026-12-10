@@ -37,7 +37,7 @@
   const engDot=e=>(ENG[e]&&ENG[e].dot)||'#B8F23A';
   const msList=()=>window.TEX&&TEX.list?TEX.list():[];
   const presets=(e,i)=>{if(e==='msx')return msList().map(I=>({l:I.meta.name,g:I.meta.dev||'sampled',ms:I.meta.id}));return window.__rsPresets?__rsPresets(e,TRACKS[i].id).map(p=>Object.assign(p,{g:{grund:'basic',sparade:'saved'}[p.g]||p.g})):[]};
-  const presetName=(e,i)=>{const id=TRACKS[i].id;if(e==='msx'){const I=msOf(id);return I?I.meta.name:'–'}if(e==='grime'&&typeof GR_PRE!=='undefined')return (GR_PRE[engE('grime').pre]||['–'])[0];return (S.rsPre||{})[e]||'init'};
+  const presetName=(e,i)=>{const id=TRACKS[i].id;if(e==='wave')return (S.wv&&S.wv[id]&&S.wv[id].name)||'–';/* (v450) Wave: the preset (or your sound) it plays */if(e==='msx'){const I=msOf(id);return I?I.meta.name:'–'}if(e==='grime'&&typeof GR_PRE!=='undefined')return (GR_PRE[engE('grime').pre]||['–'])[0];return (S.rsPre||{})[e]||'init'};
   function after(i){try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}paint(true)}
   function setEngine(i,e){const id=TRACKS[i].id;try{__kb.allOff()}catch(_){globalThis.__el&&globalThis.__el(_)}try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}
     if(e==='msx'){const L=msList();if(!L.length){toast('No sounds in Sample+ yet · autosample one in the Sampler card');return false}const cur=msOf(id);setMs(i,(cur||L[L.length-1]).meta.id);return true}
@@ -86,6 +86,9 @@
 .kx-p{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;text-align:left;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);min-width:0}
 .kx-p small{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(245,245,242,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kx-p b{font-weight:500;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kx-p{position:relative}.kx-pin{position:absolute;right:6px;top:6px;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;opacity:.25;color:inherit}.kx-p:hover .kx-pin{opacity:.7}.kx-pin.on{opacity:1;color:#F2C418}.kx-p.on .kx-pin.on{color:#111211}.kx-p small{padding-right:22px}
+.kx-q{margin-left:8px;flex:0 1 220px;min-width:90px;height:28px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#F5F5F2;font:inherit;letter-spacing:.04em;text-transform:none;padding:0 12px;outline:none}
+.kx-fv svg{width:12px;height:12px;color:#F2C418;flex:none}
 .kx-p:hover{background:rgba(255,255,255,.08)}.kx-p.on{background:#F5F5F2;color:#111211}.kx-p.on small{color:rgba(17,18,17,.55)}
 .kx-empty{padding:18px 10px;font-size:10.5px;line-height:1.6;color:rgba(245,245,242,.5)}
 @media (max-width:760px){.kx{flex-wrap:wrap}.kx-snd{flex-basis:100%}.kx-env{flex:1 1 auto;justify-content:space-between}.kx-env svg.dr{width:72px}}
@@ -145,18 +148,31 @@
      stays open until you close it (×, the sound name, Esc): playing the keys or anything else on the page leaves it */
   function openSheet(){closeSheet();sheet=document.createElement('div');sheet.className='kx-sh kx-top';document.body.appendChild(sheet);selE=engOf(kTrk());drawSheet();placeSheet()}
   addEventListener('resize',placeSheet);
+  /* (v450) favorites: a pin on every sound (256zi FAV, kept on this device for every project), a "favorites" bank with the
+     pinned sounds of every engine, and a search over the sounds on show */
+  let kq='';const FV=()=>window.FAV;const pkey=p=>p.key||p.l;
   function drawSheet(){if(!sheet)return;const i=kTrk(),cur=engOf(i),id=TRACKS[i].id,B=BANKS();
     const eBtn=(e,n)=>`<button class="kx-e${e===selE?' sel':''}${e===cur?' on':''}" data-e="${e}"><i style="--d:${engDot(e)}"></i>${engName(e)}<small>bank ${n}</small></button>`;
-    const L=presets(selE,i),pcur=selE===cur?L.findIndex(p=>cur==='msx'?p.ms===S.ms[id]:p.l===presetName(cur,i)):-1;
-    const ps=L.length?`<div class="kx-ps">${L.map((p,k)=>`<button class="kx-p${k===pcur?' on':''}" data-p="${k}"><small>${k+1} · ${String(p.g||'').replace(/</g,'&lt;')}</small><b>${String(p.l).replace(/</g,'&lt;')}</b></button>`).join('')}</div>`
-      :selE==='msx'?`<div class="kx-empty">No sounds in Sample+ yet. Open the Sampler card, connect an instrument (OP-XY, OP-1 …) and press autosample – the sound shows up here.</div>`:`<div class="kx-empty">No presets.</div>`;
-    const top=sheet.querySelector('.kx-col.ps');const st=top?top.scrollTop:0;
-    sheet.innerHTML=`<header><span>sound for</span><b>${TRACKS[i].name.toLowerCase()}</b><span class="hint">· midi: bank picks the engine, program the sound</span><button class="x" aria-label="Close">×</button></header>
-      <div class="kx-cols"><div class="kx-col en"><h6>engines</h6>${B.map((e,k)=>eBtn(e,k+1)).join('')}</div><div class="kx-col ps">${ps}</div></div>`;
+    let L,pcur=-1;
+    if(selE==='__fav'){L=[];B.forEach(e=>{if(e==='msx')return;presets(e,i).forEach((p,k)=>{if(FV()&&FV().has('eng:'+e,pkey(p)))L.push(Object.assign({},p,{e,k,g:engName(e)+' · '+(p.g||'')}))})});
+      pcur=L.findIndex(p=>p.e===cur&&p.l===presetName(cur,i))}
+    else{L=presets(selE,i).map((p,k)=>Object.assign({},p,{e:selE,k}));pcur=selE===cur?L.findIndex(p=>cur==='msx'?p.ms===S.ms[id]:p.l===presetName(cur,i)):-1}
+    const q=kq.toLowerCase(),vis=L.map((p,j)=>[p,j]).filter(([p])=>!q||String(p.l).toLowerCase().includes(q)||String(p.g||'').toLowerCase().includes(q)).slice(0,1500);
+    const pin=p=>{const on=!!(FV()&&p.e!=='msx'&&FV().has('eng:'+p.e,pkey(p)));return p.e==='msx'?'':`<span class="kx-pin${on?' on':''}" data-pin="1" title="favorite">${FV()?FV().icon(on):''}</span>`};
+    const ps=vis.length?`<div class="kx-ps">${vis.map(([p,j])=>`<button class="kx-p${j===pcur?' on':''}" data-p="${j}"><small>${p.k+1} · ${String(p.g||'').replace(/</g,'&lt;')}</small><b>${String(p.l).replace(/</g,'&lt;')}</b>${pin(p)}</button>`).join('')}</div>`
+      :selE==='__fav'?`<div class="kx-empty">No favorites yet. Tap the pin on a sound to keep it here, from every engine.</div>`
+      :selE==='msx'?`<div class="kx-empty">No sounds in Sample+ yet. Open the Sampler card, connect an instrument (OP-XY, OP-1 …) and press autosample – the sound shows up here.</div>`:`<div class="kx-empty">${q?'Nothing found.':'No presets.'}</div>`;
+    const top=sheet.querySelector('.kx-col.ps');const st=top?top.scrollTop:0;const hadFocus=document.activeElement&&document.activeElement.classList.contains('kx-q');
+    const nFav=FV()?FV().all().filter(f=>f.ns.startsWith('eng:')).length:0;
+    sheet.innerHTML=`<header><span>sound for</span><b>${TRACKS[i].name.toLowerCase()}</b><input class="kx-q" placeholder="search" aria-label="Search the sounds"><span class="hint">· midi: bank picks the engine, program the sound</span><button class="x" aria-label="Close">×</button></header>
+      <div class="kx-cols"><div class="kx-col en"><h6>engines</h6><button class="kx-e kx-fv${selE==='__fav'?' sel':''}" data-e="__fav">${FV()?FV().icon(true):''}favorites<small>${nFav}</small></button>${B.map((e,k)=>eBtn(e,k+1)).join('')}</div><div class="kx-col ps">${ps}</div></div>`;
     sheet.querySelector('.kx-col.ps').scrollTop=st;
+    const qi=sheet.querySelector('.kx-q');qi.value=kq;qi.oninput=()=>{kq=qi.value;drawSheet()};if(hadFocus){qi.focus();qi.setSelectionRange(kq.length,kq.length)}
     sheet.querySelector('.x').onclick=closeSheet;
-    sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const e=b.dataset.e;selE=e;if(e!==cur&&(e!=='msx'||msList().length))setEngine(i,e);drawSheet()});
-    sheet.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{loadPreset(i,selE,+b.dataset.p);drawSheet()})}
+    sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const e=b.dataset.e;selE=e;if(e!=='__fav'&&e!==cur&&(e!=='msx'||msList().length))setEngine(i,e);drawSheet()});
+    sheet.querySelectorAll('[data-p]').forEach(b=>b.onclick=ev=>{const p=L[+b.dataset.p];if(!p)return;
+      if(ev.target.closest('[data-pin]')){ev.stopPropagation();if(FV())FV().toggle('eng:'+p.e,pkey(p));drawSheet();return}
+      loadPreset(i,p.e,p.k);drawSheet()})}
   addEventListener('keydown',ev=>{if(sheet&&ev.key==='Escape')closeSheet()});
   new MutationObserver(()=>{if(kb.hidden)closeSheet();else paint(true)}).observe(kb,{attributes:true,attributeFilter:['hidden']});
   /* ---- MIDI bank select + program change ---- */
