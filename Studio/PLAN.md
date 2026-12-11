@@ -26,10 +26,19 @@ webbsidan i ett skal. iPad/iPhone fortsätter med SEQ.3-appen (Shell/) för idé
 - Mixer: nivå, pan, tysta, solo, mätare, master. Även i eget fönster (Visa → Mixer in Own Window) för en andra skärm.
 - Ångra/gör om för allt, Öppna/Spara/Spara som, frågar om att spara vid stängning.
 
+## Beslut: SEED och FLÖDE byggs in i STUDIO (dec 2026)
+Victory valde att allt blir ett Mac-program i stället för tre som överlappar (SEED SONG, FLÖDE-planen, STUDIO).
+- **SEED** (v4): idégeneratorn körs med SEEDs egen kod (`Resources/seedgen.js`, kopierad oförändrad ur SEED SONG
+  plus `studioGen()` som skriver en takt i SEQ.3:s format). Knappar i redigeraren: stil, GENERATE, ALL, NEW KEY.
+- **FLÖDE** (planen i Docs, "BLONDA FLÖDE – plan för nya musikappen"): blir steg i STUDIO i stället för en egen app:
+  1. Packs-biblioteket (Downloads/packs, ~60 000 WAV) som ljudbläddrare + samplingar på trumspår och loopar.
+  2. Teorimotorn (ackord per del, röstföring, melodi/bas efter ackorden) – ersätter/utökar SEED-generatorn.
+  3. Delar med energikurva och övergångar (STUDIOs arrangemang är redan delar × spår).
+  4. Export: stems (24-bit WAV), MIDI med del- och ackordmarkörer (Core har `exporter.hpp`), mastring med MASTER.
+
 ## Inte med än (påverkar)
-- **Samplingar** (trumljud som är samplingar, loopar) och **Wave/Serum-ljud** laddas inte än – de spåren hörs inte.
-  Kräver att STUDIO läser biblioteket som `Shell/Sources/LibraryBridge.swift` gör och anropar `Host::addSample` /
-  `loadWave`. Nästa steg.
+- **Egna importerade ljud** (i SEQ.3:s webblagring) hörs inte än. Ljud ur BLONDA-paketet och Wave-ljud fungerar (v3,
+  `SoundLoader.swift`).
 - Ljudregioner (ljudfiler i arrangemanget), mönster/Orbit/loopar som pluggar, AU-pluggar, export.
 - Syntharnas reglage (ljuddesign) finns bara i SEQ.3-appen än.
 - TestFlight/App Store: kräver en egen app-post i App Store Connect (`se.blonda.studio`). Tills dess byggs en
