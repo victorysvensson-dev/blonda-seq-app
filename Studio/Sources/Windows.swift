@@ -18,6 +18,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     private let patternCard = CardView(frame: .zero), synthCard = CardView(frame: .zero)
     private let songCard = CardView(frame: .zero), editCard = CardView(frame: .zero)
     private let loopsCard = CardView(frame: .zero), loopsView = LoopsView(frame: .zero), loopsScroll = NSScrollView()
+    private let orbitCard = CardView(frame: .zero), orbitView = OrbitView(frame: .zero), orbitScroll = NSScrollView()
     private let drumGrid = StepGridView(frame: .zero), synthGrid = StepGridView(frame: .zero)
     private let drumScroll = NSScrollView(), synthScroll = NSScrollView()
     private var bottom: NSView { editCard.content }
@@ -33,7 +34,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         w.titleVisibility = .hidden
         w.backgroundColor = Theme.bg
         w.appearance = NSAppearance(named: .darkAqua)
-        w.minSize = NSSize(width: 1180, height: 640)   // huvudets knappar och korten får plats
+        w.minSize = NSSize(width: 1400, height: 640)   // tre kolumner som SEQ.3: orbit, pattern/synths/loops, song/editor
         w.setFrameAutosaveName("StudioMain")
         w.tabbingMode = .disallowed
         super.init(window: w)
@@ -42,7 +43,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         let root = NSView()
         w.contentView = root
         arrangeScroll.documentView = arrange
-        for sv in [arrangeScroll, drumScroll, synthScroll, loopsScroll] {
+        for sv in [arrangeScroll, drumScroll, synthScroll, loopsScroll, orbitScroll] {
             sv.hasVerticalScroller = true
             sv.scrollerStyle = .overlay
             sv.autohidesScrollers = true
@@ -55,6 +56,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         drumScroll.documentView = drumGrid
         synthScroll.documentView = synthGrid
         loopsScroll.documentView = loopsView
+        orbitScroll.documentView = orbitView
         synthGrid.melodic = true
 
         // korten
@@ -67,6 +69,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             return ("synths", "pattern \(Theme.patternLetters[self.p.editPattern].lowercased()) · \(n) tracks")
         }
         synthCard.msTracks = { [unowned self] in self.p.visibleTracks.filter { Tracks.isMel($0) } }
+        orbitCard.title = { ("orbit", "gen · " + OrbitView.kitName.lowercased()) }
+        orbitCard.customMute = (get: { [unowned self] in OrbitView.isMuted(self.p.S) },
+                                toggle: { [unowned self] in self.p.checkpoint(); self.p.edit { S in var o = OrbitView.orb(S); o["mu"] = OrbitView.isMuted(S) ? 0 : 1; S["orb"] = o }; self.p.commit() })
         loopsCard.title = { [unowned self] in
             let n = LoopsView.activeCount(self.p.S)
             return ("loops", n == 0 ? "follows the tempo" : "\(n) active · \(Int(self.p.bpm.rounded())) bpm")
@@ -93,6 +98,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         patternCard.content.addSubview(drumScroll)
         synthCard.content.addSubview(synthScroll)
         loopsCard.content.addSubview(loopsScroll)
+        orbitCard.content.addSubview(orbitScroll)
         songCard.content.addSubview(arrangeScroll)
         for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { bottom.addSubview(v) }
         soundEd.isHidden = true; fxRack.isHidden = true; mixer.isHidden = true; sounds.isHidden = true
@@ -103,7 +109,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         split.addArrangedSubview(songCard)
         split.addArrangedSubview(editCard)
         split.autosaveName = "StudioSplit2"
-        for v in [patternCard, synthCard, loopsCard, split] as [NSView] { deck.addSubview(v) }
+        for v in [orbitCard, patternCard, synthCard, loopsCard, split] as [NSView] { deck.addSubview(v) }
 
         root.addSubview(deck)
         root.addSubview(transport)   // överst, så inget av korten kan täcka huvudet
@@ -138,8 +144,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         guard !layingOut else { return }   // ramändringar nedan får inte starta en ny placering mitt i
         layingOut = true; defer { layingOut = false }
         let b = deck.bounds, m: CGFloat = 14, gap: CGFloat = 12
-        let lw = min(560, max(430, b.width * 0.34))
+        let ow: CGFloat = min(340, max(300, b.width * 0.2))   // orbit-kolumnen (SEQ.3:s vänstra)
+        let lw = min(540, max(420, b.width * 0.3))
         let h = b.height - 2 * m
+        orbitCard.frame = NSRect(x: m, y: m, width: ow, height: h)
+        let m0 = m, cx = m + ow + gap   // mittkolumnen börjar efter orbit
         let drums = CGFloat(p.visibleDrums.count), mels = CGFloat(p.visibleTracks.filter { Tracks.isMel($0) }.count)
         // pattern, synths och loops i en kolumn som SEQ.3:s mittkolumn; blir det trångt rullar korten själva
         let loopsWant = CardView.headH + loopsView.intrinsicContentSize.height + 8
@@ -148,13 +157,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         let avail = h - 2 * gap
         let k = min(1, avail / (patWant + synthWant + loopsWant))
         let patH = (patWant * k).rounded(), synthH = (synthWant * k).rounded()
-        patternCard.frame = NSRect(x: m, y: m, width: lw, height: patH)
-        synthCard.frame = NSRect(x: m, y: m + patH + gap, width: lw, height: synthH)
-        loopsCard.frame = NSRect(x: m, y: m + patH + synthH + 2 * gap, width: lw, height: h - patH - synthH - 2 * gap)
-        split.frame = NSRect(x: m + lw + gap, y: m, width: b.width - lw - gap - 2 * m, height: h)
-        for (sv, g) in [(drumScroll, drumGrid), (synthScroll, synthGrid), (loopsScroll, loopsView)] as [(NSScrollView, NSView)] {
+        patternCard.frame = NSRect(x: cx, y: m0, width: lw, height: patH)
+        synthCard.frame = NSRect(x: cx, y: m0 + patH + gap, width: lw, height: synthH)
+        loopsCard.frame = NSRect(x: cx, y: m0 + patH + synthH + 2 * gap, width: lw, height: h - patH - synthH - 2 * gap)
+        split.frame = NSRect(x: cx + lw + gap, y: m0, width: b.width - (cx + lw + gap) - m0, height: h)
+        for (sv, g) in [(drumScroll, drumGrid), (synthScroll, synthGrid), (loopsScroll, loopsView), (orbitScroll, orbitView)] as [(NSScrollView, NSView)] {
             sv.frame = sv.superview?.bounds.insetBy(dx: 6, dy: 0) ?? .zero
-            g.frame = NSRect(x: 0, y: 0, width: sv.contentSize.width, height: max(sv.contentSize.height, g.intrinsicContentSize.height))
+            let want = g === orbitView ? OrbitView.wantedHeight(sv.contentSize.width) : g.intrinsicContentSize.height
+            g.frame = NSRect(x: 0, y: 0, width: sv.contentSize.width, height: max(sv.contentSize.height, want))
         }
         arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0).offsetBy(dx: 0, dy: 0)
         arrangeScroll.frame.size.height -= 6
@@ -173,7 +183,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     }
 
     @objc private func scrolled() { arrange.needsDisplay = true }
-    @objc private func contentChanged() { deck.needsLayout = true; for c in [patternCard, synthCard, loopsCard, songCard, editCard] { c.needsDisplay = true } }
+    @objc private func contentChanged() { deck.needsLayout = true; for c in [orbitCard, patternCard, synthCard, loopsCard, songCard, editCard] { c.needsDisplay = true } }
     private var lastBar = -1
     @objc private func barTick() { let b = PlayClock.shared.bar; if b != lastBar { lastBar = b; patternCard.needsDisplay = true } }
     @objc private func updateTitle() {

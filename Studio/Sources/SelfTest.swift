@@ -145,8 +145,18 @@ enum SelfTest {
                 r["transportLitScreen"] = litScreen
                 r["layoutOK"] = lit > 200 && !main.transport.isHidden && abs(t.height - 64) < 1 && t.width <= root.bounds.width + 1 && t.width > 500
             }
+            // Orbit: SEQ.3:s generator via JavaScriptCore skriver ringar och ett kit; ångra tar tillbaka det
+            let orbBefore = p.S["orb"] == nil
+            OrbitGen.shared.generate("b", style: 0)
+            let orb = OrbitView.orb(p.S), rings = orb["r"] as? [[String: Any]] ?? []
+            let hitsN = rings.reduce(0) { $0 + (($1["s"] as? [Int]) ?? []).filter { $0 > 0 }.count }
+            let kitN = ((p.S["dunk"] as? [String: Any])?["p"] as? [Any])?.count ?? 0
+            r["orbit"] = ["styles": OrbitGen.shared.styles.count, "hits": hitsN, "kit": OrbitView.kitName, "voices": kitN]
+            p.undo()
+            r["orbitOK"] = OrbitGen.shared.styles.count == 11 && hitsN > 6 && kitN == 8 && (p.S["orb"] == nil) == orbBefore
+            OrbitGen.shared.generate("b", style: 0)   // låt ringarna stå kvar på skärmbilden
             r["loopsOK"] = LoopsView.loops(p.S).count == 4 && LoopsView.name("fl:big:Pack/Loops/Kick Loop 120.wav") == "Kick Loop 120"
-            let keys = ["loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
+            let keys = ["orbitOK", "loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                 print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)

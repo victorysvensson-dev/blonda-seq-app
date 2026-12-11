@@ -14,6 +14,8 @@ final class CardView: NSView {
     var onTab: ((String) -> Void)?
     /// Spåren som M/S gäller (tomt = inga M/S-knappar).
     var msTracks: () -> [Int] = { [] }
+    /// För kort som inte är spår (Orbit): egen M (läs, växla).
+    var customMute: (get: () -> Bool, toggle: () -> Void)?
     private var hits: [(NSRect, String)] = []
     private var p: StudioProject { StudioProject.current }
 
@@ -49,6 +51,12 @@ final class CardView: NSView {
         Theme.dim.setFill()
         for i in 0..<2 { for j in 0..<3 { NSBezierPath(ovalIn: NSRect(x: g.midX - 3.5 + CGFloat(i) * 5, y: g.midY - 6 + CGFloat(j) * 5, width: 2, height: 2)).fill() } }
         x = g.minX - 8
+        if let cm = customMute {
+            let on = cm.get(), r = NSRect(x: x - 22, y: 8, width: 22, height: 22)
+            (on ? Theme.red : Theme.pill).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+            Theme.draw("M", at: NSPoint(x: r.midX, y: r.minY + 4), font: Theme.mono(10, medium: true), color: on ? Theme.bg : Theme.dim, center: true)
+            hits.append((r, "cm")); x = r.minX - 12
+        }
         let ms = msTracks()
         if !ms.isEmpty {
             let allS = ms.allSatisfy { p.isSolo($0) }, allM = ms.allSatisfy { p.isMuted($0) }
@@ -74,6 +82,7 @@ final class CardView: NSView {
         let pt = convert(event.locationInWindow, from: nil)
         guard let id = hits.first(where: { $0.0.contains(pt) })?.1 else { return }
         if id.hasPrefix("tab:") { onTab?(String(id.dropFirst(4))); return }
+        if id == "cm" { customMute?.toggle(); return }
         let ts = msTracks()
         p.checkpoint()
         if id == "ms:m" { let on = !ts.allSatisfy { p.isMuted($0) }; for t in ts { p.setMuted(t, on) } }
