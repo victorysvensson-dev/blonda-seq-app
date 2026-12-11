@@ -4,3 +4,4 @@
 2026-12-10 · v2 · Tempofältet tar inte längre fokus vid start (mellanslag spelar direkt); pianorullen visar tonerna mitt i bild.
 2026-12-11 · v3 · Samplingar ur BLONDA-paketet och Wave (Serum 2-ljud) spelar nu, med SEQ.3:s rattar; File → Choose Sound Pack/Serum Folder; statusraden visar ljud som saknas.
 2026-12-11 · v4 · Idégeneratorn från BLONDA SEED i redigeraren: stil, GENERATE (det här spåret), ALL (trummor + bas + lead), NEW KEY.
+2026-12-11 · v5 · SOUNDS: ditt packs-bibliotek i STUDIO – sök, typ, hits/loopar, lyssna (pilar), USE ON lägger ljudet på trumspåret.

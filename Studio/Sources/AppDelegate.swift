@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                           item("Arrangement On / Off", #selector(toggleArr), "r", [.command, .shift], target: self),
                           item("Loop", #selector(toggleLoop), "l", [.command, .shift], target: self)])
         sub("View", [item("Mixer", #selector(toggleMixerPane), "x", [.command, .option], target: self),
+                     item("Sounds", #selector(toggleSounds), "s", [.command, .option], target: self),
                      item("Mixer in Own Window", #selector(showMixerWindow), "m", [.command, .option], target: self), .separator(),
                      item("Zoom In (Time)", #selector(zoomIn), "+", target: self), item("Zoom Out (Time)", #selector(zoomOut), "-", target: self)])
         let win = [item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), item("Zoom", #selector(NSWindow.performZoom(_:)))]
@@ -106,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func toggleArr() { p.checkpoint(); p.arrOn.toggle(); if p.arrOn && p.sections.isEmpty { p.sections = [p.newSection(after: -1)] }; p.commit() }
     @objc private func toggleLoop() { p.checkpoint(); p.arrLoop.toggle(); p.commit() }
     @objc private func toggleMixerPane() { main.toggleMixer() }
+    @objc private func toggleSounds() { main.showBottom("sounds") }
     @objc private func showMixerWindow() {
         if mixerWindow == nil { mixerWindow = MixerWindowController() }
         mixerWindow?.showWindow(nil)
@@ -118,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case #selector(undo): return p.canUndo
         case #selector(redo): return p.canRedo
         case #selector(toggleMixerPane): item.state = main?.mixerShown == true ? .on : .off; return true
+        case #selector(toggleSounds): item.state = main?.bottomMode == "sounds" ? .on : .off; return true
         case #selector(toggleArr): item.state = p.arrOn ? .on : .off; return true
         case #selector(toggleLoop): item.state = p.arrLoop ? .on : .off; return true
         default: return true

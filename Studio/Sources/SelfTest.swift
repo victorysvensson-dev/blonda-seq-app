@@ -63,6 +63,12 @@ enum SelfTest {
         }
         r["genOK"] = genOK
 
+        // 5c. packs-biblioteket: tolkning av filnamn, och en skanning av en mapp (CI: BLONDA-paketet som "packs")
+        let m1 = PacksLibrary.meta("Loops/Drums/House/Pack/house_drum_loop_124_Am.wav")
+        let m2 = PacksLibrary.meta("Drum Hits/Kick/Techno/Pack/BigKick_01.wav")
+        r["metaOK"] = m1.loop && m1.bpm == 124 && m1.key == "Am" && !m2.loop && m2.cat == "kick"
+        if let dir = ProcessInfo.processInfo.environment["STUDIO_PACK"] { PacksLibrary.shared.setRoot(URL(fileURLWithPath: dir)) }
+
         // 6. ett ljud ur BLONDA-paketet på kicken (om paketet finns på maskinen): ska laddas in i motorn
         var dk = p.S["dk"] as? [String: Any] ?? [:]
         let hadPack = FileManager.default.fileExists(atPath: FileManager.default.currentDirectoryPath + "/../Shell/Web/blonda-pack/pack.json")
@@ -86,7 +92,11 @@ enum SelfTest {
             let miss = e.missingSamples()
             r["missingAfterPlay"] = miss
             r["packOK"] = (r["packFound"] as? Bool) == true ? !miss.contains("b-kick-context") : true
-            let keys = ["rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK"]
+            let lib = PacksLibrary.shared
+            let found = lib.search("kick", cat: "", loops: nil)
+            r["packs"] = ["items": lib.items.count, "kickHits": found.count, "scanning": lib.scanning]
+            r["packsOK"] = ProcessInfo.processInfo.environment["STUDIO_PACK"] == nil || (lib.items.count > 100 && !found.isEmpty)
+            let keys = ["rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                 print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)

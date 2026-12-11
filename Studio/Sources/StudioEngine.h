@@ -32,6 +32,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)clearWave:(NSInteger)track NS_SWIFT_NAME(clearWave(track:));
 /// Ett reglage direkt till motorn (t.ex. Wave: "w.<spår>.<namn>").
 - (void)knob:(NSString *)key value:(float)value NS_SWIFT_NAME(knob(_:value:));
+/// Förhandslyssning av en sampling i banken (tomt id stoppar).
+- (void)previewSample:(NSString *)sid rate:(float)rate gain:(float)gain NS_SWIFT_NAME(previewSample(_:rate:gain:));
+- (BOOL)hasSample:(NSString *)sid NS_SWIFT_NAME(hasSample(_:));
+- (void)removeSample:(NSString *)sid NS_SWIFT_NAME(removeSample(_:));
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)velocity NS_SWIFT_NAME(noteOn(track:note:velocity:));
 - (void)noteOff:(NSInteger)track note:(NSInteger)note NS_SWIFT_NAME(noteOff(track:note:));
 @end

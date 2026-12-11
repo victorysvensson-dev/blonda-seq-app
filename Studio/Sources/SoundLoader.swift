@@ -65,7 +65,7 @@ final class SoundLoader {
         let sr = e.sampleRate > 0 ? e.sampleRate : 48000
         let idx = loadPackIndex()
         for id in e.missingSamples() where !inFlight.contains(id) && !unavailable.contains(id) {
-            guard let url = idx[id] else { unavailable.insert(id); continue }
+            guard let url = idx[id] ?? PacksLibrary.shared.url(forId: id) else { unavailable.insert(id); continue }
             inFlight.insert(id)
             queue.async { [weak self] in
                 let r = Self.decode(url, rate: sr)

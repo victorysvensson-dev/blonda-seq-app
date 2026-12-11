@@ -2,8 +2,8 @@ import AppKit
 
 /// Översta raden: spela/stoppa, tempo, position, mönster A–D, arrangemang på/av, loop, ny del, mixer, version.
 final class TransportBar: NSView, NSTextFieldDelegate {
-    var onToggleMixer: (() -> Void)?
-    var mixerShown = false { didSet { needsDisplay = true } }
+    var onBottom: ((String) -> Void)?
+    var bottomMode = "editor" { didSet { needsDisplay = true } }
 
     private let bpmField = NSTextField()
     private var hits: [(NSRect, String)] = []
@@ -111,10 +111,14 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         Theme.draw(vs, at: NSPoint(x: rx, y: 15), font: Theme.dot(12), color: Theme.accent)
         rx -= 20
         let mw: CGFloat = 70
-        let mr = NSRect(x: rx - mw, y: 10, width: mw, height: 26)
-        (mixerShown ? Theme.accent : Theme.panel2).setFill(); NSBezierPath(roundedRect: mr, xRadius: 5, yRadius: 5).fill()
-        Theme.draw("MIXER", at: NSPoint(x: mr.midX, y: mr.minY + 6), font: Theme.mono(11, medium: true), color: mixerShown ? Theme.bg : Theme.text, center: true)
-        hits.append((mr, "mixer"))
+        var mr = NSRect.zero
+        for (title, id) in [("MIXER", "mixer"), ("SOUNDS", "sounds")] {
+            let r = NSRect(x: rx - mw, y: 10, width: mw, height: 26)
+            let on = bottomMode == id
+            (on ? Theme.accent : Theme.panel2).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+            Theme.draw(title, at: NSPoint(x: r.midX, y: r.minY + 6), font: Theme.mono(11, medium: true), color: on ? Theme.bg : Theme.text, center: true)
+            hits.append((r, id)); rx = r.minX - 6; mr = r
+        }
         // ljud som saknas eller laddas
         if let st = SoundLoader.shared.statusText {
             Theme.draw(st, at: NSPoint(x: x + 14, y: 16), font: Theme.mono(10), color: Theme.pink, maxWidth: max(0, mr.minX - x - 110))
@@ -138,7 +142,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         guard let id = hits.first(where: { $0.0.contains(pt) })?.1 else { window?.makeFirstResponder(nil); return }
         switch id {
         case "play": PlayClock.shared.togglePlay()
-        case "mixer": onToggleMixer?()
+        case "mixer", "sounds": onBottom?(id)
         case "arr": p.checkpoint(); p.arrOn.toggle(); if p.arrOn && p.sections.isEmpty { p.sections = [p.newSection(after: -1)] }; p.commit()
         case "loop": p.checkpoint(); p.arrLoop.toggle(); p.commit()
         case "add":

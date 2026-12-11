@@ -137,6 +137,9 @@
     dispatch_async(dispatch_get_main_queue(), ^{ host->setWave(k, std::unique_ptr<blonda::wave::Synth>(raw)); });
     return @{@"name": name, @"log": [NSString stringWithUTF8String:log.c_str()] ?: @""};
 }
+- (void)previewSample:(NSString *)sid rate:(float)rate gain:(float)gain { _host->previewSample(std::string(sid.UTF8String ?: ""), rate, gain); }
+- (BOOL)hasSample:(NSString *)sid { return _host->hasSample(std::string(sid.UTF8String ?: "")); }
+- (void)removeSample:(NSString *)sid { _host->removeSample(std::string(sid.UTF8String ?: "")); }
 - (void)clearWave:(NSInteger)track { _host->setWave((int)track, nullptr); }
 - (void)knob:(NSString *)key value:(float)value { _host->knob(key.UTF8String, value); }
 
