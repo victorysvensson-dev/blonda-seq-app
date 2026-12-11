@@ -62,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                        item("Quit STUDIO", #selector(NSApplication.terminate(_:)), "q")])
         sub("File", [item("New", #selector(newDoc), "n", target: self), item("Open…", #selector(openDoc), "o", target: self), .separator(),
                      item("Save", #selector(saveDoc), "s", target: self), item("Save As…", #selector(saveDocAs), "s", [.command, .shift], target: self), .separator(),
+                     item("Export Stems & MIDI…", #selector(exportStems), "e", target: self), .separator(),
                      item("Choose Sound Pack Folder…", #selector(choosePack), target: self), item("Choose Serum Folder…", #selector(chooseSerum), target: self)])
         sub("Edit", [item("Undo", #selector(undo), "z", target: self), item("Redo", #selector(redo), "z", [.command, .shift], target: self), .separator(),
                      item("Cut", #selector(PianoRollView.cut(_:)), "x"), item("Copy", #selector(PianoRollView.copy(_:)), "c"),
@@ -80,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.windowsMenu = bar.item(withTitle: "Window")?.submenu
     }
 
+    @objc private func exportStems() { Exporter.run(from: main.window) }
     @objc private func choosePack() {
         guard let u = pickFolder("Choose the BLONDA sound pack folder (blonda-pack, with pack.json)", start: SoundLoader.shared.packDir) else { return }
         guard FileManager.default.fileExists(atPath: u.appendingPathComponent("pack.json").path) else {

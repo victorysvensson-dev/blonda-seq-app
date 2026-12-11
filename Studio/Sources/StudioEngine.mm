@@ -8,6 +8,7 @@
 #include <string>
 #include "blonda/host.hpp"
 #include "blonda/wave.hpp"
+#include "blonda/exporter.hpp"
 
 // Som Shell/Sources/NativeAudio.mm men för macOS: ingen AVAudioSession, samplingsfrekvensen kommer från utgången.
 // Ljudtråden anropar bara host->render (ingen allokering, inga lås).
@@ -140,6 +141,27 @@
 - (void)previewSample:(NSString *)sid rate:(float)rate gain:(float)gain { _host->previewSample(std::string(sid.UTF8String ?: ""), rate, gain); }
 - (BOOL)hasSample:(NSString *)sid { return _host->hasSample(std::string(sid.UTF8String ?: "")); }
 - (void)removeSample:(NSString *)sid { _host->removeSample(std::string(sid.UTF8String ?: "")); }
+- (void)exportJSON:(NSString *)json plan:(NSArray<NSArray<NSString *> *> *)plan secs:(double)secs song:(BOOL)song
+          progress:(void (^)(double))progress completion:(void (^)(NSData *, NSString *))completion {
+    auto job = std::make_shared<blonda::ExportJob>();
+    job->json = json.UTF8String ?: "{}"; job->secs = secs; job->song = song; job->tail = true;
+    for (NSArray<NSString *> *it in plan) if (it.count >= 2) { blonda::ExportItem e; e.k = it[0].UTF8String ?: ""; e.file = it[1].UTF8String ?: ""; job->plan.push_back(e); }
+    void (^prog)(double) = [progress copy];
+    job->progress = [prog](double v) { dispatch_async(dispatch_get_main_queue(), ^{ if (prog) prog(v); }); };
+    const float sr = _host->sampleRate;
+    std::string err;
+    std::shared_ptr<blonda::Host> h(blonda::exportPrepare(*job, *_host, sr, &err).release());   // huvudtråden: kopierar samplingarna och Wave-ljuden
+    if (!h) { NSString *m = [NSString stringWithUTF8String:err.c_str()] ?: @"export failed"; completion(nil, m); return; }
+    void (^done)(NSData *, NSString *) = [completion copy];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        std::string e2;
+        std::vector<uint8_t> z = blonda::exportRun(*job, *h, sr, &e2);
+        h->shutdown();
+        NSData *d = z.empty() ? nil : [NSData dataWithBytes:z.data() length:z.size()];
+        NSString *m = z.empty() ? ([NSString stringWithUTF8String:e2.c_str()] ?: @"export failed") : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{ done(d, m); });
+    });
+}
 - (void)clearWave:(NSInteger)track { _host->setWave((int)track, nullptr); }
 - (void)knob:(NSString *)key value:(float)value { _host->knob(key.UTF8String, value); }
 

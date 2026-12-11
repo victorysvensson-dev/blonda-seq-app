@@ -36,6 +36,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)previewSample:(NSString *)sid rate:(float)rate gain:(float)gain NS_SWIFT_NAME(previewSample(_:rate:gain:));
 - (BOOL)hasSample:(NSString *)sid NS_SWIFT_NAME(hasSample(_:));
 - (void)removeSample:(NSString *)sid NS_SWIFT_NAME(removeSample(_:));
+/// Export: renderar projektet offline (en egen motor, snabbare än realtid) till en zip med 24-bit WAV.
+/// plan: [[nyckel, filnamn], …] med nycklar som SEQ.3:s export ("mix", "trk-<spår>"). Svaret kommer på huvudtråden.
+- (void)exportJSON:(NSString *)json plan:(NSArray<NSArray<NSString *> *> *)plan secs:(double)secs song:(BOOL)song
+          progress:(void (^)(double))progress completion:(void (^)(NSData * _Nullable zip, NSString * _Nullable error))completion
+          NS_SWIFT_NAME(export(json:plan:secs:song:progress:completion:));
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)velocity NS_SWIFT_NAME(noteOn(track:note:velocity:));
 - (void)noteOff:(NSInteger)track note:(NSInteger)note NS_SWIFT_NAME(noteOff(track:note:));
 @end

@@ -429,6 +429,11 @@ public:
     std::string toJSON() const { return ui.toJSON(base_); }
     // ---- BLONDA WAVE (v440, UI thread): track k plays a Serum 2 preset. The host keeps the loaded synth (`proto`, never
     // played) and gives the engine a prepared copy; the wavetables are shared, so a copy is cheap. nullptr clears the track.
+    /// (export) a copy of the Wave preset loaded on melodic track k, prepared at `sr`; nullptr when none.
+    std::unique_ptr<wave::Synth> waveClone(int k, float sr) const {
+        if (k < 0 || k >= kMel || !wavProto_[k]) return nullptr;
+        auto s = std::make_unique<wave::Synth>(*wavProto_[k]); s->prepare(sr); return s;
+    }
     void setWave(int k, std::unique_ptr<wave::Synth> proto) {
         if (k < 0 || k >= kMel) return; wavProto_[k] = std::move(proto);
         Cmd c; c.type = WaveSet; c.a = k; c.wav = wavProto_[k] ? waveCopy(k) : nullptr; send(c);

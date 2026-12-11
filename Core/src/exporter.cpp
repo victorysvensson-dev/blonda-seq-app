@@ -61,6 +61,7 @@ std::unique_ptr<Host> exportPrepare(const ExportJob& job, const Host& live, floa
     if (job.song) P.at("song") = json::Value::number(1);
     auto h = std::make_unique<Host>(); h->sampleRate = sr;
     live.forEachSample([&](const std::string& id, const SampleData& d) { h->addSample(id, d.L.data(), d.R.data(), d.frames); });
+    for (int k = 0; k < kMel; ++k) if (auto w = live.waveClone(k, sr)) h->setWave(k, std::move(w));   // the Serum presets too (else Wave tracks are silent in the export)
     if (!h->load(json::dump(P), err)) return nullptr;
     return h;
 }
