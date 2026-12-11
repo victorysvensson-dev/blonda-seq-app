@@ -19,6 +19,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     private let songCard = CardView(frame: .zero), editCard = CardView(frame: .zero)
     private let loopsCard = CardView(frame: .zero), loopsView = LoopsView(frame: .zero), loopsScroll = NSScrollView()
     private let orbitCard = CardView(frame: .zero), orbitView = OrbitView(frame: .zero), orbitScroll = NSScrollView()
+    private let starterCard = CardView(frame: .zero), starterView = StarterView(frame: .zero)
     private let drumGrid = StepGridView(frame: .zero), synthGrid = StepGridView(frame: .zero)
     private let drumScroll = NSScrollView(), synthScroll = NSScrollView()
     private var bottom: NSView { editCard.content }
@@ -69,6 +70,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             return ("synths", "pattern \(Theme.patternLetters[self.p.editPattern].lowercased()) · \(n) tracks")
         }
         synthCard.msTracks = { [unowned self] in self.p.visibleTracks.filter { Tracks.isMel($0) } }
+        starterCard.title = { [unowned self] in
+            let P = self.p.S["stx"] as? [String: Any] ?? [:], r = Int(num(P["root"], 0))
+            let key = StarterView.NN[(r % 12 + 12) % 12] + ((P["mode"] as? String ?? "moll") == "moll" ? " minor" : " major")
+            return ("starter", P.isEmpty ? "press new idea" : key)
+        }
+        starterCard.msTracks = { StarterView.layers.compactMap { Tracks.ids.firstIndex(of: $0.track) } }
+        starterCard.content.addSubview(starterView)
         orbitCard.title = { ("orbit", "gen · " + OrbitView.kitName.lowercased()) }
         orbitCard.customMute = (get: { [unowned self] in OrbitView.isMuted(self.p.S) },
                                 toggle: { [unowned self] in self.p.checkpoint(); self.p.edit { S in var o = OrbitView.orb(S); o["mu"] = OrbitView.isMuted(S) ? 0 : 1; S["orb"] = o }; self.p.commit() })
@@ -106,9 +114,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         split.isVertical = false
         split.dividerStyle = .thin
         split.delegate = self
+        split.addArrangedSubview(starterCard)
         split.addArrangedSubview(songCard)
         split.addArrangedSubview(editCard)
-        split.autosaveName = "StudioSplit2"
+        split.autosaveName = "StudioSplit3"
         for v in [orbitCard, patternCard, synthCard, loopsCard, split] as [NSView] { deck.addSubview(v) }
 
         root.addSubview(deck)
@@ -166,6 +175,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             let want = g === orbitView ? OrbitView.wantedHeight(sv.contentSize.width) : g.intrinsicContentSize.height
             g.frame = NSRect(x: 0, y: 0, width: sv.contentSize.width, height: max(sv.contentSize.height, want))
         }
+        starterView.frame = starterCard.content.bounds.insetBy(dx: 4, dy: 0)
         arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0).offsetBy(dx: 0, dy: 0)
         arrangeScroll.frame.size.height -= 6
         layoutBottom()
@@ -173,7 +183,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     }
 
     func didShow() {
-        if split.subviews.count == 2, split.subviews[1].frame.height < 200 { split.setPosition(split.bounds.height * 0.42, ofDividerAt: 0) }
+        // starter, song och editorn: ungefär 40 / 22 / 38 procent första gången
+        if split.subviews.count == 3, split.subviews[0].frame.height < 120 || split.subviews[2].frame.height < 150 {
+            split.setPosition(split.bounds.height * 0.40, ofDividerAt: 0); split.setPosition(split.bounds.height * 0.62, ofDividerAt: 1)
+        }
         layoutDeck()
         transport.needsDisplay = true
         PlayClock.shared.start(on: arrange)
@@ -183,7 +196,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     }
 
     @objc private func scrolled() { arrange.needsDisplay = true }
-    @objc private func contentChanged() { deck.needsLayout = true; for c in [orbitCard, patternCard, synthCard, loopsCard, songCard, editCard] { c.needsDisplay = true } }
+    @objc private func contentChanged() { deck.needsLayout = true; for c in [orbitCard, patternCard, synthCard, loopsCard, starterCard, songCard, editCard] { c.needsDisplay = true } }
     private var lastBar = -1
     @objc private func barTick() { let b = PlayClock.shared.bar; if b != lastBar { lastBar = b; patternCard.needsDisplay = true } }
     @objc private func updateTitle() {
@@ -212,9 +225,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { v.frame = bottom.bounds.insetBy(dx: 6, dy: 0); v.frame.size.height = max(0, bottom.bounds.height - 6); v.autoresizingMask = [.width, .height] }
     }
 
-    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { 160 }
-    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposedMaximumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { splitView.bounds.height - 200 }
+    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat {
+        dividerIndex == 0 ? 120 : splitView.subviews[0].frame.maxY + 110
+    }
+    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposedMaximumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat {
+        dividerIndex == 0 ? splitView.subviews[1].frame.maxY - 110 : splitView.bounds.height - 160
+    }
     func splitViewDidResizeSubviews(_ notification: Notification) {
+        starterView.frame = starterCard.content.bounds.insetBy(dx: 4, dy: 0)
         arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0)
         arrangeScroll.frame.size.height = max(0, songCard.content.bounds.height - 6)
         layoutBottom(); arrange.updateSize()

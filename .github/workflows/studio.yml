@@ -18,6 +18,7 @@ jobs:
         run: brew install xcodegen
       - name: Build
         run: |
+          cp Shell/Web/index.html Studio/Resources/seq3page.html   # SEQ.3:s sida för Startern (SEQ3Brain)
           cd Studio && xcodegen && mkdir -p ../studio-out
           set +e
           xcodebuild -project Studio.xcodeproj -scheme Studio -configuration Release -destination 'generic/platform=macOS' \
@@ -104,6 +105,7 @@ jobs:
         run: |
           brew install xcodegen
           cd Studio
+          cp ../Shell/Web/index.html Resources/seq3page.html   # SEQ.3:s sida för Startern (SEQ3Brain)
           mkdir -p Bundled && cp -R ../Shell/Web/blonda-pack Bundled/blonda-pack
           python3 - <<'PY'
           p='project.yml';s=open(p).read()

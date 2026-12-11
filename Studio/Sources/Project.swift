@@ -99,6 +99,8 @@ final class StudioProject {
     }
 
     /// Fyller i det som saknas så att alla 24 spår, 4 mönster och 16 steg finns (äldre projekt hade färre spår).
+    /// Efter att SEQ.3-sidan (SEQ3Brain) skrivit S: samma lagning som när ett projekt öppnas.
+    func normalizeAfterBrain() { normalize() }
     private func normalize() {
         var pats = S["pats"] as? [Any] ?? []
         while pats.count < Tracks.patterns { pats.append([Any]()) }

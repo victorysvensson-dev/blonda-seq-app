@@ -156,13 +156,28 @@ enum SelfTest {
             r["orbitOK"] = OrbitGen.shared.styles.count == 11 && hitsN > 6 && kitN == 8 && (p.S["orb"] == nil) == orbBefore
             OrbitGen.shared.generate("b", style: 0)   // låt ringarna stå kvar på skärmbilden
             r["loopsOK"] = LoopsView.loops(p.S).count == 4 && LoopsView.name("fl:big:Pack/Loops/Kick Loop 120.wav") == "Kick Loop 120"
-            let keys = ["orbitOK", "loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
-            r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
-            if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
-                print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)
+            // Startern: SEQ.3:s egen sida i en dold WKWebView gör en ny idé (ackord och toner i synthspåren)
+            let notesBefore = (0..<4).reduce(0) { $0 + p.notes($1, 7).count + p.notes($1, 6).count }
+            var finished = false
+            let finish = {
+                guard !finished else { return }; finished = true
+                let keys = ["brainOK", "orbitOK", "loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
+                r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
+                if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
+                    print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)
+                }
+                // fönstret får stå kvar en stund så CI hinner ta en skärmbild
+                DispatchQueue.main.asyncAfter(deadline: .now() + 12) { exit(0) }
             }
-            // fönstret får stå kvar en stund så CI hinner ta en skärmbild
-            DispatchQueue.main.asyncAfter(deadline: .now() + 12) { exit(0) }
+            SEQ3Brain.shared.act("idea") { ok in
+                let names = StarterView.chordNames(p.S["stx"] as? [String: Any] ?? [:])
+                let notesAfter = (0..<4).reduce(0) { $0 + p.notes($1, 7).count + p.notes($1, 6).count }
+                r["brain"] = ["ok": ok, "chords": names, "msg": SEQ3Brain.shared.message, "notes": [notesBefore, notesAfter], "bpm": p.bpm]
+                r["brainOK"] = ok && !names.isEmpty && notesAfter > 0
+                finish()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { r["brainOK"] = r["brainOK"] ?? false; r["brain"] = r["brain"] ?? ["timeout": true, "msg": SEQ3Brain.shared.message]; finish() }
+
             })
         }
     }
