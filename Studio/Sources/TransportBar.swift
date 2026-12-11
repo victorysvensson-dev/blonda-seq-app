@@ -17,7 +17,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         bpmField.drawsBackground = true
         bpmField.backgroundColor = Theme.pill
         bpmField.textColor = Theme.text
-        bpmField.font = Theme.dot(17)
+        bpmField.font = Theme.dot(16)
         bpmField.alignment = .center
         bpmField.focusRingType = .none
         bpmField.delegate = self
@@ -148,17 +148,17 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         // swing och bpm som SEQ.3:s pills: − värde +
         x += 8
         func stepper(_ value: String, _ unit: String, _ id: String, field: Bool) {
-            let r = NSRect(x: x, y: cy - 17, width: 118, height: 34)
+            let r = NSRect(x: x, y: cy - 17, width: field ? 132 : 118, height: 34)
             Theme.drawPill(r)
-            for (dx, sign) in [(CGFloat(4), "−"), (CGFloat(88), "+")] {
+            for (dx, sign) in [(CGFloat(4), "−"), (r.width - 30, "+")] {
                 let b = NSRect(x: r.minX + dx, y: r.minY + 4, width: 26, height: 26)
                 NSColor(white: 1, alpha: 0.06).setFill(); NSBezierPath(ovalIn: b).fill()
                 Theme.draw(sign, at: NSPoint(x: b.midX, y: b.minY + 4), font: Theme.mono(13), color: Theme.text, center: true)
                 hits.append((b, id + (sign == "−" ? "-" : "+")))
             }
-            if field { bpmRect = NSRect(x: r.minX + 30, y: r.minY + 6, width: 34, height: 22) }
+            if field { bpmRect = NSRect(x: r.minX + 30, y: r.minY + 6, width: 44, height: 22) }
             else { Theme.draw(value, at: NSPoint(x: r.minX + 47, y: r.minY + 7), font: Theme.dot(17), color: Theme.text, center: true) }
-            Theme.draw(unit, at: NSPoint(x: r.minX + 66, y: r.minY + 12), font: Theme.mono(9), color: Theme.dim)
+            Theme.draw(unit, at: NSPoint(x: r.minX + (field ? 76 : 64), y: r.minY + 12), font: Theme.mono(9), color: Theme.dim)
             x = r.maxX + 6
         }
         let swing = num((p.S["master"] as? [String: Any])?["swing"], 0.12)

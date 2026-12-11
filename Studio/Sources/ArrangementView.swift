@@ -200,20 +200,26 @@ final class ArrangementView: NSView {
         let (m, s) = msRects(header: header, y: y)
         let mOn = p.isMuted(t), sOn = p.isSolo(t)
         (mOn ? Theme.red : Theme.panel2).setFill(); NSBezierPath(roundedRect: m, xRadius: 3, yRadius: 3).fill()
-        Theme.draw("M", at: NSPoint(x: m.midX, y: m.minY + 2), font: Theme.mono(10, medium: true), color: mOn ? Theme.bg : Theme.dim, center: true)
+        Theme.draw("m", at: NSPoint(x: m.midX, y: m.minY + 1), font: Theme.mono(10, medium: true), color: mOn ? Theme.bg : Theme.dim, center: true)
         (sOn ? Theme.accent : Theme.panel2).setFill(); NSBezierPath(roundedRect: s, xRadius: 3, yRadius: 3).fill()
-        Theme.draw("S", at: NSPoint(x: s.midX, y: s.minY + 2), font: Theme.mono(10, medium: true), color: sOn ? Theme.bg : Theme.dim, center: true)
+        Theme.draw("s", at: NSPoint(x: s.midX, y: s.minY + 1), font: Theme.mono(10, medium: true), color: sOn ? Theme.bg : Theme.dim, center: true)
     }
 
     private func drawRegion(_ r: NSRect, section s: Section, track t: Int, selected: Bool) {
-        let c = Theme.patternColor(s.p)
+        let c = Theme.track(t)   // klipp i spårets färg, som SEQ.3:s klipp
         let off = s.isMuted(t)
         let path = NSBezierPath(roundedRect: r, xRadius: 4, yRadius: 4)
         if off {
             Theme.line.setStroke(); path.lineWidth = 1; path.stroke()
             return
         }
-        c.withAlphaComponent(selected ? 0.42 : 0.18).setFill(); path.fill()
+        c.withAlphaComponent(selected ? 0.42 : 0.2).setFill(); path.fill()
+        // mönstrets bokstav i ruta (som SEQ.3:s A/B/C/D-märken)
+        if r.width > 22 && r.height > 18 {
+            let tag = NSRect(x: r.minX + 4, y: r.minY + 4, width: 12, height: 12)
+            Theme.patternColor(s.p).setFill(); NSBezierPath(roundedRect: tag, xRadius: 2, yRadius: 2).fill()
+            Theme.draw(Theme.patternLetters[s.p], at: NSPoint(x: tag.midX, y: tag.minY), font: Theme.mono(8.5, medium: true), color: Theme.bg, center: true)
+        }
         if selected { c.setStroke(); path.lineWidth = 1.5; path.stroke() }
         let stepW = barW / 16
         NSGraphicsContext.saveGraphicsState(); path.addClip()

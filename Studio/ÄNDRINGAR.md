@@ -18,3 +18,4 @@
 2026-12-11 · v16 · FX: SEQ.3:s effektrack – master och varje spår, upp till åtta effekter ur biblioteket (30 st), på/av, flytta, ta bort, alla rattar (beskrivningar ur SEQ.3, tools/studio_specs.py). Knappen SOUNDS heter nu LIBRARY.
 2026-12-11 · v17 · Polymeter: spårets längd (1–16 steg) som i SEQ.3 – dra strecket efter sista steget i trumstegen.
 2026-12-11 · v18 · Utseendet som SEQ.3: SEQ.3:s färger och spårfärger, huvudet (BLONDA + version, tid i prickfont, A–D-pill, arr/loop/+ part/new song, swing och bpm med −/+, runda ikonknappar för vyerna och spela), trumstegen som SEQ.3:s prickrutor med stegnummer, spårnamn i gemener med fyra mätarprickar.
+2026-12-11 · v19 · Klippen i arrangemanget har spårets färg med mönstrets bokstav, redigerarens huvud och generatorknappar i gemener som SEQ.3, bpm-rutan visar hela talet.
