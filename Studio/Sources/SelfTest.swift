@@ -129,7 +129,14 @@ enum SelfTest {
             if let root = main.window?.contentView {
                 r["layout"] = root.subviews.map { "\(type(of: $0)) \(NSStringFromRect($0.frame)) hidden=\($0.isHidden)" } + ["window \(NSStringFromRect(root.bounds))"]
                 let t = main.transport.frame
-                r["layoutOK"] = !main.transport.isHidden && abs(t.height - 64) < 1 && t.width <= root.bounds.width + 1 && t.width > 500
+                // ritar huvudet något? (räkna ljusa punkter i en bild av det)
+                var lit = 0
+                if let rep = main.transport.bitmapImageRepForCachingDisplay(in: main.transport.bounds) {
+                    main.transport.cacheDisplay(in: main.transport.bounds, to: rep)
+                    for y in stride(from: 0, to: rep.pixelsHigh, by: 2) { for x in stride(from: 0, to: rep.pixelsWide, by: 2) { if let c = rep.colorAt(x: x, y: y), c.brightnessComponent > 0.5 { lit += 1 } } }
+                }
+                r["transportLit"] = lit
+                r["layoutOK"] = lit > 200 && !main.transport.isHidden && abs(t.height - 64) < 1 && t.width <= root.bounds.width + 1 && t.width > 500
             }
             let keys = ["layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }

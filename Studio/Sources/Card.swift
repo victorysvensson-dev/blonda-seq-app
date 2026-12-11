@@ -22,8 +22,6 @@ final class CardView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         addSubview(content)
-        content.wantsLayer = true
-        content.layer?.masksToBounds = true
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: StudioProject.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: StudioProject.selectionChanged, object: nil)
     }

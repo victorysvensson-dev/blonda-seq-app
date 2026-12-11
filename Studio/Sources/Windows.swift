@@ -149,6 +149,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     func didShow() {
         if split.subviews.count == 2, split.subviews[1].frame.height < 200 { split.setPosition(split.bounds.height * 0.42, ofDividerAt: 0) }
         layoutDeck()
+        transport.needsDisplay = true
         PlayClock.shared.start(on: arrange)
         window?.initialFirstResponder = arrange
         window?.makeFirstResponder(arrange)   // inte tempofältet: då skulle mellanslag skriva i fältet i stället för att spela
