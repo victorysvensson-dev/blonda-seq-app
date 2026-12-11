@@ -73,6 +73,11 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
         let t = p.editTrack
         let canUse = !Tracks.isMel(t) && list.selected >= 0 && list.selected < list.items.count
         btn("USE ON \(Tracks.isMel(t) ? "A DRUM TRACK" : Tracks.name(t))", "use", on: canUse)
+        let selItem = list.selected >= 0 && list.selected < list.items.count ? list.items[list.selected] : nil
+        if let it = selItem, it.loop {
+            x += 4
+            for k in 0..<4 { btn("LOOP \(k + 1)", "loop\(k)", on: loopSid(k) == it.id) }
+        }
         // status + mappen
         var rx = bounds.maxX - 12
         for (title, id) in [("FOLDER…", "folder"), ("RESCAN", "rescan")] {
@@ -102,6 +107,7 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
         case "loops": loops = true; refilter()
         case "allk": loops = nil; refilter()
         case "use": useSelected()
+        case "loop0", "loop1", "loop2", "loop3": useAsLoop(Int(id.dropFirst(4)) ?? 0)
         case "rescan": lib.scan(force: true)
         case "folder":
             let o = NSOpenPanel(); o.canChooseDirectories = true; o.canChooseFiles = false; o.message = "Choose your sample library folder (e.g. Downloads/packs)"
@@ -116,6 +122,7 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
     private var previewId: String?
     private var previewGen = 0
     private var norms: [String: Double] = [:]
+    private var durs: [String: Double] = [:]
     func preview(_ it: PacksLibrary.Item) {
         guard let url = lib.url(forId: it.id) else { return }
         let e = StudioEngine.shared()
@@ -129,6 +136,7 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
                 if let old = self.previewId, old != it.id, !self.projectUses(old) { e.removeSample(old) }
                 let peak = Self.peak(l, rr)
                 let norm = min(4, 0.89 / max(peak, 1e-4)); self.norms[it.id] = norm
+                self.durs[it.id] = Double(l.count / 4) / sr
                 if !e.hasSample(it.id) { e.addSample(it.id, left: l, right: rr) }
                 self.previewId = it.id
                 e.previewSample(it.id, rate: 1, gain: Float(norm * 0.8))
@@ -143,7 +151,39 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
     }
     private func projectUses(_ id: String) -> Bool {
         let dk = p.S["dk"] as? [String: Any] ?? [:]
-        return dk.values.contains { ($0 as? String) == "smp:" + id }
+        if dk.values.contains(where: { ($0 as? String) == "smp:" + id }) { return true }
+        return (0..<4).contains { loopSid($0) == id }
+    }
+    private func loopSid(_ k: Int) -> String? { ((p.S["loops"] as? [Any])?[safe: k] as? [String: Any])?["sid"] as? String }
+    /// En loop ur biblioteket i SEQ.3:s loopplats k (S.loops[k]); tempot läses ur filnamnet, annars gissas det ur längden
+    /// (som SEQ.3 guessTempo: 1, 2, 4, 8 eller 16 takter närmast 120 BPM). Motorn anpassar loopen till låtens tempo.
+    func useAsLoop(_ k: Int) {
+        guard list.selected >= 0, list.selected < list.items.count else { return }
+        let it = list.items[list.selected]
+        let dur = durs[it.id] ?? 0
+        var bars = 1, bpm = Double(it.bpm)
+        if dur > 0 {
+            if bpm >= 60 { bars = max(1, Int((dur * bpm / 240).rounded())); bpm = 240 * Double(bars) / dur }
+            else {
+                var best = (1, 120.0, 99.0)
+                for b in [1, 2, 4, 8, 16] { let t = 240 * Double(b) / dur; let sc = abs(log2(t / 120)); if t >= 68 && t <= 185 && sc < best.2 { best = (b, t, sc) } }
+                bars = best.0; bpm = best.1
+            }
+        } else if bpm < 60 { bpm = 120 }
+        p.checkpoint()
+        p.edit { S in
+            var loops = S["loops"] as? [Any] ?? []
+            while loops.count < 4 { loops.append(["sid": "", "on": 1, "vol": 0.8, "bars": 0] as [String: Any]) }
+            var L = loops[k] as? [String: Any] ?? [:]
+            L["sid"] = it.id; L["on"] = 1; L["bars"] = bars; if L["vol"] == nil { L["vol"] = 0.8 }
+            L.removeValue(forKey: "_rate"); L.removeValue(forKey: "_sb"); L.removeValue(forKey: "_sbk")
+            loops[k] = L; S["loops"] = loops
+            var meta = S["_smpMeta"] as? [String: Any] ?? [:]
+            meta[it.id] = ["norm": self.norms[it.id] ?? 1, "bpm": bpm, "bars": bars]
+            S["_smpMeta"] = meta
+        }
+        p.commit()
+        needsDisplay = true
     }
     func useSelected() {
         let t = p.editTrack
@@ -219,3 +259,5 @@ final class SoundListView: NSView {
         browser?.preview(items[selected])
     }
 }
+
+extension Array { subscript(safe i: Int) -> Element? { i >= 0 && i < count ? self[i] : nil } }
