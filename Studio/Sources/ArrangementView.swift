@@ -5,7 +5,8 @@ import AppKit
 /// under; alt-klick tystar/startar spåret i den delen; dra delens högra kant för att ändra längden.
 /// Linjalen: klick sätter var uppspelningen börjar. Spårhuvudet till vänster: M (tysta) och S (solo).
 final class ArrangementView: NSView {
-    static let headerW: CGFloat = 170, rulerH: CGFloat = 22, secH: CGFloat = 24, rowH: CGFloat = 30
+    static let headerW: CGFloat = 170, rulerH: CGFloat = 22, secH: CGFloat = 24, rowH: CGFloat = 30, energyH: CGFloat = 46
+    static var topH: CGFloat { rulerH + secH + energyH }
     var barW: CGFloat = 36 { didSet { updateSize(); needsDisplay = true } }
 
     private var p: StudioProject { StudioProject.current }
@@ -33,7 +34,7 @@ final class ArrangementView: NSView {
     func updateSize() {
         let bars = max(p.totalBars, 8)
         let w = Self.headerW + CGFloat(bars) * barW + 240
-        let h = Self.rulerH + Self.secH + CGFloat(p.visibleTracks.count) * Self.rowH + 40
+        let h = Self.topH + CGFloat(p.visibleTracks.count) * Self.rowH + 40
         let sv = enclosingScrollView?.contentSize ?? .zero
         let size = NSSize(width: max(w, sv.width), height: max(h, sv.height))
         if frame.size != size { setFrameSize(size) }
@@ -63,8 +64,8 @@ final class ArrangementView: NSView {
         Theme.bg.setFill(); dirtyRect.fill()
         let secs = p.sections
         let tracks = p.visibleTracks
-        let top = vr.minY + Self.rulerH + Self.secH   // första spårraden (spåren rullar under linjalen)
-        let gridTop = Self.rulerH + Self.secH
+        let top = vr.minY + Self.topH   // första spårraden (spåren rullar under linjalen)
+        let gridTop = Self.topH
         let total = p.totalBars
 
         // spårrader
@@ -97,7 +98,7 @@ final class ArrangementView: NSView {
         }
 
         // linjal + delar (fast överst)
-        Theme.panel.setFill(); NSRect(x: vr.minX, y: vr.minY, width: vr.width, height: Self.rulerH + Self.secH).fill()
+        Theme.panel.setFill(); NSRect(x: vr.minX, y: vr.minY, width: vr.width, height: Self.topH).fill()
         for b in 0..<max(total, 8) {
             let x = barX(Double(b))
             if x < vr.minX + Self.headerW - barW || x > vr.maxX { continue }
@@ -117,7 +118,8 @@ final class ArrangementView: NSView {
             Theme.draw(label, at: NSPoint(x: r.minX + 6, y: r.minY + 3), font: Theme.mono(10.5, medium: true), color: sel ? Theme.bg : c, maxWidth: r.width - 12)
             (sel ? Theme.bg : c).withAlphaComponent(0.5).setFill(); NSRect(x: r.maxX - 4, y: r.minY + 5, width: 1.5, height: r.height - 10).fill()   // grepp för längden
         }
-        Theme.line.setFill(); NSRect(x: vr.minX, y: vr.minY + Self.rulerH + Self.secH - 1, width: vr.width, height: 1).fill()
+        drawEnergy(vr)
+        Theme.line.setFill(); NSRect(x: vr.minX, y: vr.minY + Self.topH - 1, width: vr.width, height: 1).fill()
 
         // spårhuvuden (fast till vänster)
         Theme.panel.setFill(); NSRect(x: vr.minX, y: vr.minY, width: Self.headerW, height: vr.height).fill()
@@ -132,9 +134,61 @@ final class ArrangementView: NSView {
             drawMS(header: vr.minX, y: y, t: t)
             Theme.line.setFill(); NSRect(x: vr.minX, y: y + Self.rowH - 0.5, width: Self.headerW, height: 0.5).fill()
         }
-        Theme.panel.setFill(); NSRect(x: vr.minX, y: vr.minY, width: Self.headerW, height: Self.rulerH + Self.secH).fill()
+        Theme.panel.setFill(); NSRect(x: vr.minX, y: vr.minY, width: Self.headerW, height: Self.topH).fill()
         Theme.draw("TRACKS", at: NSPoint(x: vr.minX + 12, y: vr.minY + 15), font: Theme.mono(10), color: Theme.faint)
+        Theme.draw("Energy", at: NSPoint(x: vr.minX + 12, y: vr.minY + Self.rulerH + Self.secH + 15), font: Theme.mono(11), color: Theme.dim)
         Theme.line.setFill(); NSRect(x: vr.minX + Self.headerW - 1, y: vr.minY, width: 1, height: vr.height).fill()
+    }
+
+    /// Energin i en del: hur stor del av de synliga spåren som spelar något där (inte tystade, har toner/steg).
+    private func energy(_ s: Section) -> Double {
+        let tr = p.visibleTracks
+        guard !tr.isEmpty else { return 0 }
+        var on = 0.0
+        for t in tr where !p.isMuted(t) && !s.isMuted(t) {
+            let has = Tracks.isMel(t) ? !p.notes(s.p, t).isEmpty : (0..<16).contains { p.stepValue(s.p, t, $0) > 0 }
+            if has { on += Tracks.isMel(t) ? 1.2 : 1 }
+        }
+        return min(1, on / (Double(tr.count) * 0.75))
+    }
+    /// Energikurvan (FLÖDE-planen) i Slate + Ash-stil: ett prickrutnät och en kurva av små fyrkanter, en per taktfjärdedel.
+    /// Lila när energin stiger, rosa när den sjunker, vit där den står still. Följer delarna och vilka spår som spelar.
+    private func drawEnergy(_ vr: NSRect) {
+        let top = vr.minY + Self.rulerH + Self.secH, h = Self.energyH
+        Theme.bg.setFill(); NSRect(x: vr.minX, y: top, width: vr.width, height: h).fill()
+        let secs = p.sections
+        let lilac = NSColor(srgbRed: 0.69, green: 0.63, blue: 1, alpha: 1)
+        // prickrutnät
+        NSColor(white: 1, alpha: 0.09).setFill()
+        let step = max(6, barW / 4)
+        var gx = Self.headerW
+        while gx < vr.maxX { if gx >= vr.minX + Self.headerW - 1 { for gy in stride(from: top + 6, through: top + h - 6, by: 8) { NSRect(x: gx - 0.75, y: gy - 0.75, width: 1.5, height: 1.5).fill() } }; gx += step }
+        guard !secs.isEmpty else { return }
+        // energi per del → mjuk kurva mellan delarnas mitt
+        var pts: [(Double, Double)] = []   // (takt, energi)
+        var acc = 0
+        for s in secs { pts.append((Double(acc) + Double(s.bars) / 2, energy(s))); acc += s.bars }
+        let total = Double(acc)
+        func value(_ b: Double) -> Double {
+            if b <= pts[0].0 { return pts[0].1 }
+            if b >= pts[pts.count - 1].0 { return pts[pts.count - 1].1 }
+            for i in 1..<pts.count where b <= pts[i].0 {
+                let a = pts[i - 1], z = pts[i], t = (b - a.0) / max(1e-6, z.0 - a.0), sm = t * t * (3 - 2 * t)
+                return a.1 + (z.1 - a.1) * sm
+            }
+            return pts[pts.count - 1].1
+        }
+        var b = 0.0
+        while b < total {
+            let x = barX(b)
+            if x >= vr.minX + Self.headerW && x <= vr.maxX {
+                let v = value(b + 0.125), d = value(b + 0.375) - value(b - 0.125)
+                let y = top + h - 7 - CGFloat(v) * (h - 14)
+                (d > 0.004 ? lilac : d < -0.004 ? Theme.pink : NSColor(white: 0.92, alpha: 1)).setFill()
+                NSRect(x: x - 1.75, y: y - 1.75, width: 3.5, height: 3.5).fill()
+            }
+            b += 0.25
+        }
     }
 
     private func msRects(header: CGFloat, y: CGFloat) -> (NSRect, NSRect) {
@@ -190,7 +244,7 @@ final class ArrangementView: NSView {
 
     // MARK: mus
     private func trackAt(_ y: CGFloat) -> Int? {
-        let r = Int(floor((y - Self.rulerH - Self.secH) / Self.rowH))
+        let r = Int(floor((y - Self.topH) / Self.rowH))
         let tr = p.visibleTracks
         return r >= 0 && r < tr.count ? tr[r] : nil
     }
@@ -213,7 +267,7 @@ final class ArrangementView: NSView {
             if inRuler || inSecs { return }
             guard let t = trackAt(pt.y) else { return }
             let row = p.visibleTracks.firstIndex(of: t) ?? 0
-            let (m, s) = msRects(header: vr.minX, y: Self.rulerH + Self.secH + CGFloat(row) * Self.rowH)
+            let (m, s) = msRects(header: vr.minX, y: Self.topH + CGFloat(row) * Self.rowH)
             if m.contains(pt) { p.checkpoint(); p.setMuted(t, !p.isMuted(t)); p.commit(); return }
             if s.contains(pt) { p.checkpoint(); p.setSolo(t, !p.isSolo(t)); p.commit(); return }
             p.editTrack = t
@@ -228,6 +282,7 @@ final class ArrangementView: NSView {
             drag = .ruler
             return
         }
+        if !inRuler && !inSecs && pt.y < vr.minY + Self.topH { return }   // energikurvan (visning)
         if inSecs {
             guard let i = sectionAt(pt.x) else { return }
             let r = sectionRect(i, top: vr.minY + Self.rulerH)
@@ -292,7 +347,7 @@ final class ArrangementView: NSView {
             it.tag = k; it.target = self; it.state = p.sections[i].p == k ? .on : .off; m.addItem(it)
         }
         m.addItem(.separator())
-        if pt.y >= visibleRect.minY + Self.rulerH + Self.secH, let t = trackAt(pt.y) {
+        if pt.y >= visibleRect.minY + Self.topH, let t = trackAt(pt.y) {
             let it = NSMenuItem(title: p.sections[i].isMuted(t) ? "Play \(Tracks.name(t)) in This Section" : "Mute \(Tracks.name(t)) in This Section", action: #selector(toggleMuteHere(_:)), keyEquivalent: "")
             it.tag = t; it.target = self; m.addItem(it); m.addItem(.separator())
         }
