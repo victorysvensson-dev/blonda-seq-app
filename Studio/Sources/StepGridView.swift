@@ -56,6 +56,9 @@ final class StepGridView: NSView {
                 let base: NSColor = s / 4 % 2 == 0 ? Theme.panel2 : Theme.panel
                 (v == 0 ? base : c.withAlphaComponent(v == 2 ? 1 : 0.5)).setFill()
                 NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill()
+                let c = p.cell(pat, t, s)
+                if v > 0, num(c["r"], 1) > 1 { Theme.draw("\(Int(num(c["r"], 1)))×", at: NSPoint(x: rr.midX, y: rr.minY + 4), font: Theme.mono(9, medium: true), color: Theme.bg, center: true) }
+                if v > 0, num(c["p"], 1) < 1 { Theme.bg.withAlphaComponent(0.55).setFill(); NSRect(x: rr.minX + 3, y: rr.maxY - 4, width: (rr.width - 6) * CGFloat(num(c["p"], 1)), height: 2).fill() }
                 if s == playCol { Theme.text.withAlphaComponent(v > 0 ? 0.55 : 0.12).setFill(); NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill() }
             }
         }
@@ -70,7 +73,20 @@ final class StepGridView: NSView {
         return s >= 0 && s < 16 ? (drums[r], s) : nil
     }
 
+    override func rightMouseDown(with event: NSEvent) { openInspector(event) }
+    /// Steg-inspektören (SEQ.3 134) i en popover vid steget.
+    private func openInspector(_ event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        guard let h = hit(pt), h.1 >= 0 else { return }
+        let (t, s) = h
+        p.editTrack = t
+        if p.stepValue(p.editPattern, t, s) == 0 { p.checkpoint(); p.setStep(p.editPattern, t, s, 1); p.commit() }   // som SEQ.3: ett tomt steg slås på
+        let vc = NSViewController(); vc.view = StepInspectorView(pattern: p.editPattern, track: t, step: s)
+        let pop = NSPopover(); pop.contentViewController = vc; pop.behavior = .transient; pop.appearance = NSAppearance(named: .darkAqua)
+        if let row = p.visibleDrums.firstIndex(of: t) { pop.show(relativeTo: cellRect(row, s), of: self, preferredEdge: .maxY) }
+    }
     override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control) { openInspector(event); return }
         let pt = convert(event.locationInWindow, from: nil)
         guard let h = hit(pt) else { return }
         let (t, s) = h

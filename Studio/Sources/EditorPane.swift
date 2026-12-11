@@ -99,7 +99,7 @@ final class EditorHeader: NSView {
             if let k = Generator.shared.keyName { Theme.draw(k, at: NSPoint(x: x + 4, y: 11), font: Theme.mono(11, medium: true), color: Theme.dim); x += 40 }
         }
         let hint = mel ? "double-click or cmd-click: add  ·  drag: move  ·  alt-drag: copy  ·  edge: length  ·  ctrl: fine grid"
-                       : "click: on / accent / off  ·  drag: paint  ·  click a name: listen"
+                       : "click: on / accent / off  ·  drag: paint  ·  right-click: step inspector  ·  click a name: listen"
         Theme.draw(hint, at: NSPoint(x: x + 20, y: 11), font: Theme.mono(10), color: Theme.faint, maxWidth: max(0, bounds.width - x - 30))
     }
 
