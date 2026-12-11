@@ -105,3 +105,5 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 4. **Simple (enkel)**: ~~recepten och kedjan~~ klart i v307; ~~instrumenten~~ klart i v308, ~~modulation och glid~~ i v310; sedan Starter-modulen.
 5. ~~Inspelade rattrörelser~~ klart i v311, ~~arrangemang~~ i v312, ~~glitch-sekvens och pads~~ i v313; ~~note repeat~~ i v313, ~~spår utanför glitch~~ i v314.
 6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319, ~~Sample+:s efterkedja~~ i v320, ~~chip-envelopen~~ i v321, ~~grime-modulationen~~ i v323, ~~clips~~ i v324.
+
+- (dec 2026, Core) Exporten tar med Wave-ljuden (Host::waveClone i exportPrepare) – förut blev Wave-spår tysta i exporten. Gäller SEQ.3-appen från nästa bygge och STUDIO v6.
