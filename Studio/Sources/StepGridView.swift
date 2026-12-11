@@ -7,7 +7,7 @@ final class StepGridView: NSView {
     /// Kompakt som SEQ.3:s pattern-kort. `melodic`: synthspårens rader (synths-kortet), där en tänd ruta är en ton som börjar på steget; klick väljer spåret för pianorullen.
     var nameW: CGFloat = 96, rowH: CGFloat = 26
     var melodic = false
-    private var rows: [Int] { melodic ? p.visibleTracks.filter { Tracks.isMel($0) } : rows }
+    private var rows: [Int] { melodic ? p.visibleTracks.filter { Tracks.isMel($0) } : p.visibleDrums }
     private var p: StudioProject { StudioProject.current }
     private var paint: Int?
     private var painted = Set<Int>()
