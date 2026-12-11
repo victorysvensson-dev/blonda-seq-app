@@ -2,12 +2,14 @@ import AppKit
 
 /// Huvudfönstret: transport överst, arrangemanget i mitten, redigeraren (eller mixern) under.
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitViewDelegate {
+    static let openSound = Notification.Name("StudioOpenSound")
     let transport = TransportBar(frame: .zero)
     let arrange = ArrangementView(frame: NSRect(x: 0, y: 0, width: 1200, height: 600))
     private let arrangeScroll = NSScrollView()
     let editor = EditorPane(frame: .zero)
     private let mixer = MixerView(frame: .zero)
     let sounds = SoundBrowserView(frame: .zero)
+    let soundEd = SoundEditorView(frame: .zero)
     private let split = NSSplitView()
     private let bottom = NSView()
     /// Vad nedre delen visar: "editor", "mixer" eller "sounds".
@@ -47,6 +49,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         bottom.addSubview(editor)
         bottom.addSubview(mixer)
         bottom.addSubview(sounds)
+        bottom.addSubview(soundEd)
+        soundEd.isHidden = true
         mixer.isHidden = true
         sounds.isHidden = true
         split.autosaveName = "StudioSplit"
@@ -67,6 +71,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         ])
         transport.onBottom = { [weak self] m in self?.showBottom(m) }
         NotificationCenter.default.addObserver(self, selector: #selector(updateTitle), name: StudioProject.changed, object: nil)
+        NotificationCenter.default.addObserver(forName: Self.openSound, object: nil, queue: .main) { [weak self] _ in if self?.bottomMode != "sound" { self?.showBottom("sound") } }
         w.center()
         updateTitle()
     }
@@ -96,13 +101,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         bottomMode = bottomMode == m ? "editor" : m
         mixer.isHidden = bottomMode != "mixer"
         sounds.isHidden = bottomMode != "sounds"
+        soundEd.isHidden = bottomMode != "sound"
         editor.isHidden = bottomMode != "editor"
         if bottomMode != "sounds" { sounds.stopPreview() }
         transport.bottomMode = bottomMode
         layoutBottom()
     }
     private func layoutBottom() {
-        for v in [editor, mixer, sounds] as [NSView] { v.frame = bottom.bounds; v.autoresizingMask = [.width, .height] }
+        for v in [editor, mixer, sounds, soundEd] as [NSView] { v.frame = bottom.bounds; v.autoresizingMask = [.width, .height] }
     }
 
     func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { 140 }

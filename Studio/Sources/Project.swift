@@ -51,6 +51,7 @@ final class StudioProject {
     private var wrapper: [String: Any]?
     var fileURL: URL?
     private(set) var dirty = false
+    private var savedDepth = 0   // hur många ångra-steg som fanns när filen sparades/öppnades
     private var undoStack: [Data] = [], redoStack: [Data] = []
     private var enginePending = false
 
@@ -86,7 +87,7 @@ final class StudioProject {
     func replace(S newS: [String: Any], wrapper w: [String: Any]?, url: URL?) {
         S = newS; wrapper = w; fileURL = url
         normalize()
-        undoStack.removeAll(); redoStack.removeAll(); dirty = false
+        undoStack.removeAll(); redoStack.removeAll(); dirty = false; savedDepth = 0
         editPattern = pattern; selectedSection = 0
         var err: NSString?
         if !StudioEngine.shared().loadJSON(engineJSON(), error: &err) { NSLog("STUDIO: %@", (err ?? "") as String) }
@@ -133,7 +134,7 @@ final class StudioProject {
         if top["name"] == nil { top["name"] = fileURL?.deletingPathExtension().deletingPathExtension().lastPathComponent ?? "STUDIO" }
         return try JSONSerialization.data(withJSONObject: top, options: [.sortedKeys])
     }
-    func markSaved(_ url: URL) { fileURL = url; dirty = false; NotificationCenter.default.post(name: Self.changed, object: self) }
+    func markSaved(_ url: URL) { fileURL = url; dirty = false; savedDepth = undoStack.count; NotificationCenter.default.post(name: Self.changed, object: self) }
 
     func engineJSON() -> String {
         guard let d = try? JSONSerialization.data(withJSONObject: S), let s = String(data: d, encoding: .utf8) else { return "{}" }
@@ -160,6 +161,7 @@ final class StudioProject {
     private func apply(_ d: Data) {
         guard let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
         S = o; normalize(); commit()
+        if undoStack.count == savedDepth { dirty = false; NotificationCenter.default.post(name: Self.changed, object: self) }   // tillbaka där filen sparades
     }
 
     /// Efter en ändring: motorn får projektet (samlas till en gång per varv i huvudloopen), vyerna ritas om.

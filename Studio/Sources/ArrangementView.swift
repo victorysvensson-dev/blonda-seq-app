@@ -272,6 +272,7 @@ final class ArrangementView: NSView {
             if m.contains(pt) { p.checkpoint(); p.setMuted(t, !p.isMuted(t)); p.commit(); return }
             if s.contains(pt) { p.checkpoint(); p.setSolo(t, !p.isSolo(t)); p.commit(); return }
             p.editTrack = t
+            if event.clickCount == 2 { NotificationCenter.default.post(name: MainWindowController.openSound, object: nil) }   // dubbelklick på namnet: spårets ljud
             if let i = p.sections.indices.contains(p.selectedSection) ? p.selectedSection : nil, p.arrOn { p.editPattern = p.sections[i].p } else { p.editPattern = p.pattern }
             return
         }
