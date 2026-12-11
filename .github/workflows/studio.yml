@@ -40,6 +40,8 @@ jobs:
           sleep 12
           screencapture -x ../studio-out/studio.png || true
           for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          # hänger appen: spara var huvudtråden står (hang.txt) innan den stängs
+          if kill -0 $pid 2>/dev/null; then sample $pid 3 -file ../studio-out/hang.txt >/dev/null 2>&1 || true; fi
           kill $pid 2>/dev/null || true
           sed -n '/STUDIO-SELFTEST-BEGIN/,/STUDIO-SELFTEST-END/p' ../studio-out/stdout.txt | sed '1d;$d' > ../studio-out/selftest.json
           cat ../studio-out/selftest.json

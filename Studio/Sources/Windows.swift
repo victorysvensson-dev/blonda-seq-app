@@ -123,7 +123,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     required init?(coder: NSCoder) { fatalError() }
 
     /// Korten placeras som i SEQ.3: marginal 14, mellanrum 12.
+    private var layingOut = false
     private func layoutDeck() {
+        guard !layingOut else { return }   // ramändringar nedan får inte starta en ny placering mitt i
+        layingOut = true; defer { layingOut = false }
         let b = deck.bounds, m: CGFloat = 14, gap: CGFloat = 12
         let lw = min(560, max(430, b.width * 0.34))
         let h = b.height - 2 * m
