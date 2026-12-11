@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TestFlight / Mac App Store: Apples sandlåda. Projektfiler öppnas/sparas där användaren väljer; packs ligger i
+     Hämtade filer (~/Downloads/packs); Serum 2-ljuden i /Library/Audio/Presets (bara läsa); egna mappar via bokmärken. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key><true/>
+	<key>com.apple.security.files.user-selected.read-write</key><true/>
+	<key>com.apple.security.files.bookmarks.app-scope</key><true/>
+	<key>com.apple.security.files.downloads.read-only</key><true/>
+	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+	<array><string>/Library/Audio/Presets/</string></array>
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+	<array><string>/Developer/SEQ3/Shell/Web/blonda-pack/</string><string>/Library/Audio/Presets/</string></array>
+</dict>
+</plist>

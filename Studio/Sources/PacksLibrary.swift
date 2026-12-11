@@ -19,9 +19,9 @@ final class PacksLibrary {
     private(set) var scanned = 0
     private let queue = DispatchQueue(label: "se.blonda.studio.packs", qos: .userInitiated)
 
-    static let defaultRoot = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads/packs", isDirectory: true)
-    var root: URL { UserDefaults.standard.string(forKey: "packsRoot").map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Self.defaultRoot }
-    func setRoot(_ u: URL) { UserDefaults.standard.set(u.path, forKey: "packsRoot"); items = []; scan(force: true) }
+    static let defaultRoot = FolderAccess.realHome.appendingPathComponent("Downloads/packs", isDirectory: true)
+    var root: URL { FolderAccess.resolve("packsRoot") ?? Self.defaultRoot }
+    func setRoot(_ u: URL) { FolderAccess.remember(u, key: "packsRoot"); items = []; scan(force: true) }
     var rootExists: Bool { var d: ObjCBool = false; return FileManager.default.fileExists(atPath: root.path, isDirectory: &d) && d.boolValue }
 
     private static var cacheURL: URL {

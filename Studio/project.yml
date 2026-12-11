@@ -39,6 +39,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.music
         LSMinimumSystemVersion: "14.0"
+        ITSAppUsesNonExemptEncryption: false
         NSPrincipalClass: NSApplication
         NSHighResolutionCapable: true
         NSSupportsAutomaticTermination: false
@@ -48,7 +49,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: se.blonda.studio
         PRODUCT_NAME: STUDIO
         MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "9"
+        CURRENT_PROJECT_VERSION: "10"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Studio-Bridging-Header.h
         HEADER_SEARCH_PATHS: ["$(PROJECT_DIR)/../Core/include", "$(PROJECT_DIR)/../External/blonda-motor/include", "$(PROJECT_DIR)/../External/blonda-motor/motorer"]
         CLANG_CXX_LANGUAGE_STANDARD: c++17
@@ -56,3 +57,4 @@ targets:
         OTHER_LDFLAGS: -lc++
         ENABLE_HARDENED_RUNTIME: NO
         COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

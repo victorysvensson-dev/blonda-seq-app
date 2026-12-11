@@ -6,12 +6,14 @@ def KEY():
 def tok():
     return jwt.encode({"iss": os.environ["I"], "iat": int(time.time()), "exp": int(time.time()) + 1100, "aud": "appstoreconnect-v1"},
                       KEY(), algorithm="ES256", headers={"kid": os.environ["K"], "typ": "JWT"})
+BUNDLE = os.environ.get("ASC_BUNDLE", "se.blonda.seq3")   # (STUDIO) ASC_BUNDLE=se.blonda.studio ASC_MAC=1 for the Mac app
+MAC = os.environ.get("ASC_MAC") == "1"
 def api(method, path, body=None):
     r = requests.request(method, "https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + tok(), "Content-Type": "application/json"},
                          data=json.dumps(body) if body else None)
     return r.status_code, (r.json() if r.content else {})
 if sys.argv[1] == "check":
-    for p in ["/v1/apps?fields[apps]=bundleId", "/v1/certificates?fields[certificates]=certificateType,displayName,expirationDate", "/v1/bundleIds?filter[identifier]=se.blonda.seq3", "/v1/profiles?fields[profiles]=name,profileType,profileState"]:
+    for p in ["/v1/apps?fields[apps]=bundleId", "/v1/certificates?fields[certificates]=certificateType,displayName,expirationDate", "/v1/bundleIds?filter[identifier]=" + BUNDLE, "/v1/profiles?fields[profiles]=name,profileType,profileState"]:
         s, j = api("GET", p)
         print(p, s, json.dumps([d.get("attributes") for d in j.get("data", [])]) if s == 200 else json.dumps(j.get("errors"))[:400])
 if sys.argv[1] == "setup":
@@ -23,22 +25,45 @@ if sys.argv[1] == "setup":
     if s >= 300: sys.exit("certificate: %s %s" % (s, j.get("errors")))
     cid = j["data"]["id"]; open(f"{out}/cert.der", "wb").write(base64.b64decode(j["data"]["attributes"]["certificateContent"]))
     json.dump({"cert": cid}, open(f"{out}/ids.json", "w"))
-    s, j = api("GET", "/v1/bundleIds?filter[identifier]=se.blonda.seq3")
-    bid = next(d["id"] for d in j["data"] if d["attributes"]["identifier"] == "se.blonda.seq3")
-    name = "SEQ3 CI %d" % int(time.time())
-    s, j = api("POST", "/v1/profiles", {"data": {"type": "profiles", "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
+    ids = {"cert": cid}
+    if MAC:   # the Mac App Store also wants the .pkg signed: an installer certificate (same key)
+        s, j = api("POST", "/v1/certificates", {"data": {"type": "certificates", "attributes": {"certificateType": "MAC_INSTALLER_DISTRIBUTION", "csrContent": open(f"{out}/c.csr").read()}}})
+        if s >= 300: sys.exit("installer certificate: %s %s" % (s, j.get("errors")))
+        ids["icert"] = j["data"]["id"]; open(f"{out}/icert.der", "wb").write(base64.b64decode(j["data"]["attributes"]["certificateContent"]))
+        json.dump(ids, open(f"{out}/ids.json", "w"))
+    s, j = api("GET", "/v1/bundleIds?filter[identifier]=" + BUNDLE)
+    match = [d["id"] for d in j.get("data", []) if d["attributes"]["identifier"] == BUNDLE]
+    if not match:   # register the bundle id once (the app record itself is made on the App Store Connect website)
+        s, j = api("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": BUNDLE, "name": "BLONDA STUDIO" if MAC else BUNDLE, "platform": "MAC_OS" if MAC else "IOS"}}})
+        if s >= 300: sys.exit("bundle id: %s %s" % (s, j.get("errors")))
+        match = [j["data"]["id"]]
+    bid = match[0]
+    name = ("STUDIO CI %d" if MAC else "SEQ3 CI %d") % int(time.time())
+    s, j = api("POST", "/v1/profiles", {"data": {"type": "profiles", "attributes": {"name": name, "profileType": "MAC_APP_STORE" if MAC else "IOS_APP_STORE"},
                "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}, "certificates": {"data": [{"type": "certificates", "id": cid}]}}}})
     if s >= 300: sys.exit("profile: %s %s" % (s, j.get("errors")))
-    open(f"{out}/app.mobileprovision", "wb").write(base64.b64decode(j["data"]["attributes"]["profileContent"]))
-    json.dump({"cert": cid, "profile": j["data"]["id"], "name": name, "uuid": j["data"]["attributes"]["uuid"]}, open(f"{out}/ids.json", "w"))
+    open(f"{out}/app.mobileprovision" if not MAC else f"{out}/app.provisionprofile", "wb").write(base64.b64decode(j["data"]["attributes"]["profileContent"]))
+    ids.update({"profile": j["data"]["id"], "name": name, "uuid": j["data"]["attributes"]["uuid"]})
+    json.dump(ids, open(f"{out}/ids.json", "w"))
     print("certificate", cid, "profile", name)
 if sys.argv[1] == "cleanup":
     try: ids = json.load(open(sys.argv[2] + "/ids.json"))
     except Exception: sys.exit(0)
     if ids.get("profile"): print("delete profile", api("DELETE", "/v1/profiles/" + ids["profile"])[0])
     if ids.get("cert"): print("revoke certificate", api("DELETE", "/v1/certificates/" + ids["cert"])[0])
+    if ids.get("icert"): print("revoke installer certificate", api("DELETE", "/v1/certificates/" + ids["icert"])[0])
+if sys.argv[1] == "register":   # make sure the bundle id exists (so the app can be created on the website with it)
+    s, j = api("GET", "/v1/bundleIds?filter[identifier]=" + BUNDLE)
+    if any(d["attributes"]["identifier"] == BUNDLE for d in j.get("data", [])): print("bundle id exists:", BUNDLE)
+    else:
+        s, j = api("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": BUNDLE, "name": "BLONDA STUDIO" if MAC else BUNDLE, "platform": "MAC_OS" if MAC else "IOS"}}})
+        print("registered", BUNDLE, s, "" if s < 300 else j.get("errors"))
+if sys.argv[1] == "hasapp":   # exit 0 if the app record for BUNDLE exists in App Store Connect
+    s, apps = api("GET", "/v1/apps?filter[bundleId]=" + BUNDLE)
+    sys.exit(0 if s == 200 and apps.get("data") else 3)
 if sys.argv[1] == "builds":   # the latest SEQ.3 builds: processing state and TestFlight state (internal / external), groups
-    s, apps = api("GET", "/v1/apps?filter[bundleId]=se.blonda.seq3")
+    s, apps = api("GET", "/v1/apps?filter[bundleId]=" + BUNDLE)
+    if not apps.get("data"): sys.exit("no app record for " + BUNDLE)
     app = apps["data"][0]["id"]; print("app", app)
     s, j = api("GET", f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=8&include=buildBetaDetail&fields[builds]=version,processingState,uploadedDate,expired,usesNonExemptEncryption,buildBetaDetail")
     det = {d["id"]: d["attributes"] for d in j.get("included", []) if d["type"] == "buildBetaDetails"}

@@ -27,15 +27,16 @@ final class SoundLoader {
 
     // MARK: mappar
     static let defaultSerum = "/Library/Audio/Presets/Xfer Records/Serum 2 Presets"
-    var serumRoot: URL { URL(fileURLWithPath: UserDefaults.standard.string(forKey: "serumRoot") ?? Self.defaultSerum, isDirectory: true) }
-    func setSerumRoot(_ u: URL) { UserDefaults.standard.set(u.path, forKey: "serumRoot"); queue.async { self.serumIndex = nil }; waveLoaded = .init(repeating: nil, count: 8); sync() }
-    func setPackDir(_ u: URL) { UserDefaults.standard.set(u.path, forKey: "packDir"); packIndex = nil; unavailable.removeAll(); sync() }
+    var serumRoot: URL { FolderAccess.resolve("serumRoot") ?? URL(fileURLWithPath: Self.defaultSerum, isDirectory: true) }
+    func setSerumRoot(_ u: URL) { FolderAccess.remember(u, key: "serumRoot"); queue.async { self.serumIndex = nil }; waveLoaded = .init(repeating: nil, count: 8); sync() }
+    func setPackDir(_ u: URL) { FolderAccess.remember(u, key: "packDir"); packIndex = nil; unavailable.removeAll(); sync() }
 
     /// Letar upp blonda-pack (med pack.json): vald mapp → SEQ.3-appen → ~/Developer/SEQ3.
     private func findPack() -> URL? {
         let fm = FileManager.default
         func ok(_ u: URL) -> Bool { fm.fileExists(atPath: u.appendingPathComponent("pack.json").path) }
-        if let p = UserDefaults.standard.string(forKey: "packDir") { let u = URL(fileURLWithPath: p, isDirectory: true); if ok(u) { return u } }
+        if let u = FolderAccess.resolve("packDir"), ok(u) { return u }
+        if let u = Bundle.main.url(forResource: "blonda-pack", withExtension: nil), ok(u) { return u }   // TestFlight-versionen har paketet i appen
         for app in NSWorkspace.shared.urlsForApplications(withBundleIdentifier: "se.blonda.seq3") {
             guard let e = fm.enumerator(at: app, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { continue }
             for case let u as URL in e {
@@ -43,7 +44,7 @@ final class SoundLoader {
                 if u.lastPathComponent == "blonda-pack", ok(u) { return u }
             }
         }
-        let dev = fm.homeDirectoryForCurrentUser.appendingPathComponent("Developer/SEQ3/Shell/Web/blonda-pack", isDirectory: true)
+        let dev = FolderAccess.realHome.appendingPathComponent("Developer/SEQ3/Shell/Web/blonda-pack", isDirectory: true)
         return ok(dev) ? dev : nil
     }
     private func loadPackIndex() -> [String: URL] {

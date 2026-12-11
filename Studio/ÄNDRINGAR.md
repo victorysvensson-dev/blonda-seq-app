@@ -9,3 +9,4 @@
 2026-12-11 · v7 · NEW SONG: en hel låt ur teorimotorn – fyra ackord (A–D) med pad i röstföring, keys, bas, lead och trummor, och ett arrangemang med energikurva (intro, bygg, drop, break, outro). Tempo efter stilen.
 2026-12-11 · v8 · Mixern i Dot desk-stil (din mixerskiss): grupper DRUMS/SYNTHS, numrerade kanaler, prickmätare, space-ratt, pan, gult masterkort.
 2026-12-11 · v9 · SOUNDS: loopar ur biblioteket i SEQ.3:s loopplatser (LOOP 1–4), tempo ur filnamnet eller längden.
+2026-12-11 · v10 · Klar för TestFlight: egen ikon, sandlåda (mappar via bokmärken, Hämtade filer och Serum-mappen), BLONDA-paketet inuti TestFlight-versionen, CI laddar upp när appen finns i App Store Connect.
