@@ -125,7 +125,13 @@ enum SelfTest {
             e.export(json: p.engineJSON(), plan: Exporter.stemsPlan(), secs: 3, song: p.arrOn, progress: { _ in }, completion: { zip, err in
             r["export"] = ["zipBytes": zip?.count ?? 0, "stems": Exporter.stemsPlan().count, "err": err ?? ""]
             r["exportOK"] = (zip?.count ?? 0) > 200_000 && mid.count > 100 && mid.prefix(4) == Data("MThd".utf8)
-            let keys = ["exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
+            // 9. fönstrets delar: huvudet syns och har rimlig storlek, korten ligger under det
+            if let root = main.window?.contentView {
+                r["layout"] = root.subviews.map { "\(type(of: $0)) \(NSStringFromRect($0.frame)) hidden=\($0.isHidden)" } + ["window \(NSStringFromRect(root.bounds))"]
+                let t = main.transport.frame
+                r["layoutOK"] = !main.transport.isHidden && abs(t.height - 64) < 1 && t.width <= root.bounds.width + 1 && t.width > 500
+            }
+            let keys = ["layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                 print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)
