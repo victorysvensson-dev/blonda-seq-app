@@ -61,7 +61,7 @@ final class ArrangementView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let vr = visibleRect
-        Theme.bg.setFill(); dirtyRect.fill()
+        Theme.card.setFill(); dirtyRect.fill()
         let secs = p.sections
         let tracks = p.visibleTracks
         let top = vr.minY + Self.topH   // första spårraden (spåren rullar under linjalen)

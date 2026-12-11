@@ -10,6 +10,8 @@ final class EditorPane: NSView {
     private let steps = StepGridView(frame: .zero)
     private let stepScroll = NSScrollView()
     private var shownTrack = -1, shownPattern = -1
+    /// Bara när fönstret är för smalt för pattern-kortet visas trumstegen här i stället.
+    var showSteps = false { didSet { if showSteps != oldValue { selection() } } }
 
     override var isFlipped: Bool { true }
 
@@ -20,7 +22,7 @@ final class EditorPane: NSView {
             sv.hasVerticalScroller = true
             sv.hasHorizontalScroller = false
             sv.drawsBackground = true
-            sv.backgroundColor = Theme.bg
+            sv.backgroundColor = Theme.card
             sv.scrollerStyle = .overlay
             sv.autohidesScrollers = true
             addSubview(sv)
@@ -34,16 +36,16 @@ final class EditorPane: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     @objc private func selection() {
-        let mel = Tracks.isMel(p.editTrack)
+        // trumstegen finns i pattern-kortet; här visas alltid pianorullen (valt synthspår, annars det senaste)
+        let mel = !showSteps
         rollScroll.isHidden = !mel
         stepScroll.isHidden = mel
         header.needsDisplay = true
-        if mel && (p.editTrack != shownTrack || p.editPattern != shownPattern) {
-            shownTrack = p.editTrack; shownPattern = p.editPattern
+        if mel && (p.rollTrack != shownTrack || p.editPattern != shownPattern) {
+            shownTrack = p.rollTrack; shownPattern = p.editPattern
             needsLayout = true; layoutSubtreeIfNeeded()
             roll.scrollToNotes()
         }
-        if !mel { shownTrack = p.editTrack; needsLayout = true }
     }
 
     override func layout() {
@@ -68,9 +70,9 @@ final class EditorHeader: NSView {
         Theme.card.setFill(); bounds.fill()
         Theme.line.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill(); NSRect(x: 0, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()
         hits.removeAll()
-        let mel = Tracks.isMel(p.editTrack)
-        let title = mel ? Tracks.ids[p.editTrack] : "drums"
-        Theme.draw(title, at: NSPoint(x: 14, y: 10), font: Theme.mono(12, medium: true), color: mel ? Theme.track(p.editTrack) : Theme.text)
+        let mel = true
+        let title = Tracks.ids[p.rollTrack]
+        Theme.draw(title, at: NSPoint(x: 14, y: 10), font: Theme.mono(12, medium: true), color: Theme.track(p.rollTrack))
         let tw = NSAttributedString(string: title, attributes: Theme.attrs(Theme.mono(12, medium: true), Theme.text)).size().width
         Theme.draw("pattern", at: NSPoint(x: 14 + tw + 22, y: 11), font: Theme.mono(10), color: Theme.dim)
         var x: CGFloat = 14 + tw + 22 + 56
@@ -98,8 +100,7 @@ final class EditorHeader: NSView {
             btn("new key", "key")
             if let k = Generator.shared.keyName { Theme.draw(k, at: NSPoint(x: x + 4, y: 11), font: Theme.mono(11, medium: true), color: Theme.dim); x += 40 }
         }
-        let hint = mel ? "double-click or cmd-click: add  ·  drag: move  ·  alt-drag: copy  ·  edge: length  ·  ctrl: fine grid"
-                       : "click: on / accent / off  ·  drag: paint  ·  right-click: step inspector  ·  drag the bar after the last step: track length"
+        let hint = mel ? "double-click or cmd-click: add  ·  drag: move  ·  alt-drag: copy  ·  edge: length  ·  ctrl: fine grid" : ""
         Theme.draw(hint, at: NSPoint(x: x + 20, y: 11), font: Theme.mono(10), color: Theme.faint, maxWidth: max(0, bounds.width - x - 30))
     }
 
@@ -113,9 +114,9 @@ final class EditorHeader: NSView {
         case "style":
             let all = Generator.genres
             g.genre = all[((all.firstIndex(of: g.genre) ?? 0) + 1) % all.count]
-        case "gen": g.generate(track: p.editTrack, pattern: p.editPattern)
+        case "gen": g.generate(track: p.rollTrack, pattern: p.editPattern)
         case "all": g.generateAll(pattern: p.editPattern)
-        case "key": g.newHarmony(); g.generate(track: p.editTrack, pattern: p.editPattern)
+        case "key": g.newHarmony(); g.generate(track: p.rollTrack, pattern: p.editPattern)
         default: break
         }
         p.commit()

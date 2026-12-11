@@ -99,7 +99,7 @@ enum SelfTest {
         SeqSpecs.shared.loadFx()
         r["fx"] = ["defs": SeqSpecs.shared.fx.count, "cats": SeqSpecs.shared.fxCats.count]
         r["fxOK"] = SeqSpecs.shared.fx.count == 30 && SeqSpecs.shared.fx["plate"]?.params.contains { $0.k == "predelay" && $0.int } == true
-        p.editTrack = 0; p.editPattern = 0; main.showBottom("editor")   // skärmbilden i CI visar trumstegen (SEQ.3:s prickrutor)
+        p.editTrack = 0; p.editPattern = 0; main.setBottom("editor")   // skärmbilden i CI visar korten som i SEQ.3
         r["specs"] = ["engines": SeqSpecs.shared.engines.count, "order": SeqSpecs.shared.order.count]
         r["specsOK"] = SeqSpecs.shared.engines.count >= 13 && SeqSpecs.shared.format("acid", "cut", 0.5) == "613 hz"
         var steps = Set<Int>(), bars = Set<Int>()

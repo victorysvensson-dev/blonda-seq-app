@@ -12,7 +12,7 @@ final class PianoRollView: NSView {
     private var notes: [RollNote] = []
     private var sel = Set<Int>()
     private var lastLen = 1.0
-    private var track: Int { p.editTrack }
+    private var track: Int { p.rollTrack }
     private var pat: Int { p.editPattern }
 
     private enum Drag { case none, move(orig: [Int: RollNote], start: NSPoint), resize(orig: [Int: RollNote], start: NSPoint), band(start: NSPoint, base: Set<Int>) }
@@ -71,7 +71,7 @@ final class PianoRollView: NSView {
     override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(NSSize(width: newSize.width, height: 128 * Self.rowH)) }
 
     override func draw(_ dirtyRect: NSRect) {
-        Theme.bg.setFill(); dirtyRect.fill()
+        Theme.card.setFill(); dirtyRect.fill()
         let lo = max(0, pitchAt(dirtyRect.maxY) - 1), hi = min(127, pitchAt(dirtyRect.minY) + 1)
         let c = Theme.track(track)   // spårets färg som i SEQ.3
         for n in lo...hi {

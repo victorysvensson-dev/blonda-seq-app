@@ -27,7 +27,7 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
         search.target = self; search.action = #selector(searchChanged)
         addSubview(search)
         scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true; scroll.scrollerStyle = .overlay
-        scroll.drawsBackground = true; scroll.backgroundColor = Theme.bg
+        scroll.drawsBackground = true; scroll.backgroundColor = Theme.card
         scroll.documentView = list
         addSubview(scroll)
         list.browser = self
@@ -213,7 +213,7 @@ final class SoundListView: NSView {
     override var acceptsFirstResponder: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
-        Theme.bg.setFill(); dirtyRect.fill()
+        Theme.card.setFill(); dirtyRect.fill()
         let a = max(0, Int(dirtyRect.minY / Self.rowH)), b = min(items.count, Int(dirtyRect.maxY / Self.rowH) + 1)
         guard a < b else {
             if items.isEmpty { Theme.draw("No sounds match.", at: NSPoint(x: 16, y: 14), font: Theme.mono(12), color: Theme.dim) }

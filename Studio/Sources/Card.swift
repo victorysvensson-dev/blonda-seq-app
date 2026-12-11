@@ -1,0 +1,85 @@
+import AppKit
+
+/// Ett kort som i SEQ.3: mörk platta med tunn kant och rundade hörn, huvud med "namn · detalj",
+/// valfria flikar (som SEQ.3:s starter / mixer / synth …), M/S och greppet med sex prickar till höger.
+/// Innehållet läggs i `content` och fyller kortet under huvudet.
+final class CardView: NSView {
+    static let headH: CGFloat = 38
+    let content = NSView()
+    /// Huvudets text: (dämpad del, ljus del), t.ex. ("pattern", "a · bar 1").
+    var title: () -> (String, String) = { ("", "") }
+    /// Flikar till höger i huvudet; `tab` är den valda. Klick anropar onTab.
+    var tabs: [(id: String, label: String)] = []
+    var tab = "" { didSet { needsDisplay = true } }
+    var onTab: ((String) -> Void)?
+    /// Spåren som M/S gäller (tomt = inga M/S-knappar).
+    var msTracks: () -> [Int] = { [] }
+    private var hits: [(NSRect, String)] = []
+    private var p: StudioProject { StudioProject.current }
+
+    override var isFlipped: Bool { true }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        addSubview(content)
+        content.wantsLayer = true
+        content.layer?.masksToBounds = true
+        NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: StudioProject.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: StudioProject.selectionChanged, object: nil)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    @objc private func redraw() { needsDisplay = true }
+
+    override func layout() {
+        super.layout()
+        content.frame = NSRect(x: 1, y: Self.headH, width: bounds.width - 2, height: max(0, bounds.height - Self.headH - 1))
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        Theme.bg.setFill(); bounds.fill()
+        Theme.drawCard(bounds.insetBy(dx: 0.5, dy: 0.5), radius: 10)
+        hits.removeAll()
+        let (a, b) = title()
+        Theme.draw(a, at: NSPoint(x: 14, y: 12), font: Theme.mono(10.5), color: Theme.dim)
+        let aw = a.isEmpty ? 0 : NSAttributedString(string: a + " · ", attributes: Theme.attrs(Theme.mono(10.5), Theme.dim)).size().width
+        if !a.isEmpty && !b.isEmpty { Theme.draw("·", at: NSPoint(x: 14 + aw - 14, y: 12), font: Theme.mono(10.5), color: Theme.faint) }
+        Theme.draw(b, at: NSPoint(x: 14 + aw, y: 12), font: Theme.mono(10.5, medium: true), color: Theme.text, maxWidth: bounds.width / 2)
+        // greppet (sex prickar), M/S och flikar, från höger
+        var x = bounds.maxX - 12
+        let g = NSRect(x: x - 22, y: 8, width: 22, height: 22)
+        Theme.pill.setFill(); NSBezierPath(roundedRect: g, xRadius: 5, yRadius: 5).fill()
+        Theme.dim.setFill()
+        for i in 0..<2 { for j in 0..<3 { NSBezierPath(ovalIn: NSRect(x: g.midX - 3.5 + CGFloat(i) * 5, y: g.midY - 6 + CGFloat(j) * 5, width: 2, height: 2)).fill() } }
+        x = g.minX - 8
+        let ms = msTracks()
+        if !ms.isEmpty {
+            let allS = ms.allSatisfy { p.isSolo($0) }, allM = ms.allSatisfy { p.isMuted($0) }
+            for (id, on, col) in [("s", allS, Theme.accent), ("m", allM, Theme.red)] {
+                let r = NSRect(x: x - 22, y: 8, width: 22, height: 22)
+                (on ? col : Theme.pill).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+                Theme.draw(id.uppercased(), at: NSPoint(x: r.midX, y: r.minY + 4), font: Theme.mono(10, medium: true), color: on ? Theme.bg : Theme.dim, center: true)
+                hits.append((r, "ms:" + id)); x = r.minX - 4
+            }
+            x -= 8
+        }
+        for t in tabs.reversed() {
+            let w = NSAttributedString(string: t.label, attributes: Theme.attrs(Theme.mono(11), Theme.text)).size().width + 22
+            let r = NSRect(x: x - w, y: 6, width: w, height: 26)
+            let on = t.id == tab
+            (on ? Theme.text : Theme.pill).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+            Theme.draw(t.label, at: NSPoint(x: r.midX, y: r.minY + 6), font: Theme.mono(11), color: on ? Theme.bg : Theme.text, center: true)
+            hits.append((r, "tab:" + t.id)); x = r.minX - 4
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        guard let id = hits.first(where: { $0.0.contains(pt) })?.1 else { return }
+        if id.hasPrefix("tab:") { onTab?(String(id.dropFirst(4))); return }
+        let ts = msTracks()
+        p.checkpoint()
+        if id == "ms:m" { let on = !ts.allSatisfy { p.isMuted($0) }; for t in ts { p.setMuted(t, on) } }
+        if id == "ms:s" { let on = !ts.allSatisfy { p.isSolo($0) }; for t in ts { p.setSolo(t, on) } }
+        p.commit()
+    }
+}

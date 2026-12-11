@@ -1,6 +1,8 @@
 import AppKit
 
-/// Huvudfönstret: transport överst, arrangemanget i mitten, redigeraren (eller mixern) under.
+/// Huvudfönstret i SEQ.3:s stil: huvudet överst, sedan kort i kolumner.
+/// Vänster: pattern (trumstegen) och synths (synthspåren). Höger: song (arrangemanget) och ett kort med flikar
+/// för pianorullen, ljudet, effekterna, mixern och biblioteket. Mellan song och det undre kortet kan man dra.
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitViewDelegate {
     static let openSound = Notification.Name("StudioOpenSound")
     let transport = TransportBar(frame: .zero)
@@ -11,20 +13,26 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     let sounds = SoundBrowserView(frame: .zero)
     let soundEd = SoundEditorView(frame: .zero)
     let fxRack = FxRackView(frame: .zero)
-    private let split = NSSplitView()
-    private let bottom = NSView()
-    /// Vad nedre delen visar: "editor", "mixer" eller "sounds".
+    private let split = GapSplitView()
+    private let deck = FlippedView()
+    private let patternCard = CardView(frame: .zero), synthCard = CardView(frame: .zero)
+    private let songCard = CardView(frame: .zero), editCard = CardView(frame: .zero)
+    private let drumGrid = StepGridView(frame: .zero), synthGrid = StepGridView(frame: .zero)
+    private let drumScroll = NSScrollView(), synthScroll = NSScrollView()
+    private var bottom: NSView { editCard.content }
+    /// Vad det undre kortet visar: "editor" (pianorullen), "sound", "fx", "mixer" eller "sounds".
     private(set) var bottomMode = "editor"
     var mixerShown: Bool { bottomMode == "mixer" }
+    private var p: StudioProject { StudioProject.current }
 
     init() {
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 880),
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.backgroundColor = Theme.bg
         w.appearance = NSAppearance(named: .darkAqua)
-        w.minSize = NSSize(width: 1180, height: 640)   // transportens knappar får plats
+        w.minSize = NSSize(width: 1180, height: 640)   // huvudets knappar och korten får plats
         w.setFrameAutosaveName("StudioMain")
         w.tabbingMode = .disallowed
         super.init(window: w)
@@ -33,57 +41,111 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         let root = NSView()
         w.contentView = root
         arrangeScroll.documentView = arrange
-        arrangeScroll.hasVerticalScroller = true
+        for sv in [arrangeScroll, drumScroll, synthScroll] {
+            sv.hasVerticalScroller = true
+            sv.scrollerStyle = .overlay
+            sv.autohidesScrollers = true
+            sv.drawsBackground = true
+            sv.backgroundColor = Theme.card
+        }
         arrangeScroll.hasHorizontalScroller = true
-        arrangeScroll.scrollerStyle = .overlay
-        arrangeScroll.autohidesScrollers = true
-        arrangeScroll.drawsBackground = true
-        arrangeScroll.backgroundColor = Theme.bg
         arrangeScroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: arrangeScroll.contentView)
+        drumScroll.documentView = drumGrid
+        synthScroll.documentView = synthGrid
+        synthGrid.melodic = true
+
+        // korten
+        patternCard.title = { [unowned self] in ("pattern", "\(Theme.patternLetters[self.p.editPattern].lowercased()) · bar \(max(0, PlayClock.shared.bar) + 1)") }
+        patternCard.msTracks = { [unowned self] in self.p.visibleDrums }
+        patternCard.tabs = (0..<4).map { (id: "\($0)", label: Theme.patternLetters[$0]) }
+        patternCard.onTab = { [unowned self] id in self.p.editPattern = Int(id) ?? 0 }
+        synthCard.title = { [unowned self] in
+            let n = self.p.visibleTracks.filter { Tracks.isMel($0) }.count
+            return ("synths", "pattern \(Theme.patternLetters[self.p.editPattern].lowercased()) · \(n) tracks")
+        }
+        synthCard.msTracks = { [unowned self] in self.p.visibleTracks.filter { Tracks.isMel($0) } }
+        songCard.title = { [unowned self] in
+            let n = self.p.sections.count, bars = self.p.sections.reduce(0) { $0 + $1.bars }
+            return ("song", n == 0 ? "no parts yet" : "\(n) parts · \(bars) bars" + (self.p.arrOn ? "" : " · off"))
+        }
+        editCard.tabs = [("editor", "roll"), ("sound", "sound"), ("fx", "fx"), ("mixer", "mixer"), ("sounds", "library")]
+        editCard.tab = "editor"
+        editCard.onTab = { [unowned self] id in self.setBottom(id) }
+        editCard.title = { [unowned self] in
+            let t = Tracks.ids[self.p.rollTrack], e = Tracks.ids[self.p.editTrack]
+            switch self.bottomMode {
+            case "sound": return ("sound", e)
+            case "fx": return ("fx", "rack")
+            case "mixer": return ("mixer", "\(self.p.visibleTracks.count) tracks")
+            case "sounds": return ("library", "packs")
+            default: return ("editor", t)
+            }
+        }
+        patternCard.content.addSubview(drumScroll)
+        synthCard.content.addSubview(synthScroll)
+        songCard.content.addSubview(arrangeScroll)
+        for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { bottom.addSubview(v) }
+        soundEd.isHidden = true; fxRack.isHidden = true; mixer.isHidden = true; sounds.isHidden = true
 
         split.isVertical = false
         split.dividerStyle = .thin
         split.delegate = self
-        split.addArrangedSubview(arrangeScroll)
-        split.addArrangedSubview(bottom)
-        bottom.addSubview(editor)
-        bottom.addSubview(mixer)
-        bottom.addSubview(sounds)
-        bottom.addSubview(soundEd)
-        soundEd.isHidden = true
-        bottom.addSubview(fxRack)
-        fxRack.isHidden = true
-        mixer.isHidden = true
-        sounds.isHidden = true
-        split.autosaveName = "StudioSplit"
+        split.addArrangedSubview(songCard)
+        split.addArrangedSubview(editCard)
+        split.autosaveName = "StudioSplit2"
+        for v in [patternCard, synthCard, split] as [NSView] { deck.addSubview(v) }
 
         root.addSubview(transport)
-        root.addSubview(split)
+        root.addSubview(deck)
         transport.translatesAutoresizingMaskIntoConstraints = false
-        split.translatesAutoresizingMaskIntoConstraints = false
+        deck.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             transport.topAnchor.constraint(equalTo: root.topAnchor, constant: 26),   // under fönsterknapparna
             transport.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             transport.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             transport.heightAnchor.constraint(equalToConstant: 64),
-            split.topAnchor.constraint(equalTo: transport.bottomAnchor),
-            split.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            split.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            split.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            deck.topAnchor.constraint(equalTo: transport.bottomAnchor),
+            deck.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            deck.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            deck.bottomAnchor.constraint(equalTo: root.bottomAnchor),
         ])
+        deck.onLayout = { [weak self] in self?.layoutDeck() }
         transport.onBottom = { [weak self] m in self?.showBottom(m) }
         NotificationCenter.default.addObserver(self, selector: #selector(updateTitle), name: StudioProject.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(contentChanged), name: StudioProject.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(contentChanged), name: StudioProject.selectionChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(barTick), name: PlayClock.tick, object: nil)
         NotificationCenter.default.addObserver(forName: Self.openSound, object: nil, queue: .main) { [weak self] _ in if self?.bottomMode != "sound" { self?.showBottom("sound") } }
         w.center()
         updateTitle()
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    func didShow() {
-        if split.subviews.count == 2, split.subviews[1].frame.height < 120 { split.setPosition(split.bounds.height * 0.5, ofDividerAt: 0) }
+    /// Korten placeras som i SEQ.3: marginal 14, mellanrum 12.
+    private func layoutDeck() {
+        let b = deck.bounds, m: CGFloat = 14, gap: CGFloat = 12
+        let lw = min(560, max(430, b.width * 0.34))
+        let h = b.height - 2 * m
+        let drums = CGFloat(p.visibleDrums.count), mels = CGFloat(p.visibleTracks.filter { Tracks.isMel($0) }.count)
+        let synthH = min(h * 0.42, CardView.headH + StepGridView.headH + mels * synthGrid.rowH + 22)
+        let patH = min(h - synthH - gap, CardView.headH + StepGridView.headH + drums * drumGrid.rowH + 22)
+        patternCard.frame = NSRect(x: m, y: m, width: lw, height: patH)
+        synthCard.frame = NSRect(x: m, y: m + patH + gap, width: lw, height: h - patH - gap)
+        split.frame = NSRect(x: m + lw + gap, y: m, width: b.width - lw - gap - 2 * m, height: h)
+        for (sv, g) in [(drumScroll, drumGrid), (synthScroll, synthGrid)] {
+            sv.frame = sv.superview?.bounds.insetBy(dx: 6, dy: 0) ?? .zero
+            g.frame = NSRect(x: 0, y: 0, width: sv.contentSize.width, height: max(sv.contentSize.height, g.intrinsicContentSize.height))
+        }
+        arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0).offsetBy(dx: 0, dy: 0)
+        arrangeScroll.frame.size.height -= 6
         layoutBottom()
         arrange.updateSize()
+    }
+
+    func didShow() {
+        if split.subviews.count == 2, split.subviews[1].frame.height < 200 { split.setPosition(split.bounds.height * 0.42, ofDividerAt: 0) }
+        layoutDeck()
         PlayClock.shared.start(on: arrange)
         window?.initialFirstResponder = arrange
         window?.makeFirstResponder(arrange)   // inte tempofältet: då skulle mellanslag skriva i fältet i stället för att spela
@@ -91,38 +153,63 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     }
 
     @objc private func scrolled() { arrange.needsDisplay = true }
+    @objc private func contentChanged() { deck.needsLayout = true; for c in [patternCard, synthCard, songCard, editCard] { c.needsDisplay = true } }
+    private var lastBar = -1
+    @objc private func barTick() { let b = PlayClock.shared.bar; if b != lastBar { lastBar = b; patternCard.needsDisplay = true } }
     @objc private func updateTitle() {
-        let p = StudioProject.current
         window?.title = p.fileURL?.lastPathComponent ?? "Untitled"
         window?.representedURL = p.fileURL
         window?.isDocumentEdited = p.dirty
     }
 
     func toggleMixer() { showBottom("mixer") }
-    /// Samma knapp igen går tillbaka till redigeraren.
-    func showBottom(_ m: String) {
-        bottomMode = bottomMode == m ? "editor" : m
-        mixer.isHidden = bottomMode != "mixer"
-        sounds.isHidden = bottomMode != "sounds"
-        soundEd.isHidden = bottomMode != "sound"
-        fxRack.isHidden = bottomMode != "fx"
-        editor.isHidden = bottomMode != "editor"
-        if bottomMode != "sounds" { sounds.stopPreview() }
-        transport.bottomMode = bottomMode
+    /// Huvudets knappar: samma knapp igen går tillbaka till pianorullen.
+    func showBottom(_ m: String) { setBottom(bottomMode == m ? "editor" : m) }
+    /// Flikarna i det undre kortet väljer direkt.
+    func setBottom(_ m: String) {
+        bottomMode = m
+        mixer.isHidden = m != "mixer"
+        sounds.isHidden = m != "sounds"
+        soundEd.isHidden = m != "sound"
+        fxRack.isHidden = m != "fx"
+        editor.isHidden = m != "editor"
+        if m != "sounds" { sounds.stopPreview() }
+        transport.bottomMode = m
+        editCard.tab = m
         layoutBottom()
     }
     private func layoutBottom() {
-        for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { v.frame = bottom.bounds; v.autoresizingMask = [.width, .height] }
+        for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { v.frame = bottom.bounds.insetBy(dx: 6, dy: 0); v.frame.size.height = max(0, bottom.bounds.height - 6); v.autoresizingMask = [.width, .height] }
     }
 
-    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { 140 }
-    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposedMaximumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { splitView.bounds.height - 160 }
-    func splitViewDidResizeSubviews(_ notification: Notification) { layoutBottom(); arrange.updateSize() }
+    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { 160 }
+    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposedMaximumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { splitView.bounds.height - 200 }
+    func splitViewDidResizeSubviews(_ notification: Notification) {
+        arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0)
+        arrangeScroll.frame.size.height = max(0, songCard.content.bounds.height - 6)
+        layoutBottom(); arrange.updateSize()
+    }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         NSApp.terminate(nil)   // ett projekt i taget: stänger man huvudfönstret avslutas programmet (frågar om att spara)
         return false
     }
+}
+
+/// Delning med samma mellanrum som mellan korten (12), utan streck.
+final class GapSplitView: NSSplitView {
+    override var dividerThickness: CGFloat { 12 }
+    override func drawDivider(in rect: NSRect) {
+        Theme.cardEdge.setFill(); NSBezierPath(roundedRect: NSRect(x: rect.midX - 18, y: rect.midY - 1.5, width: 36, height: 3), xRadius: 1.5, yRadius: 1.5).fill()
+    }
+}
+
+/// En vy med y nedåt som säger till när den får ny storlek.
+final class FlippedView: NSView {
+    var onLayout: (() -> Void)?
+    override var isFlipped: Bool { true }
+    override func layout() { super.layout(); onLayout?() }
+    override func draw(_ dirtyRect: NSRect) { Theme.bg.setFill(); dirtyRect.fill() }
 }
 
 /// Mixern i ett eget fönster, t.ex. på en andra skärm. Fönstrets plats och storlek sparas.

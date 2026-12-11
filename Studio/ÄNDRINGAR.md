@@ -19,3 +19,4 @@
 2026-12-11 · v17 · Polymeter: spårets längd (1–16 steg) som i SEQ.3 – dra strecket efter sista steget i trumstegen.
 2026-12-11 · v18 · Utseendet som SEQ.3: SEQ.3:s färger och spårfärger, huvudet (BLONDA + version, tid i prickfont, A–D-pill, arr/loop/+ part/new song, swing och bpm med −/+, runda ikonknappar för vyerna och spela), trumstegen som SEQ.3:s prickrutor med stegnummer, spårnamn i gemener med fyra mätarprickar.
 2026-12-11 · v19 · Klippen i arrangemanget har spårets färg med mönstrets bokstav, redigerarens huvud och generatorknappar i gemener som SEQ.3, bpm-rutan visar hela talet.
+2026-12-11 · v20 · Huvudfönstret byggt av kort som SEQ.3: pattern (trumsteg, A–D, M/S) och synths till vänster, song (arrangemanget) och ett kort med flikarna roll · sound · fx · mixer · library till höger. Pianorullen visar valt synthspår (eller det senaste).

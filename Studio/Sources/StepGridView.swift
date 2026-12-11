@@ -3,7 +3,11 @@ import AppKit
 /// Trumstegen för ett mönster: ett spår per rad, 16 steg. Klick: av → på → accent → av (som SEQ.3).
 /// Dra över flera steg: de får samma värde som det första. Klick på namnet: provlyssna.
 final class StepGridView: NSView {
-    static let nameW: CGFloat = 120, rowH: CGFloat = 40, headH: CGFloat = 14
+    static let headH: CGFloat = 14
+    /// Kompakt som SEQ.3:s pattern-kort. `melodic`: synthspårens rader (synths-kortet), där en tänd ruta är en ton som börjar på steget; klick väljer spåret för pianorullen.
+    var nameW: CGFloat = 96, rowH: CGFloat = 26
+    var melodic = false
+    private var rows: [Int] { melodic ? p.visibleTracks.filter { Tracks.isMel($0) } : rows }
     private var p: StudioProject { StudioProject.current }
     private var paint: Int?
     private var painted = Set<Int>()
@@ -20,12 +24,12 @@ final class StepGridView: NSView {
     required init?(coder: NSCoder) { fatalError() }
     @objc private func redraw() { invalidateIntrinsicContentSize(); needsDisplay = true }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: Self.headH + CGFloat(p.visibleDrums.count) * Self.rowH + 10) }
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: Self.headH + CGFloat(rows.count) * rowH + 10) }
 
-    private var cellW: CGFloat { (bounds.width - Self.nameW - 10) / 16 }
+    private var cellW: CGFloat { (bounds.width - nameW - 10) / 16 }
     private func cellRect(_ r: Int, _ s: Int) -> NSRect {
         let w = cellW, gap: CGFloat = 4
-        return NSRect(x: Self.nameW + CGFloat(s) * w + gap / 2 + (s >= 8 ? 0 : 0), y: Self.headH + 4 + CGFloat(r) * Self.rowH + 3, width: w - gap, height: Self.rowH - 6)
+        return NSRect(x: nameW + CGFloat(s) * w + gap / 2 + (s >= 8 ? 0 : 0), y: Self.headH + 4 + CGFloat(r) * rowH + 3, width: w - gap, height: rowH - 6)
     }
 
     @objc private func tick() {
@@ -65,40 +69,43 @@ final class StepGridView: NSView {
             let r = cellRect(0, s)
             Theme.draw("\(s + 1)", at: NSPoint(x: r.midX, y: 2), font: Theme.mono(8.5), color: s % 4 == 0 ? Theme.text : Theme.faint, center: true)
         }
-        for (r, t) in p.visibleDrums.enumerated() {
-            let y = Self.headH + 4 + CGFloat(r) * Self.rowH
+        for (r, t) in rows.enumerated() {
+            let y = Self.headH + 4 + CGFloat(r) * rowH
             let sel = t == p.editTrack, col = Theme.track(t)
             // fyra prickar (spårets mätare) och namnet i gemener, som SEQ.3
             let m = PlayClock.shared.meters[t]
-            for i in 0..<4 { (Double(i) < m * 6 ? col : Theme.cellDot).setFill(); NSBezierPath(ovalIn: NSRect(x: 12 + CGFloat(i) * 5, y: y + Self.rowH / 2 - 2, width: 3.5, height: 3.5)).fill() }
-            Theme.draw(Tracks.ids[t], at: NSPoint(x: 38, y: y + Self.rowH / 2 - 8), font: Theme.mono(11.5, medium: sel), color: sel ? col : Theme.text, maxWidth: Self.nameW - 46)
-            if p.isMuted(t) { Theme.draw("m", at: NSPoint(x: Self.nameW - 16, y: y + Self.rowH / 2 - 8), font: Theme.mono(10, medium: true), color: Theme.red) }
+            for i in 0..<4 { (Double(i) < m * 6 ? col : Theme.cellDot).setFill(); NSBezierPath(ovalIn: NSRect(x: 12 + CGFloat(i) * 5, y: y + rowH / 2 - 2, width: 3.5, height: 3.5)).fill() }
+            Theme.draw(Tracks.ids[t], at: NSPoint(x: 38, y: y + rowH / 2 - 8), font: Theme.mono(10.5, medium: sel), color: sel ? col : Theme.text, maxWidth: nameW - 46)
+            if p.isMuted(t) { Theme.draw("m", at: NSPoint(x: nameW - 16, y: y + rowH / 2 - 8), font: Theme.mono(10, medium: true), color: Theme.red) }
             for s in 0..<16 {
                 let rr = cellRect(r, s)
-                let v = p.stepValue(pat, t, s), c = p.cell(pat, t, s)
+                let v = melodic ? (p.notes(pat, t).contains { $0.s == s } ? 1 : 0) : p.stepValue(pat, t, s)
+                let c: [String: Any] = melodic ? [:] : p.cell(pat, t, s)
                 let vel = num(c["vel"], -1) >= 0 ? num(c["vel"], 0.8) : (v == 2 ? 1 : 0.8)
-                Self.drawPad(rr, color: col, value: v, vel: vel, playing: s == playCol, dim: s >= p.trackLen(t))
+                Self.drawPad(rr, color: col, value: v, vel: vel, playing: s == playCol, dim: !melodic && s >= p.trackLen(t))
                 if v > 0, num(c["r"], 1) > 1 { Theme.draw("\(Int(num(c["r"], 1)))×", at: NSPoint(x: rr.maxX - 9, y: rr.minY + 1), font: Theme.mono(8, medium: true), color: Theme.text, center: true) }
                 if v > 0, num(c["p"], 1) < 1 { Theme.text.withAlphaComponent(0.7).setFill(); NSRect(x: rr.minX + 3, y: rr.maxY - 3, width: (rr.width - 6) * CGFloat(num(c["p"], 1)), height: 1.5).fill() }
             }
-            let L = p.trackLen(t), hx = Self.nameW + CGFloat(L) * cellW - 1
+            if melodic { continue }
+            let L = p.trackLen(t), hx = nameW + CGFloat(L) * cellW - 1
             col.withAlphaComponent(L < 16 ? 0.9 : 0.25).setFill()
-            NSBezierPath(roundedRect: NSRect(x: hx - 1.5, y: y + 6, width: 3, height: Self.rowH - 12), xRadius: 1.5, yRadius: 1.5).fill()
+            NSBezierPath(roundedRect: NSRect(x: hx - 1.5, y: y + 6, width: 3, height: rowH - 12), xRadius: 1.5, yRadius: 1.5).fill()
         }
     }
 
     private func hit(_ pt: NSPoint) -> (Int, Int)? {
-        let r = Int(floor((pt.y - Self.headH - 4) / Self.rowH))
-        let drums = p.visibleDrums
+        let r = Int(floor((pt.y - Self.headH - 4) / rowH))
+        let drums = rows
         guard r >= 0, r < drums.count else { return nil }
-        if pt.x < Self.nameW { return (drums[r], -1) }
-        let s = Int(floor((pt.x - Self.nameW) / cellW))
+        if pt.x < nameW { return (drums[r], -1) }
+        let s = Int(floor((pt.x - nameW) / cellW))
         return s >= 0 && s < 16 ? (drums[r], s) : nil
     }
 
     override func rightMouseDown(with event: NSEvent) { openInspector(event) }
     /// Steg-inspektören (SEQ.3 134) i en popover vid steget.
     private func openInspector(_ event: NSEvent) {
+        if melodic { return }
         let pt = convert(event.locationInWindow, from: nil)
         guard let h = hit(pt), h.1 >= 0 else { return }
         let (t, s) = h
@@ -106,21 +113,22 @@ final class StepGridView: NSView {
         if p.stepValue(p.editPattern, t, s) == 0 { p.checkpoint(); p.setStep(p.editPattern, t, s, 1); p.commit() }   // som SEQ.3: ett tomt steg slås på
         let vc = NSViewController(); vc.view = StepInspectorView(pattern: p.editPattern, track: t, step: s)
         let pop = NSPopover(); pop.contentViewController = vc; pop.behavior = .transient; pop.appearance = NSAppearance(named: .darkAqua)
-        if let row = p.visibleDrums.firstIndex(of: t) { pop.show(relativeTo: cellRect(row, s), of: self, preferredEdge: .maxY) }
+        if let row = rows.firstIndex(of: t) { pop.show(relativeTo: cellRect(row, s), of: self, preferredEdge: .maxY) }
     }
     private var lenDrag: Int?
     override func mouseDown(with event: NSEvent) {
         if event.modifierFlags.contains(.control) { openInspector(event); return }
         let pt = convert(event.locationInWindow, from: nil)
         // spårets längd: dra strecket efter sista steget (polymeter)
-        let r = Int(floor((pt.y - Self.headH - 4) / Self.rowH)), drums = p.visibleDrums
-        if r >= 0, r < drums.count {
-            let t = drums[r], hx = Self.nameW + CGFloat(p.trackLen(t)) * cellW - 1
+        let r = Int(floor((pt.y - Self.headH - 4) / rowH)), drums = rows
+        if !melodic, r >= 0, r < drums.count {
+            let t = drums[r], hx = nameW + CGFloat(p.trackLen(t)) * cellW - 1
             if abs(pt.x - hx) < 5 { p.checkpoint(); lenDrag = t; return }
         }
         guard let h = hit(pt) else { return }
         let (t, s) = h
         p.editTrack = t
+        if melodic { return }   // synths-kortet: väljer bara spåret, tonerna ritas i pianorullen
         if s < 0 {
             let e = StudioEngine.shared(); e.noteOn(track: t, note: 60, velocity: 0.9)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { e.noteOff(track: t, note: 60) }
@@ -134,7 +142,7 @@ final class StepGridView: NSView {
     override func mouseDragged(with event: NSEvent) {
         if let t = lenDrag {
             let x = convert(event.locationInWindow, from: nil).x
-            let n = max(1, min(16, Int(((x - Self.nameW) / cellW).rounded())))
+            let n = max(1, min(16, Int(((x - nameW) / cellW).rounded())))
             if n != p.trackLen(t) { p.setTrackLen(t, n); p.commit() }
             return
         }

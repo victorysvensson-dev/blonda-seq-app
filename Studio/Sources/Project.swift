@@ -57,7 +57,10 @@ final class StudioProject {
 
     // Vad som är valt (gemensamt för alla vyer och fönster)
     var editPattern = 0 { didSet { selChanged() } }
-    var editTrack = 6 { didSet { selChanged() } }
+    var editTrack = 6 { didSet { if Tracks.isMel(editTrack) { lastMel = editTrack }; selChanged() } }
+    /// Spåret pianorullen visar: det valda om det är ett synthspår, annars det senast valda synthspåret.
+    private(set) var lastMel = 6
+    var rollTrack: Int { Tracks.isMel(editTrack) ? editTrack : lastMel }
     var selectedSection = 0 { didSet { selChanged() } }
 
     static let current = StudioProject.makeDefault()
