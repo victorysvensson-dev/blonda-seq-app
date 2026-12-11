@@ -13,3 +13,4 @@
 2026-12-11 · v11 · Energikurvan över arrangemanget (Slate + Ash-stil: prickrutnät, kurva av små fyrkanter, lila uppåt, rosa nedåt). Inspirationsbilden ligger i Studio/design/.
 2026-12-11 · v12 · SOUNDS säger till när macOS väntar på tillåtelse till Hämtade filer; CPU-texten krockar inte med knapparna; energikurvan skalad mot alla spår.
 2026-12-11 · v13 · SOUND: spårets ljud som i SEQ.3 – grundrattar (level, tune, decay, tone, pan, echo, space), välj motor och skruva motorns rattar i SEQ.3:s sektioner (etiketter och värden ur SEQ.3:s egen kod, tools/studio_specs.py). Dubbelklick på ett spårnamn öppnar SOUND. Ångra tillbaka till sparat läge räknas som osparat inte längre.
+2026-12-11 · v14 · SOUND: modulation som i SEQ.3 (lfo 1–2, env, steg, slump, anslag): välj källa och dra en ratt, ringar i källans färg; "efter"-kedjan (filter, reso, drive, pan, nivå). Rattarnas bågar ritas rätt. Huvudfönstret minst 1180 brett.

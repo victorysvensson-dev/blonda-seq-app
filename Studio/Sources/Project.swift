@@ -137,7 +137,18 @@ final class StudioProject {
     func markSaved(_ url: URL) { fileURL = url; dirty = false; savedDepth = undoStack.count; NotificationCenter.default.post(name: Self.changed, object: self) }
 
     func engineJSON() -> String {
-        guard let d = try? JSONSerialization.data(withJSONObject: S), let s = String(data: d, encoding: .utf8) else { return "{}" }
+        var out = S
+        // _modMeta: intervall och steg för varje modulerat motorreglage (som SEQ.3:s 234c skickar till motorn)
+        var mm: [String: Any] = [:]
+        for (e, any) in S["mods"] as? [String: Any] ?? [:] {
+            for r in (any as? [String: Any])?["rows"] as? [[String: Any]] ?? [] {
+                guard let dst = r["dst"] as? String, !dst.hasPrefix("x."), dst != "pitch" else { continue }
+                let q = SeqSpecs.shared.engines[e]?.params.first { $0.k == dst }
+                var em = mm[e] as? [String: Any] ?? [:]; em[dst] = [q?.max ?? 1, q?.step ?? 0]; mm[e] = em
+            }
+        }
+        out["_modMeta"] = mm
+        guard let d = try? JSONSerialization.data(withJSONObject: out), let s = String(data: d, encoding: .utf8) else { return "{}" }
         return s
     }
 

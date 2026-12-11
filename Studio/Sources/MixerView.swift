@@ -110,10 +110,10 @@ final class MixerView: NSView {
         // space-ratten
         let space = p.param(t, "space")
         let k = c.knob, cx = k.midX, cy = k.midY, rad: CGFloat = 13
-        let track = NSBezierPath(); track.appendArc(withCenter: NSPoint(x: cx, y: cy), radius: rad, startAngle: 230, endAngle: -50, clockwise: true)
+        let track = NSBezierPath.flippedArc(center: NSPoint(x: cx, y: cy), radius: rad, from: 230, to: -50)
         track.lineWidth = 3.5; NSColor(white: 1, alpha: 0.1).setStroke(); track.setLineDash([1.6, 2.5], count: 2, phase: 0); track.stroke()
         if space > 0.001 {
-            let a = NSBezierPath(); a.appendArc(withCenter: NSPoint(x: cx, y: cy), radius: rad, startAngle: 230, endAngle: 230 - 280 * CGFloat(min(1, space)), clockwise: true)
+            let a = NSBezierPath.flippedArc(center: NSPoint(x: cx, y: cy), radius: rad, from: 230, to: 230 - 280 * CGFloat(min(1, space)))
             a.lineWidth = 3.5; col.setStroke(); a.stroke()
         }
         Theme.draw("space", at: NSPoint(x: c.rect.midX, y: k.maxY + 1), font: Theme.mono(9), color: Theme.dim, center: true)

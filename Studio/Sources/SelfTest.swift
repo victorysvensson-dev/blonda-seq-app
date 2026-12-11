@@ -91,6 +91,10 @@ enum SelfTest {
 
         // 7. spela: arrangemanget ska gå framåt
         e.setPlaying(true)
+        // modulation: en rad lfo 1 → cutoff på basens Analog, och _modMeta till motorn
+        p.edit { S in var mods = S["mods"] as? [String: Any] ?? [:]; mods["analog"] = ["rows": [["src": "l1", "dst": "cut", "amt": 0.3]]]; S["mods"] = mods; var inst = S["inst"] as? [String: Any] ?? [:]; inst["bass"] = "analog"; S["inst"] = inst }
+        p.commit()
+        r["modOK"] = p.engineJSON().contains("\"_modMeta\":{\"analog\":{\"cut\":[1,0]}}")
         p.editTrack = 6; main.showBottom("sound")   // skärmbilden i CI visar SOUND (basens motor och rattar)
         r["specs"] = ["engines": SeqSpecs.shared.engines.count, "order": SeqSpecs.shared.order.count]
         r["specsOK"] = SeqSpecs.shared.engines.count >= 13 && SeqSpecs.shared.format("acid", "cut", 0.5) == "613 hz"
@@ -117,7 +121,7 @@ enum SelfTest {
             e.export(json: p.engineJSON(), plan: Exporter.stemsPlan(), secs: 3, song: p.arrOn, progress: { _ in }, completion: { zip, err in
             r["export"] = ["zipBytes": zip?.count ?? 0, "stems": Exporter.stemsPlan().count, "err": err ?? ""]
             r["exportOK"] = (zip?.count ?? 0) > 200_000 && mid.count > 100 && mid.prefix(4) == Data("MThd".utf8)
-            let keys = ["exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK"]
+            let keys = ["exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                 print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)

@@ -61,3 +61,19 @@ enum Theme {
         return "studio · v\(v)"
     }
 }
+
+extension NSBezierPath {
+    /// En båge i en vänd (flipped) vy med vanliga gradtal: 0° = höger, 90° = upp, mot- eller medurs som på papper.
+    /// (appendArc räknar vinklarna åt andra hållet i vända vyer; den här ritar punkterna själv så att bågen och
+    /// rattens prick alltid hamnar på samma ställe.)
+    static func flippedArc(center c: NSPoint, radius r: CGFloat, from a0: CGFloat, to a1: CGFloat) -> NSBezierPath {
+        let p = NSBezierPath()
+        let n = max(2, Int(abs(a1 - a0) / 4) + 1)
+        for i in 0...n {
+            let a = (a0 + (a1 - a0) * CGFloat(i) / CGFloat(n)) * .pi / 180
+            let pt = NSPoint(x: c.x + r * cos(a), y: c.y - r * sin(a))
+            if i == 0 { p.move(to: pt) } else { p.line(to: pt) }
+        }
+        return p
+    }
+}

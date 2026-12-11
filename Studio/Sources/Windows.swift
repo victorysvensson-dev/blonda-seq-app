@@ -23,7 +23,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         w.titleVisibility = .hidden
         w.backgroundColor = Theme.bg
         w.appearance = NSAppearance(named: .darkAqua)
-        w.minSize = NSSize(width: 980, height: 600)
+        w.minSize = NSSize(width: 1180, height: 640)   // transportens knappar får plats
         w.setFrameAutosaveName("StudioMain")
         w.tabbingMode = .disallowed
         super.init(window: w)
