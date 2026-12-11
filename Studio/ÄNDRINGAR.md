@@ -24,3 +24,4 @@
 2026-12-12 · v22 · Orbit-kortet som i SEQ.3 i en egen vänsterkolumn (tre kolumner): åtta ringar för DUNK-ljuden (klicka en prick: slag, accent, av), circle/edit, hits/rotate/length (Euclid), pads, generatorn med SEQ.3:s egen kod (11 stilar, new pattern / new sound / both / clear), fill (håll) och auto fill, low cut och level, M på kortet. Fönstret är minst 1400 brett.
 2026-12-12 · v23 · Orbit-kortets hjälptext får plats; CI tar skärmbilden när självtestet är klart.
 2026-12-12 · v24 · Starter-kortet överst i högerkolumnen: ackordcirkeln (fyra lager, 64 steg), ackordet som spelas, stilen med ‹ ›, new idea / new chords / new groove / new sounds och ackorden per takt. Idéerna görs av SEQ.3:s egen kod (sidan laddas tyst i bakgrunden, SEQ3Brain) och skrivs som toner i synthspåren som i SEQ.3.
+2026-12-12 · v25 · Korten klipper sitt innehåll (starter-cirkeln ritade över kortets huvud) och starter-kortet följer kortets storlek.

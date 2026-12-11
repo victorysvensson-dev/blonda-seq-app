@@ -76,7 +76,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             return ("starter", P.isEmpty ? "press new idea" : key)
         }
         starterCard.msTracks = { StarterView.layers.compactMap { Tracks.ids.firstIndex(of: $0.track) } }
-        starterCard.content.addSubview(starterView)
+        starterCard.fill = starterView
         orbitCard.title = { ("orbit", "gen · " + OrbitView.kitName.lowercased()) }
         orbitCard.customMute = (get: { [unowned self] in OrbitView.isMuted(self.p.S) },
                                 toggle: { [unowned self] in self.p.checkpoint(); self.p.edit { S in var o = OrbitView.orb(S); o["mu"] = OrbitView.isMuted(S) ? 0 : 1; S["orb"] = o }; self.p.commit() })
@@ -175,7 +175,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             let want = g === orbitView ? OrbitView.wantedHeight(sv.contentSize.width) : g.intrinsicContentSize.height
             g.frame = NSRect(x: 0, y: 0, width: sv.contentSize.width, height: max(sv.contentSize.height, want))
         }
-        starterView.frame = starterCard.content.bounds.insetBy(dx: 4, dy: 0)
         arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0).offsetBy(dx: 0, dy: 0)
         arrangeScroll.frame.size.height -= 6
         layoutBottom()
@@ -232,7 +231,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         dividerIndex == 0 ? splitView.subviews[1].frame.maxY - 110 : splitView.bounds.height - 160
     }
     func splitViewDidResizeSubviews(_ notification: Notification) {
-        starterView.frame = starterCard.content.bounds.insetBy(dx: 4, dy: 0)
         arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0)
         arrangeScroll.frame.size.height = max(0, songCard.content.bounds.height - 6)
         layoutBottom(); arrange.updateSize()

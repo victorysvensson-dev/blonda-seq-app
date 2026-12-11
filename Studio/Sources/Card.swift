@@ -6,6 +6,8 @@ import AppKit
 final class CardView: NSView {
     static let headH: CGFloat = 38
     let content = NSView()
+    /// En vy som alltid fyller innehållet (kortet placerar den själv när det får ny storlek).
+    var fill: NSView? { didSet { oldValue?.removeFromSuperview(); if let f = fill { content.addSubview(f) }; needsLayout = true } }
     /// Huvudets text: (dämpad del, ljus del), t.ex. ("pattern", "a · bar 1").
     var title: () -> (String, String) = { ("", "") }
     /// Flikar till höger i huvudet; `tab` är den valda. Klick anropar onTab.
@@ -24,6 +26,7 @@ final class CardView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         addSubview(content)
+        content.clipsToBounds = true   // inget innehåll får rita över kortets huvud
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: StudioProject.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: StudioProject.selectionChanged, object: nil)
     }
@@ -33,6 +36,7 @@ final class CardView: NSView {
     override func layout() {
         super.layout()
         content.frame = NSRect(x: 1, y: Self.headH, width: bounds.width - 2, height: max(0, bounds.height - Self.headH - 1))
+        fill?.frame = content.bounds.insetBy(dx: 4, dy: 0)
     }
 
     override func draw(_ dirtyRect: NSRect) {
