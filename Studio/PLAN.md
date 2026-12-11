@@ -36,6 +36,21 @@ Victory valde att allt blir ett Mac-program i stället för tre som överlappar 
   3. Delar med energikurva och övergångar (STUDIOs arrangemang är redan delar × spår).
   4. Export: stems (24-bit WAV), MIDI med del- och ackordmarkörer (Core har `exporter.hpp`), mastring med MASTER.
 
+## Beslut: allt i SEQ.3 byggs om på riktigt (dec 2026)
+Victory: allt ska vara riktigt (C++-ljud, AppKit-vyer), man skapar på iPad/iPhone i SEQ.3 och öppnar samma projekt i STUDIO,
+och STUDIO kan allt som SEQ.3 kan och mer. Ljudet finns redan i C++ (Core). Vyerna byggs om här, i SEQ.3:s utseende.
+Beskrivningar (rattar, etiketter, intervall, värdeformat) hämtas ur SEQ.3:s egen kod med `tools/studio_specs.py`, så
+de två håller ihop. Ordning (bocka av):
+- [x] Arrangemang, pianorulle, trumsteg, mixer, export, SOUNDS (packs), idégenerator, NEW SONG (v1–v12)
+- [x] SOUND: spårets grundrattar, motorval och motorns rattar i SEQ.3:s sektioner (v13)
+- [ ] Modulation per motor (LFO 1–2, mod-env, steg-sekvens, slump, velocity; ringarna på rattarna) – S.mods
+- [ ] Synthpanelerna: Moog, SH-101 och Bris med egna fronter; Wave-editorn (osc/filter/env/lfo/matrix/fx)
+- [ ] Steg-inspektören (ton, velocity, sannolikhet, ratchet, nudge, längd per steg) och polymeter (spårlängd)
+- [ ] FX-racket (20 effekter) per spår och på master, mastering-kedjan (EQ, multiband, limiter), bussar och pump
+- [ ] Orbit (euklidiska ringar), Starter (egen synth + sampelplatser), Clips (sessionsgrid), Tracker, Glitch
+- [ ] Sample-editorn, loopar per del, keyboard/ackord (BLONDA Chords), MIDI in/ut/learn, tärning/variation
+- [ ] Senare: Suno-modulen, Claude-assistenten, Ableton Link
+
 ## Inte med än (påverkar)
 - **Egna importerade ljud** (i SEQ.3:s webblagring) hörs inte än. Ljud ur BLONDA-paketet och Wave-ljud fungerar (v3,
   `SoundLoader.swift`).
