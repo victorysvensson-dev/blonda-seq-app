@@ -69,11 +69,10 @@ final class EditorHeader: NSView {
         Theme.line.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill(); NSRect(x: 0, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()
         hits.removeAll()
         let mel = Tracks.isMel(p.editTrack)
-        let title = mel ? Tracks.name(p.editTrack) : "DRUMS"
-        Theme.draw(title, at: NSPoint(x: 14, y: 9), font: Theme.mono(13, medium: true), color: mel ? Theme.pink : Theme.accent)
+        let title = mel ? Tracks.ids[p.editTrack] : "drums"
+        Theme.draw("pattern \(Theme.patternLetters[p.editPattern].lowercased()) ·", at: NSPoint(x: 14, y: 10), font: Theme.mono(11), color: Theme.dim)
+        Theme.draw(title, at: NSPoint(x: 84, y: 10), font: Theme.mono(11, medium: true), color: mel ? Theme.track(p.editTrack) : Theme.text)
         var x: CGFloat = 120
-        Theme.draw("PATTERN", at: NSPoint(x: x, y: 11), font: Theme.mono(10), color: Theme.dim)
-        x += 58
         for i in 0..<4 {
             let r = NSRect(x: x, y: 5, width: 24, height: 24)
             let on = p.editPattern == i

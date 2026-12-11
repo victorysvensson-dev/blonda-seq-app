@@ -3,7 +3,7 @@ import AppKit
 /// Trumstegen för ett mönster: ett spår per rad, 16 steg. Klick: av → på → accent → av (som SEQ.3).
 /// Dra över flera steg: de får samma värde som det första. Klick på namnet: provlyssna.
 final class StepGridView: NSView {
-    static let nameW: CGFloat = 110, rowH: CGFloat = 28
+    static let nameW: CGFloat = 120, rowH: CGFloat = 40, headH: CGFloat = 14
     private var p: StudioProject { StudioProject.current }
     private var paint: Int?
     private var painted = Set<Int>()
@@ -20,11 +20,12 @@ final class StepGridView: NSView {
     required init?(coder: NSCoder) { fatalError() }
     @objc private func redraw() { invalidateIntrinsicContentSize(); needsDisplay = true }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: CGFloat(p.visibleDrums.count) * Self.rowH + 8) }
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: Self.headH + CGFloat(p.visibleDrums.count) * Self.rowH + 10) }
 
     private var cellW: CGFloat { (bounds.width - Self.nameW - 10) / 16 }
     private func cellRect(_ r: Int, _ s: Int) -> NSRect {
-        NSRect(x: Self.nameW + CGFloat(s) * cellW + 2 + (s >= 8 ? 0 : 0), y: 4 + CGFloat(r) * Self.rowH + 3, width: cellW - 4, height: Self.rowH - 6)
+        let w = cellW, gap: CGFloat = 4
+        return NSRect(x: Self.nameW + CGFloat(s) * w + gap / 2 + (s >= 8 ? 0 : 0), y: Self.headH + 4 + CGFloat(r) * Self.rowH + 3, width: w - gap, height: Self.rowH - 6)
     }
 
     @objc private func tick() {
@@ -41,35 +42,53 @@ final class StepGridView: NSView {
         if col != playCol { playCol = col; needsDisplay = true }
     }
 
+    /// Ett steg som SEQ.3:s prickruta: 4×4 prickar, tända i spårets färg (accent: alla och en ljus kant).
+    static func drawPad(_ rr: NSRect, color: NSColor, value v: Int, vel: Double, playing: Bool, dim: Bool) {
+        Theme.cell.setFill(); NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill()
+        let n = 4, gap = min(rr.width, rr.height) * 0.62 / CGFloat(n - 1), rad = max(1.2, min(rr.width, rr.height) * 0.07)
+        let x0 = rr.midX - gap * CGFloat(n - 1) / 2, y0 = rr.midY - gap * CGFloat(n - 1) / 2
+        let lit = v == 0 ? 0 : (v == 2 ? n * n : max(4, Int((Double(n * n) * max(0.3, vel)).rounded())))
+        for j in 0..<n { for i in 0..<n {
+            let k = j * n + i, on = k >= n * n - lit   // fylls nerifrån som en mätare
+            (on ? color.withAlphaComponent(dim ? 0.35 : (v == 2 ? 1 : 0.85)) : Theme.cellDot).setFill()
+            NSBezierPath(ovalIn: NSRect(x: x0 + CGFloat(i) * gap - rad, y: y0 + CGFloat(j) * gap - rad, width: rad * 2, height: rad * 2)).fill()
+        } }
+        if v == 2 { let b = NSBezierPath(roundedRect: rr.insetBy(dx: 0.75, dy: 0.75), xRadius: 4, yRadius: 4); b.lineWidth = 1.5; Theme.text.setStroke(); b.stroke() }
+        if playing { Theme.text.withAlphaComponent(v > 0 ? 0.28 : 0.08).setFill(); NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill() }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
-        Theme.bg.setFill(); dirtyRect.fill()
+        Theme.card.setFill(); dirtyRect.fill()
         let pat = p.editPattern
-        let c = Theme.patternColor(pat)
+        // stegnummer överst (som SEQ.3: 1 … 16, slag 1/5/9/13 ljusare)
+        for s in 0..<16 where Self.headH > 0 {
+            let r = cellRect(0, s)
+            Theme.draw("\(s + 1)", at: NSPoint(x: r.midX, y: 2), font: Theme.mono(8.5), color: s % 4 == 0 ? Theme.text : Theme.faint, center: true)
+        }
         for (r, t) in p.visibleDrums.enumerated() {
-            let y = 4 + CGFloat(r) * Self.rowH
-            let sel = t == p.editTrack
-            Theme.draw(Tracks.name(t), at: NSPoint(x: 12, y: y + 7), font: Theme.mono(11, medium: sel), color: sel ? Theme.text : Theme.dim, maxWidth: Self.nameW - 20)
-            let L = p.trackLen(t), hx = Self.nameW + CGFloat(L) * cellW - 1
-            MixerView.color(t).withAlphaComponent(L < 16 ? 0.9 : 0.25).setFill()
-            NSBezierPath(roundedRect: NSRect(x: hx - 1.5, y: y + 5, width: 3, height: Self.rowH - 10), xRadius: 1.5, yRadius: 1.5).fill()
-            if p.isMuted(t) { Theme.draw("M", at: NSPoint(x: Self.nameW - 18, y: y + 7), font: Theme.mono(10, medium: true), color: Theme.red) }
+            let y = Self.headH + 4 + CGFloat(r) * Self.rowH
+            let sel = t == p.editTrack, col = Theme.track(t)
+            // fyra prickar (spårets mätare) och namnet i gemener, som SEQ.3
+            let m = PlayClock.shared.meters[t]
+            for i in 0..<4 { (Double(i) < m * 6 ? col : Theme.cellDot).setFill(); NSBezierPath(ovalIn: NSRect(x: 12 + CGFloat(i) * 5, y: y + Self.rowH / 2 - 2, width: 3.5, height: 3.5)).fill() }
+            Theme.draw(Tracks.ids[t], at: NSPoint(x: 38, y: y + Self.rowH / 2 - 8), font: Theme.mono(11.5, medium: sel), color: sel ? col : Theme.text, maxWidth: Self.nameW - 46)
+            if p.isMuted(t) { Theme.draw("m", at: NSPoint(x: Self.nameW - 16, y: y + Self.rowH / 2 - 8), font: Theme.mono(10, medium: true), color: Theme.red) }
             for s in 0..<16 {
                 let rr = cellRect(r, s)
-                let v = p.stepValue(pat, t, s)
-                let base: NSColor = s / 4 % 2 == 0 ? Theme.panel2 : Theme.panel
-                (v == 0 ? base : c.withAlphaComponent(v == 2 ? 1 : 0.5)).setFill()
-                NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill()
-                let c = p.cell(pat, t, s)
-                if v > 0, num(c["r"], 1) > 1 { Theme.draw("\(Int(num(c["r"], 1)))×", at: NSPoint(x: rr.midX, y: rr.minY + 4), font: Theme.mono(9, medium: true), color: Theme.bg, center: true) }
-                if v > 0, num(c["p"], 1) < 1 { Theme.bg.withAlphaComponent(0.55).setFill(); NSRect(x: rr.minX + 3, y: rr.maxY - 4, width: (rr.width - 6) * CGFloat(num(c["p"], 1)), height: 2).fill() }
-                if s >= p.trackLen(t) { Theme.bg.withAlphaComponent(0.6).setFill(); NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill() }
-                if s == playCol { Theme.text.withAlphaComponent(v > 0 ? 0.55 : 0.12).setFill(); NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill() }
+                let v = p.stepValue(pat, t, s), c = p.cell(pat, t, s)
+                let vel = num(c["vel"], -1) >= 0 ? num(c["vel"], 0.8) : (v == 2 ? 1 : 0.8)
+                Self.drawPad(rr, color: col, value: v, vel: vel, playing: s == playCol, dim: s >= p.trackLen(t))
+                if v > 0, num(c["r"], 1) > 1 { Theme.draw("\(Int(num(c["r"], 1)))×", at: NSPoint(x: rr.maxX - 9, y: rr.minY + 1), font: Theme.mono(8, medium: true), color: Theme.text, center: true) }
+                if v > 0, num(c["p"], 1) < 1 { Theme.text.withAlphaComponent(0.7).setFill(); NSRect(x: rr.minX + 3, y: rr.maxY - 3, width: (rr.width - 6) * CGFloat(num(c["p"], 1)), height: 1.5).fill() }
             }
+            let L = p.trackLen(t), hx = Self.nameW + CGFloat(L) * cellW - 1
+            col.withAlphaComponent(L < 16 ? 0.9 : 0.25).setFill()
+            NSBezierPath(roundedRect: NSRect(x: hx - 1.5, y: y + 6, width: 3, height: Self.rowH - 12), xRadius: 1.5, yRadius: 1.5).fill()
         }
     }
 
     private func hit(_ pt: NSPoint) -> (Int, Int)? {
-        let r = Int(floor((pt.y - 4) / Self.rowH))
+        let r = Int(floor((pt.y - Self.headH - 4) / Self.rowH))
         let drums = p.visibleDrums
         guard r >= 0, r < drums.count else { return nil }
         if pt.x < Self.nameW { return (drums[r], -1) }
@@ -94,7 +113,7 @@ final class StepGridView: NSView {
         if event.modifierFlags.contains(.control) { openInspector(event); return }
         let pt = convert(event.locationInWindow, from: nil)
         // spårets längd: dra strecket efter sista steget (polymeter)
-        let r = Int(floor((pt.y - 4) / Self.rowH)), drums = p.visibleDrums
+        let r = Int(floor((pt.y - Self.headH - 4) / Self.rowH)), drums = p.visibleDrums
         if r >= 0, r < drums.count {
             let t = drums[r], hx = Self.nameW + CGFloat(p.trackLen(t)) * cellW - 1
             if abs(pt.x - hx) < 5 { p.checkpoint(); lenDrag = t; return }

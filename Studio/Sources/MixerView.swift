@@ -29,7 +29,7 @@ final class MixerView: NSView {
                 "bass": c(0xE8A4A4), "keys": c(0xECB8B8), "lead": c(0x8CD0B4), "pad": c(0xC0B8EC),
                 "syn5": c(0xE8A4A4), "syn6": c(0xECB8B8), "syn7": c(0x8CD0B4), "syn8": c(0xC0B8EC)]
     }()
-    static func color(_ t: Int) -> NSColor { colors[Tracks.ids[t]] ?? Theme.text }
+    static func color(_ t: Int) -> NSColor { Theme.track(t) }   // SEQ.3:s spårfärger
 
     // MARK: geometri
     private static let headH: CGFloat = 52, groupH: CGFloat = 24, masterW: CGFloat = 150, gap: CGFloat = 4, groupGap: CGFloat = 14

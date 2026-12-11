@@ -73,7 +73,7 @@ final class PianoRollView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         Theme.bg.setFill(); dirtyRect.fill()
         let lo = max(0, pitchAt(dirtyRect.maxY) - 1), hi = min(127, pitchAt(dirtyRect.minY) + 1)
-        let c = Tracks.isMel(track) ? Theme.pink : Theme.accent
+        let c = Theme.track(track)   // spårets färg som i SEQ.3
         for n in lo...hi {
             let y = rowY(n)
             if Self.black.contains(n % 12) { NSColor(white: 1, alpha: 0.025).setFill(); NSRect(x: Self.keyW, y: y, width: bounds.width - Self.keyW, height: Self.rowH).fill() }

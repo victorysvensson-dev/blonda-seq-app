@@ -128,15 +128,15 @@ final class ArrangementView: NSView {
             if y + Self.rowH < vr.minY || y > vr.maxY { continue }
             let sel = t == p.editTrack
             if sel { Theme.panel2.setFill(); NSRect(x: vr.minX, y: y, width: Self.headerW, height: Self.rowH).fill() }
-            (Tracks.isMel(t) ? Theme.pink : Theme.accent).withAlphaComponent(sel ? 1 : 0.5).setFill()
-            NSRect(x: vr.minX, y: y + 4, width: 3, height: Self.rowH - 8).fill()
-            Theme.draw(Tracks.name(t), at: NSPoint(x: vr.minX + 12, y: y + 8), font: Theme.mono(11.5, medium: sel), color: sel ? Theme.text : Theme.dim, maxWidth: 90)
+            let tc = Theme.track(t), m = PlayClock.shared.meters[t]
+            for i in 0..<4 { (Double(i) < m * 6 ? tc : Theme.cellDot).setFill(); NSBezierPath(ovalIn: NSRect(x: vr.minX + 12 + CGFloat(i) * 5, y: y + Self.rowH / 2 - 2, width: 3.5, height: 3.5)).fill() }
+            Theme.draw(Tracks.ids[t], at: NSPoint(x: vr.minX + 38, y: y + 8), font: Theme.mono(11.5, medium: sel), color: sel ? tc : Theme.text, maxWidth: 72)
             drawMS(header: vr.minX, y: y, t: t)
             Theme.line.setFill(); NSRect(x: vr.minX, y: y + Self.rowH - 0.5, width: Self.headerW, height: 0.5).fill()
         }
         Theme.panel.setFill(); NSRect(x: vr.minX, y: vr.minY, width: Self.headerW, height: Self.topH).fill()
-        Theme.draw("TRACKS", at: NSPoint(x: vr.minX + 12, y: vr.minY + 15), font: Theme.mono(10), color: Theme.faint)
-        Theme.draw("Energy", at: NSPoint(x: vr.minX + 12, y: vr.minY + Self.rulerH + Self.secH + 15), font: Theme.mono(11), color: Theme.dim)
+        Theme.draw("arrangement", at: NSPoint(x: vr.minX + 12, y: vr.minY + 15), font: Theme.mono(10), color: Theme.faint)
+        Theme.draw("energy", at: NSPoint(x: vr.minX + 12, y: vr.minY + Self.rulerH + Self.secH + 15), font: Theme.mono(11), color: Theme.dim)
         Theme.line.setFill(); NSRect(x: vr.minX + Self.headerW - 1, y: vr.minY, width: 1, height: vr.height).fill()
     }
 

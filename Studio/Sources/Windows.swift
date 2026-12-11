@@ -63,10 +63,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         transport.translatesAutoresizingMaskIntoConstraints = false
         split.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            transport.topAnchor.constraint(equalTo: root.topAnchor, constant: 28),   // under fönsterknapparna
+            transport.topAnchor.constraint(equalTo: root.topAnchor, constant: 26),   // under fönsterknapparna
             transport.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             transport.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            transport.heightAnchor.constraint(equalToConstant: 46),
+            transport.heightAnchor.constraint(equalToConstant: 64),
             split.topAnchor.constraint(equalTo: transport.bottomAnchor),
             split.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             split.trailingAnchor.constraint(equalTo: root.trailingAnchor),
