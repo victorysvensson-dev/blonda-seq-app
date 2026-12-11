@@ -62,6 +62,18 @@ enum SelfTest {
             r["gen"] = ["bass": bassN, "lead": leadN, "kicks": kicks, "key": g.keyName ?? "-", "genre": g.genre]
         }
         r["genOK"] = genOK
+        // 5d. hel låt (teorimotorn): fyra ackord, arrangemang med energikurva
+        if g.available {
+            let before = p.S
+            p.checkpoint()
+            let chords = g.song() ?? []
+            p.commit()
+            let padOK = (0..<4).allSatisfy { p.notes($0, 9).count >= 3 }, bassOK = (0..<4).allSatisfy { !p.notes($0, 6).isEmpty }
+            r["song"] = ["chords": chords, "sections": p.sections.count, "bars": p.totalBars, "bpm": p.bpm]
+            r["songOK"] = chords.count == 4 && padOK && bassOK && p.sections.count >= 6 && p.arrOn
+            p.undo()   // tillbaka till testprojektet (resten av testet bygger på det)
+            r["songUndoOK"] = (p.S["bpm"] as? NSNumber)?.doubleValue == (before["bpm"] as? NSNumber)?.doubleValue && p.totalBars == 6
+        }
 
         // 5c. packs-biblioteket: tolkning av filnamn, och en skanning av en mapp (CI: BLONDA-paketet som "packs")
         let m1 = PacksLibrary.meta("Loops/Drums/House/Pack/house_drum_loop_124_Am.wav")
@@ -102,7 +114,7 @@ enum SelfTest {
             e.export(json: p.engineJSON(), plan: Exporter.stemsPlan(), secs: 3, song: p.arrOn, progress: { _ in }, completion: { zip, err in
             r["export"] = ["zipBytes": zip?.count ?? 0, "stems": Exporter.stemsPlan().count, "err": err ?? ""]
             r["exportOK"] = (zip?.count ?? 0) > 200_000 && mid.count > 100 && mid.prefix(4) == Data("MThd".utf8)
-            let keys = ["exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK"]
+            let keys = ["exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                 print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)

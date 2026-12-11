@@ -70,6 +70,38 @@ final class Generator {
         return true
     }
 
+    /// En hel låt (seedgen.js studioSong): fyra mönster = fyra ackord, pad/keys/bas/lead/trummor i varje, och ett
+    /// arrangemang med energikurva. Ersätter mönster A–D och arrangemanget (ångra finns). Tempot sätts efter stilen.
+    @discardableResult func song() -> [String]? {
+        guard let ctx, let f = ctx.objectForKeyedSubscript("studioSong"), !f.isUndefined else { return nil }
+        newHarmony()
+        let o: [String: Any] = ["genre": genre, "seedH": seedH, "seed": UInt32.random(in: 1...UInt32.max)]
+        guard let r = f.call(withArguments: [o])?.toDictionary() as? [String: Any],
+              let pats = r["patterns"] as? [[String: Any]], pats.count == 4, let secs = r["sections"] as? [[String: Any]] else { return nil }
+        let trackOf: [String: Int] = ["bass": 6, "keys": 7, "lead": 8, "pad": 9]
+        for (k, pd) in pats.enumerated() {
+            let notes = pd["notes"] as? [String: Any] ?? [:]
+            for (name, t) in trackOf {
+                let list = (notes[name] as? [[String: Any]] ?? []).map { RollNote(s: num($0["s"], 0), l: num($0["l"], 1), n: num($0["n"], 60).intClamp(0, 127), v: num($0["v"], 0.8)) }
+                p.setNotes(k, t, list)
+            }
+            let d = pd["drums"] as? [String: Any] ?? [:]
+            for (name, tr) in [("kick", 0), ("hat", 3), ("ohat", 4), ("clap", 2), ("tom", 10)] {
+                let vals = (d[name] as? [Any] ?? []).map { num($0, 0) }
+                for s in 0..<Tracks.steps { let v = s < vals.count ? vals[s] : 0; p.setStep(k, tr, s, v <= 0 ? 0 : (v >= 0.9 ? 2 : 1)) }
+            }
+        }
+        p.sections = secs.map { Section(raw: $0) }
+        p.arrOn = true; p.arrLoop = true; p.arrStart = 0
+        if let bpm = r["bpm"] as? NSNumber { p.bpm = bpm.doubleValue }
+        var st = settings
+        if let k = r["key"] as? NSNumber { st["key"] = k.intValue }
+        let chords = r["chords"] as? [String] ?? []
+        st["chords"] = chords
+        settings = st
+        return chords
+    }
+
     /// Trummor, bas och lead i ett mönster på en gång (samma harmoni).
     func generateAll(pattern pat: Int) {
         generate(track: 0, pattern: pat)

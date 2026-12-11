@@ -338,3 +338,56 @@ function studioGen(o){
   list=list.filter(function(n){return Math.floor(n.s/16)===bar}).map(function(n){var c={};for(var k in n)c[k]=n[k];c.s=n.s-bar*16;return c});
   var notes=[];list.forEach(function(n){if(n.s>=0&&n.s<16)notes.push({s:n.s,l:Math.max(.25,Math.min(16-n.s,n.l||1)),n:n.n,v:Math.max(.1,Math.min(1,n.v||.8))})});
   return {key:H.key,bpm:H.bpm,notes:notes}}
+
+/* ---- STUDIO: en hel låt (FLÖDE-planens teorimotor, första versionen) ----
+   Fyra mönster A–D = fyra ackord ur en ackordföljd i moll (en "scen" per ackord). Varje mönster får pad (ackordet med
+   röstföring: närmaste omvändning mot förra ackordet), keys (stötar efter stilen), bas (SEEDs basgång på ackordets
+   grundton, tonerna i tonarten), lead (SEEDs melodi i tonarten, betonade slag på ackordtoner) och trummor (SEED).
+   Arrangemanget är en energikurva: delar som spelar ett mönster och tystar spår (intro → bygg → drop → break → drop → outro).
+   o: {genre, seedH, seed, key (-1 = slumpa)} → {key, bpm, chords:[namn×4], patterns:[{notes:{bass,keys,lead,pad}, drums}], sections:[…]} */
+var STUDIO_SCALE=[0,2,3,5,7,8,10];   /* naturlig moll */
+var STUDIO_PROG={
+  minimal:[[0,0,8,10],[0,5,0,8],[0,0,0,10],[0,8,0,5]],
+  house:[[0,8,3,10],[0,5,8,7],[0,10,8,10],[8,10,0,0],[0,3,8,10]],
+  rolling:[[0,8,3,10],[0,10,8,7],[0,5,8,10]],
+  psy:[[0,0,1,0],[0,0,10,8],[0,8,10,0]]};
+function studioChord(rootIv){ /* treklang/septimackord byggd på tonartens steg (moll) */
+  var i=STUDIO_SCALE.indexOf(((rootIv%12)+12)%12);if(i<0)i=0;var out=[];
+  for(var k=0;k<4;k++){var j=i+k*2;out.push(STUDIO_SCALE[j%7]+12*Math.floor(j/7))}return out} /* intervall från tonartens grundton */
+function studioChordName(key,rootIv){var N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],c=studioChord(rootIv),third=c[1]-c[0];
+  return N[((key+rootIv)%12+12)%12]+(third===3?'m':'')+((c[2]-c[0])===6?'dim':'')}
+function studioSnap(n,key,pcs){var best=n,bd=99;for(var d=-6;d<=6;d++){var pc=(((n+d-key)%12)+12)%12;if(pcs.indexOf(pc)>=0&&Math.abs(d)<bd){bd=Math.abs(d);best=n+d}}return best}
+function studioVoice(prev,ivs,key){ /* röstföring: välj omvändning och oktav närmast förra ackordet, inom 53–76 */
+  var cands=[];for(var inv=0;inv<4;inv++)for(var oct=3;oct<=6;oct++){var v=[];for(var k=0;k<4;k++){var iv=ivs[(k+inv)%4]+(k+inv>=4?12:0);v.push(oct*12+key+iv)}
+    if(v[0]>=53&&v[3]<=78)cands.push(v)}
+  if(!cands.length)cands=[ivs.map(function(i){return 60+key+i})];
+  if(!prev)return cands.sort(function(a,b){return Math.abs(a[0]-60)-Math.abs(b[0]-60)})[0];
+  var best=null,bd=1e9;cands.forEach(function(v){var d=0;for(var k=0;k<4;k++)d+=Math.abs(v[k]-prev[k]);if(d<bd){bd=d;best=v}});return best}
+function studioSong(o){
+  var g=GENRES[o.genre]?o.genre:'minimal',r=rng((o.seed>>>0)||1),H=harmony(o.seedH>>>0,g,{key:o.key==null?-1:o.key,bpm:0}),key=H.key;
+  var prog=pick(r,STUDIO_PROG[g]),scalePcs=STUDIO_SCALE.slice(),pats=[],prev=null;
+  for(var k=0;k<4;k++){var root=prog[k],ivs=studioChord(root),chordPcs=ivs.map(function(i){return ((i%12)+12)%12}).map(function(i){return (i+key)%12-key}).map(function(i){return ((i%12)+12)%12});
+    /* pad: hela takten */
+    var v=studioVoice(prev,ivs,key);prev=v;var pad=v.map(function(n){return {s:0,l:16,n:n,v:.62}});
+    /* keys: stötar (house/rolling efter slagen, minimal glesa, psy inga) */
+    var keys=[],stab=g==='house'?[2,6,10,14]:g==='rolling'?[2,5,10,13]:g==='minimal'?(r()<.5?[3,11]:[6,14]):[];
+    stab.forEach(function(s){v.slice(0,3).forEach(function(n){keys.push({s:s,l:.75,n:n+12>84?n:n+12,v:.7})})});
+    /* bas: SEED på ackordets grundton, i tonarten */
+    var HB={key:((key+root)%12+12)%12,roots:[0,0,0,0],bpm:H.bpm},bl=genBass(((o.seed>>>0)+k*7919)>>>0,g,HB,4,.5);
+    var R=24+HB.key;if(R<28)R+=12;var bass=[];
+    bl.filter(function(n){return n.s<16}).forEach(function(n){var nn=R+n.iv;while(nn<28)nn+=12;while(nn>R+19)nn-=12;nn=studioSnap(nn+12,key,scalePcs);bass.push({s:n.s,l:Math.max(.25,Math.min(16-n.s,n.l||1)),n:nn,v:Math.min(1,n.v||.8)})});
+    if(!bass.length)bass=[{s:0,l:2,n:R+12,v:.9}];
+    /* lead: SEED i tonarten, betonade slag på ackordtoner */
+    var ml=genMel(((o.seed>>>0)+k*104729)>>>0,g,H,4,.5),M=24+key;if(M<28)M+=12;M+=36;var lead=[];
+    var bar=0;for(var b=0;b<4;b++){if(ml.filter(function(n){return Math.floor(n.s/16)===b}).length>=2){bar=b;break}}
+    ml.filter(function(n){return Math.floor(n.s/16)===bar}).forEach(function(n){var s=n.s-bar*16,nn=M+n.iv;while(nn>96)nn-=12;while(nn<52)nn+=12;
+      nn=studioSnap(nn,key,s%4===0?chordPcs:scalePcs);lead.push({s:s,l:Math.max(.25,Math.min(16-s,n.l||1)),n:nn,v:Math.min(1,n.v||.8)})});
+    /* trummor: SEED, tätare mot slutet av följden */
+    var d=studioGen({genre:g,seedH:o.seedH,seed:((o.seed>>>0)+k*31337)>>>0,what:'drums',dens:.35+k*.15,key:key}).drums;
+    pats.push({chord:studioChordName(key,root),notes:{bass:bass,keys:keys,lead:lead,pad:pad},drums:d})}
+  /* energikurvan: vilka spår som tystas i varje del */
+  var all=['kick','snare','clap','hat','ohat','perc','tom','bass','keys','lead','pad'],keep=function(on){return all.filter(function(t){return on.indexOf(t)<0})};
+  var form=g==='psy'?[['intro',0,8,['kick','hat','pad']],['bygg',1,8,['kick','hat','ohat','bass','pad']],['drop',2,16,all],['break',3,8,['pad','lead']],['drop 2',2,16,all],['outro',0,8,['kick','hat','bass']]]
+                    :[['intro',0,8,['kick','hat','perc']],['bygg',1,8,['kick','hat','ohat','perc','bass','pad']],['drop',2,8,all],['drop',3,8,all],['break',1,8,['pad','keys','lead']],['drop 2',2,8,all],['drop 2',3,8,all],['outro',0,8,['kick','hat','perc','bass']]];
+  var sections=form.map(function(f){return {nm:f[0]+' · '+pats[f[1]].chord,p:f[1],bars:f[2],m:keep(f[3]),stx:1,lp:1}});
+  return {key:key,bpm:H.bpm,chords:pats.map(function(p){return p.chord}),patterns:pats,sections:sections}}

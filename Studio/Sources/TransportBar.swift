@@ -102,6 +102,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         x = toggle("ARR", on: p.arrOn, x: x, id: "arr", tip: true)
         x = toggle("LOOP", on: p.arrLoop, x: x, id: "loop", tip: false)
         x = toggle("+ SECTION", on: false, x: x, id: "add", tip: false)
+        if Generator.shared.available { x = toggle("NEW SONG", on: false, x: x, id: "song", tip: false) }
 
         // höger: mixer + version
         var rx = bounds.maxX - 14
@@ -145,6 +146,9 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         case "mixer", "sounds": onBottom?(id)
         case "arr": p.checkpoint(); p.arrOn.toggle(); if p.arrOn && p.sections.isEmpty { p.sections = [p.newSection(after: -1)] }; p.commit()
         case "loop": p.checkpoint(); p.arrLoop.toggle(); p.commit()
+        case "song":
+            p.checkpoint()
+            if Generator.shared.song() != nil { p.commit(); p.selectedSection = 0; p.editPattern = 0 }
         case "add":
             p.checkpoint()
             var list = p.sections
