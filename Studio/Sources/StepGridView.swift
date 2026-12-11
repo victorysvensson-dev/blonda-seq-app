@@ -77,9 +77,10 @@ final class StepGridView: NSView {
             for i in 0..<4 { (Double(i) < m * 6 ? col : Theme.cellDot).setFill(); NSBezierPath(ovalIn: NSRect(x: 12 + CGFloat(i) * 5, y: y + rowH / 2 - 2, width: 3.5, height: 3.5)).fill() }
             Theme.draw(Tracks.ids[t], at: NSPoint(x: 38, y: y + rowH / 2 - 8), font: Theme.mono(10.5, medium: sel), color: sel ? col : Theme.text, maxWidth: nameW - 46)
             if p.isMuted(t) { Theme.draw("m", at: NSPoint(x: nameW - 16, y: y + rowH / 2 - 8), font: Theme.mono(10, medium: true), color: Theme.red) }
+            let starts = melodic ? Set(p.notes(pat, t).map { Int(floor($0.s)) % 16 }) : []
             for s in 0..<16 {
                 let rr = cellRect(r, s)
-                let v = melodic ? (p.notes(pat, t).contains { $0.s == s } ? 1 : 0) : p.stepValue(pat, t, s)
+                let v = melodic ? (starts.contains(s) ? 1 : 0) : p.stepValue(pat, t, s)
                 let c: [String: Any] = melodic ? [:] : p.cell(pat, t, s)
                 let vel = num(c["vel"], -1) >= 0 ? num(c["vel"], 0.8) : (v == 2 ? 1 : 0.8)
                 Self.drawPad(rr, color: col, value: v, vel: vel, playing: s == playCol, dim: !melodic && s >= p.trackLen(t))
