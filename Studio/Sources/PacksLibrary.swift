@@ -17,6 +17,7 @@ final class PacksLibrary {
     private(set) var items: [Item] = []
     private(set) var scanning = false
     private(set) var scanned = 0
+    private(set) var scanStarted = Date()
     private let queue = DispatchQueue(label: "se.blonda.studio.packs", qos: .userInitiated)
 
     static let defaultRoot = FolderAccess.realHome.appendingPathComponent("Downloads/packs", isDirectory: true)
@@ -44,7 +45,7 @@ final class PacksLibrary {
     }
     func scan(force: Bool) {
         guard !scanning else { return }
-        scanning = true; scanned = 0
+        scanning = true; scanned = 0; scanStarted = Date()
         let r = root
         NotificationCenter.default.post(name: Self.changed, object: self)
         queue.async { [weak self] in
@@ -57,7 +58,7 @@ final class PacksLibrary {
                     let p = u.standardizedFileURL.path
                     guard p.hasPrefix(base + "/") else { continue }
                     rels.append(String(p.dropFirst(base.count + 1)))
-                    if rels.count % 2000 == 0 { let n = rels.count; DispatchQueue.main.async { self?.scanned = n; NotificationCenter.default.post(name: Self.changed, object: self) } }
+                    if rels.count % 500 == 0 { let n = rels.count; DispatchQueue.main.async { self?.scanned = n; NotificationCenter.default.post(name: Self.changed, object: self) } }
                 }
             }
             rels.sort()

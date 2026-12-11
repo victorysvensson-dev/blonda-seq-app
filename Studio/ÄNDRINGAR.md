@@ -11,3 +11,4 @@
 2026-12-11 · v9 · SOUNDS: loopar ur biblioteket i SEQ.3:s loopplatser (LOOP 1–4), tempo ur filnamnet eller längden.
 2026-12-11 · v10 · Klar för TestFlight: egen ikon, sandlåda (mappar via bokmärken, Hämtade filer och Serum-mappen), BLONDA-paketet inuti TestFlight-versionen, CI laddar upp när appen finns i App Store Connect.
 2026-12-11 · v11 · Energikurvan över arrangemanget (Slate + Ash-stil: prickrutnät, kurva av små fyrkanter, lila uppåt, rosa nedåt). Inspirationsbilden ligger i Studio/design/.
+2026-12-11 · v12 · SOUNDS säger till när macOS väntar på tillåtelse till Hämtade filer; CPU-texten krockar inte med knapparna; energikurvan skalad mot alla spår.

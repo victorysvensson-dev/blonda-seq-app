@@ -126,7 +126,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         }
         // belastning på ljudtråden
         let load = StudioEngine.shared().load
-        if load > 0.5 { Theme.draw(String(format: "CPU %.0f%%", load * 100), at: NSPoint(x: mr.minX - 80, y: 16), font: Theme.mono(10), color: load > 0.85 ? Theme.red : Theme.dim) }
+        if load > 0.5, mr.minX - 80 > x + 10, SoundLoader.shared.statusText == nil { Theme.draw(String(format: "CPU %.0f%%", load * 100), at: NSPoint(x: mr.minX - 80, y: 16), font: Theme.mono(10), color: load > 0.85 ? Theme.red : Theme.dim) }
     }
 
     private func toggle(_ title: String, on: Bool, x: CGFloat, id: String, tip: Bool) -> CGFloat {

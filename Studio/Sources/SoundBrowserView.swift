@@ -33,6 +33,7 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
         list.browser = self
         NotificationCenter.default.addObserver(self, selector: #selector(libChanged), name: PacksLibrary.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: StudioProject.selectionChanged, object: nil)
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in if let s = self, s.lib.scanning, !s.isHiddenOrHasHiddenAncestor { s.needsDisplay = true } }
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -89,6 +90,7 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
         }
         let status: String
         if !lib.rootExists { status = "NO FOLDER AT \(lib.root.path) – PRESS FOLDER…" }
+        else if lib.scanning && lib.scanned == 0 && Date().timeIntervalSince(lib.scanStarted) > 4 { status = "WAITING FOR ACCESS – CLICK ALLOW IN THE MACOS DIALOG" }
         else if lib.scanning { status = "SCANNING… \(lib.scanned)" }
         else { status = "\(lib.items.count) SOUNDS · \(list.items.count >= 400 ? "400+" : String(list.items.count)) SHOWN" }
         let sw = NSAttributedString(string: status, attributes: Theme.attrs(Theme.mono(10), Theme.dim)).size().width

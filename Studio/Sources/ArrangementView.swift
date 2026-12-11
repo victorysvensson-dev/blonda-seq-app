@@ -149,7 +149,8 @@ final class ArrangementView: NSView {
             let has = Tracks.isMel(t) ? !p.notes(s.p, t).isEmpty : (0..<16).contains { p.stepValue(s.p, t, $0) > 0 }
             if has { on += Tracks.isMel(t) ? 1.2 : 1 }
         }
-        return min(1, on / (Double(tr.count) * 0.75))
+        let full = tr.reduce(0.0) { $0 + (Tracks.isMel($1) ? 1.2 : 1) }
+        return min(1, on / max(1, full))
     }
     /// Energikurvan (FLÖDE-planen) i Slate + Ash-stil: ett prickrutnät och en kurva av små fyrkanter, en per taktfjärdedel.
     /// Lila när energin stiger, rosa när den sjunker, vit där den står still. Följer delarna och vilka spår som spelar.
