@@ -111,9 +111,9 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         rx -= vw
         Theme.draw(vs, at: NSPoint(x: rx, y: 15), font: Theme.dot(12), color: Theme.accent)
         rx -= 20
-        let mw: CGFloat = 70
+        let mw: CGFloat = 62
         var mr = NSRect.zero
-        for (title, id) in [("MIXER", "mixer"), ("SOUNDS", "sounds"), ("SOUND", "sound")] {
+        for (title, id) in [("MIXER", "mixer"), ("LIBRARY", "sounds"), ("SOUND", "sound"), ("FX", "fx")] {
             let r = NSRect(x: rx - mw, y: 10, width: mw, height: 26)
             let on = bottomMode == id
             (on ? Theme.accent : Theme.panel2).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
@@ -143,7 +143,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         guard let id = hits.first(where: { $0.0.contains(pt) })?.1 else { window?.makeFirstResponder(nil); return }
         switch id {
         case "play": PlayClock.shared.togglePlay()
-        case "mixer", "sounds", "sound": onBottom?(id)
+        case "mixer", "sounds", "sound", "fx": onBottom?(id)
         case "arr": p.checkpoint(); p.arrOn.toggle(); if p.arrOn && p.sections.isEmpty { p.sections = [p.newSection(after: -1)] }; p.commit()
         case "loop": p.checkpoint(); p.arrLoop.toggle(); p.commit()
         case "song":

@@ -10,6 +10,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     private let mixer = MixerView(frame: .zero)
     let sounds = SoundBrowserView(frame: .zero)
     let soundEd = SoundEditorView(frame: .zero)
+    let fxRack = FxRackView(frame: .zero)
     private let split = NSSplitView()
     private let bottom = NSView()
     /// Vad nedre delen visar: "editor", "mixer" eller "sounds".
@@ -51,6 +52,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         bottom.addSubview(sounds)
         bottom.addSubview(soundEd)
         soundEd.isHidden = true
+        bottom.addSubview(fxRack)
+        fxRack.isHidden = true
         mixer.isHidden = true
         sounds.isHidden = true
         split.autosaveName = "StudioSplit"
@@ -102,13 +105,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         mixer.isHidden = bottomMode != "mixer"
         sounds.isHidden = bottomMode != "sounds"
         soundEd.isHidden = bottomMode != "sound"
+        fxRack.isHidden = bottomMode != "fx"
         editor.isHidden = bottomMode != "editor"
         if bottomMode != "sounds" { sounds.stopPreview() }
         transport.bottomMode = bottomMode
         layoutBottom()
     }
     private func layoutBottom() {
-        for v in [editor, mixer, sounds, soundEd] as [NSView] { v.frame = bottom.bounds; v.autoresizingMask = [.width, .height] }
+        for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { v.frame = bottom.bounds; v.autoresizingMask = [.width, .height] }
     }
 
     func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { 140 }

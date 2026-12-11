@@ -15,3 +15,4 @@
 2026-12-11 · v13 · SOUND: spårets ljud som i SEQ.3 – grundrattar (level, tune, decay, tone, pan, echo, space), välj motor och skruva motorns rattar i SEQ.3:s sektioner (etiketter och värden ur SEQ.3:s egen kod, tools/studio_specs.py). Dubbelklick på ett spårnamn öppnar SOUND. Ångra tillbaka till sparat läge räknas som osparat inte längre.
 2026-12-11 · v14 · SOUND: modulation som i SEQ.3 (lfo 1–2, env, steg, slump, anslag): välj källa och dra en ratt, ringar i källans färg; "efter"-kedjan (filter, reso, drive, pan, nivå). Rattarnas bågar ritas rätt. Huvudfönstret minst 1180 brett.
 2026-12-11 · v15 · Steg-inspektören som i SEQ.3: högerklick på ett trumsteg – velocity, ratchet 1–4×, chans 100–25 %, accent; stegen visar ratchet och chans.
+2026-12-11 · v16 · FX: SEQ.3:s effektrack – master och varje spår, upp till åtta effekter ur biblioteket (30 st), på/av, flytta, ta bort, alla rattar (beskrivningar ur SEQ.3, tools/studio_specs.py). Knappen SOUNDS heter nu LIBRARY.

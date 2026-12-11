@@ -50,4 +50,25 @@ final class SeqSpecs {
         fmtFn?.call(withArguments: [e, k, v])?.toString() ?? String(format: "%.0f%%", v * 100)
     }
     var available: Bool { !engines.isEmpty }
+
+    // MARK: FX-racket (SEQ.3 213)
+    struct FxParam { let k, l, u: String; let min, max, def, step: Double; let log, int: Bool; let opts: [String]? }
+    struct FxDef { let t, name, cat: String; let params: [FxParam]; let initial: [String: Double] }
+    private(set) var fxOrder: [String] = []
+    private(set) var fx: [String: FxDef] = [:]
+    private(set) var fxCats: [String: (String, String)] = [:]   // id → (namn, färg)
+    func loadFx() {
+        guard fx.isEmpty, let d = ctx?.objectForKeyedSubscript("studioFx")?.call(withArguments: [])?.toDictionary() as? [String: Any] else { return }
+        fxOrder = d["order"] as? [String] ?? []
+        for (k, v) in d["cat"] as? [String: Any] ?? [:] { if let c = v as? [String: Any] { fxCats[k] = (c["n"] as? String ?? k, c["c"] as? String ?? "#EDEBE3") } }
+        for (t, any) in d["defs"] as? [String: Any] ?? [:] {
+            guard let o = any as? [String: Any] else { continue }
+            let ps = (o["ps"] as? [[String: Any]] ?? []).map { q in
+                FxParam(k: q["k"] as? String ?? "", l: q["l"] as? String ?? "", u: q["u"] as? String ?? "", min: num(q["min"], 0), max: num(q["max"], 1),
+                        def: num(q["def"], 0), step: num(q["step"], 0), log: num(q["log"], 0) != 0, int: num(q["int"], 0) != 0, opts: q["opts"] as? [String])
+            }
+            fx[t] = FxDef(t: t, name: o["n"] as? String ?? t, cat: o["cat"] as? String ?? "", params: ps,
+                          initial: (o["init"] as? [String: Any] ?? [:]).mapValues { num($0, 0) })
+        }
+    }
 }

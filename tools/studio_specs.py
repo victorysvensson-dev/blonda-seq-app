@@ -19,6 +19,7 @@ def block(text, start):
     raise SystemExit('unbalanced ' + start)
 def line(text, start):
     i = text.index(start); return text[i:text.index('\n', i)]
+e213 = src('213-fx-rack-effects-you-choose-from-a-librar.js')
 e105, e188, e102 = src('105-instrument-engines.js'), src('188-the-full-synth-riktig-synth-seq-3-v134.js'), src('102-drum-models-alternative-voices-per-drum.js')
 parts = [
   '/* GENERERAD av tools/studio_specs.py ur seq3/src – ändra inte här. */',
@@ -29,6 +30,9 @@ parts = [
   line(e105, 'const ENG_ORDER=').split(';if(')[0] + ";ENG_ORDER.splice(1,0,'wave');",
   line(e188, 'const pcF='), block(e188, 'const RS_EXTRA={'), block(e188, 'const RS_SEC={'), line(e188, 'const RS_WAVE='),
   block(e102, 'const DEF_P={'), block(e102, 'const DEFS={'),
+  '/* FX-racket (213) */', line(e213, 'const SYNC_LFO='), line(e213, 'const P=(k,l,min,max,def,o)'), line(e213, 'const CAT='), line(e213, 'const MIX='),
+  block(e213, 'const DEFS={').replace('const DEFS={', 'const FXDEFS={', 1), line(e213, 'const ORDER=').replace('const ORDER=', 'const FX_ORDER=', 1),
+  "function studioFx(){return {order:FX_ORDER,cat:CAT,defs:Object.fromEntries(FX_ORDER.map(t=>[t,{n:FXDEFS[t].n,cat:FXDEFS[t].cat,init:FXDEFS[t].init||{},ps:FXDEFS[t].ps.map(q=>({k:q.k,l:q.l,min:q.min,max:q.max,def:q.def,u:q.u||'',log:q.log?1:0,int:q.int?1:0,step:q.step||0,opts:q.opts||null}))}]))}}",
   '''/* STUDIO: rattarna för en motor som enkel data (formatet görs med fmt) */
 function studioParams(e){const D=ENG[e]||{},seen=new Set(),out=[];(D.ps||[]).concat(D.adv||[],RS_EXTRA[e]||[]).forEach(q=>{if(!seen.has(q.k)){seen.add(q.k);out.push({k:q.k,l:q.l,max:q.max==null?1:q.max,step:q.step||0})}});return out}
 function studioEngine(e){const D=ENG[e]||{};return {name:D.name||e,tag:D.tag||'',dot:D.dot||'#EDEBE3',params:studioParams(e),opts:(D.opts||[]).map(o=>({k:o.k,ch:o.ch})),sections:RS_SEC[e]||null,defs:e==='analog'?DEFS.synth.bass:(DEFS.eng[e]||{})}}
