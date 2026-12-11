@@ -91,6 +91,7 @@ enum SelfTest {
 
         // 7. spela: arrangemanget ska gå framåt
         e.setPlaying(true)
+        main.showBottom("mixer")   // skärmbilden i CI visar mixern med mätare
         var steps = Set<Int>(), bars = Set<Int>()
         let t0 = Date()
         Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { timer in
@@ -123,6 +124,5 @@ enum SelfTest {
             DispatchQueue.main.asyncAfter(deadline: .now() + 12) { exit(0) }
             })
         }
-        _ = main
     }
 }

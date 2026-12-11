@@ -7,3 +7,4 @@
 2026-12-11 · v5 · SOUNDS: ditt packs-bibliotek i STUDIO – sök, typ, hits/loopar, lyssna (pilar), USE ON lägger ljudet på trumspåret.
 2026-12-11 · v6 · File → Export Stems & MIDI: stems + mix (24-bit WAV, zip, via Core) och en MIDI-fil med delmarkörer. Core: Wave-ljud följer med i exporten (var tysta förut, även i SEQ.3-appen).
 2026-12-11 · v7 · NEW SONG: en hel låt ur teorimotorn – fyra ackord (A–D) med pad i röstföring, keys, bas, lead och trummor, och ett arrangemang med energikurva (intro, bygg, drop, break, outro). Tempo efter stilen.
+2026-12-11 · v8 · Mixern i Dot desk-stil (din mixerskiss): grupper DRUMS/SYNTHS, numrerade kanaler, prickmätare, space-ratt, pan, gult masterkort.
