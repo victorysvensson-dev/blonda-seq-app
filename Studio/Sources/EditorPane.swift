@@ -61,6 +61,7 @@ final class EditorPane: NSView {
 final class EditorHeader: NSView {
     private var p: StudioProject { StudioProject.current }
     private var hits: [(NSRect, Int)] = []
+    private var genHits: [(NSRect, String)] = []
     override var isFlipped: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -80,6 +81,23 @@ final class EditorHeader: NSView {
             Theme.draw(Theme.patternLetters[i], at: NSPoint(x: r.midX, y: r.minY + 4), font: Theme.mono(12, medium: true), color: on ? Theme.bg : Theme.patternColor(i), center: true)
             hits.append((r, i)); x += 28
         }
+        // generatorn (BLONDA SEED): stil, ny idé för det här spåret, allt (trummor + bas + lead), ny tonart
+        genHits.removeAll()
+        if Generator.shared.available {
+            x += 18
+            func btn(_ t: String, _ id: String, on: Bool = false, color: NSColor = Theme.text) {
+                let w = NSAttributedString(string: t, attributes: Theme.attrs(Theme.mono(11, medium: true), Theme.text)).size().width + 18
+                let r = NSRect(x: x, y: 5, width: w, height: 24)
+                (on ? Theme.accent : Theme.panel2).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+                Theme.draw(t, at: NSPoint(x: r.midX, y: r.minY + 5), font: Theme.mono(11, medium: true), color: on ? Theme.bg : color, center: true)
+                genHits.append((r, id)); x = r.maxX + 6
+            }
+            btn(Generator.shared.genre.uppercased(), "style", color: Theme.accent)
+            btn("GENERATE", "gen", on: true)
+            btn("ALL", "all")
+            btn("NEW KEY", "key")
+            if let k = Generator.shared.keyName { Theme.draw(k, at: NSPoint(x: x + 4, y: 11), font: Theme.mono(11, medium: true), color: Theme.dim); x += 40 }
+        }
         let hint = mel ? "double-click or cmd-click: add  ·  drag: move  ·  alt-drag: copy  ·  edge: length  ·  ctrl: fine grid"
                        : "click: on / accent / off  ·  drag: paint  ·  click a name: listen"
         Theme.draw(hint, at: NSPoint(x: x + 20, y: 11), font: Theme.mono(10), color: Theme.faint, maxWidth: max(0, bounds.width - x - 30))
@@ -87,6 +105,20 @@ final class EditorHeader: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
-        if let i = hits.first(where: { $0.0.contains(pt) })?.1 { p.editPattern = i }
+        if let i = hits.first(where: { $0.0.contains(pt) })?.1 { p.editPattern = i; return }
+        guard let id = genHits.first(where: { $0.0.contains(pt) })?.1 else { return }
+        let g = Generator.shared
+        p.checkpoint()
+        switch id {
+        case "style":
+            let all = Generator.genres
+            g.genre = all[((all.firstIndex(of: g.genre) ?? 0) + 1) % all.count]
+        case "gen": g.generate(track: p.editTrack, pattern: p.editPattern)
+        case "all": g.generateAll(pattern: p.editPattern)
+        case "key": g.newHarmony(); g.generate(track: p.editTrack, pattern: p.editPattern)
+        default: break
+        }
+        p.commit()
+        needsDisplay = true
     }
 }

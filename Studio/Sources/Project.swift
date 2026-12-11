@@ -178,8 +178,8 @@ final class StudioProject {
     }
     private func selChanged() { NotificationCenter.default.post(name: Self.selectionChanged, object: self) }
 
-    /// Bara för självtestet: ändrar projektdata direkt.
-    func mutateForTest(_ f: (inout [String: Any]) -> Void) { f(&S) }
+    /// Ändrar projektdata direkt (generatorn, självtestet). Gör checkpoint() före och commit() efter.
+    func edit(_ f: (inout [String: Any]) -> Void) { f(&S) }
 
     // MARK: transport
     var bpm: Double { get { num(S["bpm"], 118) } set { S["bpm"] = (max(40, min(240, newValue)) * 100).rounded() / 100 } }

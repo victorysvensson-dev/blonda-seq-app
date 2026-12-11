@@ -21,12 +21,15 @@ targets:
         buildPhase: resources
       - path: ../App/Resources/default_project.json
         buildPhase: resources
+      - path: Resources
+        buildPhase: resources
       - path: ../Core/src          # C++-ljudmotorn; alltid optimerad, även i Debug
         compilerFlags: ["-O3"]
     dependencies:
       - sdk: AVFoundation.framework
       - sdk: CoreAudio.framework
       - sdk: QuartzCore.framework
+      - sdk: JavaScriptCore.framework
     info:
       path: Info.plist
       properties:
@@ -45,7 +48,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: se.blonda.studio
         PRODUCT_NAME: STUDIO
         MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "3"
+        CURRENT_PROJECT_VERSION: "4"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Studio-Bridging-Header.h
         HEADER_SEARCH_PATHS: ["$(PROJECT_DIR)/../Core/include", "$(PROJECT_DIR)/../External/blonda-motor/include", "$(PROJECT_DIR)/../External/blonda-motor/motorer"]
         CLANG_CXX_LANGUAGE_STANDARD: c++17
