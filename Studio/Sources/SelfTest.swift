@@ -145,7 +145,8 @@ enum SelfTest {
                 r["transportLitScreen"] = litScreen
                 r["layoutOK"] = lit > 200 && !main.transport.isHidden && abs(t.height - 64) < 1 && t.width <= root.bounds.width + 1 && t.width > 500
             }
-            let keys = ["layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
+            r["loopsOK"] = LoopsView.loops(p.S).count == 4 && LoopsView.name("fl:big:Pack/Loops/Kick Loop 120.wav") == "Kick Loop 120"
+            let keys = ["loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                 print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)

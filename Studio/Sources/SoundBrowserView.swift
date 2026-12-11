@@ -159,6 +159,8 @@ final class SoundBrowserView: NSView, NSSearchFieldDelegate {
     private func loopSid(_ k: Int) -> String? { ((p.S["loops"] as? [Any])?[safe: k] as? [String: Any])?["sid"] as? String }
     /// En loop ur biblioteket i SEQ.3:s loopplats k (S.loops[k]); tempot läses ur filnamnet, annars gissas det ur längden
     /// (som SEQ.3 guessTempo: 1, 2, 4, 8 eller 16 takter närmast 120 BPM). Motorn anpassar loopen till låtens tempo.
+    /// Från loops-kortets tomma plats: visa bara loopar.
+    func showLoops() { loops = true; refilter(); needsDisplay = true }
     func useAsLoop(_ k: Int) {
         guard list.selected >= 0, list.selected < list.items.count else { return }
         let it = list.items[list.selected]
