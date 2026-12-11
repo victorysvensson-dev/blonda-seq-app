@@ -37,7 +37,9 @@ jobs:
           codesign --force --deep -s - "$APP"
           STUDIO_PACK="$PWD/../Shell/Web/blonda-pack" "$APP/Contents/MacOS/STUDIO" -selftest > ../studio-out/stdout.txt 2>&1 &
           pid=$!
-          sleep 12
+          # skärmbilden tas när självtestet är klart (allt det ändrat syns), högst 50 s
+          for i in $(seq 1 50); do grep -q STUDIO-SELFTEST-END ../studio-out/stdout.txt 2>/dev/null && break; sleep 1; done
+          sleep 1
           screencapture -x ../studio-out/studio.png || true
           for i in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
           # hänger appen: spara var huvudtråden står (hang.txt) innan den stängs

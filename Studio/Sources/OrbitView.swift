@@ -136,7 +136,7 @@ final class OrbitView: NSView {
             Theme.draw("\(val)", at: NSPoint(x: row.midX, y: row.minY + 3), font: Theme.dot(15), color: Theme.text, center: true)
         }
         y += 52
-        Theme.draw("tap a ring to pick its sound · tap a dot: on, accent, off", at: NSPoint(x: bounds.width / 2, y: y), font: Theme.mono(8.5), color: Theme.faint, center: true)
+        Theme.draw("ring: pick the sound · dot: on, accent, off", at: NSPoint(x: bounds.width / 2, y: y), font: Theme.mono(8.5), color: Theme.faint, center: true)
         y += 18
         // padsen (4 × 2), som SEQ.3: tryck väljer ljudet
         let pw = (bounds.width - 24 - 12) / 4, ph: CGFloat = 40
