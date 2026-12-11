@@ -27,6 +27,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         addSubview(bpmField)
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: StudioProject.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(tick), name: PlayClock.tick, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: SoundLoader.changed, object: nil)
         refresh()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -114,6 +115,10 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         (mixerShown ? Theme.accent : Theme.panel2).setFill(); NSBezierPath(roundedRect: mr, xRadius: 5, yRadius: 5).fill()
         Theme.draw("MIXER", at: NSPoint(x: mr.midX, y: mr.minY + 6), font: Theme.mono(11, medium: true), color: mixerShown ? Theme.bg : Theme.text, center: true)
         hits.append((mr, "mixer"))
+        // ljud som saknas eller laddas
+        if let st = SoundLoader.shared.statusText {
+            Theme.draw(st, at: NSPoint(x: x + 14, y: 16), font: Theme.mono(10), color: Theme.pink, maxWidth: max(0, mr.minX - x - 110))
+        }
         // belastning på ljudtråden
         let load = StudioEngine.shared().load
         if load > 0.5 { Theme.draw(String(format: "CPU %.0f%%", load * 100), at: NSPoint(x: mr.minX - 80, y: 16), font: Theme.mono(10), color: load > 0.85 ? Theme.red : Theme.dim) }

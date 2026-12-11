@@ -2,6 +2,7 @@
 // engine hot-swap and a retire queue so every allocation/free happens off the audio thread.
 // Used by the iOS/macOS AVAudioEngine host (App/Sources/Engine/BLONDAEngine.mm) and tested on Linux (tools/hosttest.cpp).
 #pragma once
+#include <set>
 #include "seq3.hpp"
 #include "dice.hpp"
 #include <algorithm>
@@ -55,6 +56,18 @@ public:
     /// page's data for each (Project::smpMeta: norm, tempo, bars). Only sends when something changed; call after a sample
     /// arrives too.
     static std::string atmId(int k) { static const char* n[] = {"vinyl", "regn", "rum"}; return std::string("atm:") + n[k >= 0 && k < 3 ? k : 0]; }
+    /// (STUDIO) the sample ids the project uses that are not in the bank yet: drum one-shots, loops, the Starter's sample
+    /// slots and Sample+ regions. One id per line. Copies the page renders itself (stretched loops, the atmosphere bed) are
+    /// not listed. UI thread.
+    std::string missingSamples() const {
+        std::string out; std::set<std::string> seen;
+        auto add = [&](const std::string& id) { if (!id.empty() && !bank_.count(id) && seen.insert(id).second) { out += id; out += '\n'; } };
+        for (int i = 0; i < kTracks; ++i) add(drumSample(i));
+        for (int k = 0; k < 4; ++k) add(ui.loops[k].sid);
+        for (int q = 0; q < 2; ++q) { const auto& M = ui.stxSlots[q]; if (!M.valid) continue; if (!M.kit) add(M.id); for (const auto& b : M.bufs) add(b); }
+        for (int k = 0; k < kMel; ++k) { const auto& M = ui.msx[k]; if (!M.valid) continue; for (const auto& r : M.rg) add(r.buf); }
+        return out;
+    }
     void rebindSamples() {
         std::string sig;
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!sid.empty()) sig += "d" + std::to_string(i) + ":" + sid + (bank_.count(sid) ? "+" : "-") + ";"; }

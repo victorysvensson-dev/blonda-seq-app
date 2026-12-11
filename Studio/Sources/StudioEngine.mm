@@ -7,6 +7,7 @@
 #include <cmath>
 #include <string>
 #include "blonda/host.hpp"
+#include "blonda/wave.hpp"
 
 // Som Shell/Sources/NativeAudio.mm men för macOS: ingen AVAudioSession, samplingsfrekvensen kommer från utgången.
 // Ljudtråden anropar bara host->render (ingen allokering, inga lås).
@@ -109,6 +110,35 @@
     for (int i = 0; i < blonda::kTracks; ++i) [a addObject:@(std::isfinite(tp[i]) ? tp[i] : 0.f)];
     return a;
 }
+
+- (NSArray<NSString *> *)missingSamples {
+    NSMutableArray *a = [NSMutableArray array];
+    const std::string s = _host->missingSamples(); size_t i = 0;
+    while (i < s.size()) { size_t j = s.find('\n', i); if (j == std::string::npos) j = s.size(); if (j > i) [a addObject:[NSString stringWithUTF8String:s.substr(i, j - i).c_str()] ?: @""]; i = j + 1; }
+    return a;
+}
+- (void)addSample:(NSString *)sid left:(NSData *)L right:(NSData *)R {
+    const int n = (int)std::min(L.length, R.length) / (int)sizeof(float);
+    _host->addSample(sid.UTF8String ?: "", (const float *)L.bytes, (const float *)R.bytes, n);   // huvudtråden: banken allokerar här, aldrig i ljudtråden
+    _host->rebindSamples();
+}
+- (NSDictionary *)loadWave:(NSInteger)track preset:(NSData *)bytes files:(NSData * _Nullable (^)(NSString *rel))files {
+    blonda::wave::PresetFile pf; std::string err, log;
+    const std::string b((const char *)bytes.bytes, bytes.length);
+    if (!blonda::wave::readPreset(b, pf, &err)) return @{@"err": [NSString stringWithUTF8String:err.c_str()] ?: @"unreadable"};
+    auto s = std::make_unique<blonda::wave::Synth>(); s->prepare(_host->sampleRate);
+    s->setPreset(pf, [&](const std::string &rel, std::string &out) {
+        NSData *d = files ? files([NSString stringWithUTF8String:rel.c_str()] ?: @"") : nil;
+        if (!d) return false; out.assign((const char *)d.bytes, d.length); return true;
+    }, &log);
+    s->matchLevel(48);   // som SEQ.3 (v445): alla ljud på ungefär samma nivå
+    NSString *name = [NSString stringWithUTF8String:s->name.c_str()] ?: @"";
+    blonda::wave::Synth *raw = s.release(); std::shared_ptr<blonda::Host> host = _host; const int k = (int)track;
+    dispatch_async(dispatch_get_main_queue(), ^{ host->setWave(k, std::unique_ptr<blonda::wave::Synth>(raw)); });
+    return @{@"name": name, @"log": [NSString stringWithUTF8String:log.c_str()] ?: @""};
+}
+- (void)clearWave:(NSInteger)track { _host->setWave((int)track, nullptr); }
+- (void)knob:(NSString *)key value:(float)value { _host->knob(key.UTF8String, value); }
 
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)velocity { _host->noteOn((int)track, (int)note, velocity); }
 - (void)noteOff:(NSInteger)track note:(NSInteger)note { _host->noteOff((int)track, (int)note); }

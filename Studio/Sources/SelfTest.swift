@@ -51,7 +51,15 @@ enum SelfTest {
             r["saveOK"] = q.notes(0, 6).count == redone && q.totalBars == 6 && (w?["blonda"] as? String) == "seq3" && ((S["pats"] as? [Any])?.count == 4)
         } catch { r["saveOK"] = false; r["saveError"] = "\(error)" }
 
-        // 6. spela: arrangemanget ska gå framåt
+        // 6. ett ljud ur BLONDA-paketet på kicken (om paketet finns på maskinen): ska laddas in i motorn
+        var dk = p.S["dk"] as? [String: Any] ?? [:]
+        let hadPack = FileManager.default.fileExists(atPath: FileManager.default.currentDirectoryPath + "/../Shell/Web/blonda-pack/pack.json")
+        if let dir = ProcessInfo.processInfo.environment["STUDIO_PACK"] { SoundLoader.shared.setPackDir(URL(fileURLWithPath: dir)) }
+        dk["kick"] = "smp:b-kick-context"
+        p.checkpoint(); p.mutateForTest { $0["dk"] = dk }; p.commit()
+        r["packFound"] = hadPack || ProcessInfo.processInfo.environment["STUDIO_PACK"] != nil
+
+        // 7. spela: arrangemanget ska gå framåt
         e.setPlaying(true)
         var steps = Set<Int>(), bars = Set<Int>()
         let t0 = Date()
@@ -63,7 +71,10 @@ enum SelfTest {
             e.setPlaying(false)
             r["play"] = ["steps": steps.count, "bars": Array(bars).sorted(), "load": e.load, "peak": e.peak]
             r["playOK"] = steps.count >= 12 && bars.count >= 2
-            let keys = ["rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK"]
+            let miss = e.missingSamples()
+            r["missingAfterPlay"] = miss
+            r["packOK"] = (r["packFound"] as? Bool) == true ? !miss.contains("b-kick-context") : true
+            let keys = ["rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK"]
             r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                 print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)

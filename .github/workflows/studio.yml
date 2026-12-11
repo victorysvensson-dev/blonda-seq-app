@@ -35,7 +35,7 @@ jobs:
           APP=$(find dd -name "STUDIO.app" -path "*Release*" | head -1)
           echo "app: $APP"
           codesign --force --deep -s - "$APP"
-          "$APP/Contents/MacOS/STUDIO" -selftest > ../studio-out/stdout.txt 2>&1 &
+          STUDIO_PACK="$PWD/../Shell/Web/blonda-pack" "$APP/Contents/MacOS/STUDIO" -selftest > ../studio-out/stdout.txt 2>&1 &
           pid=$!
           sleep 12
           screencapture -x ../studio-out/studio.png || true

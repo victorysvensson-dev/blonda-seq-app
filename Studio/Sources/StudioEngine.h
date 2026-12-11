@@ -23,6 +23,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly) double load;
 /// Toppvärden per spår (24) sedan förra anropet.
 - (NSArray<NSNumber *> *)trackPeaks;
+/// Samplingar som projektet använder men som motorn inte har än (id:n).
+- (NSArray<NSString *> *)missingSamples;
+/// En sampling till motorn: float32 vänster/höger i motorns samplingsfrekvens. Binds in direkt.
+- (void)addSample:(NSString *)sid left:(NSData *)left right:(NSData *)right NS_SWIFT_NAME(addSample(_:left:right:));
+/// Ett Serum 2-ljud (BLONDA WAVE) på melodispår 0–7. Läses och byggs utanför huvudtråden; `files` hämtar vågtabeller.
+- (NSDictionary *)loadWave:(NSInteger)track preset:(NSData *)bytes files:(NSData * _Nullable (^)(NSString *rel))files NS_SWIFT_NAME(loadWave(track:preset:files:));
+- (void)clearWave:(NSInteger)track NS_SWIFT_NAME(clearWave(track:));
+/// Ett reglage direkt till motorn (t.ex. Wave: "w.<spår>.<namn>").
+- (void)knob:(NSString *)key value:(float)value NS_SWIFT_NAME(knob(_:value:));
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)velocity NS_SWIFT_NAME(noteOn(track:note:velocity:));
 - (void)noteOff:(NSInteger)track note:(NSInteger)note NS_SWIFT_NAME(noteOff(track:note:));
 @end

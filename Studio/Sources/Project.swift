@@ -90,6 +90,7 @@ final class StudioProject {
         editPattern = pattern; selectedSection = 0
         var err: NSString?
         if !StudioEngine.shared().loadJSON(engineJSON(), error: &err) { NSLog("STUDIO: %@", (err ?? "") as String) }
+        SoundLoader.shared.sync()
         NotificationCenter.default.post(name: Self.changed, object: self)
     }
 
@@ -170,11 +171,15 @@ final class StudioProject {
                 guard let self else { return }
                 self.enginePending = false
                 StudioEngine.shared().updateJSON(self.engineJSON())
+                SoundLoader.shared.sync()
             }
         }
         NotificationCenter.default.post(name: Self.changed, object: self)
     }
     private func selChanged() { NotificationCenter.default.post(name: Self.selectionChanged, object: self) }
+
+    /// Bara för självtestet: ändrar projektdata direkt.
+    func mutateForTest(_ f: (inout [String: Any]) -> Void) { f(&S) }
 
     // MARK: transport
     var bpm: Double { get { num(S["bpm"], 118) } set { S["bpm"] = (max(40, min(240, newValue)) * 100).rounded() / 100 } }

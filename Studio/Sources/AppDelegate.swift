@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         e.start()
         var err: NSString?
         if !e.loadJSON(p.engineJSON(), error: &err) { NSLog("STUDIO: startprojektet: %@", (err ?? "") as String) }
+        SoundLoader.shared.sync()
         main = MainWindowController()
         main.showWindow(nil)
         main.didShow()
@@ -60,7 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                        item("Show All", #selector(NSApplication.unhideAllApplications(_:))), .separator(),
                        item("Quit STUDIO", #selector(NSApplication.terminate(_:)), "q")])
         sub("File", [item("New", #selector(newDoc), "n", target: self), item("Open…", #selector(openDoc), "o", target: self), .separator(),
-                     item("Save", #selector(saveDoc), "s", target: self), item("Save As…", #selector(saveDocAs), "s", [.command, .shift], target: self)])
+                     item("Save", #selector(saveDoc), "s", target: self), item("Save As…", #selector(saveDocAs), "s", [.command, .shift], target: self), .separator(),
+                     item("Choose Sound Pack Folder…", #selector(choosePack), target: self), item("Choose Serum Folder…", #selector(chooseSerum), target: self)])
         sub("Edit", [item("Undo", #selector(undo), "z", target: self), item("Redo", #selector(redo), "z", [.command, .shift], target: self), .separator(),
                      item("Cut", #selector(PianoRollView.cut(_:)), "x"), item("Copy", #selector(PianoRollView.copy(_:)), "c"),
                      item("Paste", #selector(PianoRollView.paste(_:)), "v"), item("Duplicate", #selector(PianoRollView.duplicate(_:)), "d"),
@@ -77,6 +79,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.windowsMenu = bar.item(withTitle: "Window")?.submenu
     }
 
+    @objc private func choosePack() {
+        guard let u = pickFolder("Choose the BLONDA sound pack folder (blonda-pack, with pack.json)", start: SoundLoader.shared.packDir) else { return }
+        guard FileManager.default.fileExists(atPath: u.appendingPathComponent("pack.json").path) else {
+            let a = NSAlert(); a.messageText = "No pack.json in that folder"; a.informativeText = "Pick the folder called blonda-pack."; a.runModal(); return
+        }
+        SoundLoader.shared.setPackDir(u)
+    }
+    @objc private func chooseSerum() {
+        guard let u = pickFolder("Choose the Serum 2 Presets folder", start: SoundLoader.shared.serumRoot) else { return }
+        SoundLoader.shared.setSerumRoot(u)
+    }
+    private func pickFolder(_ msg: String, start: URL?) -> URL? {
+        let o = NSOpenPanel(); o.canChooseDirectories = true; o.canChooseFiles = false; o.allowsMultipleSelection = false
+        o.message = msg; o.directoryURL = start
+        return o.runModal() == .OK ? o.url : nil
+    }
     @objc private func about() {
         let a = NSAlert(); a.messageText = "BLONDA STUDIO"
         a.informativeText = "\(Theme.version)\nSEQ.3 for Mac – same sound engine, same projects."
