@@ -49,6 +49,9 @@ final class StepGridView: NSView {
             let y = 4 + CGFloat(r) * Self.rowH
             let sel = t == p.editTrack
             Theme.draw(Tracks.name(t), at: NSPoint(x: 12, y: y + 7), font: Theme.mono(11, medium: sel), color: sel ? Theme.text : Theme.dim, maxWidth: Self.nameW - 20)
+            let L = p.trackLen(t), hx = Self.nameW + CGFloat(L) * cellW - 1
+            MixerView.color(t).withAlphaComponent(L < 16 ? 0.9 : 0.25).setFill()
+            NSBezierPath(roundedRect: NSRect(x: hx - 1.5, y: y + 5, width: 3, height: Self.rowH - 10), xRadius: 1.5, yRadius: 1.5).fill()
             if p.isMuted(t) { Theme.draw("M", at: NSPoint(x: Self.nameW - 18, y: y + 7), font: Theme.mono(10, medium: true), color: Theme.red) }
             for s in 0..<16 {
                 let rr = cellRect(r, s)
@@ -59,6 +62,7 @@ final class StepGridView: NSView {
                 let c = p.cell(pat, t, s)
                 if v > 0, num(c["r"], 1) > 1 { Theme.draw("\(Int(num(c["r"], 1)))×", at: NSPoint(x: rr.midX, y: rr.minY + 4), font: Theme.mono(9, medium: true), color: Theme.bg, center: true) }
                 if v > 0, num(c["p"], 1) < 1 { Theme.bg.withAlphaComponent(0.55).setFill(); NSRect(x: rr.minX + 3, y: rr.maxY - 4, width: (rr.width - 6) * CGFloat(num(c["p"], 1)), height: 2).fill() }
+                if s >= p.trackLen(t) { Theme.bg.withAlphaComponent(0.6).setFill(); NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill() }
                 if s == playCol { Theme.text.withAlphaComponent(v > 0 ? 0.55 : 0.12).setFill(); NSBezierPath(roundedRect: rr, xRadius: 4, yRadius: 4).fill() }
             }
         }
@@ -85,9 +89,16 @@ final class StepGridView: NSView {
         let pop = NSPopover(); pop.contentViewController = vc; pop.behavior = .transient; pop.appearance = NSAppearance(named: .darkAqua)
         if let row = p.visibleDrums.firstIndex(of: t) { pop.show(relativeTo: cellRect(row, s), of: self, preferredEdge: .maxY) }
     }
+    private var lenDrag: Int?
     override func mouseDown(with event: NSEvent) {
         if event.modifierFlags.contains(.control) { openInspector(event); return }
         let pt = convert(event.locationInWindow, from: nil)
+        // spårets längd: dra strecket efter sista steget (polymeter)
+        let r = Int(floor((pt.y - 4) / Self.rowH)), drums = p.visibleDrums
+        if r >= 0, r < drums.count {
+            let t = drums[r], hx = Self.nameW + CGFloat(p.trackLen(t)) * cellW - 1
+            if abs(pt.x - hx) < 5 { p.checkpoint(); lenDrag = t; return }
+        }
         guard let h = hit(pt) else { return }
         let (t, s) = h
         p.editTrack = t
@@ -102,11 +113,17 @@ final class StepGridView: NSView {
         p.setStep(p.editPattern, t, s, v); p.commit()
     }
     override func mouseDragged(with event: NSEvent) {
+        if let t = lenDrag {
+            let x = convert(event.locationInWindow, from: nil).x
+            let n = max(1, min(16, Int(((x - Self.nameW) / cellW).rounded())))
+            if n != p.trackLen(t) { p.setTrackLen(t, n); p.commit() }
+            return
+        }
         guard let v = paint, let h = hit(convert(event.locationInWindow, from: nil)) else { return }
         let (t, s) = h
         guard s >= 0, !painted.contains(t * 16 + s) else { return }
         painted.insert(t * 16 + s)
         if p.stepValue(p.editPattern, t, s) != v { p.setStep(p.editPattern, t, s, v); p.commit() }
     }
-    override func mouseUp(with event: NSEvent) { paint = nil; painted.removeAll() }
+    override func mouseUp(with event: NSEvent) { paint = nil; painted.removeAll(); lenDrag = nil }
 }

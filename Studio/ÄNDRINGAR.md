@@ -16,3 +16,4 @@
 2026-12-11 · v14 · SOUND: modulation som i SEQ.3 (lfo 1–2, env, steg, slump, anslag): välj källa och dra en ratt, ringar i källans färg; "efter"-kedjan (filter, reso, drive, pan, nivå). Rattarnas bågar ritas rätt. Huvudfönstret minst 1180 brett.
 2026-12-11 · v15 · Steg-inspektören som i SEQ.3: högerklick på ett trumsteg – velocity, ratchet 1–4×, chans 100–25 %, accent; stegen visar ratchet och chans.
 2026-12-11 · v16 · FX: SEQ.3:s effektrack – master och varje spår, upp till åtta effekter ur biblioteket (30 st), på/av, flytta, ta bort, alla rattar (beskrivningar ur SEQ.3, tools/studio_specs.py). Knappen SOUNDS heter nu LIBRARY.
+2026-12-11 · v17 · Polymeter: spårets längd (1–16 steg) som i SEQ.3 – dra strecket efter sista steget i trumstegen.

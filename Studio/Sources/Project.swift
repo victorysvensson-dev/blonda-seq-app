@@ -233,6 +233,10 @@ final class StudioProject {
         set { var m = S["master"] as? [String: Any] ?? [:]; m["vol"] = max(0, min(1, newValue)); S["master"] = m }
     }
 
+    /// Spårets längd i steg (polymeter, S.len[spår], 1–16) som i SEQ.3 121.
+    func trackLen(_ t: Int) -> Int { num((S["len"] as? [String: Any])?[Tracks.ids[t]], 16).intClamp(1, 16) }
+    func setTrackLen(_ t: Int, _ n: Int) { var l = S["len"] as? [String: Any] ?? [:]; l[Tracks.ids[t]] = max(1, min(16, n)); S["len"] = l }
+
     // MARK: steg (trummor)
     func cell(_ p: Int, _ t: Int, _ s: Int) -> [String: Any] {
         (((S["pats"] as? [Any])?[p] as? [Any])?[t] as? [Any])?[s] as? [String: Any] ?? [:]
