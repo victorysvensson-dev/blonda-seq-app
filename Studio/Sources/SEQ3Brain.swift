@@ -46,7 +46,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         let p = StudioProject.current
         guard let cur = json(p.S) else { completion(false); return }
         busy = true; done = completion; message = "thinking…"; NotificationCenter.default.post(name: Self.changed, object: nil)
-        let run = { [weak self] in self?.press(a, completion: completion) }
+        let run: () -> Void = { [weak self] in self?.press(a, completion: completion) }
         if web != nil && ready && cur == lastJSON { run(); return }
         // ny sida med STUDIO:s projekt i lagringen
         let cfg = WKWebViewConfiguration()
