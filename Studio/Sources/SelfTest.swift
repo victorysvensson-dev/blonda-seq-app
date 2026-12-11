@@ -136,6 +136,13 @@ enum SelfTest {
                     for y in stride(from: 0, to: rep.pixelsHigh, by: 2) { for x in stride(from: 0, to: rep.pixelsWide, by: 2) { if let c = rep.colorAt(x: x, y: y), c.brightnessComponent > 0.5 { lit += 1 } } }
                 }
                 r["transportLit"] = lit
+                // och på skärmen: fönstrets bild, översta 100 punkterna under namnlisten
+                var litScreen = 0
+                if let w = main.window, let cg = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
+                    let rep = NSBitmapImageRep(cgImage: cg), sc = CGFloat(rep.pixelsWide) / w.frame.width
+                    for y in stride(from: Int(30 * sc), to: Int(100 * sc), by: 2) { for x in stride(from: 0, to: min(rep.pixelsWide, Int(900 * sc)), by: 2) { if let c = rep.colorAt(x: x, y: y), c.brightnessComponent > 0.5 { litScreen += 1 } } }
+                }
+                r["transportLitScreen"] = litScreen
                 r["layoutOK"] = lit > 200 && !main.transport.isHidden && abs(t.height - 64) < 1 && t.width <= root.bounds.width + 1 && t.width > 500
             }
             let keys = ["layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]

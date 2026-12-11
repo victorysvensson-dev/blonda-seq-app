@@ -96,8 +96,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         split.autosaveName = "StudioSplit2"
         for v in [patternCard, synthCard, split] as [NSView] { deck.addSubview(v) }
 
-        root.addSubview(transport)
         root.addSubview(deck)
+        root.addSubview(transport)   // överst, så inget av korten kan täcka huvudet
         transport.translatesAutoresizingMaskIntoConstraints = false
         deck.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -213,7 +213,6 @@ final class FlippedView: NSView {
     var onLayout: (() -> Void)?
     override var isFlipped: Bool { true }
     override func layout() { super.layout(); onLayout?() }
-    override func draw(_ dirtyRect: NSRect) { Theme.bg.setFill(); dirtyRect.fill() }
 }
 
 /// Mixern i ett eget fönster, t.ex. på en andra skärm. Fönstrets plats och storlek sparas.
