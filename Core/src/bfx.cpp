@@ -13,11 +13,11 @@ constexpr double kPi = 3.14159265358979323846, TAU = 2 * kPi;
 
 const char* kTypeNames[FxTypes] = {"chorus", "flanger", "phaser", "tremolo", "autopan", "vibrato", "rotary", "plate", "hall", "room", "spring", "shimmer",
                                    "pingpong", "tapeecho", "overdrive", "distortion", "fuzz", "autowah", "autofilter", "ringmod",
-                                   "calm", "dyneq", "deess", "clipper", "tape", "crush", "lofi", "punch", "drumbus", "grain"};
+                                   "calm", "dyneq", "deess", "clipper", "tape", "crush", "lofi", "punch", "drumbus", "grain", "butter"};
 const char* kKeyNames[FkKeys] = {"rate", "depth", "delay", "voices", "width", "mix", "manual", "feedback", "stereo", "center", "stages", "sync", "shape", "speed",
                                  "drive", "decay", "predelay", "size", "damp", "tone", "mod", "lowcut", "early", "tension", "drip", "shimmer", "time", "wow",
                                  "level", "sens", "freq", "range", "reso", "mode", "type", "drift",
-                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze", "age", "bump"};
+                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze", "age", "bump", "amount", "shack"};
 // the page's DEFS: knob, default, discrete (opts / int)
 struct KD { int k; float d; bool disc; };
 struct TD { int n; KD ps[12]; };
@@ -52,6 +52,7 @@ const TD kDefs[FxTypes] = {
     {6, {{FkPunch, .5f, 0}, {FkSustain, 0, 0}, {FkDrive, .2f, 0}, {FkSub, 0, 0}, {FkFreq, 50, 0}, {FkClip, .3f, 0}}},                   // (v425) punch
     {6, {{FkBoom, .3f, 0}, {FkPunch, .4f, 0}, {FkCrunch, .2f, 0}, {FkAir, .25f, 0}, {FkGlue, .3f, 0}, {FkMix, 1, 0}}},                  // (v425) drum bus
     {7, {{FkSize, 120, 0}, {FkDensity, 15, 0}, {FkSpread, .4f, 0}, {FkPitch, 0, 1}, {FkDrift, .1f, 0}, {FkFreeze, 0, 1}, {FkMix, .5f, 0}}},   // (v425) grain
+    {9, {{FkAmount, .5f, 0}, {FkBoom, .4f, 0}, {FkShack, .25f, 0}, {FkPunch, .45f, 0}, {FkSustain, .2f, 0}, {FkDrive, .3f, 0}, {FkGlue, .4f, 0}, {FkAir, .3f, 0}, {FkMix, 1, 0}}},   // (v464) butter
 };
 const KD* kdOf(int t, int k) { if (t < 0 || t >= FxTypes) return nullptr; for (int i = 0; i < kDefs[t].n; ++i) if (kDefs[t].ps[i].k == k) return &kDefs[t].ps[i]; return nullptr; }
 
@@ -156,6 +157,7 @@ struct Fx::Impl {
     // (v425) tape wobble, lofi, punch, drum bus, grain (the page keeps the same state in plain numbers)
     double q1 = 0, q2 = 0; uint32_t rs = 0; double hp1[2] = {}, ck = 0, ckl = 0;
     double ef = 0, es = 0, lo[2] = {}, lf = 0, lsv = 0, sp = 0; int arm = 1; SVF slx[2], shx[2]; double dcb[2] = {}, ce = 0;
+    SVF snx[2], sdx; double he = 0, ei = 0, eo = 0, mg = 1;   // (v464) butter: the shack noise filters, its detector, the level match
     struct Gr { int on = 0; double pos = 0, r = 1; int N = 1, k = 0; double gl = 1, gr = 1; } gv[24]; double W = 0, cd = 0;
     inline double rng() { uint32_t r = rs; r ^= r << 13; r ^= r >> 17; r ^= r << 5; rs = r; return r / 4294967296.0; }
     // (v426) tape: head bump, drift (a slow random wander) and dropouts, with their own random numbers (the page's this.r2)
@@ -168,8 +170,8 @@ struct Fx::Impl {
         for (auto& d : dl) d.clear(); ph = ph2 = 0; f2[0] = f2[1] = 0; lp2[0] = lp2[1] = hp2[0] = hp2[1] = 0; std::memset(xp, 0, sizeof xp); std::memset(yp, 0, sizeof yp); fb2[0] = fb2[1] = 0;
         for (int b = 0; b < 16; ++b) { dv[b] = bL[b] = bR[b] = SVF{}; de[b] = 0; dg[b] = 1; dG[b] = (float)svfG(300 * std::pow(40.0, b / 15.0), SR); }
         sv[0] = sv[1] = SVF{}; ts[0] = ts[1] = ts[2] = ts[3] = 0; cn = 0; hl = hr = 0;
-        q1 = q2 = 0; rs = type == FxTape ? 22222 : type == FxLofi ? 33333 : 44444; hp1[0] = hp1[1] = 0; ck = ckl = 0; ef = es = 0; lo[0] = lo[1] = 0; lf = lsv = sp = 0; arm = 1;
-        slx[0] = slx[1] = shx[0] = shx[1] = SVF{}; dcb[0] = dcb[1] = 0; ce = 0; for (auto& g : gv) g = Gr{}; W = 0; cd = 0;
+        q1 = q2 = 0; rs = type == FxTape ? 22222 : type == FxLofi ? 33333 : type == FxButter ? 66666 : 44444; hp1[0] = hp1[1] = 0; ck = ckl = 0; ef = es = 0; lo[0] = lo[1] = 0; lf = lsv = sp = 0; arm = 1;
+        slx[0] = slx[1] = shx[0] = shx[1] = SVF{}; dcb[0] = dcb[1] = 0; ce = 0; snx[0] = snx[1] = sdx = SVF{}; he = ei = eo = 0; mg = 1; for (auto& g : gv) g = Gr{}; W = 0; cd = 0;
         tb[0] = tb[1] = tb[2] = tb[3] = 0; rs2 = 55555; tdc = tdn = 0; tdt = td1 = td2 = 0; tdg_t = tdg = 1; env = 0; lp = 0; fh = .8; fd = .7; dh.clear(); dd.clear(); w1 = w2 = 0; hi2[0] = hi2[1] = 0;
         switch (type) {
             case FxPingpong: t = SR * .25; break;
@@ -323,6 +325,23 @@ struct Fx::Impl {
                 shx[0].run(xl, gh, 1.4); shx[1].run(xr, gh, 1.4); xl += ai * shx[0].hp; xr += ai * shx[1].hp;
                 const double v = std::max(std::fabs(xl), std::fabs(xr)); ce += (v > ce ? ca : cr) * (v - ce); const double gr = ce > th ? std::pow(th / ce, ex) : 1;
                 oL[i] = (float)(xl * gr * mk); oR[i] = (float)(xr * gr * mk); } break; }
+        case FxButter: {   // (v464) as the page's FX.butter
+            const double A = c[FkAmount], gl = std::tan(kPi * 70 / SR), gh = std::tan(kPi * std::min(7500.0, SR * .45) / SR), gd = std::tan(kPi * std::min(5000.0, SR * .45) / SR), gz = std::tan(kPi * std::min(6000.0, SR * .45) / SR);
+            const double af = 1 - std::exp(-1 / (SR * .0008)), rf = 1 - std::exp(-1 / (SR * .03)), as = 1 - std::exp(-1 / (SR * .02)), rs_ = 1 - std::exp(-1 / (SR * .15)), ha = 1 - std::exp(-1 / (SR * .0005)), hr = 1 - std::exp(-1 / (SR * .06));
+            const double ca = 1 - std::exp(-1 / (SR * .01)), cr = 1 - std::exp(-1 / (SR * .12)), th = .2, ex = 1 - 1 / (1 + c[FkGlue] * A * 3), mk = 1 + c[FkGlue] * A * .6, la = 1 - std::exp(-1 / (SR * .3));
+            const double bo = c[FkBoom] * A * 2.4, sk = c[FkShack] * A * 1.2, pu = c[FkPunch] * A * 1.3, su = c[FkSustain] * A * 1.2, dr = c[FkDrive] * A, gs = 1 + dr * 5, ns = std::pow(gs, -.6), ai = c[FkAir] * A * 1.5;
+            for (int i = 0; i < n; ++i) { const double xl0 = iL[i], xr0 = iR[i]; double xl = xl0, xr = xr0;
+                slx[0].run(xl, gl, 1.3); slx[1].run(xr, gl, 1.3); xl += bo * slx[0].lp; xr += bo * slx[1].lp;
+                const double x = std::max(std::fabs(xl), std::fabs(xr)); ef += (x > ef ? af : rf) * (x - ef); es += (x > es ? as : rs_) * (x - es);
+                const double r = ef / (es + 1e-5), g = r > 1 ? std::min(3.0, std::pow(r, pu)) : std::min(3.0, std::pow(1 / (r + 1e-5), su)); xl *= g; xr *= g;
+                if (sk > 0) { sdx.run(.5 * (xl0 + xr0), gd, 1.4); const double h = std::fabs(sdx.hp); he += (h > he ? ha : hr) * (h - he);
+                    const double z1 = rng() * 2 - 1, z2 = rng() * 2 - 1; snx[0].run(z1, gz, 1.6); snx[1].run(z2, gz, 1.6); xl += sk * he * snx[0].hp; xr += sk * he * snx[1].hp; }
+                if (dr > 0) { xl = std::tanh(gs * xl) * ns; xr = std::tanh(gs * xr) * ns; }
+                shx[0].run(xl, gh, 1.4); shx[1].run(xr, gh, 1.4); xl += ai * shx[0].hp; xr += ai * shx[1].hp;
+                const double v = std::max(std::fabs(xl), std::fabs(xr)); ce += (v > ce ? ca : cr) * (v - ce); const double gr = ce > th ? std::pow(th / ce, ex) : 1; xl *= gr * mk; xr *= gr * mk;
+                ei += la * (.5 * (xl0 * xl0 + xr0 * xr0) - ei); eo += la * (.5 * (xl * xl + xr * xr) - eo);
+                const double t2 = eo > 1e-9 ? std::min(4.0, std::max(.25, std::sqrt((ei + 1e-12) / eo))) : 1; mg += la * (t2 - mg);
+                oL[i] = (float)(xl * mg); oR[i] = (float)(xr * mg); } break; }
         case FxGrain: {  // (v425) as the page's FX.grain
             const int N = std::max(16, rnd(c[FkSize] * .001 * SR)); const double dens = c[FkDensity]; const bool fz = c[FkFreeze] >= .5; const double lim = dl[0].m - 16;
             const double norm = 1 / std::sqrt(std::max(1.0, dens * c[FkSize] * .001 * .6));

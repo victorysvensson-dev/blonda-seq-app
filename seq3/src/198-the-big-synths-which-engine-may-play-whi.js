@@ -36,6 +36,23 @@ function bigSounds(P,sty,p){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
   if(!got.length){const l=['sub','ack'].find(l=>P.lay[l]&&free(l));if(l){const okE=Object.keys(BIG[l]),fav=((st.eng||{})[ROLE_TRK[l]]||[]).filter(e=>okE.includes(e));const e=wpick(okE,fav);used.add(e);got.push([l,e])}}
   got.forEach(([l,e])=>{const id=ROLE_TRK[l],pre=BIG[l][e];L[l].snd='e:'+e;L[l].ch=id;S.inst[id]=e;L[l].lv=BIG_LV[e]||.7;const pn=pre?pk(pre):null;L[l].oct=octOf(e,l,pn);if(pn)engLoad(e,pn)});
   engRefresh();return got.map(([l,e])=>e)}
+/* (v464) Wave: in the app, once the Serum folder has been read, a layer of a new idea now and then gets a Serum 2 preset of its
+   own kind (bass for the sub, keys / pluck / chord / organ for the chords, lead / pluck / bell / arp for the top line, pad /
+   texture / strings for the pad), picked from the user's whole library – so ideas stop sounding alike. At most two layers per
+   idea, after the idea is made (style presets and free ideas alike, 199 act.idea). The track plays it as when it is chosen on
+   the card (S.inst 'wave', S.wv[id] = {rel, name}, loaded in the app engine); saved, undone and shown like any Wave choice.
+   Without the app or a Serum folder nothing changes. */
+function waveLayers(P,prob){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)],L=P.ls,out=[];
+  try{const W=window.__wave;if(W&&W.st&&!W.st.idx&&W.index)W.index();
+    if(!(W&&W.st&&Array.isArray(W.st.idx)&&W.st.idx.length&&typeof presetType==='function'))return out;
+    const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
+    const KIND={sub:['bass'],ack:['keys','pluck','chord','organ'],klo:['lead','pluck','bell','arp'],luft:['pad','texture','strings']};
+    ['sub','ack','luft','klo'].sort(()=>R()-.5).forEach(l=>{if(out.length>=2||!P.lay[l]||!L[l]||!free(l)||R()>=prob)return;
+      const pool=W.st.idx.filter(f=>KIND[l].includes(presetType(f.name)));if(!pool.length)return;const f=pk(pool),id=ROLE_TRK[l];
+      L[l].snd='e:wave';L[l].ch=id;S.inst[id]='wave';if(!S.wv)S.wv={};S.wv[id]={rel:f.rel,name:f.name,c:{}};L[l].lv=.75;L[l].oct=0;out.push(f.name);
+      const k=W.MEL_IDS.indexOf(id);if(k>=0)W.load(k,f.rel)});
+    if(out.length){if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn)__natSetOn(true);engRefresh()}}catch(err){globalThis.__el&&globalThis.__el(err)}
+  return out}
 /* a fatter idea: more layers, a big synth or two, a bit of drive, pump on the four-to-the-floor styles, wider */
 function fatten(P,sty){const R=Math.random,rng=(a,b)=>+(a+R()*(b-a)).toFixed(2),four=['house','techno','disco','garage','afro','synthwave'].includes(sty);
   P.lay.luft=P.lay.luft||(R()<.5?1:0);if(Object.values(P.lay).reduce((a,b)=>a+b,0)<3){P.lay.ack=1;P.lay.sub=1;if(R()<.6)P.lay.klo=1}

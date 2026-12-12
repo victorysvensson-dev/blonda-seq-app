@@ -136,6 +136,14 @@ int main(int argc, char** argv) {
         expect(diff(tp(R"(,"age":1)"), y0) > e * .02, "tape: age (dropouts) changes it");
         expect(diff(tp(R"(,"bump":1)"), y0) > e * .05, "tape: bump changes it");
     }
+    {   // (v464) butter: changes the drums, no NaN; amount 0 leaves them nearly as they were (only the slow level match moves)
+        const auto yB = render(base, secs); double e = 0; for (float v : yB) e += (double)v * v; e = std::sqrt(e / yB.size());
+        const auto bt = [&](const char* a) { return render(with(R"({"rows":[]})", std::string(R"([{"id":"b","t":"butter","on":1,"p":{"amount":)") + a + R"(,"boom":0.6,"shack":0.5,"punch":0.6,"sustain":0.4,"drive":0.5,"glue":0.6,"air":0.5,"mix":1}}])"), secs); };
+        const auto y1 = bt("0.8"), y0 = bt("0"); bool fin = true; for (float v : y1) if (!std::isfinite(v)) fin = false;
+        expect(fin && diff(y1, yB) > e * .1, "the butter rack effect changes the sound, no NaN");
+        expect(diff(y0, yB) < e * .02, "butter at amount 0 leaves the sound as it was");
+        expect(blonda::fxTypeOf("butter") == blonda::FxButter && blonda::fxKeyOf("shack") == blonda::FkShack && blonda::fxKeyOf("amount") == blonda::FkAmount, "butter and its knobs are known by name");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }

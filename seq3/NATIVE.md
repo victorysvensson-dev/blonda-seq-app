@@ -107,3 +107,4 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 6. ~~FX-racket (20 effekter)~~ klart i v315, ~~master-EQ 8 band och multiband~~ i v316, ~~grime~~ i v317, ~~bris-modulation (rattarna)~~ i v318, ~~rattrörelser på bris~~ i v319, ~~Sample+:s efterkedja~~ i v320, ~~chip-envelopen~~ i v321, ~~grime-modulationen~~ i v323, ~~clips~~ i v324.
 
 - (dec 2026, Core) Exporten tar med Wave-ljuden (Host::waveClone i exportPrepare) – förut blev Wave-spår tysta i exporten. Gäller SEQ.3-appen från nästa bygge och STUDIO v6.
+| BUTTER (v464) | Core bfx.cpp FxButter = the worklet's FX.butter line for line (parity 154 dB on a kick + noise signal); keys amount, shack new; mfxtest checks it changes the sound, amount 0 leaves it, names known |

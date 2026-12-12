@@ -139,6 +139,22 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
 {const f=act.idea;act.idea=function(){try{if(S.arr&&S.arr.on){S.arr.on=0;try{ARR.startBar=0}catch(e){}}S.song=0;try{renderChain()}catch(e){}
   (S.loops||[]).forEach((L,k)=>{const sm=L&&L.sid&&SMP.get(L.sid);if(sm&&L.on&&(sm.stemOf||/ · bars \d+–\d+$/.test(String(sm.name||'')))){L.on=0;try{loopKillOne(k)}catch(e){}}});try{renderLoops()}catch(e){}
   try{dawPaint()}catch(e){}}catch(e){globalThis.__el&&globalThis.__el(e)}return f.apply(this,arguments)}}
+/* (v464) butter on the drums: every new idea puts BLONDA's butter (213 / the worklet's FX.butter, Core FxButter) on the kick
+   and on the snare or clap that plays, set for the style (dusty and warm for lo-fi, weight and punch for the club styles,
+   boom for trap and hip hop). One per track, marked auto: a later idea sets it again instead of adding another; one the user
+   added or changed by hand (no auto mark) is left alone. It is a rack effect on the track like any other (saved, undone, in
+   the native engine), so it can be turned off or removed on the track's fx. */
+{const BUT={lofi:{amount:.5,boom:.3,shack:.35,punch:.35,sustain:.3,drive:.45,glue:.5,air:.12},
+    trap:{amount:.55,boom:.6,shack:.2,punch:.5,sustain:.25,drive:.3,glue:.4,air:.3},hiphop:{amount:.55,boom:.5,shack:.3,punch:.5,sustain:.25,drive:.35,glue:.45,air:.22},
+    def:{amount:.5,boom:.45,shack:.25,punch:.5,sustain:.2,drive:.3,glue:.4,air:.32}};
+  const butterOn=()=>{try{const RK=window.__rk;if(!RK||!RK.DEFS||!RK.DEFS.butter)return;const st=(S.dice&&S.dice.style)||'house',B=BUT[st]||(st==='drill'?BUT.trap:BUT.def),pi=S.pat;
+    const has=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i>=0&&S.pats[pi]&&S.pats[pi][i]&&S.pats[pi][i].some(c=>c.v>0)};
+    const ids=['kick',has('snare')?'snare':has('clap')?'clap':null].filter(Boolean);
+    ids.forEach(id=>{const tg='c:'+id,A=RK.arrOf(tg);let e=A.find(x=>x.t==='butter');if(e&&!e.auto)return;
+      const p={};RK.DEFS.butter.ps.forEach(q=>p[q.k]=q.def);Object.assign(p,B);if(id!=='kick'){p.boom=+(p.boom*.35).toFixed(2);p.shack=+Math.min(1,p.shack*1.4).toFixed(2)}
+      if(!e){if(A.length>=8)return;e={id:Math.random().toString(36).slice(2,9),t:'butter',on:1,p,auto:1};A.push(e)}else{e.p=p;e.on=1}
+      RK.changed(e,true,tg)})}catch(err){globalThis.__el&&globalThis.__el(err)}};
+  const f=act.idea;act.idea=function(){let m=f.apply(this,arguments);butterOn();const w=typeof waveLayers==='function'?waveLayers(stx(),.4):[];if(w.length)m+=' · wave: '+w.join(' + ');return m}}
 ['idea','ch'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);let w=[];
   try{const lk=TRACKS.filter(t=>t.mel&&S.lock&&S.lock[t.id]).map(t=>t.name.toLowerCase());if(lk.length)w.push('locked, not changed: '+lk.join(', '))}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{if(typeof ARR!=='undefined'&&ARR.active)w.push('song mode is on – it plays the song, turn it off to hear the idea')}catch(e){globalThis.__el&&globalThis.__el(e)}

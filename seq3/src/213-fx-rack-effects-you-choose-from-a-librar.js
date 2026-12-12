@@ -51,6 +51,7 @@
     lofi:{n:'Lofi',cat:'chr',ps:[P('noise','noise',0,1,.35,{u:'%'}),P('wobble','wobble',0,1,.3,{u:'%'}),P('tone','tone',0,1,.45,{u:'%'}),P('drive','age',0,1,.25,{u:'%'}),P('bits','bits',4,16,12,{int:1,u:'bit'}),MIX(1)]},
     punch:{n:'Punch',cat:'chr',ps:[P('punch','punch',0,1,.5,{u:'%'}),P('sustain','sustain',-1,1,0,{u:'%'}),P('drive','saturate',0,1,.2,{u:'%'}),P('sub','sub',0,1,0,{u:'%'}),P('freq','sub tone',30,90,50,{u:'Hz'}),P('clip','clip',0,1,.3,{u:'%'})]},
     drumbus:{n:'Drum Bus',cat:'chr',ps:[P('boom','boom',0,1,.3,{u:'%'}),P('punch','punch',0,1,.4,{u:'%'}),P('crunch','crunch',0,1,.2,{u:'%'}),P('air','air',0,1,.25,{u:'%'}),P('glue','glue',0,1,.3,{u:'%'}),MIX(1)]},
+    butter:{n:'Butter',cat:'chr',ps:[P('amount','amount',0,1,.5,{u:'%'}),P('boom','boom',0,1,.4,{u:'%'}),P('shack','shack',0,1,.25,{u:'%'}),P('punch','punch',0,1,.45,{u:'%'}),P('sustain','sustain',0,1,.2,{u:'%'}),P('drive','drive',0,1,.3,{u:'%'}),P('glue','glue',0,1,.4,{u:'%'}),P('air','air',0,1,.3,{u:'%'}),MIX(1)]},
     grain:{n:'Grain',cat:'chr',ps:[P('size','size',20,500,120,{log:1,u:'ms'}),P('density','density',2,60,15,{log:1,u:'/s'}),P('spread','spread',0,1,.4,{u:'%'}),P('pitch','pitch',-12,12,0,{int:1,u:'st'}),P('drift','drift',0,1,.1,{u:'%'}),P('freeze','freeze',0,1,0,{opts:['off','on']}),MIX(.5)]},
     crush:{n:'Crush',cat:'chr',ps:[P('bits','bits',2,12,5,{int:1,u:'bit'}),P('rate','rate',1,16,3,{int:1,u:'×'}),MIX(.6)]},
     fuzz:{n:'Fuzz',cat:'drv',nat:1,ps:[P('drive','drive',0,1,.6,{u:'%'}),P('tone','tone',0,1,.45,{u:'%'}),P('level','level',0,1,.5,{u:'%'}),MIX(1)]},
@@ -63,7 +64,7 @@
       P('f3','high',2000,16000,4500,{log:1,u:'Hz'}),P('g3','high range',-12,12,-4,{u:'dB'}),P('thresh','threshold',-60,0,-30,{u:'dB'}),P('speed','speed',0,1,.5,{u:'%'}),MIX(1)]},
     deess:{n:'De-esser',cat:'mst',ps:[P('freq','freq',3000,12000,6500,{log:1,u:'Hz'}),P('thresh','threshold',-60,0,-32,{u:'dB'}),P('range','range',0,18,8,{u:'dB'}),P('delta','listen',0,1,0,{opts:['off','on']}),MIX(1)]},
     clipper:{n:'Clipper',cat:'mst',ps:[P('drive','drive',0,18,3,{u:'dB'}),P('ceiling','ceiling',-6,0,-1,{u:'dB'}),P('soft','soft',0,1,.5,{u:'%'}),MIX(1)]}};
-  const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
+  const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','butter','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
   const MAX=8;
   const R=()=>{if(!Array.isArray(S.master.rack))S.master.rack=[];return S.master.rack};
   const defP=t=>{const o={};DEFS[t].ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,DEFS[t].init||{})};   /* (v426) init: where a new one starts, when that differs from the knob's default (which old saved effects keep) */
