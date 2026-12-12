@@ -30,6 +30,17 @@
      shown under "memory", fed to every answer), good / not good under each answer, and "best" (Opus 5.5). compose writes the
      same S.roll / S.pats / S.chain as the other tools: one undo step, saved, played by the native engine; nothing new in the
      project format. Layout: the header gets two small buttons (memory, best); the panel is the same size on iPad and Mac.
+   - (v458) whole songs: arrange turns the idea (patterns A–D in the song chain) into a whole song in the DAW arrangement (182
+     S.arr), bar by bar from the chain, with a form per genre (club, trap, chill, lofi, ambient, pop – what BLONDA STUDIO's
+     song maker did, and AMALGAMATE's view of a track: phrases of 8/16, an energy curve, DJ-friendly intros and outros) and
+     transitions made by muting: gap (kick and bass out before a drop), turn (kick out), perc (only percussion), drop out (only
+     the harmony, the bar before a trap hook). Own sections can be given. It writes only S.arr (secs p / bars / m / stx / lp,
+     on, loop 0) and _arrStart via ARR.startBar = 0, the fields the native engine already plays (Core ArrSec), and the Orbit
+     auto fill (S.orb.fe) like the song maker; patterns are not touched. Same undo step / save as the other tools. The project
+     snapshot shows the arrangement as sections so Claude can read and change it. More genres in compose (256zaa), eastern
+     scales and ornamented melodies, and the guide learns from the other BLONDA programs (SEED, SOLAR, AMALGAMATE, MASTER).
+     Downstream: DAW mode (182) shows the sections; the export (152) takes the arrangement as the song; nothing new in the
+     project format.
    ============================================================================================================================ */
 (function assistant(){
   const nat=()=>{const n=window.__blonda;return n&&n.suno&&n.suno.claudeMsg?n.suno:null};
@@ -218,6 +229,35 @@ then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
 - Drum & bass 170–176: two-step breaks · dnb/reese bass · pads, m9.
 - Disco / nu-disco 115–122: 16th hats, open hats · funk/octave bass · maj7/9 chords, disco stabs.
 - Psytrance 138–145: rolling bass on the 16ths between the kicks, acid lines, one chord or none.
+- Lo-fi house 115–122 (genre lofi_house): 4/4 with a soft kick, swung shakers, swing 56–60 · deep_house bass · m9/maj9 jazz
+  chords with lofi strums, a dusty sample loop · tape + lofi on the bus, darker highs.
+- Chill / downtempo 85–100 (chill): laid-back broken beat, swing 54–58 · pop8 or sub_long bass · maj7/m9/add9, pad or piano_pop
+  comp · Bris pads, FM Rhodes, warm and wide, more space.
+- Ambient 60–80 (ambient: no kick): no groove to speak of – soft shaker and ticks or nothing · sub_long or no bass · lydian or
+  major 7th / sus2 / add9 chords that change slowly (one per bar or two bars), pad comp with long notes · Super Pad and Bris
+  with slow attack (1–3 s) and long release, space 0.6+, echo on a sparse melody (density sparse, register high).
+- Melodic techno 120–126 (melodic_techno): 4/4, 16th hats, open hats on the offbeat · rolling bass · minor, one or two chords,
+  an arpeggio (arp comp) and a long evolving lead · SH-101/Bris, filter movement, big space on the lead.
+- Eastern trap 135–145 (eastern_trap): trap drums plus a darbuka doum–tak on the conga, hat rolls · trap808 with glide ·
+  phrygian_dominant (hijaz) or double_harmonic scale, i–bII or i–iv–bII with long chords, melody ornament on, register mid/high
+  · Pluck or FM for an oud/kanun-like lead, a dark pad, a little echo; leave the melody space between phrases.
+
+### Whole songs (arrange)
+When the user wants a song, not a loop: (1) write the idea with compose (chords, drums, bass, chords part, pad, melody – one
+take that already sounds like the genre), (2) shape the sounds with set_sound, (3) arrange it with the genre's form (club for
+house / techno / afro / melodic techno / psytrance, trap for trap / drill / eastern trap, chill for chill and downtempo, lofi for
+lo-fi and boom bap, ambient for ambient, pop for pop and r&b). Length short ≈ 1–2 min, full ≈ 3–4 min, long = extended for DJs.
+Give your own sections when the user describes a structure. arrange only mutes and unmutes tracks per bar, so every part that
+should be heard somewhere must be written in the idea; it never changes notes. After arranging, say the form in one line.
+
+### From the other BLONDA programs (what they taught)
+- SEED (song ideas to a kick): start from the kick; the bass answers it (offbeats, rolling 16ths between kicks, psy gallop) and
+  the melody answers the bass; minimal techno = one note riffs with movement in the filter, not in the notes.
+- SOLAR (sleep and ambient songs): slow, no sharp transients, long attacks and releases, few notes, slow filter movement, wide
+  space; nothing should surprise – changes every 8–16 bars.
+- AMALGAMATE (DJ mixes): tracks are built in phrases of 8 and 16 bars; a DJ needs a drums-only intro and outro to mix; the beat
+  should end in a bridge where the next part comes in with the kick on the one; never leave a lonely kick with reverb.
+- MASTER (mastering): streaming about −14 LUFS, club about −8 to −9, true peak −1 dB; low end mono; tame 2–5 kHz harshness.
 
 ### Learning
 You keep a notebook with this user (the "what you have learned" list below the guide). When the user tells you what they like or
@@ -297,12 +337,36 @@ pattern is enough. Say what you did with the patterns.
       sounds[t.id]={engine:e,params:par,param_names:e==='analog'?{wave:'sawtooth|square|triangle|sine',a:'attack s',d:'decay s',s:'sustain 0–1',r:'release s',cut:'cutoff 0–1',res:'resonance 0–1',env:'filter env 0–1'}:names,
         shared_with:e==='analog'?[]:ids.filter(j=>j!==i&&TRACKS[j].mel&&(S.inst[TRACKS[j].id]||'analog')===e).map(j=>TRACKS[j].id)}}catch(x){}});
     return {tempo:S.bpm,swing_percent:Math.round(50+((S.master&&S.master.swing)||0)*33),pattern:'ABCD'[pi],song:{on:!!S.song,chain:(S.chain||[]).map(v=>v>=0?'ABCD'[v]:'-').join(' ')},
+      arrangement:(()=>{try{const A=S.arr;if(!A||!Array.isArray(A.secs)||!A.secs.length)return {on:false};const g=[];let b=1;
+        A.secs.forEach(x=>{const L=g[g.length-1];if(L&&!x.nm&&L.muted===(x.m||[]).join(','))L.bars+=x.bars;else g.push({name:x.nm||(L?L.name:''),from_bar:b,bars:x.bars,muted:(x.m||[]).join(','),starter:!!x.stx,loops:!!x.lp});b+=x.bars});
+        return {on:!!A.on,loop:!!A.loop,total_bars:b-1,sections:g.slice(0,60)}}catch(e){return {on:false}}})(),
       starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
       drums,synths,sounds,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
   }
 
   /* ---------------- the tools: what Claude may change ---------------- */
   const MT=window.__mt||{COMP:[],BASS:[],DRUMS:[],SCALES:[]};
+  /* (v458) arrange: the track roles (SEQ.3 track ids) and the song forms per genre. A form part: name, bars at full length,
+     the roles that play, loops on, the last bar's fill; 'mid' parts grow with length long, every part halves with short. */
+  const ROLES={kick:['kick','kick2'],snare:['snare','clap','snap','rim','snare2'],hats:['hat','ohat','shaker','tick'],perc:['perc','tom','conga','clave','bell'],
+    bass:['bass'],chords:['keys','syn5','syn6'],lead:['lead','syn7'],pad:['pad','syn8']};
+  const ROLE_NAMES=Object.keys(ROLES).concat(['all']);
+  const ALL=Object.keys(ROLES);
+  const FORMS={
+    club:[['intro',8,['hats','perc','pad']],['intro',8,['kick','hats','perc','pad'],0,'turn'],['build',8,['kick','hats','perc','bass','chords','pad'],0,'gap',1],
+      ['drop',16,ALL,1,'turn',1],['break',8,['pad','chords','lead','perc'],0,'perc',1],['build',8,['hats','snare','bass','chords','pad'],0,'gap'],['drop',16,ALL,1,'turn',1],
+      ['outro',8,['kick','hats','perc','bass']],['outro',8,['kick','hats']]],
+    trap:[['intro',4,['chords','pad','lead']],['hook',8,ALL,1,'',1],['verse',16,['kick','snare','hats','perc','bass','chords'],0,'drop_out',1],['hook',8,ALL,1,'turn',1],
+      ['verse',8,['kick','snare','hats','bass','chords','pad'],0,'drop_out'],['bridge',4,['pad','chords','lead','hats']],['hook',8,ALL,1,'',1],['outro',4,['chords','pad']]],
+    chill:[['intro',4,['chords','pad']],['a',8,['kick','snare','hats','bass','chords','pad'],0,'',1],['b',8,ALL,1,'turn',1],['break',4,['chords','pad','lead','perc'],0,'perc'],
+      ['a',8,['kick','snare','hats','bass','chords','pad','perc'],0,'',1],['b',8,ALL,1,'',1],['outro',4,['chords','pad','hats']]],
+    lofi:[['intro',4,['chords','hats']],['a',8,['kick','snare','hats','bass','chords'],0,'',1],['b',8,ALL,1,'turn',1],['a',8,['kick','snare','hats','bass','chords','pad'],0,'perc',1],
+      ['b',8,ALL,1,'',1],['outro',4,['chords']]],
+    ambient:[['dawn',8,['pad']],['rise',8,['pad','chords']],['bloom',16,['pad','chords','lead','perc','hats'],1,'',1],['drift',8,['pad','lead']],
+      ['bloom',16,['pad','chords','lead','bass','perc','hats'],1,'',1],['fade',8,['pad']]],
+    pop:[['intro',4,['chords','pad','hats']],['verse',8,['kick','snare','hats','bass','chords'],0,'',1],['pre',4,['hats','snare','bass','chords','pad'],0,'gap'],
+      ['chorus',8,ALL,1,'turn',1],['verse',8,['kick','snare','hats','bass','chords','pad'],0,'',1],['pre',4,['hats','snare','bass','chords','pad'],0,'gap'],
+      ['chorus',8,ALL,1,'',1],['bridge',4,['pad','chords','lead'],0,'gap'],['chorus',8,ALL,1,'turn',1],['outro',4,['chords','pad']]]};
   const TOOLS=[
     {name:'compose',description:'Write a musical idea with real producer craft: you choose the chords and the styles, it voices and plays them (voice leading, comping rhythms, strums, velocities, bass lines with approach notes, genre grooves with a fill, motif melodies). One chord per bar in patterns A–D (5–8 chords: two per bar), and the song chain is set to play them in order. Only the parts you name are written. Use a new seed for another take.',
       input_schema:{type:'object',properties:{
@@ -312,7 +376,7 @@ pattern is enough. Say what you did with the patterns.
         chords_part:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.COMP},notes:{type:'number',description:'3–5 notes per chord'},register:{type:'string',enum:['low','mid','high']}}},
         pad:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.COMP},notes:{type:'number'},register:{type:'string',enum:['low','mid','high']}}},
         bass:{type:'object',properties:{track:{type:'string'},style:{type:'string',enum:MT.BASS},approach:{type:'boolean'}}},
-        melody:{type:'object',properties:{track:{type:'string'},density:{type:'string',enum:['sparse','medium','busy','hook']},scale:{type:'string',enum:MT.SCALES},register:{type:'string',enum:['low','mid','high']}}},
+        melody:{type:'object',properties:{track:{type:'string'},density:{type:'string',enum:['sparse','medium','busy','hook']},scale:{type:'string',enum:MT.SCALES},register:{type:'string',enum:['low','mid','high']},ornament:{type:'boolean',description:'quick neighbour notes before long notes (eastern / oud / trap lead feel)'}}},
         tempo:{type:['number','string'],description:'a bpm, or "genre" for the genre\'s tempo; leave out to keep the tempo'},
         swing:{type:'boolean',description:'use the genre\'s swing'},
         seed:{type:'number'}},required:['chords']}},
@@ -336,6 +400,11 @@ pattern is enough. Say what you did with the patterns.
     {name:'check_fit',description:'Check whether a synth track\'s notes fit a loop (free, on the device): per loop bar, the notes the loop plays and the notes of the track that clash (a half step from a strong loop note). patterns: which patterns play over the loop bars in order, e.g. "ABCD" (default: the song chain when song is on, else the current pattern over every bar).',input_schema:{type:'object',properties:{track:{type:'string'},slot:{type:'number'},sample:{type:'string'},patterns:{type:'string'}},required:['track']}},
     {name:'copy_pattern',description:'Copy a whole pattern (drums and notes) to other patterns, e.g. from "A" to ["B","C","D"].',input_schema:{type:'object',properties:{from:{type:'string'},to:{type:'array',items:{type:'string'}}},required:['from','to']}},
     {name:'set_song',description:'Set the song chain: up to 8 patterns that play one after the other (one bar each), e.g. ["A","B","C","D"], and turn song mode on or off.',input_schema:{type:'object',properties:{chain:{type:'array',items:{type:'string'}},on:{type:'boolean'}}}},
+    {name:'arrange',description:'Make a whole song from the idea: the arrangement (DAW mode) plays the song chain (or the current pattern) bar after bar through sections with an energy curve – parts come in and drop out, with transitions (gap before a drop, turn, percussion fill, drop out before a trap hook). Pick a form for the genre and a length, or give your own sections. Only the arrangement is written (patterns stay); it is turned on and plays the song once from bar 1. Write the idea with compose first.',
+      input_schema:{type:'object',properties:{form:{type:'string',enum:Object.keys(FORMS).concat(['custom'])},length:{type:'string',enum:['short','full','long']},
+        sections:{type:'array',description:'for form "custom" (or to replace the form): in order',items:{type:'object',properties:{name:{type:'string'},bars:{type:'number',description:'1–64'},
+          parts:{type:'array',items:{type:'string',enum:ROLE_NAMES},description:'what plays: '+ROLE_NAMES.join(', ')},starter:{type:'boolean'},loops:{type:'boolean'},
+          fill:{type:'string',enum:['','gap','turn','perc','drop_out'],description:'what the last bar does'}},required:['bars','parts']}},seed:{type:'number'}}}},
     {name:'set_swing',description:'Set the groove swing in percent: 50 = straight, 58–62 = light shuffle, 66 = triplet feel, at most 75.',input_schema:{type:'object',properties:{percent:{type:'number'}},required:['percent']}},
     {name:'remove_effect',description:'Remove an effect from a target, by index or type.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'}},required:['target']}},
   ];
@@ -425,6 +494,31 @@ pattern is enough. Say what you did with the patterns.
     set_song:a=>{const out=[];if(Array.isArray(a.chain)){const c=a.chain.slice(0,8).map(x=>'ABCD'.indexOf(String(x).trim().toUpperCase()));if(c.some(v=>v<0))throw new Error('chain letters are A–D');
         S.chain=[0,1,2,3,4,5,6,7].map(k=>k<c.length?c[k]:-1);out.push('chain '+c.map(v=>'ABCD'[v]).join(' '))}
       if(a.on!=null){S.song=a.on?1:0;out.push(a.on?'song on':'song off')}try{window.renderChain&&renderChain()}catch(e){}try{renderChain()}catch(e){}touched.snd=true;return out.join(', ')||'unchanged'},
+    arrange:a=>{if(typeof arr!=='function')throw new Error('the arrangement is missing');
+      const present=TRACKS.map((t,i)=>i).filter(i=>!window.trkOn||trkOn(i)).map(i=>TRACKS[i].id),R=window.__mt?__mt.rng(Math.round(+a.seed||1)+77):Math.random,len=a.length||'full';
+      let parts;
+      if(Array.isArray(a.sections)&&a.sections.length)parts=a.sections.slice(0,40).map(x=>{const rl=Array.isArray(x.parts)?x.parts.map(r=>String(r).toLowerCase()):[],on=rl.includes('all')?ALL:rl.filter(r=>ROLES[r]);
+        return [String(x.name||'').slice(0,16),Math.max(1,Math.min(64,Math.round(+x.bars||4))),on,x.loops!=null?(x.loops?1:0):(on.length>=5?1:0),String(x.fill||''),0,x.starter!=null?!!x.starter:null]});
+      else{const F=FORMS[a.form];if(!F)throw new Error('form is one of '+Object.keys(FORMS).join(', ')+', or give sections');
+        parts=F.map(q=>{let bars=q[1];if(len==='short')bars=Math.max(2,Math.round(bars/2));else if(len==='long'&&q[5])bars*=2;
+          const on=q[2].slice();if(q[2]!==ALL&&on.length>2&&R()<.3){const c=on.filter(r=>!['kick','pad','chords'].includes(r));if(c.length)on.splice(on.indexOf(c[Math.floor(R()*c.length)]),1)}   /* a little variation per seed */
+          return [q[0],bars,on,q[3]?1:0,q[4]||'',q[5]||0,null]})}
+      const ch=(S.chain||[]).filter(v=>v>=0),cyc=S.song&&ch.length?ch:[S.pat||0];   /* the idea: the song chain bar by bar, or the current pattern */
+      const ids=rs=>new Set(rs.flatMap(x=>ROLES[x]||[]));const secs=[];let bar=0;
+      parts.forEach(([nm,bars,on,lp,fill,,st])=>{for(let b=0;b<bars;b++){let o=ids(on),name=b===0?nm:'';const last=b===bars-1;
+        if(last&&fill==='gap'){ROLES.kick.concat(ROLES.bass).forEach(x=>o.delete(x));ids(['snare','hats']).forEach(x=>o.add(x));if(!name)name='fill'}
+        else if(last&&fill==='turn')ROLES.kick.forEach(x=>o.delete(x));
+        else if(last&&fill==='perc'){o=ids(['perc','snare']);if(!name)name='fill'}
+        else if(last&&fill==='drop_out')o=ids(['chords','pad','lead']);
+        const harm=ROLES.chords.concat(ROLES.pad).some(x=>o.has(x));
+        secs.push({nm:name,p:cyc[bar%cyc.length],bars:1,m:present.filter(id=>!o.has(id)),stx:st!=null?(st?1:0):(harm?1:0),lp:lp?1:0});bar++}});
+      if(!secs.length)throw new Error('no bars');
+      /* one pattern: the bars of a part merge into one section (at most 32 bars, the arrangement's limit) */
+      const out=[];secs.forEach(x=>{const L=out[out.length-1];if(L&&!x.nm&&L.p===x.p&&L.stx===x.stx&&L.lp===x.lp&&L.bars<32&&L.m.join()===x.m.join())L.bars++;else out.push(x)});
+      arr();S.arr.secs=out;S.arr.on=1;S.arr.loop=0;S.arr.sel=0;try{ARR.startBar=0}catch(e){}
+      try{const o=S.orb;if(o&&Array.isArray(o.r)&&o.r.some(r=>Array.isArray(r&&r.s)&&r.s.some(v=>+v>0)))o.fe=8}catch(e){}   /* Orbit fills every 8 bars, as the song maker did */
+      try{dawPaint()}catch(e){}try{renderAll()}catch(e){}touched.snd=true;
+      const secsT=bar*240/S.bpm;return (a.form||'custom')+' · '+bar+' bars ('+Math.floor(secsT/60)+':'+String(Math.round(secsT%60)).padStart(2,'0')+') · '+parts.map(q=>q[0]+' '+q[1]+(q[4]?' ('+q[4]+')':'')).join(' · ')+' · idea '+cyc.map(v=>'ABCD'[v]).join(' ')},
     set_swing:a=>{const p=Math.max(50,Math.min(75,+a.percent||50));if(!S.master)S.master={};S.master.swing=Math.max(0,Math.min(25/33,(p-50)/33));touched.snd=true;return 'swing '+Math.round(50+S.master.swing*33)+' %'},
     compose:a=>{const M=window.__mt;if(!M)throw new Error('music engine missing');const CH=(a.chords||[]).slice(0,8).map(parseChord);if(!CH.length)throw new Error('no chords');
       const per=CH.length>4?2:1,nBars=Math.ceil(CH.length/per),seed=Math.round(+a.seed||1),out=[];const hasBass=!!a.bass;
@@ -433,7 +527,7 @@ pattern is enough. Say what you did with the patterns.
       if(a.pad){const o=a.pad,R=REG[o.register]||REG.mid,V=M.voiceLead(CH,Object.assign({notes:Math.max(3,Math.min(5,Math.round(+o.notes||4))),dropRoot:true},R,{centre:R.centre+2}));
         const B=M.comp(V,CH,o.style||'pad',{seed:seed+3,perBar:per});writeRoll(o.track||'pad',B);out.push((o.track||'pad')+' '+(o.style||'pad'))}
       if(a.bass){const o=a.bass,B=M.bass(CH,o.style||'pop8',{seed,perBar:per,approach:o.approach!==false});writeRoll(o.track||'bass',B);out.push((o.track||'bass')+' '+(o.style||'pop8')+': '+nmOf(B))}
-      if(a.melody){const o=a.melody,R={low:{lo:55,hi:72},mid:{lo:60,hi:79},high:{lo:67,hi:86}}[o.register]||{lo:60,hi:79};const m=M.melody(CH,Object.assign({seed,perBar:per,density:o.density||'medium',scale:o.scale},R));
+      if(a.melody){const o=a.melody,R={low:{lo:55,hi:72},mid:{lo:60,hi:79},high:{lo:67,hi:86}}[o.register]||{lo:60,hi:79};const m=M.melody(CH,Object.assign({seed,perBar:per,density:o.density||'medium',scale:o.scale,ornament:!!o.ornament},R));
         writeRoll(o.track||'lead',m.bars);out.push((o.track||'lead')+' melody in '+m.key+': '+nmOf(m.bars))}
       let g=null;if(a.genre)g=M.drums(a.genre,nBars);
       if(a.drums&&g){g.bars.forEach((row,pi)=>{if(pi>3)return;M.DRUM_IDS.forEach(id=>{const i=tIdx(id);if(i<0||TRACKS[i].mel)return;const str=row[id],R2=S.pats[pi][i];for(let k=0;k<16;k++)R2[k].v=str?(str[k]==='X'?2:str[k]==='x'?1:0):0;
@@ -514,10 +608,10 @@ pattern is enough. Say what you did with the patterns.
   /* (v432) Claude's light formatting shown as such: **bold**, `code`, # headings, - lists (no raw stars) */
   const md=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'· ');
   const add=(cls,html)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;M.appendChild(d);M.scrollTop=M.scrollHeight;return d};
-  const EXAMPLES=['Which key and chords would fit my loop?','Change the chords to something more emotional','Make the beat more house','Give me a bassline that follows the chords','The mix feels muddy – fix it','Add a little tape and glue on the drums'];
+  const EXAMPLES=['Make a whole lo-fi song, about 2 minutes','Make an eastern trap beat with an oud-like lead and arrange it','Make a slow ambient piece for sleeping','Turn this idea into a full club track with a break and two drops','Which key and chords would fit my loop?','Change the chords to something more emotional','Make the beat more house','Give me a bassline that follows the chords','The mix feels muddy – fix it','Add a little tape and glue on the drums'];
   function intro(){M.innerHTML='';if(!nat()){add('hint','The assistant works in the SEQ.3 app (it uses your own Claude key there).');return}
     if(hasKey===false){keyForm();return}
-    add('hint','Ask about music theory, or ask for a change – Claude sees this project and can change tempo, key, chords, drums, notes, the mix and effects. Each answer is one undo step.<br><br>'+EXAMPLES.map(x=>'<i>› '+esc(x)+'</i>').join(''));
+    add('hint','Ask about music theory, or ask for a change – Claude sees this project and can change tempo, key, chords, drums, notes, sounds, the mix and effects – or make a whole song (lo-fi, house, chill, ambient, trap, eastern trap and more) and arrange it. Each answer is one undo step.<br><br>'+EXAMPLES.map(x=>'<i>› '+esc(x)+'</i>').join(''));
     M.querySelectorAll('.hint i').forEach(i=>i.onclick=()=>{TA.value=i.textContent.replace(/^› /,'');TA.focus()})}
   function keyForm(){M.innerHTML='';const d=add('ask-key',`<div>Claude runs on your own Claude account. Make an API key at <b>console.anthropic.com</b> → API keys, paste it here. It is kept in this device's keychain and only used for your questions. Each question costs a little on that account (shown under each answer).</div>
     <input type="password" placeholder="sk-ant-…" autocomplete="off"><div style="display:flex;gap:8px"><button data-s>save key</button></div>`);

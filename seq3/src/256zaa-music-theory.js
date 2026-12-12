@@ -12,6 +12,10 @@
      house, amapiano, dnb, reggaeton, pop, disco, psytrance) with a fill on the last bar of four, plus tempo and swing.
    - melody: a motif (rhythm + contour) stated, varied, repeated and resolved (the 3+1 / call and response shape), chord tones on
      strong steps, scale steps between, a singable range.
+   (v458) more genres for making whole songs with Claude: ambient (no kick, slow), chill / downtempo, lo-fi house, melodic
+   techno, eastern trap (trap with a darbuka doum–tak on the conga and the hats); eastern scales (phrygian dominant = hijaz,
+   double harmonic, hungarian minor) and lydian / blues; melodies can be ornamented (a quick neighbour note before the long
+   notes, the way oud, ney and vocal lines in eastern music, and many trap leads, decorate a note).
    Everything is deterministic for a seed, so "another one" gives a different take. It only computes notes; 256zb writes them
    into the project (patterns A–D, song chain), so undo, save, the native engine and the layouts work as for any edit.
    Downstream: nothing else uses it yet; the starter could later use the same voicings. ================= */
@@ -116,12 +120,17 @@ window.__mt=(()=>{
     reggaeton:{bpm:95,swing:50,b:{kick:'X...X...X...X...',rim:'...x..x....x..x.',hat:'x.x.x.x.x.x.x.x.'},fill:{rim:'...x..x..x.x.xxx'}},
     pop:{bpm:112,swing:50,b:{kick:'X.......X.x.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},fill:{snare:'....X.......XxXX'}},
     disco:{bpm:118,swing:52,b:{kick:'X...X...X...X...',snare:'....X.......X...',ohat:'..x...x...x...x.',hat:'xxxxxxxxxxxxxxxx'},fill:{snare:'....X.......Xxxx'}},
+    ambient:{bpm:70,swing:50,b:{shaker:'....x.......x...',tick:'..........x.....'},fill:{tom:'............x.x.'}},
+    chill:{bpm:92,swing:56,b:{kick:'X.......X.x.....',snare:'....X.......X...',hat:'x.x.x.xxx.x.x.x.',shaker:'..x...x...x...x.'},fill:{snare:'....X.......X.xx',hat:'x.x.x.xxx.x.xxxx'}},
+    lofi_house:{bpm:118,swing:58,b:{kick:'X...X...X...X...',clap:'....X.......X...',hat:'..x...x...x...x.',shaker:'x.xxx.xxx.xxx.xx',rim:'.......x.....x..'},fill:{clap:'....X.......X.xx'}},
+    melodic_techno:{bpm:124,swing:50,b:{kick:'X...X...X...X...',clap:'....x.......x...',ohat:'..x...x...x...x.',hat:'xxxxxxxxxxxxxxxx',perc:'...x.....x....x.'},fill:{perc:'...x..x..x.xxxx.',hat:'xxxxxxxxxxxxXXXX'}},
+    eastern_trap:{bpm:140,swing:50,b:{kick:'X......x...X....',clap:'........X.......',hat:'x.x.x.x.x.x.x.x.',conga:'X.X...x.X...x...',perc:'...x.......x..x.'},fill:{hat:'x.x.xxxxx.x.xxxx',conga:'X.X.x.xxX.x.xxxx',kick:'X......x...X..x.'}},
     psytrance:{bpm:142,swing:50,b:{kick:'X...X...X...X...',ohat:'..x...x...x...x.',hat:'.x.x.x.x.x.x.x.x',clap:'....x.......x...'},fill:{clap:'....x.......x.xx'}},
   };
   const DRUM_IDS=['kick','snare','clap','hat','ohat','perc','tom','rim','shaker','bell','conga','clave','snap','tick','kick2','snare2'];
   function drums(genre,nBars){const g=DR[genre];if(!g)return null;const bars=[];for(let b=0;b<nBars;b++){const fill=nBars>=4&&b===nBars-1;bars.push(Object.assign({},g.b,fill?g.fill:{}))}return {bpm:g.bpm,swing:g.swing,bars}}
   /* ---- melody ---- */
-  const SCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],mixolydian:[0,2,4,5,7,9,10],phrygian:[0,1,3,5,7,8,10],penta_minor:[0,3,5,7,10],penta_major:[0,2,4,7,9],harmonic_minor:[0,2,3,5,7,8,11]};
+  const SCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],mixolydian:[0,2,4,5,7,9,10],phrygian:[0,1,3,5,7,8,10],penta_minor:[0,3,5,7,10],penta_major:[0,2,4,7,9],harmonic_minor:[0,2,3,5,7,8,11],lydian:[0,2,4,6,7,9,11],blues:[0,3,5,6,7,10],phrygian_dominant:[0,1,4,5,7,8,10],double_harmonic:[0,1,4,5,7,8,11],hungarian_minor:[0,2,3,6,7,8,11]};
   function keyOf(chords){let best=null;for(let r=0;r<12;r++)for(const m of ['major','minor']){const sc=SCALES[m].map(i=>(r+i)%12);let s=0;chords.forEach((c,k)=>ivs(c).forEach(i=>{if(sc.includes(pc(c.r+i)))s+=1;else s-=1.5}));
       if(chords[0]&&chords[0].r===r&&((m==='minor')===(thirdOf(chords[0])===3)))s+=2;if(!best||s>best.s)best={r,m,s}}return best}
   const RH={sparse:[[0,3],[6,2],[10,5]],medium:[[0,1.5],[3,1],[6,2],[10,1],[12,3]],busy:[[0,1],[2,1],[3,1],[6,1.5],[8,1],[10,1],[11,1],[14,2]],hook:[[0,1],[2,1],[4,2],[7,1],[8,3],[12,1],[14,2]]};
@@ -142,6 +151,9 @@ window.__mt=(()=>{
         if(strong)n=snapCT(n,c,n>=centre?-1:1);
         if(end&&i===rhB.length-1){const tg=[c.r,pc(c.r+(thirdOf(c)??4))];for(let d=0;d<7;d++){if(tg.includes(pc(n-d))){n-=d;break}if(tg.includes(pc(n+d))){n+=d;break}}}
         notes.push({s,l:end&&i===rhB.length-1?Math.max(l,16-s):l,n,v:+((strong?.86:.72)+(R()-.5)*.06).toFixed(2)})});
-      bars.push(notes)}
+      /* (v458) ornaments: a quick upper neighbour (in the scale) on the step before a long note, where that step is free */
+      if(o.ornament)notes.slice().forEach(x=>{if(x.l<2||x.s<1||notes.some(y=>y!==x&&y.s<=x.s-1&&y.s+y.l>x.s-1))return;if(R()<.35)return;
+        const k=idxOf(x.n),up=SN[Math.min(SN.length-1,k+1)];notes.push({s:x.s-1,l:1,n:up,v:+(x.v*.8).toFixed(2)})});
+      notes.sort((a,b)=>a.s-b.s);bars.push(notes)}
     return {bars,key:NN[K.r]+' '+K.m}}
   return {NN,rng,voiceLead,comp,bass,drums,melody,keyOf,COMP:Object.keys(COMP).concat(Object.keys(ARP)),BASS:Object.keys(BASS),DRUMS:Object.keys(DR),DRUM_IDS,SCALES:Object.keys(SCALES),tonesFor}})();
