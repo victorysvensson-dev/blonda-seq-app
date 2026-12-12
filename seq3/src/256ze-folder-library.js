@@ -21,7 +21,10 @@
 .fl-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}.fl-bar .src button,.fl-chip{font:11px var(--f-mono,monospace);padding:5px 9px;border-radius:999px;background:rgba(232,230,220,.06);color:rgba(232,230,220,.75)}
 .fl-bar .src{display:flex;gap:4px}.fl-bar .src button.on,.fl-chip.on{background:var(--acc,#E9C54A);color:#151515}.fl-bar small{font:10px var(--f-mono,monospace);color:rgba(232,230,220,.5)}
 .fl-bar input{flex:1;min-width:140px;background:rgba(232,230,220,.06);border:1px solid rgba(232,230,220,.1);border-radius:8px;color:inherit;padding:7px 10px;font:12px var(--f-mono,monospace)}
-.fl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.fl-list{display:flex;flex-direction:column;gap:2px}
+/* (v463) the folder view fills the library's whole width: its parts are not tiles in the sound grid (the chips were squeezed into
+   one tile column and stretched to the list's height, the list into a narrow column) */
+#libGrid>.fl-bar,#libGrid>.fl-chips,#libGrid>.fl-list,#libGrid>.fl-empty{grid-column:1/-1}
+.fl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;align-items:flex-start}.fl-list{display:flex;flex-direction:column;gap:2px}
 .fl-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(232,230,220,.03);cursor:pointer}.fl-row:hover{background:rgba(232,230,220,.07)}
 .fl-row.play{outline:1px solid var(--acc,#E9C54A)}.fl-row .nm{flex:1;min-width:0}.fl-row .nm b{display:block;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-row .nm i{display:block;font:10px var(--f-mono,monospace);font-style:normal;color:rgba(232,230,220,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v462</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v463</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11797,7 +11797,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v462</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v463</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -19982,7 +19982,10 @@ pattern is enough. Say what you did with the patterns.
 .fl-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}.fl-bar .src button,.fl-chip{font:11px var(--f-mono,monospace);padding:5px 9px;border-radius:999px;background:rgba(232,230,220,.06);color:rgba(232,230,220,.75)}
 .fl-bar .src{display:flex;gap:4px}.fl-bar .src button.on,.fl-chip.on{background:var(--acc,#E9C54A);color:#151515}.fl-bar small{font:10px var(--f-mono,monospace);color:rgba(232,230,220,.5)}
 .fl-bar input{flex:1;min-width:140px;background:rgba(232,230,220,.06);border:1px solid rgba(232,230,220,.1);border-radius:8px;color:inherit;padding:7px 10px;font:12px var(--f-mono,monospace)}
-.fl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.fl-list{display:flex;flex-direction:column;gap:2px}
+/* (v463) the folder view fills the library's whole width: its parts are not tiles in the sound grid (the chips were squeezed into
+   one tile column and stretched to the list's height, the list into a narrow column) */
+#libGrid>.fl-bar,#libGrid>.fl-chips,#libGrid>.fl-list,#libGrid>.fl-empty{grid-column:1/-1}
+.fl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;align-items:flex-start}.fl-list{display:flex;flex-direction:column;gap:2px}
 .fl-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(232,230,220,.03);cursor:pointer}.fl-row:hover{background:rgba(232,230,220,.07)}
 .fl-row.play{outline:1px solid var(--acc,#E9C54A)}.fl-row .nm{flex:1;min-width:0}.fl-row .nm b{display:block;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-row .nm i{display:block;font:10px var(--f-mono,monospace);font-style:normal;color:rgba(232,230,220,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
