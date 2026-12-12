@@ -176,6 +176,7 @@ enum SelfTest {
                 r["brain"] = ["ok": ok, "chords": names, "msg": SEQ3Brain.shared.message, "notes": [notesBefore, notesAfter], "bpm": p.bpm]
                 let ideaOK = ok && !names.isEmpty && notesAfter > 0 && OrbitView.kitName == kitBefore
                 r["brainKit"] = [kitBefore, OrbitView.kitName]
+                r["brainDiag"] = SEQ3Brain.shared.diag
                 // ett reglage i Startern: tone + (SEQ.3:s egen knapp) flyttar tonarten ett halvtonsteg
                 let root0 = Int(num((p.S["stx"] as? [String: Any])?["root"], 0))
                 SEQ3Brain.shared.act("sel:.card.stx .sx-side .sx-ctl[data-k=\"root\"] button[data-d=\"1\"]") { ok2 in

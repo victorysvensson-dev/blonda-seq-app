@@ -30,6 +30,8 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
     private(set) var styleName = ""
     /// Starter-kortets reglage som SEQ.3 visar dem (tone, scale, chord, rhythm …, lagren, rattarnas namn, effekterna).
     private(set) var ui: [String: Any] = [:]
+    /// Vad sidan hade innan knappen trycktes (för självtestet: fick den projektet?).
+    private(set) var diag: [String: Any] = [:]
     /// Har STUDIO ändrat projektet sedan sidan senast svarade (då kan ui vara gammalt)?
     var stale: Bool { json(StudioProject.current.S) != lastJSON }
 
@@ -116,6 +118,8 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         let selLit = (try? JSONSerialization.data(withJSONObject: [sel])).flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "''"
         let js = """
         (()=>{try{const sel=\(selLit);const t=document.querySelector('#toast');if(t)t.textContent='';
+          let ls=-1;try{const v=localStorage.getItem('blonda-seq3-glass');ls=v?v.length:0}catch(e){ls=String(e)}
+          const diag={ls,mem:!!window.__studioMem,memHas:!!(window.__studioMem&&window.__studioMem['blonda-seq3-glass']),kit:(__seq.S.dunk||{}).kit||null,bpm:__seq.S.bpm,href:location.href};
           if(sel){const b=document.querySelector(sel);if(!b)return JSON.stringify({err:'no button '+sel});b.click();try{__seq.stop()}catch(e){}}
           const A=s=>[...document.querySelectorAll('.card.stx '+s)];
           const ui={ctl:A('.sx-side .sx-ctl').map(e=>[e.dataset.k,(e.querySelector('span')||{}).textContent||'',(e.querySelector('b')||{}).textContent||'']),
@@ -123,7 +127,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             on:!!document.querySelector('.card.stx .sx-on.on'),
             knobs:A('.sx-knobs .sx-k').map(k=>[k.dataset.k,(k.querySelector('em')||{}).textContent||'']),
             fx:A('.sx-fx button[data-f]').map(b=>[b.dataset.f,(b.querySelector('span')||{}).textContent||'',(b.querySelector('small')||{}).textContent||'',b.classList.contains('in')])};
-          return JSON.stringify({S:__seq.S,ui,msg:t?t.textContent:'',pre:((document.querySelector('[data-pl]')||{}).textContent||'')})}catch(e){return JSON.stringify({err:String(e)})}})()
+          return JSON.stringify({S:__seq.S,ui,diag,msg:t?t.textContent:'',pre:((document.querySelector('[data-pl]')||{}).textContent||'')})}catch(e){return JSON.stringify({err:String(e)})}})()
         """
         w.evaluateJavaScript(js) { [weak self] v, err in
             guard let self else { return }
@@ -150,6 +154,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             p.commit()
             self.lastJSON = self.json(p.S)
             if let u = o["ui"] as? [String: Any] { self.ui = u }
+            self.diag = o["diag"] as? [String: Any] ?? [:]
             let m = (o["msg"] as? String ?? "").lowercased()
             if !m.isEmpty || a != "sync" { self.message = m }
             self.styleName = (o["pre"] as? String ?? "")
