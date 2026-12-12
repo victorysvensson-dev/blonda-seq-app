@@ -1,0 +1,162 @@
+2026-12-12 13:41:14.921 STUDIO[6912:23384] This NSLayoutConstraint is being configured with a constant that exceeds internal limits.  A smaller value will be substituted, but this problem should be fixed. Break on BOOL _NSLayoutConstraintNumberExceedsLimit(void) to debug.  This will be logged only once.  This may break in the future.
+2026-12-12 13:41:38.420 STUDIO[6912:23384] SEQ3 MIDI: client ok after 901 ms (try 1)
+STUDIO-SELFTEST-BEGIN
+{
+  "allOK" : true,
+  "arrOK" : true,
+  "brain" : {
+    "bpm" : 141,
+    "chords" : [
+      "Cmaj7",
+      "Fmaj7",
+      "Am9",
+      "Esus2"
+    ],
+    "msg" : "new idea · style leave · am · 141 bpm · orbit",
+    "notes" : [
+      26,
+      19
+    ],
+    "ok" : true
+  },
+  "brainCtl" : {
+    "ctl" : [
+      "root tone A#",
+      "mode scale minor",
+      "prog chord leave",
+      "rn rhythm the preset's",
+      "snd sound keys",
+      "vc mode dense",
+      "arp top melody",
+      "form form all"
+    ],
+    "fx" : 9,
+    "ok" : true,
+    "root" : [
+      9,
+      10
+    ]
+  },
+  "brainDiag" : {
+    "bpm" : 118,
+    "href" : "studioseq3:\/\/page\/index.html",
+    "kit" : "Arness Fator",
+    "ls" : 42267,
+    "mem" : true,
+    "memHas" : true
+  },
+  "brainKit" : [
+    "Arness Fator",
+    "Arness Fator"
+  ],
+  "brainKitBtn" : {
+    "changed" : true,
+    "msg" : "new kit · kick hard hard · snare 909 909 · snap snap · hat 909 909 …",
+    "ok" : true
+  },
+  "brainOK" : true,
+  "export" : {
+    "err" : "",
+    "stems" : 11,
+    "zipBytes" : 9506010
+  },
+  "exportOK" : true,
+  "fx" : {
+    "cats" : 7,
+    "defs" : 30
+  },
+  "fxOK" : true,
+  "gen" : {
+    "bass" : 5,
+    "genre" : "minimal",
+    "key" : "Am",
+    "kicks" : 4,
+    "lead" : 5
+  },
+  "genOK" : true,
+  "layout" : [
+    "FlippedView {{0, 0}, {1024, 584}} hidden=false",
+    "TransportBar {{0, 584}, {1024, 64}} hidden=false",
+    "window {{0, 0}, {1024, 674}}"
+  ],
+  "layoutOK" : true,
+  "loopsOK" : true,
+  "metaOK" : true,
+  "midiBytes" : 2455,
+  "missingAfterPlay" : [
+
+  ],
+  "mixOK" : true,
+  "modOK" : true,
+  "orbit" : {
+    "hits" : 28,
+    "kit" : "Zenzen Arkanox",
+    "styles" : 11,
+    "voices" : 8
+  },
+  "orbitOK" : true,
+  "packFound" : true,
+  "packOK" : true,
+  "packs" : {
+    "items" : 233,
+    "kickHits" : 21,
+    "scanning" : false
+  },
+  "packsOK" : true,
+  "play" : {
+    "bars" : [
+      0,
+      1
+    ],
+    "load" : 0.46759014198874177,
+    "peak" : 0.55204915578878122,
+    "steps" : 16
+  },
+  "playOK" : true,
+  "roll" : {
+    "added" : 5,
+    "before" : 4,
+    "cell3" : 1,
+    "redone" : 5,
+    "undone" : 4
+  },
+  "rollOK" : true,
+  "sampleRate" : 48000,
+  "saveOK" : true,
+  "seq3" : {
+    "native" : true,
+    "ready" : true
+  },
+  "seq3OK" : true,
+  "seq3page" : "{\"w\":1024,\"h\":645,\"body\":\"look-studio topbar\",\"cards\":2,\"start\":true,\"errs\":[],\"vis\":\"visible\",\"ver\":\"v457\"}",
+  "song" : {
+    "bars" : 64,
+    "bpm" : 126,
+    "chords" : [
+      "Dm",
+      "Dm",
+      "A#",
+      "C"
+    ],
+    "sections" : 8
+  },
+  "songMaker" : {
+    "bars" : 84,
+    "fills" : 3,
+    "turns" : 3
+  },
+  "songMakerOK" : true,
+  "songOK" : true,
+  "songUndoOK" : true,
+  "specs" : {
+    "engines" : 15,
+    "order" : 13
+  },
+  "specsOK" : true,
+  "stepOK" : true,
+  "tracksVisible" : 14,
+  "transportLit" : 1384,
+  "transportLitScreen" : 1140,
+  "version" : "studio · v40"
+}
+STUDIO-SELFTEST-END
