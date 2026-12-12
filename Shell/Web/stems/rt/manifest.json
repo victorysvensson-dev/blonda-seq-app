@@ -1,0 +1,28 @@
+{
+ "model": {
+  "size": 174263526,
+  "sha": "da9e5101ee0804d0",
+  "sha256": "da9e5101ee0804d04933974b59d8aae9c862e80e14f2f24e7c74cae76bdbe748",
+  "parts": [
+   {
+    "url": "https://media.githubusercontent.com/media/bakkot/demucs-js/main/htdemucs.onnx",
+    "off": 0,
+    "n": 174263526
+   }
+  ]
+ },
+ "wasm": {
+  "size": 23696346,
+  "sha": "938bd5e845aaac34",
+  "parts": [
+   {
+    "f": "rt/ort-wasm-simd-threaded.jsep.wasm",
+    "off": 0,
+    "n": 23696346
+   }
+  ]
+ },
+ "ort": "rt/ort.all.min.mjs",
+ "glue": "rt/ort-wasm-simd-threaded.jsep.mjs",
+ "about": "HTDemucs (Meta, MIT) as ONNX from bakkot/demucs-js (the same file BLONDA AMALGAMATE uses), downloaded by the app the first time and kept; onnxruntime-web 1.23.0 (Microsoft, MIT) from npm, put here by tools/get_stems.sh when the app is built."
+}

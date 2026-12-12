@@ -2,6 +2,7 @@
 # Hämtar Abletons LinkKit till Shell/Vendor/LinkKit (ligger inte i git: licensen tillåter inte att SDK:n sprids,
 # och repot är publikt). Kör en gång innan `cd Shell && xcodegen`.
 set -e
+sh "$(dirname "$0")/get_stems.sh"   # (v460) onnxruntime-web for the stem split, with LinkKit since every build runs this
 VER="${1:-4.1.3}"
 DIR="$(cd "$(dirname "$0")/.." && pwd)/Shell/Vendor/LinkKit"
 if [ -f "$DIR/VERSION" ] && [ "$(cat "$DIR/VERSION")" = "$VER" ]; then echo "LinkKit $VER finns redan"; exit 0; fi

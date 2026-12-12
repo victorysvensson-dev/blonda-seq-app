@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v459</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v460</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3250,7 +3250,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
   <div class="lib-top">
     <h2>Bibliotek <small id="libCount"></small></h2>
     <span class="sync" id="syncPill"><i></i><span>lokalt</span></span>
-    <button class="pj-pill" id="libImp"><svg viewBox="0 0 16 16"><path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M3 10v3.5h10V10"/></svg><span>lägg till ljud</span></button>
+    <button class="pj-pill" id="libImp"><svg viewBox="0 0 16 16"><path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M3 10v3.5h10V10"/></svg><span>add sounds</span></button>
     <button class="pj-pill x" id="libX" aria-label="Stäng"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     <input type="file" class="pj-file" id="libFile" accept="audio/*,.wav,.mp3,.aif,.aiff,.m4a,.flac,.ogg,.json,application/json" multiple>
   </div>
@@ -11771,7 +11771,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v459</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v460</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -19025,9 +19025,11 @@ should be heard somewhere must be written in the idea; it never changes notes. A
 A whole song in the library (the user drags it in, or one made in Suno) can be taken apart: analyze_song gives its tempo, key,
 sections and loops; take_loop cuts the best parts (often 4 or 8 bars of a groove or a hook) into loop slots; drums_from_audio
 reads its beat into the drum tracks and find_similar_drum loads sounds close to its kick, snare and hats; then write your own
-parts on top (compose in the song's key; check_fit against the loop) and arrange it. Split stems first when the user wants clean
+parts on top (compose in the song's key; check_fit against the loop) and arrange it. Split stems first (split_stems, on the device) when the user wants the song's own sound or clean
 parts (drums alone, the bass alone): read drums from the drum stem and cut loops from the stems, always with grid_from = the
 song. Keep the song's tempo (take_loop tempo "song") unless the user asks for another.
+To sound like the song, use the song's own sound: its stems in loop slots (take_loop from the stems) carry its real drums,
+bass and music; replace or add only what the user asks for, rather than rebuilding everything with synths.
 Drums read from a whole mix are a guess (a sub bass under the kick, a clap on the kick): say so, check the pattern against the
 genre, fix it with set_drum_steps, and prefer a drum stem when there is one.
 
@@ -19176,7 +19178,7 @@ pattern is enough. Say what you did with the patterns.
     {name:'set_starter',description:'Turn the starter on or off, or its layers: chord (keys), top (lead), sub (bass), air (pad). Use it to clear what the starter plays on the synth tracks.',input_schema:{type:'object',properties:{on:{type:'boolean'},chord:{type:'boolean'},top:{type:'boolean'},sub:{type:'boolean'},air:{type:'boolean'}}}},
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
     {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
-    {name:'split_stems',description:'Have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
+    {name:'split_stems',description:'Split a song, loop or sound into stems. Default engine "device": free, on this device (HTDemucs): drums, bass, other, vocals, each a library sample the same length as the sound (the first time it downloads the model, 174 MB, and a song takes a while). engine "suno": have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{engine:{type:'string',enum:['device','suno']},slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
     {name:'audio_to_midi',description:'Have Suno transcribe any loop, sound or stem into MIDI notes – one not from Suno is uploaded first (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
     {name:'check_fit',description:'Check whether a synth track\'s notes fit a loop (free, on the device): per loop bar, the notes the loop plays and the notes of the track that clash (a half step from a strong loop note). patterns: which patterns play over the loop bars in order, e.g. "ABCD" (default: the song chain when song is on, else the current pattern over every bar).',input_schema:{type:'object',properties:{track:{type:'string'},slot:{type:'number'},sample:{type:'string'},patterns:{type:'string'}},required:['track']}},
     {name:'copy_pattern',description:'Copy a whole pattern (drums and notes) to other patterns, e.g. from "A" to ["B","C","D"].',input_schema:{type:'object',properties:{from:{type:'string'},to:{type:'array',items:{type:'string'}}},required:['from','to']}},
@@ -19267,7 +19269,9 @@ pattern is enough. Say what you did with the patterns.
     set_instrument:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const e=String(a.engine||'').trim().toLowerCase();if(!ENG[e]||!ENG[e].name)throw new Error('no engine '+a.engine);
       S.inst[TRACKS[i].id]=e;try{refreshInst()}catch(x){}touched.snd=true;return TRACKS[i].id+' → '+ENG[e].name},
     analyze_audio:async a=>{const sm=smpOf(a);say('listening to '+sm.name);const r=await window.__ear.analyze(sm,{melody:!!a.melody});return JSON.stringify(r)},
-    split_stems:async a=>{const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50,up=upNote(sm);
+    split_stems:async a=>{if(a.engine!=='suno'){const sm=smpOf(a);if(!window.__song||!window.__song.stems)throw new Error('stems on the device are missing');
+        say('splitting "'+sm.name+'" into stems on the device');const r=await window.__song.stems(sm,say);return JSON.stringify(Object.assign(r,{note:'four stems in the library, the same length and start as the sound: use grid_from = '+sm.id+' with them'}))}
+      const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50,up=upNote(sm);
       if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? '+up+'It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
       const got=await window.__ear.stems(sm,mode,say);return JSON.stringify({stems:got,note:'stems are in the library; analyze or transcribe them by sample id'})},
     audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm),up=upNote(sm);
@@ -19719,16 +19723,16 @@ pattern is enough. Say what you did with the patterns.
       F.all[f]=a;F.lo[f]=lo;F.mid[f]=mi;F.sn[f]=sn;F.hi[f]=hi;F.elo[f]=el;F.ehi[f]=eh;const t=prev;prev=cur;cur=t;if((f&2047)===2047)await tick()}
     return {F,nf,fps:sr/H}}
 
-  /* tempo: autocorrelation of the onset envelope, then tempo + phase by a comb over the whole song */
-  function tempo(env,fps){const n=env.length,m=new Float32Array(n);let mu=0;for(let i=0;i<n;i++)mu+=env[i];mu/=n;for(let i=0;i<n;i++)m[i]=Math.max(0,env[i]-mu);
-    const lag=b=>60*fps/b;let best=null;const L=Math.min(n,Math.round(fps*90));
-    for(let b=70;b<=180;b+=.5){const l=lag(b);let s=0;for(let i=0;i+2*l<L;i++){const j=i+l,k=i+2*l,j0=Math.floor(j),k0=Math.floor(k);s+=m[i]*(m[j0]+(m[j0+1]-m[j0])*(j-j0)+.5*(m[k0]+(m[k0+1]-m[k0])*(k-k0)))}
-      s*=Math.exp(-.5*Math.pow(Math.log2(b/120)/.9,2));if(!best||s>best.s)best={b,s}}
-    /* fine: tempo ± 1 bpm, phase over one beat, scored on the whole song */
-    const score=(b,ph)=>{const l=lag(b);let s=0,c=0;for(let t=ph;t<n-1;t+=l){const i=Math.floor(t),f=t-i;s+=m[i]*(1-f)+m[i+1]*f;c++}return c?s/c:0};
-    let fin={b:best.b,ph:0,s:-1};for(let b=best.b-1;b<=best.b+1;b+=.02){const l=lag(b);for(let ph=0;ph<l;ph+=.5){const s=score(b,ph);if(s>fin.s)fin={b,ph,s}}}
+  /* tempo: a comb over the whole onset envelope for every tempo from 70 to 180 bpm (the mean onset at the beats, at the best
+     phase), with a soft pull towards 120; then finer around the winner. (v460: the autocorrelation it replaced picked a wrong
+     tempo on a 40 s excerpt; the comb picks the right one on whole songs and excerpts alike.) */
+  function tempo(env,fps){const n=env.length,m=new Float32Array(n);let mu=0;for(let i=0;i<n;i++)mu+=env[i];mu/=n;let mp=0;for(let i=0;i<n;i++){m[i]=Math.max(0,env[i]-mu);mp+=m[i]}mp=mp/n||1;
+    const lag=b=>60*fps/b;
+    const score=(b,stepPh)=>{const l=lag(b);let best=-1,bp=0;for(let ph=0;ph<l;ph+=stepPh){let s=0,c=0;for(let t=ph;t<n-1;t+=l){const i=t|0,f=t-i;s+=m[i]*(1-f)+m[i+1]*f;c++}s=c?s/c:0;if(s>best){best=s;bp=ph}}return {s:best,ph:bp}};
+    let top={b:120,s:-1,ph:0};for(let b=70;b<=180;b+=.25){const r=score(b,.5),w=r.s/mp*Math.exp(-.5*Math.pow(Math.log2(b/120)/1.2,2));if(w>top.s)top={b,s:w,ph:r.ph}}
+    let fin={b:top.b,s:-1,ph:top.ph};for(let b=top.b-.3;b<=top.b+.3;b+=.01){const r=score(b,.25);if(r.s>fin.s)fin={b,s:r.s,ph:r.ph}}
     /* a whole number when it is within reach (most songs are made at one) */
-    const r=Math.round(fin.b);if(Math.abs(r-fin.b)<.08){let bb={b:r,ph:fin.ph,s:-1};const l=lag(r);for(let ph=0;ph<l;ph+=.25){const s=score(r,ph);if(s>bb.s)bb={b:r,ph,s}}if(bb.s>fin.s*.97)fin=bb}
+    const R=Math.round(fin.b);if(Math.abs(R-fin.b)<.08){const r=score(R,.25);if(r.s>fin.s*.97)fin={b:R,s:r.s,ph:r.ph}}
     return {bpm:fin.b,phase:fin.ph}}
 
   const cos=(a,b)=>{let s=0,x=0,y=0;for(let i=0;i<a.length;i++){s+=a[i]*b[i];x+=a[i]*a[i];y+=b[i]*b[i]}return s/Math.sqrt(x*y||1)};
@@ -19814,7 +19818,42 @@ pattern is enough. Say what you did with the patterns.
     const res=[];for(const s of pool){try{if(!s._feat){const b=await ensureBuf(s);if(!b)continue;s._feat=feat(b,0)}let d=0;for(let i=0;i<26;i++)d+=(q[i]-s._feat[i])**2;res.push({sample:s.id,name:s.name,distance:+Math.sqrt(d).toFixed(3)})}catch(e){}}
     res.sort((a,b)=>a.distance-b.distance);return {hit_at_s:+(bt/A._fps).toFixed(3),candidates:res.slice(0,6),searched:pool.length}}
 
-  window.__song={analyze:async(sm,on)=>pub(await analyze(sm,on)),grid:analyze,cut,drums,similar};
+  /* (v460) stems on the device: HTDemucs (the model BLONDA AMALGAMATE uses) in a worker (stems/seqstem.js, onnxruntime-web,
+     WebGPU when the view has it). The model (174 MB) is downloaded the first time and kept in the worker's IndexedDB. The song
+     goes through in windows of 30 s with 4 s on each side for the model's context, so memory stays bounded on the iPad;
+     each window comes back as drums, bass, other, vocals and is written into 16-bit stems. "other" is what is left, so the
+     four stems add up to the song. The stems become library sounds named "stem <part> · <song>", the same length and start
+     as the song, so the song's grid (grid_from) holds for them and loops cut from them line up. */
+  let SW=null,swReady=null,swId=0;const swWait=new Map();
+  function worker(onInfo){if(swReady)return swReady;
+    swReady=new Promise((res,rej)=>{let w;try{w=new Worker('stems/seqstem.js')}catch(e){swReady=null;rej(new Error('stems are not available here'));return}SW=w;
+      w.onmessage=e=>{const m=e.data;if(m.type==='load'){onInfo&&onInfo('stem model: '+m.label+' '+Math.round(m.p*100)+' %')}else if(m.type==='ready'){res(m.ep)}
+        else if(m.type==='prog'||m.type==='done'||m.type==='error'){if(m.type==='error'&&m.cmd==='init'){swReady=null;try{w.terminate()}catch(x){}SW=null;rej(new Error(m.message));return}const h=swWait.get(m.id);if(h)h(m)}};
+      w.onerror=e=>{swReady=null;SW=null;rej(new Error('the stem worker stopped'+(e&&e.message?': '+e.message:'')))};
+      const base=String(location.href).replace(/[^/]*$/,'')+'stems/';w.postMessage({cmd:'init',base})});return swReady}
+  function sepWin(L,R,sr,onP){return new Promise((res,rej)=>{const id=++swId;swWait.set(id,m=>{if(m.type==='prog')onP&&onP(m.p);else{swWait.delete(id);m.type==='done'?res(m.st):rej(new Error(m.message))}});
+    SW.postMessage({cmd:'sep',id,L,R,sr},[L.buffer,R.buffer])})}
+  const PARTS=['drums','bass','other','vocals'];
+  async function stemsLocal(sm,onInfo){const buf=await ensureBuf(sm);if(!buf)throw new Error('the sound could not be read');const sr=buf.sampleRate;
+    if(sr!==48000&&sr!==44100)throw new Error('stems need 44.1 or 48 kHz audio');
+    const ep=await worker(onInfo);const n=buf.length,cL=buf.getChannelData(0),cR=buf.numberOfChannels>1?buf.getChannelData(1):cL;
+    const OUT=PARTS.map(()=>new Int16Array(n*2)),PK=[0,0,0,0];const win=Math.round(30*sr),pad=Math.round(4*sr),t0=Date.now();
+    for(let a=0;a<n;a+=win){const b=Math.min(n,a+win),s0=Math.max(0,a-pad),s1=Math.min(n,b+pad);const L=cL.slice(s0,s1),R=cR.slice(s0,s1);
+      const done0=a/n;const st=await sepWin(L,R,sr,p=>onInfo&&onInfo('splitting into stems ('+(ep==='webgpu'?'GPU':'CPU')+') '+Math.round((done0+p*(b-a)/n)*100)+' %'));
+      for(let k=0;k<4;k++){const sl=st[2*k],sr2=st[2*k+1],o=OUT[k];for(let i=a;i<b;i++){const j=i-s0;const l=Math.max(-1,Math.min(1,sl[j]||0)),r=Math.max(-1,Math.min(1,sr2[j]||0));
+        const al=Math.abs(l),ar=Math.abs(r);if(al>PK[k])PK[k]=al;if(ar>PK[k])PK[k]=ar;o[2*i]=l<0?l*32768:l*32767;o[2*i+1]=r<0?r*32768:r*32767}}}
+    const nm=String(sm.name||'song').replace(/^suno /,'').slice(0,32),got=[];
+    for(let k=0;k<4;k++){const ab=new ArrayBuffer(44+n*4),v=new DataView(ab),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+      w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+      new Int16Array(ab,44).set(OUT[k]);OUT[k]=null;
+      /* peaks for the library's little waveform, from the 16-bit data */
+      const d=new Int16Array(ab,44),pkN=96,pk=[];for(let q=0;q<pkN;q++){let m=0;const aa=Math.floor(q*n/pkN),zz=Math.floor((q+1)*n/pkN);for(let i=aa;i<zz;i+=8){const x=Math.abs(d[2*i]);if(x>m)m=x}pk.push(+(m/32768/(PK[k]||1)).toFixed(3))}
+      const s2={id:uidS(),name:'stem '+PARTS[k]+' · '+nm,kind:'loop',bars:sm.bars||1,bpm:sm.bpm||120,dur:n/sr,pk,norm:Math.min(4,.89/(PK[k]||1)),mime:'audio/wav',asset:null,t:Date.now(),buf:null,size:ab.byteLength,stemOf:sm.id};
+      SMP.set(s2.id,s2);await idbPut(Object.assign(smpRec(s2),{data:ab}));try{cloudPushSample(s2,ab)}catch(e){}
+      got.push({part:PARTS[k],sample:s2.id,name:s2.name,quiet:PK[k]<.02})}
+    try{renderLib()}catch(e){}onInfo&&onInfo('stems ready in '+Math.round((Date.now()-t0)/1000)+' s');return {engine:ep,seconds:Math.round((Date.now()-t0)/1000),stems:got}}
+
+  window.__song={analyze:async(sm,on)=>pub(await analyze(sm,on)),grid:analyze,cut,drums,similar,stems:stemsLocal};
 })();
 /* ================= (v435) the loops get their own channels in the mixer =================
    One strip per filled loop slot ("loops" group, between the Starter and the buses), so each loop can have its own effects:
