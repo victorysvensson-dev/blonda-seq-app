@@ -184,7 +184,14 @@ enum SelfTest {
                         // vad sidan visar (för att se att ytan ritas): storlek, kort, startskärmen, fel
                         s3?.web.evaluateJavaScript("JSON.stringify({w:innerWidth,h:innerHeight,body:document.body.className,cards:[...document.querySelectorAll('.card')].filter(c=>c.offsetParent).length,start:(document.getElementById('start')||{}).hidden,errs:(window.__blonda||{}).errs||[],vis:document.visibilityState,ver:(document.querySelector('.ver')||{}).textContent||''})") { v, _ in
                             r["seq3page"] = (v as? String) ?? "?"
-                            finish0()
+                            // bild av sidan som WebKit ritar den (seq3.png i CI:s utdata)
+                            s3?.web.takeSnapshot(with: nil) { img, _ in
+                                if let img, let out = ProcessInfo.processInfo.environment["STUDIO_OUT"], let t = img.tiffRepresentation,
+                                   let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) {
+                                    try? png.write(to: URL(fileURLWithPath: out).appendingPathComponent("seq3.png"))
+                                }
+                                finish0()
+                            }
                         }
                     }
                     else { waited += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { check() } }

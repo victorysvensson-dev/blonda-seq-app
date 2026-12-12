@@ -36,7 +36,7 @@ jobs:
           APP=$(find dd -name "STUDIO.app" -path "*Release*" | head -1)
           echo "app: $APP"
           codesign --force --deep -s - "$APP"
-          STUDIO_PACK="$PWD/../Shell/Web/blonda-pack" "$APP/Contents/MacOS/STUDIO" -selftest > ../studio-out/stdout.txt 2>&1 &
+          STUDIO_OUT="$PWD/../studio-out" STUDIO_PACK="$PWD/../Shell/Web/blonda-pack" "$APP/Contents/MacOS/STUDIO" -selftest > ../studio-out/stdout.txt 2>&1 &
           pid=$!
           # skärmbilden tas när självtestet är klart (allt det ändrat syns), högst 50 s
           for i in $(seq 1 100); do grep -q STUDIO-SELFTEST-END ../studio-out/stdout.txt 2>/dev/null && break; sleep 1; done
