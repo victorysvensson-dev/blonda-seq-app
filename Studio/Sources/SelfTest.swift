@@ -160,15 +160,30 @@ enum SelfTest {
             let kitBefore = OrbitView.kitName   // Orbits kit ändras inte av en ny idé: samma kit efteråt = sidan fick STUDIO:s projekt
             let notesBefore = (0..<4).reduce(0) { $0 + p.notes($1, 7).count + p.notes($1, 6).count }
             var finished = false
-            let finish = {
-                guard !finished else { return }; finished = true
-                let keys = ["brainOK", "orbitOK", "loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
+            let finish0 = {
+                // SEQ.3-fönstret: SEQ.3:s egen sida, startad, med C++-motorn på (sidan har skickat sitt projekt)
+            let s3 = (NSApp.delegate as? AppDelegate)?.seq3
+            r["seq3"] = ["ready": s3?.pageReady ?? false, "native": s3?.lastNative["on"] ?? false]
+            r["seq3OK"] = (s3?.pageReady ?? false) && ((s3?.lastNative["on"] as? Bool) ?? false)
+            let keys = ["seq3OK", "brainOK", "orbitOK", "loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
                 r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
                 if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                     print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)
                 }
                 // fönstret får stå kvar en stund så CI hinner ta en skärmbild
                 DispatchQueue.main.asyncAfter(deadline: .now() + 12) { exit(0) }
+            }
+            // sist: SEQ.3-fönstret (SEQ.3:s egen sida) öppnas och får några sekunder att starta med motorn på
+            let finish = {
+                guard !finished else { return }; finished = true
+                (NSApp.delegate as? AppDelegate)?.showSEQ3()
+                var waited = 0
+                func check() {
+                    let s3 = (NSApp.delegate as? AppDelegate)?.seq3
+                    if (s3?.pageReady ?? false) && ((s3?.lastNative["on"] as? Bool) ?? false) || waited >= 30 { finish0() }
+                    else { waited += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { check() } }
+                }
+                check()
             }
             SEQ3Brain.shared.act("idea") { ok in
                 let names = StarterView.chordNames(p.S["stx"] as? [String: Any] ?? [:])

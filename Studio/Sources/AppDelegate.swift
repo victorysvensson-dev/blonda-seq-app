@@ -21,10 +21,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         main = MainWindowController()
         main.showWindow(nil)
         main.didShow()
+        // SEQ.3:s egen yta i ett eget fönster (samma kod som SEQ.3-appen); DAW-fönstret bredvid, gärna på en andra skärm
+        if !SelfTest.enabled { seq3 = SEQ3WindowController(); seq3?.showWindow(nil) }   // självtestet öppnar det sist
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] ev in self?.handleKey(ev) ?? ev }
         NSApp.activate(ignoringOtherApps: true)
         if SelfTest.enabled { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [main] in SelfTest.run(main: main!) } }
     }
+
+    var seq3: SEQ3WindowController?
+    @objc func showSEQ3() { if seq3 == nil { seq3 = SEQ3WindowController() }; seq3?.showWindow(nil); seq3?.window?.makeKeyAndOrderFront(nil) }
+    @objc func showDAW() { main.showWindow(nil); main.window?.makeKeyAndOrderFront(nil) }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
@@ -75,7 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                      item("Sounds", #selector(toggleSounds), "s", [.command, .option], target: self),
                      item("Mixer in Own Window", #selector(showMixerWindow), "m", [.command, .option], target: self), .separator(),
                      item("Zoom In (Time)", #selector(zoomIn), "+", target: self), item("Zoom Out (Time)", #selector(zoomOut), "-", target: self)])
-        let win = [item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), item("Zoom", #selector(NSWindow.performZoom(_:)))]
+        let win = [item("SEQ.3", #selector(showSEQ3), "1", target: self), item("DAW", #selector(showDAW), "2", target: self), .separator(),
+                   item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), item("Zoom", #selector(NSWindow.performZoom(_:)))]
         sub("Window", win)
         NSApp.mainMenu = bar
         NSApp.windowsMenu = bar.item(withTitle: "Window")?.submenu

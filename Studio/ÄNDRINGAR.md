@@ -34,3 +34,4 @@
 2026-12-12 · v32 · Rättat: om STUDIO ändrade projektet medan SEQ.3-sidan laddades kunde nästa idé utgå från det gamla projektet (Orbit och trummor tillbaka). Startern läser sina reglage först när inget spelas.
 2026-12-12 · v33 · Pads-kortet under orbit som i SEQ.3: en pad per trumspår med ljudets namn, tryck spelar och väljer spåret, lyser när spåret slår; random kit. Knapparna under korten får plats (ångra/gör om finns i menyn, ⌘Z).
 2026-12-12 · v34 · TestFlight igen: bygget tar bort gamla engångscertifikat som CI lämnat kvar (äldre än 3 timmar) när Apples gräns är nådd.
+2026-12-12 · v35 · SEQ.3-fönstret: SEQ.3:s egen yta (samma kod som SEQ.3-appen) i ett eget fönster som spelar genom STUDIO:s C++-motor, med samma brygga som SEQ.3-appen. DAW-fönstret (arrangemang, pianorulle, mixer, export, bibliotek) bredvid – gärna på en andra skärm. Fönster ▸ SEQ.3 (⌘1) / DAW (⌘2). Projektet är detsamma i båda.

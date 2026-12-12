@@ -43,6 +43,25 @@ NS_ASSUME_NONNULL_BEGIN
           NS_SWIFT_NAME(export(json:plan:secs:song:progress:completion:));
 - (void)noteOn:(NSInteger)track note:(NSInteger)note velocity:(float)velocity NS_SWIFT_NAME(noteOn(track:note:velocity:));
 - (void)noteOff:(NSInteger)track note:(NSInteger)note NS_SWIFT_NAME(noteOff(track:note:));
+// ---- SEQ.3-sidan (SEQ3Window): samma anrop som SEQ.3-appens NativeAudio, på samma motor som STUDIO ----
+- (void)setPlaying:(BOOL)on in:(double)delay preroll:(double)pre NS_SWIFT_NAME(setPlaying(_:in:preroll:));
+- (void)playAtEngineTime:(double)t NS_SWIFT_NAME(playAtEngineTime(_:));
+@property (readonly) double engineTime;
+- (void)note:(NSInteger)track note:(NSInteger)note velocity:(float)vel on:(BOOL)on atEngineTime:(double)t NS_SWIFT_NAME(note(track:note:velocity:on:atEngineTime:));
+- (void)clipQueue:(NSString *)json;
+- (void)livePerform:(BOOL)on f:(float)f fx:(float)fx;
+- (void)beatRepeat:(NSInteger)mode div:(NSInteger)div;
+- (void)stxLive:(NSInteger)fx on:(BOOL)on;
+- (void)dunkAudition:(NSInteger)ch track:(NSInteger)track vel:(float)vel tune:(float)tune delay:(double)delay;
+- (void)previewSample:(NSString *)sid rate:(float)rate gain:(float)gain off:(double)off dur:(double)dur;
+- (void)glitchPads:(NSInteger)src mods:(NSInteger)mods slice:(float)sl value:(float)p gate:(float)gs bits:(NSInteger)cb;
+- (NSString *)takeWants;
+- (NSDictionary *)pageMeters:(NSInteger)n NS_SWIFT_NAME(pageMeters(_:));
+/// SEQ.3-sidans export: plan [{k, file, hide}] som sidan planerar den
+- (void)pageExportJSON:(NSString *)json plan:(NSArray<NSDictionary *> *)plan secs:(double)secs song:(BOOL)song tail:(BOOL)tail
+              progress:(void (^)(double))progress done:(void (^)(NSData * _Nullable zip, NSString * _Nullable error))done
+    NS_SWIFT_NAME(pageExport(json:plan:secs:song:tail:progress:done:));
+- (void)cancelPageExport;
 @end
 
 NS_ASSUME_NONNULL_END

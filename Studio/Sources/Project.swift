@@ -181,6 +181,19 @@ final class StudioProject {
     }
 
     /// Efter en ändring: motorn får projektet (samlas till en gång per varv i huvudloopen), vyerna ritas om.
+    /// SEQ.3-fönstret skickade sitt projekt (sidans S): det blir STUDIO:s, utan ångra-steg (sidan ångrar själv).
+    /// STUDIO:s egna fält (börjar med _) behålls. lastChangeFromPage är sann medan ändringen meddelas, så att
+    /// SEQ.3-fönstret inte skickar tillbaka samma sak.
+    private(set) var lastChangeFromPage = false
+    func takeFromPage(_ n: [String: Any]) {
+        var m = n
+        for (k, v) in S where k.hasPrefix("_") { m[k] = v }
+        S = m
+        normalize()
+        lastChangeFromPage = true
+        commit()
+        lastChangeFromPage = false
+    }
     func commit() {
         dirty = true
         if !enginePending {
