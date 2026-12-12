@@ -27,6 +27,7 @@ enum SongMaker {
         let longBuild = rnd() < 0.4, twoBreaks = rnd() < 0.35
         var f: [Part] = [
             Part(nm: "intro", bars: 8, on: ["hats", "perc", "pad"], lp: false, fill: ""),
+            Part(nm: "intro 2", bars: 8, on: ["kick", "hats", "perc", "pad"], lp: false, fill: "turn"),
             Part(nm: "build", bars: longBuild ? 16 : 8, on: ["kick", "hats", "perc", "bass", "keys", "pad"], lp: false, fill: "gap"),
             Part(nm: "drop", bars: 16, on: all, lp: true, fill: "turn"),
             Part(nm: "break", bars: 8, on: ["pad", "keys", "lead", "perc"], lp: false, fill: "perc"),
