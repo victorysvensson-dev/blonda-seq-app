@@ -33,3 +33,4 @@
 2026-12-12 · v31 · Knapparna under pattern-kortet som i SEQ.3 (+ drum, −, dice, random kit, variation, move, clear track, undo, redo) och under synths (new chords, + synth, −), gjorda av SEQ.3:s egen kod på det valda spåret. Korten placerar sina rullvyer själva. Sandlådan tillåter WKWebView (nätverk ut) för TestFlight-bygget.
 2026-12-12 · v32 · Rättat: om STUDIO ändrade projektet medan SEQ.3-sidan laddades kunde nästa idé utgå från det gamla projektet (Orbit och trummor tillbaka). Startern läser sina reglage först när inget spelas.
 2026-12-12 · v33 · Pads-kortet under orbit som i SEQ.3: en pad per trumspår med ljudets namn, tryck spelar och väljer spåret, lyser när spåret slår; random kit. Knapparna under korten får plats (ångra/gör om finns i menyn, ⌘Z).
+2026-12-12 · v34 · TestFlight igen: bygget tar bort gamla engångscertifikat som CI lämnat kvar (äldre än 3 timmar) när Apples gräns är nådd.

@@ -16,18 +16,38 @@ if sys.argv[1] == "check":
     for p in ["/v1/apps?fields[apps]=bundleId", "/v1/certificates?fields[certificates]=certificateType,displayName,expirationDate", "/v1/bundleIds?filter[identifier]=" + BUNDLE, "/v1/profiles?fields[profiles]=name,profileType,profileState"]:
         s, j = api("GET", p)
         print(p, s, json.dumps([d.get("attributes") for d in j.get("data", [])]) if s == 200 else json.dumps(j.get("errors"))[:400])
+def prune(ctype):
+    """Återkallar gamla engångscertifikat som CI själv skapat (namnet innehåller 'CI', äldre än 3 timmar) och som en
+    avbruten körning lämnat kvar. Påverkar inga appar eller byggen i TestFlight/App Store (SEQ.3 och STUDIO ligger kvar);
+    Xcodes egna certifikat och certifikat som en pågående körning kan använda rörs inte."""
+    import datetime as dt
+    s, j = api("GET", "/v1/certificates?limit=200&fields[certificates]=certificateType,displayName,expirationDate,name")
+    now = dt.datetime.now(dt.timezone.utc)
+    for d in j.get("data", []):
+        a = d["attributes"]
+        if a.get("certificateType") != ctype or "CI" not in (a.get("displayName") or a.get("name") or ""): continue
+        exp = dt.datetime.fromisoformat(a["expirationDate"].replace("Z", "+00:00"))
+        if now - (exp - dt.timedelta(days=365)) > dt.timedelta(hours=3):
+            print("revoke stale CI certificate", d["id"], a.get("displayName"), api("DELETE", "/v1/certificates/" + d["id"])[0])
+def newcert(ctype, csr):
+    body = {"data": {"type": "certificates", "attributes": {"certificateType": ctype, "csrContent": csr}}}
+    s, j = api("POST", "/v1/certificates", body)
+    if s not in (200, 201):   # (409) gränsen för certifikat nådd: städa bort gamla CI-certifikat och försök en gång till
+        prune(ctype)
+        s, j = api("POST", "/v1/certificates", body)
+    return s, j
 if sys.argv[1] == "setup":
     # a fresh distribution certificate (key made here) and an App Store profile for se.blonda.seq3, for this run only
     import subprocess, base64
     out = sys.argv[2]; os.makedirs(out, exist_ok=True)
     subprocess.run(f"openssl req -new -newkey rsa:2048 -nodes -keyout {out}/key.pem -out {out}/c.csr -subj '/CN=SEQ3 CI/C=SE' 2>/dev/null", shell=True, check=True)
-    s, j = api("POST", "/v1/certificates", {"data": {"type": "certificates", "attributes": {"certificateType": "DISTRIBUTION", "csrContent": open(f"{out}/c.csr").read()}}})
+    s, j = newcert("DISTRIBUTION", open(f"{out}/c.csr").read())
     if s >= 300: sys.exit("certificate: %s %s" % (s, j.get("errors")))
     cid = j["data"]["id"]; open(f"{out}/cert.der", "wb").write(base64.b64decode(j["data"]["attributes"]["certificateContent"]))
     json.dump({"cert": cid}, open(f"{out}/ids.json", "w"))
     ids = {"cert": cid}
     if MAC:   # the Mac App Store also wants the .pkg signed: an installer certificate (same key)
-        s, j = api("POST", "/v1/certificates", {"data": {"type": "certificates", "attributes": {"certificateType": "MAC_INSTALLER_DISTRIBUTION", "csrContent": open(f"{out}/c.csr").read()}}})
+        s, j = newcert("MAC_INSTALLER_DISTRIBUTION", open(f"{out}/c.csr").read())
         if s >= 300: sys.exit("installer certificate: %s %s" % (s, j.get("errors")))
         ids["icert"] = j["data"]["id"]; open(f"{out}/icert.der", "wb").write(base64.b64decode(j["data"]["attributes"]["certificateContent"]))
         json.dump(ids, open(f"{out}/ids.json", "w"))
