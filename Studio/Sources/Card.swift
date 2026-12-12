@@ -14,6 +14,10 @@ final class CardView: NSView {
     var tabs: [(id: String, label: String)] = []
     var tab = "" { didSet { needsDisplay = true } }
     var onTab: ((String) -> Void)?
+    /// Knappar längst ner i kortet (som SEQ.3:s rad med + drum, dice, random kit …).
+    var footer: [(id: String, label: String)] = [] { didSet { needsLayout = true; needsDisplay = true } }
+    var onFooter: ((String) -> Void)?
+    static let footH: CGFloat = 36
     /// Spåren som M/S gäller (tomt = inga M/S-knappar).
     var msTracks: () -> [Int] = { [] }
     /// För kort som inte är spår (Orbit): egen M (läs, växla).
@@ -35,7 +39,8 @@ final class CardView: NSView {
 
     override func layout() {
         super.layout()
-        content.frame = NSRect(x: 1, y: Self.headH, width: bounds.width - 2, height: max(0, bounds.height - Self.headH - 1))
+        let fh = footer.isEmpty ? 0 : Self.footH
+        content.frame = NSRect(x: 1, y: Self.headH, width: bounds.width - 2, height: max(0, bounds.height - Self.headH - 1 - fh))
         fill?.frame = content.bounds.insetBy(dx: 4, dy: 0)
     }
 
@@ -72,6 +77,19 @@ final class CardView: NSView {
             }
             x -= 8
         }
+        // knapparna längst ner
+        if !footer.isEmpty {
+            var fx: CGFloat = 12
+            let fy = bounds.height - Self.footH + 5
+            for f in footer {
+                let w = NSAttributedString(string: f.label, attributes: Theme.attrs(Theme.mono(10), Theme.text)).size().width + 18
+                if fx + w > bounds.width - 8 { break }
+                let r = NSRect(x: fx, y: fy, width: w, height: 24)
+                Theme.pill.setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+                Theme.draw(f.label, at: NSPoint(x: r.midX, y: r.minY + 6), font: Theme.mono(10), color: Theme.text, center: true)
+                hits.append((r, "foot:" + f.id)); fx = r.maxX + 4
+            }
+        }
         for t in tabs.reversed() {
             let w = NSAttributedString(string: t.label, attributes: Theme.attrs(Theme.mono(11), Theme.text)).size().width + 22
             let r = NSRect(x: x - w, y: 6, width: w, height: 26)
@@ -87,6 +105,7 @@ final class CardView: NSView {
         guard let id = hits.first(where: { $0.0.contains(pt) })?.1 else { return }
         if id.hasPrefix("tab:") { onTab?(String(id.dropFirst(4))); return }
         if id == "cm" { customMute?.toggle(); return }
+        if id.hasPrefix("foot:") { onFooter?(String(id.dropFirst(5))); return }
         let ts = msTracks()
         p.checkpoint()
         if id == "ms:m" { let on = !ts.allSatisfy { p.isMuted($0) }; for t in ts { p.setMuted(t, on) } }

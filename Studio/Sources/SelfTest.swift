@@ -183,8 +183,15 @@ enum SelfTest {
                     let root1 = Int(num((p.S["stx"] as? [String: Any])?["root"], 0))
                     let ctl = (SEQ3Brain.shared.ui["ctl"] as? [[String]]) ?? []
                     r["brainCtl"] = ["ok": ok2, "root": [root0, root1], "ctl": ctl.map { $0.joined(separator: " ") }, "fx": ((SEQ3Brain.shared.ui["fx"] as? [Any]) ?? []).count]
-                    r["brainOK"] = ideaOK && ok2 && root1 == (root0 + 1) % 12 && ctl.count >= 6
-                    finish()
+                    let ctlOK = ideaOK && ok2 && root1 == (root0 + 1) % 12 && ctl.count >= 6
+                    // pattern-kortets "random kit" (SEQ.3:s knapp) byter trumljuden
+                    let dk0 = (try? JSONSerialization.data(withJSONObject: p.S["dk"] ?? [:], options: [.sortedKeys])) ?? Data()
+                    SEQ3Brain.shared.act("sel:#actKit", pre: "__seq.S.sel=0") { ok3 in
+                        let dk1 = (try? JSONSerialization.data(withJSONObject: p.S["dk"] ?? [:], options: [.sortedKeys])) ?? Data()
+                        r["brainKitBtn"] = ["ok": ok3, "changed": dk0 != dk1, "msg": SEQ3Brain.shared.message]
+                        r["brainOK"] = ctlOK && ok3
+                        finish()
+                    }
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 30) { r["brainOK"] = r["brainOK"] ?? false; r["brain"] = r["brain"] ?? ["timeout": true, "msg": SEQ3Brain.shared.message]; finish() }

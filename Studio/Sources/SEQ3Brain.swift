@@ -19,11 +19,11 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
     private var ready = false
     private var waiting: [() -> Void] = []
     private var done: ((Bool) -> Void)?
-    private var queue: [(String, (Bool) -> Void)] = []
+    private var queue: [(String, String, (Bool) -> Void)] = []
     private func next() {
         guard !busy, !queue.isEmpty else { return }
-        let (a, c) = queue.removeFirst()
-        DispatchQueue.main.async { self.act(a, completion: c) }
+        let (a, pr, c) = queue.removeFirst()
+        DispatchQueue.main.async { self.act(a, pre: pr, completion: c) }
     }
     private(set) var busy = false
     private(set) var message = ""
@@ -53,15 +53,15 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
     }
 
     /// a: "idea", "ch", "gr", "snd" (sidans knappar data-a) eller "pp+1" / "pp-1" (förra/nästa stil, gör en idé i den).
-    func act(_ a: String, completion: @escaping (Bool) -> Void) {
+    func act(_ a: String, pre: String = "", completion: @escaping (Bool) -> Void) {
         guard let url = Self.pageURL else { completion(false); return }
         if busy {   // en sak i taget: nästa väntar tills den förra är klar
-            queue.append((a, completion)); return
+            queue.append((a, pre, completion)); return
         }
         let p = StudioProject.current
         guard let cur = json(p.S) else { completion(false); return }
         busy = true; done = completion; message = "thinking…"; NotificationCenter.default.post(name: Self.changed, object: nil)
-        let run: () -> Void = { [weak self] in self?.press(a, completion: completion) }
+        let run: () -> Void = { [weak self] in self?.press(a, pre: pre, completion: completion) }
         if web != nil && ready && cur == lastJSON { run(); return }
         // ny sida med STUDIO:s projekt i lagringen. Sidans localStorage byts mot en i minnet (WebKit ger inte alltid
         // en fungerande lagring för filsidor) – med idéernas inställningar sidan sparat förut (blonda.duo…: stil, tonart, tempolås) och
@@ -112,7 +112,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         let d = done; done = nil; d?(false); next()
     }
 
-    private func press(_ a: String, completion: @escaping (Bool) -> Void) {
+    private func press(_ a: String, pre: String, completion: @escaping (Bool) -> Void) {
         guard let w = web else { busy = false; completion(false); next(); return }
         // a: en knapp i SEQ.3 (data-a), förra/nästa stil (pp±1), "sel:<css>" vilken knapp som helst, eller "sync" (bara läs)
         let sel = a == "sync" ? "" : a.hasPrefix("sel:") ? String(a.dropFirst(4)) : a.hasPrefix("pp") ? "[data-pp=\"\(a.dropFirst(2))\"]" : "[data-a=\"\(a)\"]"
@@ -121,6 +121,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         (()=>{try{const sel=\(selLit);const t=document.querySelector('#toast');if(t)t.textContent='';
           let ls=-1;try{const v=localStorage.getItem('blonda-seq3-glass');ls=v?v.length:0}catch(e){ls=String(e)}
           const diag={ls,mem:!!window.__studioMem,memHas:!!(window.__studioMem&&window.__studioMem['blonda-seq3-glass']),kit:(__seq.S.dunk||{}).kit||null,bpm:__seq.S.bpm,href:location.href};
+          try{\(pre)}catch(e){}
           if(sel){const b=document.querySelector(sel);if(!b)return JSON.stringify({err:'no button '+sel});b.click();try{__seq.stop()}catch(e){}}
           const A=s=>[...document.querySelectorAll('.card.stx '+s)];
           const ui={ctl:A('.sx-side .sx-ctl').map(e=>[e.dataset.k,(e.querySelector('span')||{}).textContent||'',(e.querySelector('b')||{}).textContent||'']),

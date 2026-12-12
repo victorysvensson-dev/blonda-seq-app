@@ -17,11 +17,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     private let deck = FlippedView()
     private let patternCard = CardView(frame: .zero), synthCard = CardView(frame: .zero)
     private let songCard = CardView(frame: .zero), editCard = CardView(frame: .zero)
-    private let loopsCard = CardView(frame: .zero), loopsView = LoopsView(frame: .zero), loopsScroll = NSScrollView()
-    private let orbitCard = CardView(frame: .zero), orbitView = OrbitView(frame: .zero), orbitScroll = NSScrollView()
+    private let loopsCard = CardView(frame: .zero), loopsView = LoopsView(frame: .zero), loopsScroll = DocScroll()
+    private let orbitCard = CardView(frame: .zero), orbitView = OrbitView(frame: .zero), orbitScroll = DocScroll()
     private let starterCard = CardView(frame: .zero), starterView = StarterView(frame: .zero), starterScroll = DocScroll()
     private let drumGrid = StepGridView(frame: .zero), synthGrid = StepGridView(frame: .zero)
-    private let drumScroll = NSScrollView(), synthScroll = NSScrollView()
+    private let drumScroll = DocScroll(), synthScroll = DocScroll()
     private var bottom: NSView { editCard.content }
     /// Vad det undre kortet visar: "editor" (pianorullen), "sound", "fx", "mixer" eller "sounds".
     private(set) var bottomMode = "editor"
@@ -63,6 +63,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         // korten
         patternCard.title = { [unowned self] in ("pattern", "\(Theme.patternLetters[self.p.editPattern].lowercased()) · bar \(max(0, PlayClock.shared.bar) + 1)") }
         patternCard.msTracks = { [unowned self] in self.p.visibleDrums }
+        // SEQ.3:s knappar under mönstret: görs av SEQ.3:s egen kod (SEQ3Brain) på det valda spåret
+        patternCard.footer = [("add0", "+ drum"), ("del0", "−"), ("dice", "dice"), ("kit", "random kit"), ("var", "variation"), ("move", "move"), ("clear", "clear track"), ("undo", "undo"), ("redo", "redo")]
+        patternCard.onFooter = { [unowned self] id in self.pageButton(id) }
         patternCard.tabs = (0..<4).map { (id: "\($0)", label: Theme.patternLetters[$0]) }
         patternCard.onTab = { [unowned self] id in self.p.editPattern = Int(id) ?? 0 }
         synthCard.title = { [unowned self] in
@@ -70,6 +73,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             return ("synths", "pattern \(Theme.patternLetters[self.p.editPattern].lowercased()) · \(n) tracks")
         }
         synthCard.msTracks = { [unowned self] in self.p.visibleTracks.filter { Tracks.isMel($0) } }
+        synthCard.footer = [("chords", "new chords"), ("add1", "+ synth"), ("del1", "−")]
+        synthCard.onFooter = { [unowned self] id in self.pageButton(id) }
         starterCard.title = { [unowned self] in
             let P = self.p.S["stx"] as? [String: Any] ?? [:], r = Int(num(P["root"], 0))
             let key = StarterView.NN[(r % 12 + 12) % 12] + ((P["mode"] as? String ?? "moll") == "moll" ? " minor" : " major")
@@ -107,10 +112,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             default: return ("editor", t)
             }
         }
-        patternCard.content.addSubview(drumScroll)
-        synthCard.content.addSubview(synthScroll)
-        loopsCard.content.addSubview(loopsScroll)
-        orbitCard.content.addSubview(orbitScroll)
+        // korten placerar sina rullvyer själva (fill), med innehållet så högt det behöver
+        drumScroll.want = { [unowned self] _ in self.drumGrid.intrinsicContentSize.height }
+        synthScroll.want = { [unowned self] _ in self.synthGrid.intrinsicContentSize.height }
+        loopsScroll.want = { [unowned self] _ in self.loopsView.intrinsicContentSize.height }
+        orbitScroll.want = { w in OrbitView.wantedHeight(w) }
+        patternCard.fill = drumScroll
+        synthCard.fill = synthScroll
+        loopsCard.fill = loopsScroll
+        orbitCard.fill = orbitScroll
         songCard.content.addSubview(arrangeScroll)
         for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { bottom.addSubview(v) }
         soundEd.isHidden = true; fxRack.isHidden = true; mixer.isHidden = true; sounds.isHidden = true
@@ -165,8 +175,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         let drums = CGFloat(p.visibleDrums.count), mels = CGFloat(p.visibleTracks.filter { Tracks.isMel($0) }.count)
         // pattern, synths och loops i en kolumn som SEQ.3:s mittkolumn; blir det trångt rullar korten själva
         let loopsWant = CardView.headH + loopsView.intrinsicContentSize.height + 8
-        let synthWant = CardView.headH + StepGridView.headH + mels * synthGrid.rowH + 22
-        let patWant = CardView.headH + StepGridView.headH + drums * drumGrid.rowH + 22
+        let synthWant = CardView.headH + StepGridView.headH + mels * synthGrid.rowH + 22 + CardView.footH
+        let patWant = CardView.headH + StepGridView.headH + drums * drumGrid.rowH + 22 + CardView.footH
         let avail = h - 2 * gap
         let k = min(1, avail / (patWant + synthWant + loopsWant))
         let patH = (patWant * k).rounded(), synthH = (synthWant * k).rounded()
@@ -174,11 +184,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         synthCard.frame = NSRect(x: cx, y: m0 + patH + gap, width: lw, height: synthH)
         loopsCard.frame = NSRect(x: cx, y: m0 + patH + synthH + 2 * gap, width: lw, height: h - patH - synthH - 2 * gap)
         split.frame = NSRect(x: cx + lw + gap, y: m0, width: b.width - (cx + lw + gap) - m0, height: h)
-        for (sv, g) in [(drumScroll, drumGrid), (synthScroll, synthGrid), (loopsScroll, loopsView), (orbitScroll, orbitView)] as [(NSScrollView, NSView)] {
-            sv.frame = sv.superview?.bounds.insetBy(dx: 6, dy: 0) ?? .zero
-            let want = g === orbitView ? OrbitView.wantedHeight(sv.contentSize.width) : g.intrinsicContentSize.height
-            g.frame = NSRect(x: 0, y: 0, width: sv.contentSize.width, height: max(sv.contentSize.height, want))
-        }
         arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0).offsetBy(dx: 0, dy: 0)
         arrangeScroll.frame.size.height -= 6
         layoutBottom()
@@ -198,8 +203,34 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         DispatchQueue.main.async { [weak self] in self?.editor.roll.scrollToNotes() }   // efter att allt fått sin storlek
     }
 
+    /// Knapparna i pattern- och synths-korten. Ångra/gör om är STUDIO:s egna; resten trycks i SEQ.3:s sida med det
+    /// valda spåret (S.sel) så att variation, move och clear track gäller samma spår som i STUDIO.
+    private func pageButton(_ id: String) {
+        switch id {
+        case "undo": p.undo(); return
+        case "redo": p.redo(); return
+        default: break
+        }
+        let sel: String
+        switch id {
+        case "add0": sel = "[data-add=\"0\"]"
+        case "del0": sel = "[data-del=\"0\"]"
+        case "add1": sel = "[data-add=\"1\"]"
+        case "del1": sel = "[data-del=\"1\"]"
+        case "dice": sel = "#actDice"
+        case "kit": sel = "#actKit"
+        case "var": sel = "#actVar"
+        case "move": sel = "#actShift"
+        case "clear": sel = "#actClear"
+        case "chords": sel = ".synmod .smdice"
+        default: return
+        }
+        guard SEQ3Brain.shared.available else { NSSound.beep(); return }
+        SEQ3Brain.shared.act("sel:" + sel, pre: "__seq.S.sel=\(p.editTrack)") { _ in }
+    }
+
     @objc private func scrolled() { arrange.needsDisplay = true }
-    @objc private func contentChanged() { deck.needsLayout = true; for c in [orbitCard, patternCard, synthCard, loopsCard, starterCard, songCard, editCard] { c.needsDisplay = true } }
+    @objc private func contentChanged() { deck.needsLayout = true; for sv in [drumScroll, synthScroll, loopsScroll, orbitScroll] { sv.tile() }; for c in [orbitCard, patternCard, synthCard, loopsCard, starterCard, songCard, editCard] { c.needsDisplay = true } }
     private var lastBar = -1
     @objc private func barTick() { let b = PlayClock.shared.bar; if b != lastBar { lastBar = b; patternCard.needsDisplay = true } }
     @objc private func updateTitle() {
