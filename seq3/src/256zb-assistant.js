@@ -256,6 +256,10 @@ then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
   · Pluck or FM for an oud/kanun-like lead, a dark pad, a little echo; leave the melody space between phrases.
 
 ### Whole songs (arrange)
+Most often the user makes an idea on the idea screen (the starter: its style, key, chords, top line and sounds, and a groove)
+and asks you to take it further. Then the idea is the song: keep its chords, sounds and groove as they are (do not compose a
+new idea over it, do not change its key or tempo unless asked), add only what is missing (a bass line that locks with its kick,
+a counter melody, a fill), make variations in other patterns if needed (copy_pattern, then small changes) and arrange it.
 When the user wants a song, not a loop: (1) write the idea with compose (chords, drums, bass, chords part, pad, melody – one
 take that already sounds like the genre), (2) shape the sounds with set_sound, (3) arrange it with the genre's form (club for
 house / techno / afro / melodic techno / psytrance, trap for trap / drill / eastern trap, chill for chill and downtempo, lofi for

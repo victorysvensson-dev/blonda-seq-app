@@ -148,7 +148,33 @@ const STX_PRE=[
     pat:{ack:['x-..........x-..','x-......x-......','x-..........x-..','x-......x-..x-x-'],sub:['x-----...x.x----','x-----....x-----','x-----...x.x----','x-----..x-x-^---'],
       klo:{4:15,6:14,8:12,10:10,20:12,22:10,24:7,36:15,38:14,40:12,42:15,52:17,54:15,56:14,58:12},kl:{10:4,24:6,42:4,58:5}},
     lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.75,len:.25}),klo:L_('keys',{lv:.9}),sub:L_('e:mini',{lv:.72,oct:1}),luft:L_('mjuk')},mel:{dens:.3,reg:1},
-    k:{tail:.3,ton:.45,len:.4,drv:.25,tejp:.4,eko:.1,rum:.12,br:.45,pump:.1,vol:.72},fx:{3:1,4:1}}];
+    k:{tail:.3,ton:.45,len:.4,drv:.25,tejp:.4,eko:.1,rum:.12,br:.45,pump:.1,vol:.72},fx:{3:1,4:1}},
+  /* (v462) more lo-fi: warm jazz chords (maj9 / m9 / 7sus4, ii–V–I), dusty and dark (low tone, tape), laid-back chord rhythms
+     with space, a soft sine sub and a sparse top line – for ideas to take further with ask · Claude. Drums: the lofi groove. */
+  {nm:'kaffe',bpm:85,root:5,mode:'dur',ch:[[0,'maj9'],[11,'m7'],[9,'m9'],[7,'maj7']],ep:{bris:'Epiano bris'},
+    rh:['x-----....x-----','x-------..x-x---','x-----....x-----','x-----..x---x...'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.72,len:.7,ton:.38}),klo:L_('keys',{lv:.45}),sub:L_('sinus',{lv:.55}),luft:L_('mjuk')},mel:{dens:.22,reg:1},
+    k:{tail:.65,ton:.34,len:.68,drv:.14,tejp:.62,eko:.14,rum:.18,br:.6,pump:.18,vol:.72},fx:{3:1,4:1}},
+  {nm:'dimma',bpm:78,root:9,mode:'moll',ch:[[0,'m9'],[5,'m9'],[10,'7'],[3,'maj9']],
+    rh:['x-------........','x-------........','x-------........','x-------x---x---'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.75,len:.8,ton:.45}),klo:L_('glas',{lv:.4,len:.5}),sub:L_('sinus',{lv:.5}),luft:L_('moln',{lv:.35,ton:.4})},mel:{dens:.18,reg:1},
+    k:{tail:.75,ton:.3,len:.75,drv:.1,tejp:.55,eko:.18,rum:.25,br:.7,pump:.12,vol:.72},fx:{3:1,9:1}},
+  {nm:'sovrum',bpm:72,root:0,mode:'dur',ch:[[0,'maj9'],[9,'m9'],[5,'maj9'],[7,'6']],ep:{bris:'Epiano bris'},
+    rh:['x-----..x-----..','x-----..x---x-..','x-----..x-----..','x-----..x.x.x...'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.68,len:.72,ton:.35}),klo:L_('e:fm',{lv:.4}),sub:L_('sinus',{lv:.55}),luft:L_('mjuk')},mel:{dens:.2,reg:1},
+    k:{tail:.7,ton:.32,len:.7,drv:.12,tejp:.65,eko:.16,rum:.22,br:.55,pump:.15,vol:.72},fx:{3:1,4:1}},
+  {nm:'söndag',bpm:88,root:3,mode:'dur',ch:[[2,'m9'],[7,'7sus4'],[0,'maj9'],[9,'m9']],
+    rh:['..x-----..x-----','x-----....x-x---','..x-----..x-----','x-----..x-----..'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('keys',{lv:.7,len:.65,ton:.4}),klo:L_('klocka',{lv:.35,len:.4}),sub:L_('sinus',{lv:.55}),luft:L_('mjuk')},mel:{dens:.25,reg:1},
+    k:{tail:.6,ton:.38,len:.62,drv:.15,tejp:.58,eko:.15,rum:.2,br:.65,pump:.2,vol:.72},fx:{6:1,8:1,9:1}},
+  {nm:'tegel',bpm:90,root:4,mode:'moll',ch:[[0,'m9'],[8,'maj7'],[5,'m9'],[7,'7']],
+    rh:['x---x-....x-x---','x---....x---x-..','x---x-....x-x---','x---..x---x-x-..'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.7,len:.5,ton:.42}),klo:L_('keys',{lv:.42}),sub:L_('sinus',{lv:.6}),luft:L_('mjuk')},mel:{dens:.28,reg:1},
+    k:{tail:.55,ton:.36,len:.55,drv:.18,tejp:.6,eko:.14,rum:.16,br:.7,pump:.22,vol:.72},fx:{3:1,6:1}},
+  {nm:'kvällsljus',bpm:80,root:7,mode:'dur',ch:[[0,'maj9'],[4,'m7'],[9,'m9'],[5,'maj9']],ep:{bris:'Epiano bris'},
+    rh:['x-------..x-----','x-------........','x-------..x-----','x-----..x-x-x---'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.7,len:.75,ton:.4}),klo:L_('mallet',{lv:.38,len:.35}),sub:L_('sinus',{lv:.5}),luft:L_('moln',{lv:.3,ton:.4})},mel:{dens:.2,reg:1},
+    k:{tail:.72,ton:.35,len:.72,drv:.1,tejp:.55,eko:.16,rum:.22,br:.6,pump:.14,vol:.72},fx:{3:1,9:1}}];
 /* where the factory voice (röst) and one-shot (ljud) come in, per preset: [on, how often] */
 {const M={'mulet':[[1,.3],[1,.22]],'mulet natt':[[1,.35],[0]],'hotellrum':[[1,.5],[1,.2]],'lämna':[[0],[1,.4]],'inte nog':[[1,.3],[0]],'spring':[[1,.25],[0]],'moln':[[1,.3],[0]],
   'efterlyst':[[0],[1,.3]],'jupiter':[[1,.3],[0]],'imorgon':[[1,.35],[0]],'annorlunda':[[1,.25],[1,.2]],'ny':[[0],[1,.25]],'grime':[[1,.3],[0]],'grime dyk':[[0],[1,.35]],'sakta':[[1,.25],[0]]};
