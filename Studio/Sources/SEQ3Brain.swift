@@ -61,16 +61,29 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         busy = true; done = completion; message = "thinking…"; NotificationCenter.default.post(name: Self.changed, object: nil)
         let run: () -> Void = { [weak self] in self?.press(a, completion: completion) }
         if web != nil && ready && cur == lastJSON { run(); return }
-        // ny sida med STUDIO:s projekt i lagringen
-        let cfg = WKWebViewConfiguration()
-        cfg.websiteDataStore = web?.configuration.websiteDataStore ?? .nonPersistent()
-        let lit = (try? JSONSerialization.data(withJSONObject: [cur])).flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "''"
-        let put = "try{localStorage.setItem('blonda-seq3-glass'," + lit + ")}catch(e){}"
-        cfg.userContentController.addUserScript(WKUserScript(source: Self.stub + put, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        let w = WKWebView(frame: NSRect(x: 0, y: 0, width: 1400, height: 900), configuration: cfg)
-        w.navigationDelegate = self
-        web = w; ready = false; waiting = [run]
-        w.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        // ny sida med STUDIO:s projekt i lagringen. Sidans localStorage byts mot en i minnet (WebKit ger inte alltid
+        // en fungerande lagring för filsidor) – med det sidan sparat förut (t.ex. vald stil) och projektet under SEQ.3:s nyckel.
+        let start = { [weak self] (mem: String) in
+            guard let self else { return }
+            let lit = (try? JSONSerialization.data(withJSONObject: [cur])).flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "''"
+            let shim = """
+            (()=>{const M=Object.assign({},\(mem));M['blonda-seq3-glass']=\(lit);
+             const st={getItem:k=>Object.prototype.hasOwnProperty.call(M,k)?M[k]:null,setItem:(k,v)=>{M[k]=String(v)},removeItem:k=>{delete M[k]},
+               clear:()=>{for(const k in M)delete M[k]},key:i=>{const a=Object.keys(M);return i<a.length?a[i]:null},get length(){return Object.keys(M).length}};
+             try{Object.defineProperty(window,'localStorage',{configurable:true,get:()=>st})}catch(e){}
+             window.__studioMem=M;})();
+            """
+            let cfg = WKWebViewConfiguration()
+            cfg.websiteDataStore = .nonPersistent()
+            cfg.userContentController.addUserScript(WKUserScript(source: Self.stub + shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            let w = WKWebView(frame: NSRect(x: 0, y: 0, width: 1400, height: 900), configuration: cfg)
+            w.navigationDelegate = self
+            self.web = w; self.ready = false; self.waiting = [run]
+            w.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        }
+        if let old = web, ready {
+            old.evaluateJavaScript("JSON.stringify(Object.fromEntries(Object.entries(window.__studioMem||{}).filter(([k])=>k!=='blonda-seq3-glass')))") { v, _ in start((v as? String) ?? "{}") }
+        } else { start("{}") }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { poll(webView, tries: 60) }

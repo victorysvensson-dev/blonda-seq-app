@@ -157,6 +157,7 @@ enum SelfTest {
             OrbitGen.shared.generate("b", style: 0)   // låt ringarna stå kvar på skärmbilden
             r["loopsOK"] = LoopsView.loops(p.S).count == 4 && LoopsView.name("fl:big:Pack/Loops/Kick Loop 120.wav") == "Kick Loop 120"
             // Startern: SEQ.3:s egen sida i en dold WKWebView gör en ny idé (ackord och toner i synthspåren)
+            let kitBefore = OrbitView.kitName   // Orbits kit ändras inte av en ny idé: samma kit efteråt = sidan fick STUDIO:s projekt
             let notesBefore = (0..<4).reduce(0) { $0 + p.notes($1, 7).count + p.notes($1, 6).count }
             var finished = false
             let finish = {
@@ -173,7 +174,8 @@ enum SelfTest {
                 let names = StarterView.chordNames(p.S["stx"] as? [String: Any] ?? [:])
                 let notesAfter = (0..<4).reduce(0) { $0 + p.notes($1, 7).count + p.notes($1, 6).count }
                 r["brain"] = ["ok": ok, "chords": names, "msg": SEQ3Brain.shared.message, "notes": [notesBefore, notesAfter], "bpm": p.bpm]
-                let ideaOK = ok && !names.isEmpty && notesAfter > 0
+                let ideaOK = ok && !names.isEmpty && notesAfter > 0 && OrbitView.kitName == kitBefore
+                r["brainKit"] = [kitBefore, OrbitView.kitName]
                 // ett reglage i Startern: tone + (SEQ.3:s egen knapp) flyttar tonarten ett halvtonsteg
                 let root0 = Int(num((p.S["stx"] as? [String: Any])?["root"], 0))
                 SEQ3Brain.shared.act("sel:.card.stx .sx-side .sx-ctl[data-k=\"root\"] button[data-d=\"1\"]") { ok2 in
