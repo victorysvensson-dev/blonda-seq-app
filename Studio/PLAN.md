@@ -43,13 +43,23 @@ Beskrivningar (rattar, etiketter, intervall, värdeformat) hämtas ur SEQ.3:s eg
 de två håller ihop. Ordning (bocka av):
 - [x] Arrangemang, pianorulle, trumsteg, mixer, export, SOUNDS (packs), idégenerator, NEW SONG (v1–v12)
 - [x] SOUND: spårets grundrattar, motorval och motorns rattar i SEQ.3:s sektioner (v13)
-- [ ] Modulation per motor (LFO 1–2, mod-env, steg-sekvens, slump, velocity; ringarna på rattarna) – S.mods
+- [x] Modulation per motor (LFO 1–2, mod-env, steg-sekvens; ringarna på rattarna) – S.mods (v15)
 - [ ] Synthpanelerna: Moog, SH-101 och Bris med egna fronter; Wave-editorn (osc/filter/env/lfo/matrix/fx)
-- [ ] Steg-inspektören (ton, velocity, sannolikhet, ratchet, nudge, längd per steg) och polymeter (spårlängd)
+- [x] Steg-inspektören (velocity, sannolikhet, ratchet, accent) och polymeter (spårlängd) (v14)
 - [ ] FX-racket (20 effekter) per spår och på master, mastering-kedjan (EQ, multiband, limiter), bussar och pump
-- [ ] Orbit (euklidiska ringar), Starter (egen synth + sampelplatser), Clips (sessionsgrid), Tracker, Glitch
+- [x] Utseendet som SEQ.3: kort i tre kolumner (orbit, pads, pattern, synths, loops, starter, song, editor) (v18–v33)
+- [x] Orbit (ringar, Euclid, SEQ.3:s generator via JavaScriptCore) (v22), pads (v33), loops (v21)
+- [x] Starter: idéer, stilar, reglage, lager, rattar, effekter (v24–v32) – via SEQ3Brain (se nedan)
+- [ ] Clips (sessionsgrid), Tracker, Glitch, starterns ackordredigering och notvy
 - [ ] Sample-editorn, loopar per del, keyboard/ackord (BLONDA Chords), MIDI in/ut/learn, tärning/variation
 - [ ] Senare: Suno-modulen, Claude-assistenten, Ableton Link
+
+## Beslut: SEQ3Brain (dec 2026)
+SEQ.3:s idékod (Startern, stilar, dice, random kit, variation …) är tusentals rader JS som hänger ihop med resten av sidan.
+STUDIO laddar SEQ.3:s egen sida (Resources/seq3page.html, som CI kopierar från Shell/Web/index.html) i en dold, tyst
+WKWebView via studioseq3:// och trycker på samma knappar; projektet går in via sidans lagring och hela S kommer tillbaka.
+Ljudet spelar alltid C++-motorn. Idéerna blir därför exakt som i SEQ.3 och följer med när SEQ.3 uppdateras.
+Självtestet kollar att sidan får STUDIO:s projekt (Orbits kit samma före och efter en idé) och att reglagen fungerar.
 
 ## Inte med än (påverkar)
 - **Egna importerade ljud** (i SEQ.3:s webblagring) hörs inte än. Ljud ur BLONDA-paketet och Wave-ljud fungerar (v3,
