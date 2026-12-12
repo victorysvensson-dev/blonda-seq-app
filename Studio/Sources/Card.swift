@@ -82,11 +82,11 @@ final class CardView: NSView {
             var fx: CGFloat = 12
             let fy = bounds.height - Self.footH + 5
             for f in footer {
-                let w = NSAttributedString(string: f.label, attributes: Theme.attrs(Theme.mono(10), Theme.text)).size().width + 18
+                let w = NSAttributedString(string: f.label, attributes: Theme.attrs(Theme.mono(9.5), Theme.text)).size().width + 14
                 if fx + w > bounds.width - 8 { break }
                 let r = NSRect(x: fx, y: fy, width: w, height: 24)
                 Theme.pill.setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
-                Theme.draw(f.label, at: NSPoint(x: r.midX, y: r.minY + 6), font: Theme.mono(10), color: Theme.text, center: true)
+                Theme.draw(f.label, at: NSPoint(x: r.midX, y: r.minY + 6), font: Theme.mono(9.5), color: Theme.text, center: true)
                 hits.append((r, "foot:" + f.id)); fx = r.maxX + 4
             }
         }
