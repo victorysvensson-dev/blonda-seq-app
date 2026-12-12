@@ -19,6 +19,12 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
     private var ready = false
     private var waiting: [() -> Void] = []
     private var done: ((Bool) -> Void)?
+    private var queue: [(String, (Bool) -> Void)] = []
+    private func next() {
+        guard !busy, !queue.isEmpty else { return }
+        let (a, c) = queue.removeFirst()
+        DispatchQueue.main.async { self.act(a, completion: c) }
+    }
     private(set) var busy = false
     private(set) var message = ""
     private(set) var styleName = ""
@@ -46,7 +52,10 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
 
     /// a: "idea", "ch", "gr", "snd" (sidans knappar data-a) eller "pp+1" / "pp-1" (förra/nästa stil, gör en idé i den).
     func act(_ a: String, completion: @escaping (Bool) -> Void) {
-        guard let url = Self.pageURL, !busy else { completion(false); return }
+        guard let url = Self.pageURL else { completion(false); return }
+        if busy {   // en sak i taget: nästa väntar tills den förra är klar
+            queue.append((a, completion)); return
+        }
         let p = StudioProject.current
         guard let cur = json(p.S) else { completion(false); return }
         busy = true; done = completion; message = "thinking…"; NotificationCenter.default.post(name: Self.changed, object: nil)
@@ -81,11 +90,11 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
     private func fail(_ m: String) {
         message = m; busy = false; waiting = []; web = nil; ready = false
         NotificationCenter.default.post(name: Self.changed, object: nil)
-        let d = done; done = nil; d?(false)
+        let d = done; done = nil; d?(false); next()
     }
 
     private func press(_ a: String, completion: @escaping (Bool) -> Void) {
-        guard let w = web else { busy = false; completion(false); return }
+        guard let w = web else { busy = false; completion(false); next(); return }
         // a: en knapp i SEQ.3 (data-a), förra/nästa stil (pp±1), "sel:<css>" vilken knapp som helst, eller "sync" (bara läs)
         let sel = a == "sync" ? "" : a.hasPrefix("sel:") ? String(a.dropFirst(4)) : a.hasPrefix("pp") ? "[data-pp=\"\(a.dropFirst(2))\"]" : "[data-a=\"\(a)\"]"
         let selLit = (try? JSONSerialization.data(withJSONObject: [sel])).flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "''"
@@ -106,13 +115,13 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             guard let s = v as? String, let d = s.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                   let newS = o["S"] as? [String: Any] else {
                 self.message = (err?.localizedDescription) ?? ((v as? String).flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["err"] as? String) ?? "SEQ.3 did not answer"
-                NotificationCenter.default.post(name: Self.changed, object: nil); completion(false); return
+                NotificationCenter.default.post(name: Self.changed, object: nil); completion(false); self.next(); return
             }
             let p = StudioProject.current
             if a == "sync" {   // bara läsa reglagen: projektet rörs inte
                 if let u = o["ui"] as? [String: Any] { self.ui = u }
                 self.lastJSON = self.json(p.S)
-                NotificationCenter.default.post(name: Self.changed, object: nil); completion(true); return
+                NotificationCenter.default.post(name: Self.changed, object: nil); completion(true); self.next(); return
             }
             p.checkpoint()
             p.edit { S in
@@ -129,7 +138,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             if !m.isEmpty || a != "sync" { self.message = m }
             self.styleName = (o["pre"] as? String ?? "")
             NotificationCenter.default.post(name: Self.changed, object: nil)
-            completion(true)
+            completion(true); self.next()
         }
     }
 }
