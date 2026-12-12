@@ -155,6 +155,14 @@ enum SelfTest {
             p.undo()
             r["orbitOK"] = OrbitGen.shared.styles.count == 11 && hitsN > 6 && kitN == 8 && (p.S["orb"] == nil) == orbBefore
             OrbitGen.shared.generate("b", style: 0)   // låt ringarna stå kvar på skärmbilden
+            // SongMaker: en del per takt, A–D runt, fills före droppar, alla mönster 0–3, inga okända spår
+            let present = p.visibleTracks.map { Tracks.ids[$0] }
+            let sm = SongMaker.sections(present: present, seed: 7)
+            let fills = sm.filter { ($0["nm"] as? String) == "fill" }.count, turns = sm.filter { ($0["nm"] as? String) == "turn" }.count
+            let chainOK = sm.enumerated().allSatisfy { i, s in Int(num(s["p"], -1)) == i % 4 && Int(num(s["bars"], 0)) == 1 }
+            let mOK = sm.allSatisfy { (($0["m"] as? [String]) ?? []).allSatisfy { present.contains($0) } }
+            r["songMaker"] = ["bars": sm.count, "fills": fills, "turns": turns]
+            r["songMakerOK"] = sm.count >= 80 && fills >= 2 && turns >= 2 && chainOK && mOK
             r["loopsOK"] = LoopsView.loops(p.S).count == 4 && LoopsView.name("fl:big:Pack/Loops/Kick Loop 120.wav") == "Kick Loop 120"
             // Startern: SEQ.3:s egen sida i en dold WKWebView gör en ny idé (ackord och toner i synthspåren)
             let kitBefore = OrbitView.kitName   // Orbits kit ändras inte av en ny idé: samma kit efteråt = sidan fick STUDIO:s projekt
@@ -165,7 +173,7 @@ enum SelfTest {
             let s3 = (NSApp.delegate as? AppDelegate)?.seq3
             r["seq3"] = ["ready": s3?.pageReady ?? false, "native": s3?.lastNative["on"] ?? false]
             r["seq3OK"] = (s3?.pageReady ?? false) && ((s3?.lastNative["on"] as? Bool) ?? false)
-            let keys = ["seq3OK", "brainOK", "orbitOK", "loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
+            let keys = ["songMakerOK", "seq3OK", "brainOK", "orbitOK", "loopsOK", "layoutOK", "exportOK", "rollOK", "stepOK", "arrOK", "mixOK", "saveOK", "playOK", "packOK", "genOK", "metaOK", "packsOK", "songOK", "songUndoOK", "specsOK", "modOK", "fxOK"]
                 r["allOK"] = keys.allSatisfy { r[$0] as? Bool == true }
                 if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) {
                     print("STUDIO-SELFTEST-BEGIN\n\(s)\nSTUDIO-SELFTEST-END"); fflush(stdout)

@@ -68,6 +68,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         bpmField.frame = bpmRect.insetBy(dx: 0, dy: 0)
     }
     private var bpmRect = NSRect(x: 0, y: 0, width: 44, height: 22)
+    private var making = false
 
     /// Tiden som i SEQ.3:s huvud (mm:ss från start), med prickfonten.
     private func timeText() -> String {
@@ -144,7 +145,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         btn("arr", "arr", on: p.arrOn)
         btn("loop", "loop", on: p.arrLoop)
         btn("+ part", "add", on: false)
-        if Generator.shared.available { btn("new song", "song", on: false) }
+        btn(making ? "making…" : "make song", "song", on: making)
         // swing och bpm som SEQ.3:s pills: − värde +
         x += 8
         func stepper(_ value: String, _ unit: String, _ id: String, field: Bool) {
@@ -203,9 +204,9 @@ final class TransportBar: NSView, NSTextFieldDelegate {
             p.commit()
         case "arr": p.checkpoint(); p.arrOn.toggle(); if p.arrOn && p.sections.isEmpty { p.sections = [p.newSection(after: -1)] }; p.commit()
         case "loop": p.checkpoint(); p.arrLoop.toggle(); p.commit()
-        case "song":
-            p.checkpoint()
-            if Generator.shared.song() != nil { p.commit(); p.selectedSection = 0; p.editPattern = 0 }
+        case "song":   // (v38) hel låt: SEQ.3:s idé + arrangemang med fills och övergångar (SongMaker)
+            making = true; needsDisplay = true
+            SongMaker.make { [weak self] _ in self?.making = false; self?.needsDisplay = true }
         case "add":
             p.checkpoint()
             var list = p.sections
