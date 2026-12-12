@@ -22,6 +22,10 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
     private(set) var busy = false
     private(set) var message = ""
     private(set) var styleName = ""
+    /// Starter-kortets reglage som SEQ.3 visar dem (tone, scale, chord, rhythm …, lagren, rattarnas namn, effekterna).
+    private(set) var ui: [String: Any] = [:]
+    /// Har STUDIO ändrat projektet sedan sidan senast svarade (då kan ui vara gammalt)?
+    var stale: Bool { json(StudioProject.current.S) != lastJSON }
 
     static var pageURL: URL? { Bundle.main.url(forResource: "seq3page", withExtension: "html") }
     var available: Bool { Self.pageURL != nil }
@@ -82,22 +86,34 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
 
     private func press(_ a: String, completion: @escaping (Bool) -> Void) {
         guard let w = web else { busy = false; completion(false); return }
-        let sel = a.hasPrefix("pp") ? "[data-pp=\"\(a.dropFirst(2))\"]" : "[data-a=\"\(a)\"]"
+        // a: en knapp i SEQ.3 (data-a), förra/nästa stil (pp±1), "sel:<css>" vilken knapp som helst, eller "sync" (bara läs)
+        let sel = a == "sync" ? "" : a.hasPrefix("sel:") ? String(a.dropFirst(4)) : a.hasPrefix("pp") ? "[data-pp=\"\(a.dropFirst(2))\"]" : "[data-a=\"\(a)\"]"
+        let selLit = (try? JSONSerialization.data(withJSONObject: [sel])).flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "''"
         let js = """
-        (()=>{try{const b=document.querySelector('\(sel)');if(!b)return JSON.stringify({err:'no button'});
-          const t=document.querySelector('#toast');if(t)t.textContent='';
-          b.click();try{__seq.stop()}catch(e){}
-          return JSON.stringify({S:__seq.S,msg:t?t.textContent:'',pre:((document.querySelector('[data-pl]')||{}).textContent||'')})}catch(e){return JSON.stringify({err:String(e)})}})()
+        (()=>{try{const sel=\(selLit);const t=document.querySelector('#toast');if(t)t.textContent='';
+          if(sel){const b=document.querySelector(sel);if(!b)return JSON.stringify({err:'no button '+sel});b.click();try{__seq.stop()}catch(e){}}
+          const A=s=>[...document.querySelectorAll('.card.stx '+s)];
+          const ui={ctl:A('.sx-side .sx-ctl').map(e=>[e.dataset.k,(e.querySelector('span')||{}).textContent||'',(e.querySelector('b')||{}).textContent||'']),
+            lay:A('.sx-lay button[data-l]').map(b=>[b.dataset.l,b.classList.contains('on')]),
+            on:!!document.querySelector('.card.stx .sx-on.on'),
+            knobs:A('.sx-knobs .sx-k').map(k=>[k.dataset.k,(k.querySelector('em')||{}).textContent||'']),
+            fx:A('.sx-fx button[data-f]').map(b=>[b.dataset.f,(b.querySelector('span')||{}).textContent||'',(b.querySelector('small')||{}).textContent||'',b.classList.contains('in')])};
+          return JSON.stringify({S:__seq.S,ui,msg:t?t.textContent:'',pre:((document.querySelector('[data-pl]')||{}).textContent||'')})}catch(e){return JSON.stringify({err:String(e)})}})()
         """
         w.evaluateJavaScript(js) { [weak self] v, err in
             guard let self else { return }
             self.busy = false; self.done = nil
             guard let s = v as? String, let d = s.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                   let newS = o["S"] as? [String: Any] else {
-                self.message = (err?.localizedDescription) ?? "SEQ.3 did not answer"
+                self.message = (err?.localizedDescription) ?? ((v as? String).flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["err"] as? String) ?? "SEQ.3 did not answer"
                 NotificationCenter.default.post(name: Self.changed, object: nil); completion(false); return
             }
             let p = StudioProject.current
+            if a == "sync" {   // bara läsa reglagen: projektet rörs inte
+                if let u = o["ui"] as? [String: Any] { self.ui = u }
+                self.lastJSON = self.json(p.S)
+                NotificationCenter.default.post(name: Self.changed, object: nil); completion(true); return
+            }
             p.checkpoint()
             p.edit { S in
                 let keep = S.filter { $0.key.hasPrefix("_") || $0.key == "arr" }
@@ -108,7 +124,9 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             p.normalizeAfterBrain()
             p.commit()
             self.lastJSON = self.json(p.S)
-            self.message = (o["msg"] as? String ?? "").lowercased()
+            if let u = o["ui"] as? [String: Any] { self.ui = u }
+            let m = (o["msg"] as? String ?? "").lowercased()
+            if !m.isEmpty || a != "sync" { self.message = m }
             self.styleName = (o["pre"] as? String ?? "")
             NotificationCenter.default.post(name: Self.changed, object: nil)
             completion(true)

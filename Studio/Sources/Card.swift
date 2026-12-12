@@ -94,3 +94,14 @@ final class CardView: NSView {
         p.commit()
     }
 }
+
+/// Rullvy vars innehåll alltid är så brett som rutan och minst `want(bredd)` högt (för kort som ritar allt i en vy).
+final class DocScroll: NSScrollView {
+    var want: ((CGFloat) -> CGFloat)?
+    override func tile() {
+        super.tile()
+        guard let d = documentView, let w = want else { return }
+        let cw = contentSize.width, f = NSRect(x: 0, y: 0, width: cw, height: max(contentSize.height, w(cw)))
+        if d.frame != f { d.frame = f }
+    }
+}

@@ -25,3 +25,4 @@
 2026-12-12 · v23 · Orbit-kortets hjälptext får plats; CI tar skärmbilden när självtestet är klart.
 2026-12-12 · v24 · Starter-kortet överst i högerkolumnen: ackordcirkeln (fyra lager, 64 steg), ackordet som spelas, stilen med ‹ ›, new idea / new chords / new groove / new sounds och ackorden per takt. Idéerna görs av SEQ.3:s egen kod (sidan laddas tyst i bakgrunden, SEQ3Brain) och skrivs som toner i synthspåren som i SEQ.3.
 2026-12-12 · v25 · Korten klipper sitt innehåll (starter-cirkeln ritade över kortets huvud) och starter-kortet följer kortets storlek.
+2026-12-12 · v26 · Starter-kortet får SEQ.3:s reglage: tone, scale, chord, rhythm, sound, mode, top, form (−/+), lagren och on, rattarna (tone, length, drive, tape, echo, room, width, pump, tail, atmos, volume) och effekterna (prick = med i loopen). Kortet rullar när det är lågt.

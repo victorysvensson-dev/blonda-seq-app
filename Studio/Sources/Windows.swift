@@ -19,7 +19,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     private let songCard = CardView(frame: .zero), editCard = CardView(frame: .zero)
     private let loopsCard = CardView(frame: .zero), loopsView = LoopsView(frame: .zero), loopsScroll = NSScrollView()
     private let orbitCard = CardView(frame: .zero), orbitView = OrbitView(frame: .zero), orbitScroll = NSScrollView()
-    private let starterCard = CardView(frame: .zero), starterView = StarterView(frame: .zero)
+    private let starterCard = CardView(frame: .zero), starterView = StarterView(frame: .zero), starterScroll = DocScroll()
     private let drumGrid = StepGridView(frame: .zero), synthGrid = StepGridView(frame: .zero)
     private let drumScroll = NSScrollView(), synthScroll = NSScrollView()
     private var bottom: NSView { editCard.content }
@@ -76,7 +76,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             return ("starter", P.isEmpty ? "press new idea" : key)
         }
         starterCard.msTracks = { StarterView.layers.compactMap { Tracks.ids.firstIndex(of: $0.track) } }
-        starterCard.fill = starterView
+        starterScroll.documentView = starterView
+        starterScroll.hasVerticalScroller = true; starterScroll.scrollerStyle = .overlay; starterScroll.autohidesScrollers = true
+        starterScroll.drawsBackground = true; starterScroll.backgroundColor = Theme.card
+        starterScroll.want = { [unowned self] w in self.starterView.wantedHeight(w) }
+        starterCard.fill = starterScroll
         orbitCard.title = { ("orbit", "gen · " + OrbitView.kitName.lowercased()) }
         orbitCard.customMute = (get: { [unowned self] in OrbitView.isMuted(self.p.S) },
                                 toggle: { [unowned self] in self.p.checkpoint(); self.p.edit { S in var o = OrbitView.orb(S); o["mu"] = OrbitView.isMuted(S) ? 0 : 1; S["orb"] = o }; self.p.commit() })

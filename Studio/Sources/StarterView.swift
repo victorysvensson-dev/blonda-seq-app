@@ -42,15 +42,35 @@ final class StarterView: NSView {
         return pat * 16 + Int(c.stepF)
     }
 
+    // MARK: placering (ritning och klick använder samma)
+    private struct Geo { var cr = NSRect.zero, c2 = NSRect.zero, c3 = NSRect.zero, knobs = NSRect.zero, fx = NSRect.zero, slots = NSRect.zero }
+    private func geo(_ w: CGFloat) -> Geo {
+        var g = Geo()
+        let cs = max(180, min(w * 0.34, 260))
+        g.cr = NSRect(x: 12, y: 10, width: cs, height: cs)
+        let rest = w - g.cr.maxX - 28
+        g.c2 = NSRect(x: g.cr.maxX + 16, y: 8, width: rest * 0.5, height: cs)
+        g.c3 = NSRect(x: g.c2.maxX + 12, y: 8, width: rest * 0.5, height: cs)
+        var y = g.cr.maxY + 14
+        g.knobs = NSRect(x: 12, y: y, width: w - 24, height: 58); y += 66
+        g.fx = NSRect(x: 12, y: y, width: w - 24, height: 36); y += 44
+        g.slots = NSRect(x: 12, y: y, width: w - 24, height: 36)
+        return g
+    }
+    func wantedHeight(_ w: CGFloat) -> CGFloat { geo(w).slots.maxY + 10 }
+    static let knobKeys = ["ton", "len", "drv", "tejp", "eko", "rum", "br", "pump", "tail", "atm", "vol"]
+    static let knobNames = ["tone", "length", "drive", "tape", "echo", "room", "width", "pump", "tail", "atmos", "volume"]
+    private var knobDrag: (k: String, y: CGFloat, v: Double)?
+
     override func draw(_ dirtyRect: NSRect) {
         Theme.card.setFill(); dirtyRect.fill()
         hits.removeAll()
-        let P = stx, names = Self.chordNames(P), brain = SEQ3Brain.shared
-        let side: CGFloat = min(300, max(200, bounds.width * 0.36))
-        let slotsH: CGFloat = names.isEmpty ? 0 : 44
-        let cs = min(bounds.width - side - 36, bounds.height - slotsH - 16)
-        let cr = NSRect(x: 12 + (bounds.width - side - 24 - cs) / 2, y: 8, width: cs, height: cs)
-        // ringarna
+        let P = stx, names = Self.chordNames(P), brain = SEQ3Brain.shared, g = geo(bounds.width)
+        if brain.ui.isEmpty && !brain.busy && brain.available && !syncAsked {   // reglagens värden från SEQ.3 första gången
+            syncAsked = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { SEQ3Brain.shared.act("sync") { _ in } }
+        }
+        let cr = g.cr, cs = cr.width
         let cur = curStep
         for (li, L) in Self.layers.enumerated() {
             guard let t = Tracks.ids.firstIndex(of: L.track) else { continue }
@@ -68,72 +88,134 @@ final class StarterView: NSView {
                 NSBezierPath(ovalIn: NSRect(x: pt.x - d, y: pt.y - d, width: d * 2, height: d * 2)).fill()
             }
         }
-        // mitten: ackordet nu
         let two = names.count > 4
         let idx = cur < 0 ? 0 : (two ? (cur / 16) * 2 + (cur % 16 >= 8 ? 1 : 0) : cur / 16)
         let big = names.isEmpty ? "—" : names[min(idx, names.count - 1)]
-        Theme.draw(big, at: NSPoint(x: cr.midX, y: cr.midY - 18), font: Theme.dot(26), color: Theme.text, center: true)
+        Theme.draw(big, at: NSPoint(x: cr.midX, y: cr.midY - 18), font: Theme.dot(24), color: Theme.text, center: true)
         let root = Int(num(P["root"], 0)), minor = (P["mode"] as? String ?? "moll") == "moll"
         let sty = (P["styNm"] as? String ?? "")
         Theme.draw("\(Self.NN[(root % 12 + 12) % 12]) \(minor ? "minor" : "major")" + (sty.isEmpty ? "" : " · " + sty),
-                   at: NSPoint(x: cr.midX, y: cr.midY + 14), font: Theme.mono(9), color: Theme.dim, center: true, maxWidth: cs * 0.6)
+                   at: NSPoint(x: cr.midX, y: cr.midY + 12), font: Theme.mono(9), color: Theme.dim, center: true, maxWidth: cs * 0.6)
 
-        // höger sida
-        let sx = bounds.width - side - 12
-        var y: CGFloat = 8
-        Theme.draw("style", at: NSPoint(x: sx + side / 2, y: y), font: Theme.mono(8.5), color: Theme.faint, center: true)
-        y += 14
-        let prev = NSRect(x: sx, y: y, width: 30, height: 30), next = NSRect(x: sx + side - 30, y: y, width: 30, height: 30)
-        let nm = NSRect(x: prev.maxX + 4, y: y, width: side - 68, height: 30)
+        // mitten: stil, idéknapparna, lagren
+        let c2 = g.c2
+        var y = c2.minY
+        Theme.draw("style", at: NSPoint(x: c2.midX, y: y), font: Theme.mono(8.5), color: Theme.faint, center: true)
+        y += 13
+        let prev = NSRect(x: c2.minX, y: y, width: 28, height: 28), next = NSRect(x: c2.maxX - 28, y: y, width: 28, height: 28)
+        let nm = NSRect(x: prev.maxX + 4, y: y, width: c2.width - 64, height: 28)
         for (r, id, t) in [(prev, "pp-1", "‹"), (next, "pp1", "›")] {
             Theme.pill.setFill(); NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6).fill()
-            Theme.draw(t, at: NSPoint(x: r.midX, y: r.minY + 6), font: Theme.mono(14), color: Theme.text, center: true)
+            Theme.draw(t, at: NSPoint(x: r.midX, y: r.minY + 5), font: Theme.mono(14), color: Theme.text, center: true)
             hits.append((r, id))
         }
         Theme.cell.setFill(); NSBezierPath(roundedRect: nm, xRadius: 6, yRadius: 6).fill()
-        Theme.draw(sty.isEmpty ? "free" : sty, at: NSPoint(x: nm.midX, y: nm.minY + 7), font: Theme.mono(12, medium: true), color: Theme.text, center: true, maxWidth: nm.width - 10)
-        y += 40
-        for (id, t, accent) in [("idea", "new idea", true), ("ch", "new chords", false), ("gr", "new groove", false), ("snd", "new sounds", false)] {
-            let r = NSRect(x: sx, y: y, width: side, height: 28)
+        Theme.draw(sty.isEmpty ? "free" : sty, at: NSPoint(x: nm.midX, y: nm.minY + 6), font: Theme.mono(11.5, medium: true), color: Theme.text, center: true, maxWidth: nm.width - 10)
+        y += 36
+        let bw = (c2.width - 4) / 2
+        for (i, (id, t, accent)) in [("idea", "new idea", true), ("ch", "new chords", false), ("gr", "new groove", false), ("snd", "new sounds", false)].enumerated() {
+            let r = NSRect(x: c2.minX + CGFloat(i % 2) * (bw + 4), y: y + CGFloat(i / 2) * 32, width: bw, height: 28)
             (accent ? Theme.accent : Theme.pill).setFill(); NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6).fill()
-            Theme.draw(t, at: NSPoint(x: r.midX, y: r.minY + 7), font: Theme.mono(11, medium: accent), color: accent ? Theme.bg : Theme.text, center: true)
-            hits.append((r, id)); y += 32
+            Theme.draw(t, at: NSPoint(x: r.midX, y: r.minY + 7), font: Theme.mono(10.5, medium: accent), color: accent ? Theme.bg : Theme.text, center: true)
+            hits.append((r, id))
         }
-        y += 4
-        // lagren (visar vilka som spelar)
-        let lw = (side - 12) / 4
+        y += 70
+        let lw = (c2.width - 16) / 5
         for (i, L) in Self.layers.enumerated() {
             let on = num((P["lay"] as? [String: Any])?[L.id], 0) > 0
-            let r = NSRect(x: sx + CGFloat(i) * (lw + 4), y: y, width: lw, height: 24)
+            let r = NSRect(x: c2.minX + CGFloat(i) * (lw + 4), y: y, width: lw, height: 24)
             let col = Theme.track(Tracks.ids.firstIndex(of: L.track) ?? 0)
             (on ? Theme.cell : Theme.card).setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
-            (on ? col : Theme.cellDot).setFill(); NSRect(x: r.minX + 6, y: r.midY - 3, width: 6, height: 6).fill()
-            Theme.draw(L.label, at: NSPoint(x: r.minX + 16, y: r.minY + 6), font: Theme.mono(9.5), color: on ? Theme.text : Theme.faint)
+            if !on { Theme.cellDot.setStroke(); NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5).stroke() }
+            (on ? col : Theme.cellDot).setFill(); NSRect(x: r.minX + 5, y: r.midY - 3, width: 6, height: 6).fill()
+            Theme.draw(L.label, at: NSPoint(x: r.minX + 14, y: r.minY + 6), font: Theme.mono(9), color: on ? Theme.text : Theme.faint, maxWidth: r.width - 16)
+            hits.append((r, "sel:.card.stx .sx-lay button[data-l=\"\(L.id)\"]"))
         }
+        let onR = NSRect(x: c2.minX + 4 * (lw + 4), y: y, width: lw, height: 24), sOn = num(P["on"], 0) > 0
+        (sOn ? Theme.text : Theme.pill).setFill(); NSBezierPath(roundedRect: onR, xRadius: 5, yRadius: 5).fill()
+        Theme.draw(sOn ? "on" : "off", at: NSPoint(x: onR.midX, y: onR.minY + 6), font: Theme.mono(9.5), color: sOn ? Theme.bg : Theme.text, center: true)
+        hits.append((onR, "sel:.card.stx .sx-lay .sx-on"))
         y += 32
         let msg = brain.available ? brain.message : "the starter needs SEQ.3's page in the app"
-        Theme.draw(msg, at: NSPoint(x: sx, y: y), font: Theme.mono(9), color: brain.busy ? Theme.accent : Theme.dim, maxWidth: side)
+        Theme.draw(msg, at: NSPoint(x: c2.minX, y: y), font: Theme.mono(8.5), color: brain.busy ? Theme.accent : Theme.dim, maxWidth: c2.width)
 
+        // höger: tone, scale, chord, rhythm, sound, mode, top, form (som SEQ.3 visar dem)
+        let c3 = g.c3
+        let ctl = (brain.ui["ctl"] as? [[String]]) ?? []
+        let rh = min(26, c3.height / CGFloat(max(8, ctl.count)))
+        for (i, c) in ctl.enumerated() where c.count == 3 {
+            let r = NSRect(x: c3.minX, y: c3.minY + CGFloat(i) * rh, width: c3.width, height: rh - 3)
+            Theme.draw(c[1], at: NSPoint(x: r.minX, y: r.minY + 4), font: Theme.mono(8.5), color: Theme.dim)
+            let mn = NSRect(x: r.minX + 52, y: r.minY, width: 20, height: r.height), pl = NSRect(x: r.maxX - 20, y: r.minY, width: 20, height: r.height)
+            for (b, d, t) in [(mn, "-1", "−"), (pl, "1", "+")] {
+                Theme.pill.setFill(); NSBezierPath(roundedRect: b, xRadius: 4, yRadius: 4).fill()
+                Theme.draw(t, at: NSPoint(x: b.midX, y: b.minY + 3), font: Theme.mono(11), color: Theme.text, center: true)
+                hits.append((b, "sel:.card.stx .sx-side .sx-ctl[data-k=\"\(c[0])\"] button[data-d=\"\(d)\"]"))
+            }
+            Theme.draw(c[2], at: NSPoint(x: (mn.maxX + pl.minX) / 2, y: r.minY + 4), font: Theme.mono(10, medium: true), color: Theme.text, center: true, maxWidth: pl.minX - mn.maxX - 6)
+        }
+        if ctl.isEmpty { Theme.draw(brain.busy ? "" : "reading the starter…", at: NSPoint(x: c3.minX, y: c3.minY + 4), font: Theme.mono(9), color: Theme.faint) }
+
+        // rattarna (Starterns kedja, S.stx.k)
+        let k = P["k"] as? [String: Any] ?? [:]
+        let kw = g.knobs.width / CGFloat(Self.knobKeys.count)
+        for (i, key) in Self.knobKeys.enumerated() {
+            let c = NSPoint(x: g.knobs.minX + kw * (CGFloat(i) + 0.5), y: g.knobs.minY + 20)
+            let v = CGFloat(max(0, min(1, num(k[key], 0))))
+            Theme.cellDot.setStroke()
+            let bg = NSBezierPath.flippedArc(center: c, radius: 14, from: 225, to: -45); bg.lineWidth = 3; bg.stroke()
+            Theme.text.setStroke()
+            let fg = NSBezierPath.flippedArc(center: c, radius: 14, from: 225, to: 225 - 270 * v); fg.lineWidth = 3; fg.stroke()
+            Theme.draw("\(Int((v * 100).rounded()))", at: NSPoint(x: c.x, y: c.y - 6), font: Theme.mono(9, medium: true), color: Theme.text, center: true)
+            Theme.draw(Self.knobNames[i], at: NSPoint(x: c.x, y: c.y + 19), font: Theme.mono(8.5), color: Theme.dim, center: true)
+            hits.append((NSRect(x: c.x - kw / 2, y: g.knobs.minY, width: kw, height: g.knobs.height), "knob:" + key))
+        }
+        // effekterna (prick = med i loopen; klick växlar)
+        let fx = (brain.ui["fx"] as? [[Any]]) ?? []
+        if !fx.isEmpty {
+            let fw = (g.fx.width - CGFloat(fx.count - 1) * 4) / CGFloat(fx.count)
+            for (i, f) in fx.enumerated() where f.count == 4 {
+                let r = NSRect(x: g.fx.minX + CGFloat(i) * (fw + 4), y: g.fx.minY, width: fw, height: g.fx.height)
+                let inLoop = f[3] as? Bool ?? false
+                Theme.cell.setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+                Theme.draw(f[1] as? String ?? "", at: NSPoint(x: r.minX + 6, y: r.minY + 4), font: Theme.mono(9.5), color: Theme.text, maxWidth: r.width - 16)
+                Theme.draw(f[2] as? String ?? "", at: NSPoint(x: r.minX + 6, y: r.minY + 19), font: Theme.mono(7.5), color: Theme.faint, maxWidth: r.width - 10)
+                let dot = NSRect(x: r.maxX - 11, y: r.minY + 5, width: 6, height: 6)
+                (inLoop ? Theme.accent : Theme.cellDot).setFill(); NSRect(x: dot.minX, y: dot.minY, width: 6, height: 6).fill()
+                hits.append((r, "sel:.card.stx .sx-fx button[data-f=\"\(f[0] as? String ?? "")\"] .sx-in"))
+            }
+        }
         // ackorden per takt
         if !names.isEmpty {
-            let n = names.count, sw = (bounds.width - 24 - CGFloat(n - 1) * 4) / CGFloat(n)
-            let sy = bounds.height - slotsH + 4
+            let n = names.count, sw = (g.slots.width - CGFloat(n - 1) * 4) / CGFloat(n)
             for (i, c) in names.enumerated() {
-                let r = NSRect(x: 12 + CGFloat(i) * (sw + 4), y: sy, width: sw, height: slotsH - 10)
+                let r = NSRect(x: g.slots.minX + CGFloat(i) * (sw + 4), y: g.slots.minY, width: sw, height: g.slots.height)
                 let now = i == idx && cur >= 0
                 Theme.cell.setFill(); NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
                 if now { Theme.text.setStroke(); let b = NSBezierPath(roundedRect: r.insetBy(dx: 0.75, dy: 0.75), xRadius: 5, yRadius: 5); b.lineWidth = 1.5; b.stroke() }
-                Theme.draw(c, at: NSPoint(x: r.minX + 8, y: r.minY + 4), font: Theme.mono(11, medium: true), color: Theme.text, maxWidth: sw - 12)
+                Theme.draw(c, at: NSPoint(x: r.minX + 8, y: r.minY + 3), font: Theme.mono(11, medium: true), color: Theme.text, maxWidth: sw - 12)
                 Theme.draw("bar \(two ? i / 2 + 1 : i + 1)", at: NSPoint(x: r.minX + 8, y: r.minY + 19), font: Theme.mono(8), color: Theme.faint)
             }
         }
     }
+    private var syncAsked = false
 
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         guard let id = hits.first(where: { $0.0.contains(pt) })?.1 else { return }
+        if id.hasPrefix("knob:") {
+            let key = String(id.dropFirst(5)), k = stx["k"] as? [String: Any] ?? [:]
+            p.checkpoint(); knobDrag = (key, pt.y, num(k[key], 0)); return
+        }
         guard SEQ3Brain.shared.available else { NSSound.beep(); return }
         SEQ3Brain.shared.act(id) { _ in }
         needsDisplay = true
     }
+    override func mouseDragged(with event: NSEvent) {
+        guard let d = knobDrag else { return }
+        let pt = convert(event.locationInWindow, from: nil), v = max(0, min(1, d.v + Double(d.y - pt.y) / 150))
+        p.edit { S in var P = S["stx"] as? [String: Any] ?? [:]; var k = P["k"] as? [String: Any] ?? [:]; k[d.k] = (v * 1000).rounded() / 1000; P["k"] = k; S["stx"] = P }
+        p.commit()
+    }
+    override func mouseUp(with event: NSEvent) { knobDrag = nil }
 }

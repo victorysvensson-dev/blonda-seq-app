@@ -173,8 +173,16 @@ enum SelfTest {
                 let names = StarterView.chordNames(p.S["stx"] as? [String: Any] ?? [:])
                 let notesAfter = (0..<4).reduce(0) { $0 + p.notes($1, 7).count + p.notes($1, 6).count }
                 r["brain"] = ["ok": ok, "chords": names, "msg": SEQ3Brain.shared.message, "notes": [notesBefore, notesAfter], "bpm": p.bpm]
-                r["brainOK"] = ok && !names.isEmpty && notesAfter > 0
-                finish()
+                let ideaOK = ok && !names.isEmpty && notesAfter > 0
+                // ett reglage i Startern: tone + (SEQ.3:s egen knapp) flyttar tonarten ett halvtonsteg
+                let root0 = Int(num((p.S["stx"] as? [String: Any])?["root"], 0))
+                SEQ3Brain.shared.act("sel:.card.stx .sx-side .sx-ctl[data-k=\"root\"] button[data-d=\"1\"]") { ok2 in
+                    let root1 = Int(num((p.S["stx"] as? [String: Any])?["root"], 0))
+                    let ctl = (SEQ3Brain.shared.ui["ctl"] as? [[String]]) ?? []
+                    r["brainCtl"] = ["ok": ok2, "root": [root0, root1], "ctl": ctl.map { $0.joined(separator: " ") }, "fx": ((SEQ3Brain.shared.ui["fx"] as? [Any]) ?? []).count]
+                    r["brainOK"] = ideaOK && ok2 && root1 == (root0 + 1) % 12 && ctl.count >= 6
+                    finish()
+                }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 30) { r["brainOK"] = r["brainOK"] ?? false; r["brain"] = r["brain"] ?? ["timeout": true, "msg": SEQ3Brain.shared.message]; finish() }
 
