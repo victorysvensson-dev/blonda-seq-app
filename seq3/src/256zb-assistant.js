@@ -250,6 +250,16 @@ lo-fi and boom bap, ambient for ambient, pop for pop and r&b). Length short ≈ 
 Give your own sections when the user describes a structure. arrange only mutes and unmutes tracks per bar, so every part that
 should be heard somewhere must be written in the idea; it never changes notes. After arranging, say the form in one line.
 
+### Songs in (rebuild from a song)
+A whole song in the library (the user drags it in, or one made in Suno) can be taken apart: analyze_song gives its tempo, key,
+sections and loops; take_loop cuts the best parts (often 4 or 8 bars of a groove or a hook) into loop slots; drums_from_audio
+reads its beat into the drum tracks and find_similar_drum loads sounds close to its kick, snare and hats; then write your own
+parts on top (compose in the song's key; check_fit against the loop) and arrange it. Split stems first when the user wants clean
+parts (drums alone, the bass alone): read drums from the drum stem and cut loops from the stems, always with grid_from = the
+song. Keep the song's tempo (take_loop tempo "song") unless the user asks for another.
+Drums read from a whole mix are a guess (a sub bass under the kick, a clap on the kick): say so, check the pattern against the
+genre, fix it with set_drum_steps, and prefer a drum stem when there is one.
+
 ### From the other BLONDA programs (what they taught)
 - SEED (song ideas to a kick): start from the kick; the bass answers it (offbeats, rolling 16ths between kicks, psy gallop) and
   the melody answers the bass; minimal techno = one note riffs with movement in the filter, not in the notes.
@@ -341,7 +351,7 @@ pattern is enough. Say what you did with the patterns.
         A.secs.forEach(x=>{const L=g[g.length-1];if(L&&!x.nm&&L.muted===(x.m||[]).join(','))L.bars+=x.bars;else g.push({name:x.nm||(L?L.name:''),from_bar:b,bars:x.bars,muted:(x.m||[]).join(','),starter:!!x.stx,loops:!!x.lp});b+=x.bars});
         return {on:!!A.on,loop:!!A.loop,total_bars:b-1,sections:g.slice(0,60)}}catch(e){return {on:false}}})(),
       starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
-      drums,synths,sounds,loops,stems:stemsLib,engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
+      drums,synths,sounds,loops,stems:stemsLib,songs:[...SMP.values()].filter(x=>x.dur>20).sort((p,q)=>q.t-p.t).slice(0,12).map(x=>({id:x.id,name:x.name,seconds:Math.round(x.dur)})),engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
   }
 
   /* ---------------- the tools: what Claude may change ---------------- */
@@ -405,6 +415,14 @@ pattern is enough. Say what you did with the patterns.
         sections:{type:'array',description:'for form "custom" (or to replace the form): in order',items:{type:'object',properties:{name:{type:'string'},bars:{type:'number',description:'1–64'},
           parts:{type:'array',items:{type:'string',enum:ROLE_NAMES},description:'what plays: '+ROLE_NAMES.join(', ')},starter:{type:'boolean'},loops:{type:'boolean'},
           fill:{type:'string',enum:['','gap','turn','perc','drop_out'],description:'what the last bar does'}},required:['bars','parts']}},seed:{type:'number'}}}},
+    {name:'analyze_song',description:'Listen to a whole song in the library (dragged in, or made in Suno) or a loop slot, on the device, free: its tempo (bpm) and beat grid, key, number of bars, sections (from_bar, bars, energy, a label: intro, build, drop / chorus, break, verse / groove, outro) and loops – stretches of 4 or 8 bars that repeat and could be used to rebuild the song. Bars are counted from the first downbeat (bar 1).',
+      input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
+    {name:'take_loop',description:'Cut bars of a song (or of one of its stems – then give the song as grid_from, so the bars are the song\'s) into a new library loop and put it in a loop slot (1–4). The slot plays it in the project tempo (time-stretched, pitch kept). tempo "song" sets the project tempo to the song\'s, so nothing is stretched.',
+      input_schema:{type:'object',properties:{sample:{type:'string'},grid_from:{type:'string'},from_bar:{type:'number'},bars:{type:'number',description:'1–16'},slot:{type:'number'},tempo:{type:'string',enum:['keep','song']}},required:['sample','from_bar','bars']}},
+    {name:'drums_from_audio',description:'Read kick, snare / clap and hats per 16th step from bars of a song or a drum stem (grid_from = the song, for a stem) and write them into drum tracks, bar 1 → pattern A, bar 2 → B … (1–4 bars). From a whole mix it is approximate; a drum stem is cleaner. Then the user can swap the sounds (find_similar_drum).',
+      input_schema:{type:'object',properties:{sample:{type:'string'},grid_from:{type:'string'},from_bar:{type:'number'},bars:{type:'number'},kick:{type:'string',description:'track id, default kick'},snare:{type:'string',description:'track id, default snare (or clap)'},hat:{type:'string',description:'track id, default hat'}},required:['sample','from_bar']}},
+    {name:'find_similar_drum',description:'Take the loudest kick, snare or hat in bars of a song or stem and find the closest one-shots in the library (by their sound: band energies and decay). With load_on (a drum track id) the closest is loaded on that track.',
+      input_schema:{type:'object',properties:{sample:{type:'string'},grid_from:{type:'string'},from_bar:{type:'number'},bars:{type:'number'},drum:{type:'string',enum:['kick','snare','hat']},load_on:{type:'string'}},required:['sample','drum']}},
     {name:'set_swing',description:'Set the groove swing in percent: 50 = straight, 58–62 = light shuffle, 66 = triplet feel, at most 75.',input_schema:{type:'object',properties:{percent:{type:'number'}},required:['percent']}},
     {name:'remove_effect',description:'Remove an effect from a target, by index or type.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'}},required:['target']}},
   ];
@@ -519,6 +537,23 @@ pattern is enough. Say what you did with the patterns.
       try{const o=S.orb;if(o&&Array.isArray(o.r)&&o.r.some(r=>Array.isArray(r&&r.s)&&r.s.some(v=>+v>0)))o.fe=8}catch(e){}   /* Orbit fills every 8 bars, as the song maker did */
       try{dawPaint()}catch(e){}try{renderAll()}catch(e){}touched.snd=true;
       const secsT=bar*240/S.bpm;return (a.form||'custom')+' · '+bar+' bars ('+Math.floor(secsT/60)+':'+String(Math.round(secsT%60)).padStart(2,'0')+') · '+parts.map(q=>q[0]+' '+q[1]+(q[4]?' ('+q[4]+')':'')).join(' · ')+' · idea '+cyc.map(v=>'ABCD'[v]).join(' ')},
+    analyze_song:async a=>{const sm=smpOf(a);if(!window.__song)throw new Error('song ear missing');const r=await window.__song.analyze(sm,say);
+      return JSON.stringify(Object.assign({},r,{energy_per_bar:r.energy_per_bar.length>160?undefined:r.energy_per_bar,sample:sm.id}))},
+    take_loop:async a=>{const sm=smpOf({sample:a.sample}),g=a.grid_from?await window.__song.grid(smpOf({sample:a.grid_from}),say):null,n=Math.max(1,Math.min(16,Math.round(+a.bars||4))),from=Math.max(1,Math.round(+a.from_bar||1));
+      const s2=await window.__song.cut(sm,from,n,g||undefined);const out=['new loop "'+s2.name+'" ('+s2.id+', '+n+' bars at '+s2.bpm.toFixed(1)+' bpm)'];
+      if(a.slot!=null){const k=Math.max(0,Math.min(3,Math.round(+a.slot)-1));S.loops[k].sid=s2.id;S.loops[k].on=1;S.loops[k].bars=0;try{loopKillOne(k)}catch(e){}try{renderLoops()}catch(e){}out.push('in loop slot '+(k+1))}
+      if(a.tempo==='song'){setBpm(Math.round(s2.bpm*100)/100);out.push('tempo '+S.bpm)}touched.snd=true;return out.join(', ')},
+    drums_from_audio:async a=>{const sm=smpOf(a),g=a.grid_from?await window.__song.grid(smpOf({sample:a.grid_from}),say):null,n=Math.max(1,Math.min(4,Math.round(+a.bars||1))),from=Math.max(1,Math.round(+a.from_bar||1));
+      const d=await window.__song.drums(sm,from,n,g||undefined),out=[];
+      const map={kick:a.kick||'kick',snare:a.snare||'snare',hat:a.hat||'hat'};
+      Object.keys(map).forEach(k=>{const i=tIdx(map[k]);if(i<0||TRACKS[i].mel)return;for(let b=0;b<n;b++){const R2=S.pats[b][i];for(let st=0;st<16;st++)R2[st].v=d[k][b*16+st]}
+        out.push(map[k]+': '+d[k].map(v=>v===2?'X':v===1?'x':'.').join('').replace(/(.{16})(?=.)/g,'$1 | '))});
+      touched.cells=true;return out.join('\n')+(n>1?'\n(bar 1 → A … bar '+n+' → '+'ABCD'[n-1]+')':'')},
+    find_similar_drum:async a=>{const sm=smpOf(a),g=a.grid_from?await window.__song.grid(smpOf({sample:a.grid_from}),say):null,n=Math.max(1,Math.min(8,Math.round(+a.bars||4))),from=Math.max(1,Math.round(+a.from_bar||1));
+      say('comparing '+a.drum+' sounds');const r=await window.__song.similar(sm,from,n,a.drum,g||undefined);
+      if(a.load_on&&r.candidates.length){const i=tIdx(a.load_on);if(i<0||TRACKS[i].mel)throw new Error('no drum track '+a.load_on);const best=SMP.get(r.candidates[0].sample);
+        S.dk[TRACKS[i].id]='smp:'+best.id;Object.assign(S.params[TRACKS[i].id],{tone:.5,decay:1,tune:0});try{await ensureBuf(best);applyTrack(i)}catch(e){}r.loaded=best.name+' → '+TRACKS[i].id;touched.snd=true}
+      return JSON.stringify(r)},
     set_swing:a=>{const p=Math.max(50,Math.min(75,+a.percent||50));if(!S.master)S.master={};S.master.swing=Math.max(0,Math.min(25/33,(p-50)/33));touched.snd=true;return 'swing '+Math.round(50+S.master.swing*33)+' %'},
     compose:a=>{const M=window.__mt;if(!M)throw new Error('music engine missing');const CH=(a.chords||[]).slice(0,8).map(parseChord);if(!CH.length)throw new Error('no chords');
       const per=CH.length>4?2:1,nBars=Math.ceil(CH.length/per),seed=Math.round(+a.seed||1),out=[];const hasBass=!!a.bass;

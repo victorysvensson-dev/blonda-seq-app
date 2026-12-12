@@ -288,6 +288,7 @@
 256zaa-music-theory.js
 256zb-assistant.js
 256zc-loop-ear.js
+256zcs-song-ear.js
 256zd-loop-channels.js
 256ze-folder-library.js
 256zf-wave-engine.js
