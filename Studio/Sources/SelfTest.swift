@@ -180,7 +180,13 @@ enum SelfTest {
                 var waited = 0
                 func check() {
                     let s3 = (NSApp.delegate as? AppDelegate)?.seq3
-                    if (s3?.pageReady ?? false) && ((s3?.lastNative["on"] as? Bool) ?? false) || waited >= 30 { finish0() }
+                    if (s3?.pageReady ?? false) && ((s3?.lastNative["on"] as? Bool) ?? false) || waited >= 30 {
+                        // vad sidan visar (för att se att ytan ritas): storlek, kort, startskärmen, fel
+                        s3?.web.evaluateJavaScript("JSON.stringify({w:innerWidth,h:innerHeight,body:document.body.className,cards:[...document.querySelectorAll('.card')].filter(c=>c.offsetParent).length,start:(document.getElementById('start')||{}).hidden,errs:(window.__blonda||{}).errs||[],vis:document.visibilityState,ver:(document.querySelector('.ver')||{}).textContent||''})") { v, _ in
+                            r["seq3page"] = (v as? String) ?? "?"
+                            finish0()
+                        }
+                    }
                     else { waited += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { check() } }
                 }
                 check()
