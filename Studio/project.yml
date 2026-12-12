@@ -17,6 +17,7 @@ targets:
     sources:
       - path: Sources
       - path: ../Shell/Sources/Bridge.swift   # SEQ.3-appens brygga till sidan (delad kod, ändras i SEQ.3)
+      - path: ../Shell/Sources/MIDIBridge.swift   # SEQ.3-appens CoreMIDI (delad kod)
       - path: ../App/Resources/Fonts
         type: folder
         buildPhase: resources
@@ -50,7 +51,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: se.blonda.studio
         PRODUCT_NAME: STUDIO
         MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "35"
+        CURRENT_PROJECT_VERSION: "36"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Studio-Bridging-Header.h
         HEADER_SEARCH_PATHS: ["$(PROJECT_DIR)/../Core/include", "$(PROJECT_DIR)/../External/blonda-motor/include", "$(PROJECT_DIR)/../External/blonda-motor/motorer"]
         CLANG_CXX_LANGUAGE_STANDARD: c++17

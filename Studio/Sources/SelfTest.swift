@@ -190,6 +190,12 @@ enum SelfTest {
                                    let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) {
                                     try? png.write(to: URL(fileURLWithPath: out).appendingPathComponent("seq3.png"))
                                 }
+                                // och DAW-fönstret (daw.png), ritat av AppKit
+                                if let out = ProcessInfo.processInfo.environment["STUDIO_OUT"], let v = main.window?.contentView,
+                                   let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                                    v.cacheDisplay(in: v.bounds, to: rep)
+                                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out).appendingPathComponent("daw.png"))
+                                }
                                 finish0()
                             }
                         }

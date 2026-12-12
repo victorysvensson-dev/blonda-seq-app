@@ -12,6 +12,7 @@ final class SEQ3WindowController: NSWindowController, NSWindowDelegate, WKScript
     static var shared: SEQ3WindowController?
     let web: WKWebView
     private var meterTimer: Timer?, nativeTimer: Timer?
+    private let midi = MIDIBridge()   // samma CoreMIDI-brygga som SEQ.3-appen (porten "BLONDA SEQ3" för andra appar)
     private var applyingFromPage = false
     private(set) var pageReady = false
     private(set) var lastNative: [String: Any] = [:]
@@ -41,6 +42,11 @@ final class SEQ3WindowController: NSWindowController, NSWindowDelegate, WKScript
         web.navigationDelegate = self
         web.uiDelegate = self
         NotificationCenter.default.addObserver(self, selector: #selector(projectChanged), name: StudioProject.changed, object: nil)
+        midi.onPorts = { [weak self] ins, outs in
+            let enc = { (p: [MIDIBridge.Port]) in p.map { ["id": $0.id, "name": $0.name, "man": $0.man] } }
+            self?.call("__blonda.midiPorts", ["ins": enc(ins), "outs": enc(outs)])
+        }
+        midi.onInput = { [weak self] batch in self?.call("__blonda.midiBatch", batch.map { [$0.0, $0.1.map { Int($0) }, $0.2] as [Any] }) }
         web.load(URLRequest(url: BrainScheme.startURL))
         Self.shared = self
     }
@@ -62,7 +68,10 @@ final class SEQ3WindowController: NSWindowController, NSWindowDelegate, WKScript
             }
         case "export": exportAudio(b)
         case "save": save(b)
-        case "midi-open": call("__blonda.midiPorts", ["ins": [Any](), "outs": [Any]()])   // MIDI i STUDIO kommer senare: sidan får tomma listor
+        case "midi-open": midi.open(selfTest: false)
+        case "midi-out":
+            guard let id = b["id"] as? String, let d = b["d"] as? [NSNumber] else { return }
+            midi.send(id: id, bytes: d.map { UInt8(truncatingIfNeeded: $0.intValue) }, delayMs: (b["dl"] as? NSNumber)?.doubleValue ?? 0)
         case "pick-audio": pickAudio(b)
         case "pick-done": break
         case "lib": call("__blonda.libReply", ["id": b["id"] ?? 0, "roots": [Any](), "n": 0, "ok": false, "err": "not in STUDIO yet"])

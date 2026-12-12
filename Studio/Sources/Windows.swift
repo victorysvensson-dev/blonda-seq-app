@@ -36,7 +36,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         w.titleVisibility = .hidden
         w.backgroundColor = Theme.bg
         w.appearance = NSAppearance(named: .darkAqua)
-        w.minSize = NSSize(width: 1400, height: 640)   // tre kolumner som SEQ.3: orbit, pattern/synths/loops, song/editor
+        w.minSize = NSSize(width: 1000, height: 600)   // tre kolumner som SEQ.3: orbit, pattern/synths/loops, song/editor
         w.setFrameAutosaveName("StudioMain")
         w.tabbingMode = .disallowed
         super.init(window: w)
@@ -138,11 +138,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         split.isVertical = false
         split.dividerStyle = .thin
         split.delegate = self
-        split.addArrangedSubview(starterCard)
         split.addArrangedSubview(songCard)
         split.addArrangedSubview(editCard)
-        split.autosaveName = "StudioSplit3"
-        for v in [orbitCard, padsCard, patternCard, synthCard, loopsCard, split] as [NSView] { deck.addSubview(v) }
+        split.autosaveName = "StudioSplitDAW"
+        deck.addSubview(split)   // (v36) SEQ.3:s kort finns i SEQ.3-fönstret; DAW-fönstret har song och editorn
 
         root.addSubview(deck)
         root.addSubview(transport)   // överst, så inget av korten kan täcka huvudet
@@ -174,39 +173,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     /// Korten placeras som i SEQ.3: marginal 14, mellanrum 12.
     private var layingOut = false
     private func layoutDeck() {
-        guard !layingOut else { return }   // ramändringar nedan får inte starta en ny placering mitt i
+        guard !layingOut else { return }
         layingOut = true; defer { layingOut = false }
-        let b = deck.bounds, m: CGFloat = 14, gap: CGFloat = 12
-        let ow: CGFloat = min(340, max(300, b.width * 0.2))   // orbit-kolumnen (SEQ.3:s vänstra)
-        let lw = min(540, max(420, b.width * 0.3))
-        let h = b.height - 2 * m
-        // vänsterkolumnen: orbit överst, pads under (som SEQ.3)
-        let padsH = min(h * 0.4, CardView.headH + padsView.wantedHeight + CardView.footH + 6)
-        orbitCard.frame = NSRect(x: m, y: m, width: ow, height: h - padsH - gap)
-        padsCard.frame = NSRect(x: m, y: m + h - padsH, width: ow, height: padsH)
-        let m0 = m, cx = m + ow + gap   // mittkolumnen börjar efter orbit
-        let drums = CGFloat(p.visibleDrums.count), mels = CGFloat(p.visibleTracks.filter { Tracks.isMel($0) }.count)
-        // pattern, synths och loops i en kolumn som SEQ.3:s mittkolumn; blir det trångt rullar korten själva
-        let loopsWant = CardView.headH + loopsView.intrinsicContentSize.height + 8
-        let synthWant = CardView.headH + StepGridView.headH + mels * synthGrid.rowH + 22 + CardView.footH
-        let patWant = CardView.headH + StepGridView.headH + drums * drumGrid.rowH + 22 + CardView.footH
-        let avail = h - 2 * gap
-        let k = min(1, avail / (patWant + synthWant + loopsWant))
-        let patH = (patWant * k).rounded(), synthH = (synthWant * k).rounded()
-        patternCard.frame = NSRect(x: cx, y: m0, width: lw, height: patH)
-        synthCard.frame = NSRect(x: cx, y: m0 + patH + gap, width: lw, height: synthH)
-        loopsCard.frame = NSRect(x: cx, y: m0 + patH + synthH + 2 * gap, width: lw, height: h - patH - synthH - 2 * gap)
-        split.frame = NSRect(x: cx + lw + gap, y: m0, width: b.width - (cx + lw + gap) - m0, height: h)
-        arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0).offsetBy(dx: 0, dy: 0)
-        arrangeScroll.frame.size.height -= 6
+        let m: CGFloat = 14
+        split.frame = deck.bounds.insetBy(dx: m, dy: m)
+        arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0)
+        arrangeScroll.frame.size.height = max(0, songCard.content.bounds.height - 6)
         layoutBottom()
         arrange.updateSize()
     }
 
     func didShow() {
-        // starter, song och editorn: ungefär 40 / 22 / 38 procent första gången
-        if split.subviews.count == 3, split.subviews[0].frame.height < 120 || split.subviews[2].frame.height < 150 {
-            split.setPosition(split.bounds.height * 0.40, ofDividerAt: 0); split.setPosition(split.bounds.height * 0.62, ofDividerAt: 1)
+        // song och editorn: ungefär 45 / 55 procent första gången
+        if split.subviews.count == 2, split.subviews[0].frame.height < 120 || split.subviews[1].frame.height < 150 {
+            split.setPosition(split.bounds.height * 0.45, ofDividerAt: 0)
         }
         layoutDeck()
         transport.needsDisplay = true
@@ -272,12 +252,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         for v in [editor, mixer, sounds, soundEd, fxRack] as [NSView] { v.frame = bottom.bounds.insetBy(dx: 6, dy: 0); v.frame.size.height = max(0, bottom.bounds.height - 6); v.autoresizingMask = [.width, .height] }
     }
 
-    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat {
-        dividerIndex == 0 ? 120 : splitView.subviews[0].frame.maxY + 110
-    }
-    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposedMaximumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat {
-        dividerIndex == 0 ? splitView.subviews[1].frame.maxY - 110 : splitView.bounds.height - 160
-    }
+    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposedMinimumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { 120 }
+    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposedMaximumPosition: CGFloat, ofSubviewAt dividerIndex: Int) -> CGFloat { splitView.bounds.height - 160 }
     func splitViewDidResizeSubviews(_ notification: Notification) {
         arrangeScroll.frame = songCard.content.bounds.insetBy(dx: 6, dy: 0)
         arrangeScroll.frame.size.height = max(0, songCard.content.bounds.height - 6)
