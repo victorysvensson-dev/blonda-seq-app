@@ -70,16 +70,19 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             (()=>{const M=Object.assign({},\(mem));M['blonda-seq3-glass']=\(lit);
              const st={getItem:k=>Object.prototype.hasOwnProperty.call(M,k)?M[k]:null,setItem:(k,v)=>{M[k]=String(v)},removeItem:k=>{delete M[k]},
                clear:()=>{for(const k in M)delete M[k]},key:i=>{const a=Object.keys(M);return i<a.length?a[i]:null},get length(){return Object.keys(M).length}};
+             try{const L=window.localStorage;if(L){for(const k in M)L.setItem(k,M[k])}}catch(e){}
              try{Object.defineProperty(window,'localStorage',{configurable:true,get:()=>st})}catch(e){}
              window.__studioMem=M;})();
             """
             let cfg = WKWebViewConfiguration()
             cfg.websiteDataStore = .nonPersistent()
+            cfg.setURLSchemeHandler(BrainScheme.shared, forURLScheme: BrainScheme.scheme)   // egen adress: lagringen fungerar som i SEQ.3-appen
             cfg.userContentController.addUserScript(WKUserScript(source: Self.stub + shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
             let w = WKWebView(frame: NSRect(x: 0, y: 0, width: 1400, height: 900), configuration: cfg)
             w.navigationDelegate = self
             self.web = w; self.ready = false; self.waiting = [run]
-            w.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+            _ = url
+            w.load(URLRequest(url: BrainScheme.startURL))
         }
         if let old = web, ready {
             old.evaluateJavaScript("JSON.stringify(Object.fromEntries(Object.entries(window.__studioMem||{}).filter(([k])=>k!=='blonda-seq3-glass')))") { v, _ in start((v as? String) ?? "{}") }
@@ -154,4 +157,28 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             completion(true); self.next()
         }
     }
+}
+
+/// Serverar SEQ.3-sidan som studioseq3://page/index.html (som SEQ.3-appens blonda://). En egen adress ger sidan en
+/// fungerande lagring och räknas som säker (AudioWorklet m.m. fungerar). Andra sökvägar läses ur appens resurser
+/// (t.ex. blonda-pack/ i TestFlight-bygget).
+final class BrainScheme: NSObject, WKURLSchemeHandler {
+    static let shared = BrainScheme()
+    static let scheme = "studioseq3"
+    static let startURL = URL(string: "studioseq3://page/index.html")!
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, let res = Bundle.main.resourceURL?.standardizedFileURL else { task.didFailWithError(URLError(.badURL)); return }
+        var path = url.path.removingPercentEncoding ?? url.path
+        if path.isEmpty || path == "/" || path == "/index.html" { path = "/seq3page.html" }
+        let f = res.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
+        let ok = f.path.hasPrefix(res.path)
+        let data = ok ? (try? Data(contentsOf: f)) : nil
+        let ext = f.pathExtension.lowercased()
+        let mime = ["html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json", "wav": "audio/wav", "mp3": "audio/mpeg",
+                    "ogg": "audio/ogg", "m4a": "audio/mp4", "png": "image/png", "svg": "image/svg+xml", "woff2": "font/woff2", "ttf": "font/ttf", "otf": "font/otf"][ext] ?? "application/octet-stream"
+        let r = HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1",
+                                headerFields: ["Content-Type": data == nil ? "text/plain" : mime, "Content-Length": String(data?.count ?? 9)])!
+        task.didReceive(r); task.didReceive(data ?? Data("not found".utf8)); task.didFinish()
+    }
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }

@@ -28,3 +28,4 @@
 2026-12-12 · v26 · Starter-kortet får SEQ.3:s reglage: tone, scale, chord, rhythm, sound, mode, top, form (−/+), lagren och on, rattarna (tone, length, drive, tape, echo, room, width, pump, tail, atmos, volume) och effekterna (prick = med i loopen). Kortet rullar när det är lågt.
 2026-12-12 · v27 · Starterns knappar köas i stället för att ignoreras när SEQ.3-sidan redan arbetar (första läsningen av reglagen tog bort den första idén).
 2026-12-12 · v28 · SEQ.3-sidan bakom Startern får STUDIO:s projekt via en egen lagring i minnet (WebKit gav sidan inget projekt, så en idé kunde ersätta Orbit och trummor med SEQ.3:s start). Självtestet kollar att projektet följer med.
+2026-12-12 · v29 · SEQ.3-sidan bakom Startern laddas från en egen adress (studioseq3://, som SEQ.3-appens blonda://) så att dess lagring fungerar och projektet följer med.
