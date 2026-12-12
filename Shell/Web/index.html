@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v460</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v461</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11771,7 +11771,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v460</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v461</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12038,6 +12038,13 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
 /* (v277) an idea says what kept it from changing things: locked synth tracks (the lock on the track row – the Starter never
    writes there, so those chords, rhythms and glides stay), and the song in Studio playing its own saved parts */
 {const f=act.idea;act.idea=function(){const m=f.apply(this,arguments);try{if(window.orbIdea&&orbIdea())return m+' · orbit'}catch(e){globalThis.__el&&globalThis.__el(e)}return m}}
+/* (v461) a new idea starts clean: a whole song left from before (ask · Claude's arrangement, its song chain and the loops it cut
+   from a song or its stems) no longer keeps playing under the new idea. The arrangement and song mode are turned off (their
+   sections and chain stay, so song mode can be turned on again); loops taken from a song are switched off in their slots
+   (the sounds stay in the library). Loops the user put in a slot themselves stay as they were. */
+{const f=act.idea;act.idea=function(){try{if(S.arr&&S.arr.on){S.arr.on=0;try{ARR.startBar=0}catch(e){}}S.song=0;try{renderChain()}catch(e){}
+  (S.loops||[]).forEach((L,k)=>{const sm=L&&L.sid&&SMP.get(L.sid);if(sm&&L.on&&(sm.stemOf||/ · bars \d+–\d+$/.test(String(sm.name||'')))){L.on=0;try{loopKillOne(k)}catch(e){}}});try{renderLoops()}catch(e){}
+  try{dawPaint()}catch(e){}}catch(e){globalThis.__el&&globalThis.__el(e)}return f.apply(this,arguments)}}
 ['idea','ch'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);let w=[];
   try{const lk=TRACKS.filter(t=>t.mel&&S.lock&&S.lock[t.id]).map(t=>t.name.toLowerCase());if(lk.length)w.push('locked, not changed: '+lk.join(', '))}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{if(typeof ARR!=='undefined'&&ARR.active)w.push('song mode is on – it plays the song, turn it off to hear the idea')}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -18826,6 +18833,19 @@ parts), then say in one or two lines what you changed and why it fits. Never say
 per tool call. Your earlier answers end with [changes made: …] or [no changes made] – trust that, not your earlier words. When they only ask a question, answer it and do not change anything. Never invent
 tracks: use the ids in the project. Steps are 16 per bar, numbered 0–15: step 0 = the downbeat, 4 = beat 2, 8 = beat 3, 12 = beat 4
 (the drum strings have 16 characters, the first is step 0). analyze_audio also counts steps 0–15 and bars from 1.
+
+
+## How to work on music (think before you write – the user hears the difference)
+1. Listen first. Before writing parts for a loop, a song or a stem, analyze it (analyze_audio / analyze_song) and build on what
+   is really there: its tempo, key, chords and groove. Never guess a key or a beat you could have read.
+2. Plan in a few lines before the first tool call: genre and reference sound, tempo, key and the 4-chord idea, which tracks play
+   what (few parts, each with a role: drums, bass, chords, one hook), which sounds (engine + settings) and how it is arranged.
+3. Write less, better: a strong groove and one hook beat five busy parts. Every part must leave space for the others (register,
+   rhythm), velocities vary, nothing plays all the time.
+4. Check what you wrote: check_fit for parts over a loop or stems, read the project again, and fix what clashes before you answer.
+   If the project still holds an earlier attempt the user did not like, clear or replace it – do not pile new parts on top.
+5. When rebuilding a song, use the song's own sound (its stems as loops) and add only what the user asked for.
+6. Say honestly what you could not do or are unsure of; never claim it sounds like the reference if you only guessed.
 
 ## Notes and intervals
 Notes: C C# D D# E F F# G G# A A# B (flats: Db=C#, Eb=D#, Gb=F#, Ab=G#, Bb=A#). Semitones from the root: 0 unison, 1 m2, 2 M2,

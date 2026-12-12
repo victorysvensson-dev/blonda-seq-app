@@ -130,6 +130,13 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
 /* (v277) an idea says what kept it from changing things: locked synth tracks (the lock on the track row – the Starter never
    writes there, so those chords, rhythms and glides stay), and the song in Studio playing its own saved parts */
 {const f=act.idea;act.idea=function(){const m=f.apply(this,arguments);try{if(window.orbIdea&&orbIdea())return m+' · orbit'}catch(e){globalThis.__el&&globalThis.__el(e)}return m}}
+/* (v461) a new idea starts clean: a whole song left from before (ask · Claude's arrangement, its song chain and the loops it cut
+   from a song or its stems) no longer keeps playing under the new idea. The arrangement and song mode are turned off (their
+   sections and chain stay, so song mode can be turned on again); loops taken from a song are switched off in their slots
+   (the sounds stay in the library). Loops the user put in a slot themselves stay as they were. */
+{const f=act.idea;act.idea=function(){try{if(S.arr&&S.arr.on){S.arr.on=0;try{ARR.startBar=0}catch(e){}}S.song=0;try{renderChain()}catch(e){}
+  (S.loops||[]).forEach((L,k)=>{const sm=L&&L.sid&&SMP.get(L.sid);if(sm&&L.on&&(sm.stemOf||/ · bars \d+–\d+$/.test(String(sm.name||'')))){L.on=0;try{loopKillOne(k)}catch(e){}}});try{renderLoops()}catch(e){}
+  try{dawPaint()}catch(e){}}catch(e){globalThis.__el&&globalThis.__el(e)}return f.apply(this,arguments)}}
 ['idea','ch'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);let w=[];
   try{const lk=TRACKS.filter(t=>t.mel&&S.lock&&S.lock[t.id]).map(t=>t.name.toLowerCase());if(lk.length)w.push('locked, not changed: '+lk.join(', '))}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{if(typeof ARR!=='undefined'&&ARR.active)w.push('song mode is on – it plays the song, turn it off to hear the idea')}catch(e){globalThis.__el&&globalThis.__el(e)}
