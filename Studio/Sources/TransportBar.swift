@@ -118,7 +118,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         let ver = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).map { "v\($0)" } ?? ""
         Theme.draw(ver, at: NSPoint(x: 86, y: cy - 12), font: Theme.mono(10), color: Theme.dim)
         let pname = p.fileURL?.deletingPathExtension().deletingPathExtension().lastPathComponent ?? "untitled"
-        Theme.draw("studio · " + pname, at: NSPoint(x: 18, y: cy + 3), font: Theme.mono(10), color: Theme.dim, maxWidth: 120)
+        Theme.draw("daw · " + pname, at: NSPoint(x: 18, y: cy + 3), font: Theme.mono(10), color: Theme.dim, maxWidth: 120)
         // tid
         Theme.draw(timeText(), at: NSPoint(x: 150, y: cy - 13), font: Theme.dot(24), color: PlayClock.shared.playing ? Theme.text : Theme.dim)
         // mönster A–D i en pill
@@ -172,12 +172,12 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         (playing ? Theme.accent : Theme.text).setFill(); NSBezierPath(ovalIn: play).fill()
         icon(playing ? "stop" : "play", in: play, color: Theme.bg)
         hits.append((play, "play")); rx = play.minX - 10
-        for (kind, id) in [("fx", "fx"), ("knob", "sound"), ("lib", "sounds"), ("mixer", "mixer"), ("grid", "editor")] {
+        // (v37) vyerna väljs med flikarna i editor-kortet; här bara en knapp till SEQ.3-fönstret (⌘1), om den får plats
+        if rx - 36 > x + 8 {
             let r = NSRect(x: rx - 36, y: cy - 18, width: 36, height: 36)
-            let on = bottomMode == id
-            (on ? Theme.accent : Theme.pill).setFill(); NSBezierPath(ovalIn: r).fill()
-            icon(kind, in: r, color: on ? Theme.bg : Theme.text)
-            hits.append((r, id)); rx = r.minX - 6
+            Theme.pill.setFill(); NSBezierPath(ovalIn: r).fill()
+            icon("grid", in: r, color: Theme.text)
+            hits.append((r, "seq3")); rx = r.minX - 6
         }
         // ljud som saknas / laddas
         if let st = SoundLoader.shared.statusText, rx - x > 120 {
@@ -195,6 +195,7 @@ final class TransportBar: NSView, NSTextFieldDelegate {
         case "play": PlayClock.shared.togglePlay()
         case "mixer", "sounds", "sound", "fx": onBottom?(id)
         case "editor": onBottom?("editor")   // tillbaka till redigeraren
+        case "seq3": (NSApp.delegate as? AppDelegate)?.showSEQ3()
         case "bpm-", "bpm+": p.checkpoint(); p.bpm = (p.bpm + (id == "bpm+" ? 1 : -1)).rounded(); p.commit()
         case "sw-", "sw+":
             p.checkpoint()

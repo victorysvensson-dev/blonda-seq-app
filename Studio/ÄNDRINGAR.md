@@ -36,3 +36,4 @@
 2026-12-12 · v34 · TestFlight igen: bygget tar bort gamla engångscertifikat som CI lämnat kvar (äldre än 3 timmar) när Apples gräns är nådd.
 2026-12-12 · v35 · SEQ.3-fönstret: SEQ.3:s egen yta (samma kod som SEQ.3-appen) i ett eget fönster som spelar genom STUDIO:s C++-motor, med samma brygga som SEQ.3-appen. DAW-fönstret (arrangemang, pianorulle, mixer, export, bibliotek) bredvid – gärna på en andra skärm. Fönster ▸ SEQ.3 (⌘1) / DAW (⌘2). Projektet är detsamma i båda.
 2026-12-12 · v36 · DAW-fönstret har bara DAW-delarna (song med arrangemanget, editorn med roll · sound · fx · mixer · library); SEQ.3:s kort finns i SEQ.3-fönstret. MIDI i SEQ.3-fönstret med SEQ.3-appens CoreMIDI-brygga (in, ut, klocka, porten BLONDA SEQ3).
+2026-12-12 · v37 · DAW-fönstrets huvud: vyernas runda knappar borttagna (flikarna i editor-kortet gör samma sak), i stället en knapp till SEQ.3-fönstret; inget överlappar när fönstret är smalt.
