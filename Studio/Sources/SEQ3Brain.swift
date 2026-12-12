@@ -61,7 +61,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         let p = StudioProject.current
         guard let cur = json(p.S) else { completion(false); return }
         busy = true; done = completion; message = "thinking…"; NotificationCenter.default.post(name: Self.changed, object: nil)
-        let run: () -> Void = { [weak self] in self?.press(a, pre: pre, completion: completion) }
+        let run: () -> Void = { [weak self] in self?.press(a, pre: pre, pageHas: cur, completion: completion) }
         if web != nil && ready && cur == lastJSON { run(); return }
         // ny sida med STUDIO:s projekt i lagringen. Sidans localStorage byts mot en i minnet (WebKit ger inte alltid
         // en fungerande lagring för filsidor) – med idéernas inställningar sidan sparat förut (blonda.duo…: stil, tonart, tempolås) och
@@ -112,7 +112,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         let d = done; done = nil; d?(false); next()
     }
 
-    private func press(_ a: String, pre: String, completion: @escaping (Bool) -> Void) {
+    private func press(_ a: String, pre: String, pageHas: String, completion: @escaping (Bool) -> Void) {
         guard let w = web else { busy = false; completion(false); next(); return }
         // a: en knapp i SEQ.3 (data-a), förra/nästa stil (pp±1), "sel:<css>" vilken knapp som helst, eller "sync" (bara läs)
         let sel = a == "sync" ? "" : a.hasPrefix("sel:") ? String(a.dropFirst(4)) : a.hasPrefix("pp") ? "[data-pp=\"\(a.dropFirst(2))\"]" : "[data-a=\"\(a)\"]"
@@ -142,7 +142,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             let p = StudioProject.current
             if a == "sync" {   // bara läsa reglagen: projektet rörs inte
                 if let u = o["ui"] as? [String: Any] { self.ui = u }
-                self.lastJSON = self.json(p.S)
+                self.lastJSON = pageHas   // det sidan faktiskt har (STUDIO kan ha ändrat projektet medan sidan laddades)
                 NotificationCenter.default.post(name: Self.changed, object: nil); completion(true); self.next(); return
             }
             p.checkpoint()

@@ -31,3 +31,4 @@
 2026-12-12 · v29 · SEQ.3-sidan bakom Startern laddas från en egen adress (studioseq3://, som SEQ.3-appens blonda://) så att dess lagring fungerar och projektet följer med.
 2026-12-12 · v30 · Sidan bakom Startern tar bara med idéernas inställningar mellan omladdningar, inte SEQ.3:s projektbibliotek (det öppnade sidans gamla projekt i stället för STUDIO:s).
 2026-12-12 · v31 · Knapparna under pattern-kortet som i SEQ.3 (+ drum, −, dice, random kit, variation, move, clear track, undo, redo) och under synths (new chords, + synth, −), gjorda av SEQ.3:s egen kod på det valda spåret. Korten placerar sina rullvyer själva. Sandlådan tillåter WKWebView (nätverk ut) för TestFlight-bygget.
+2026-12-12 · v32 · Rättat: om STUDIO ändrade projektet medan SEQ.3-sidan laddades kunde nästa idé utgå från det gamla projektet (Orbit och trummor tillbaka). Startern läser sina reglage först när inget spelas.

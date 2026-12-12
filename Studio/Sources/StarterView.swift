@@ -67,8 +67,7 @@ final class StarterView: NSView {
         hits.removeAll()
         let P = stx, names = Self.chordNames(P), brain = SEQ3Brain.shared, g = geo(bounds.width)
         if brain.ui.isEmpty && !brain.busy && brain.available && !syncAsked {   // reglagens värden från SEQ.3 första gången
-            syncAsked = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { SEQ3Brain.shared.act("sync") { _ in } }
+            syncAsked = true; syncWhenIdle()
         }
         let cr = g.cr, cs = cr.width
         let cur = curStep
@@ -199,6 +198,13 @@ final class StarterView: NSView {
         }
     }
     private var syncAsked = false
+    /// Läs reglagen först när inget spelas (att starta SEQ.3-sidan tar lite kraft; uppspelningen ska aldrig hacka).
+    private func syncWhenIdle() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            if PlayClock.shared.playing || SEQ3Brain.shared.busy { self?.syncWhenIdle(); return }
+            if SEQ3Brain.shared.ui.isEmpty { SEQ3Brain.shared.act("sync") { _ in } }
+        }
+    }
 
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
