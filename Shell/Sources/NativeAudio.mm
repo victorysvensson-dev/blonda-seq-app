@@ -123,7 +123,9 @@
           progress:(void (^)(double))progress done:(void (^)(NSData * _Nullable, NSString * _Nullable))done {
     if (_export) _export->cancel = true;
     auto job = std::make_shared<blonda::ExportJob>(); job->json = json.UTF8String ?: ""; job->secs = std::max(0.25, std::min(1800.0, secs)); job->song = song; job->tail = tail;
-    for (NSDictionary *p in plan) { blonda::ExportItem it; it.k = [p[@"k"] UTF8String] ?: ""; it.file = [p[@"file"] UTF8String] ?: "x.wav"; it.hide = [p[@"hide"] boolValue]; job->plan.push_back(it); }
+    for (NSDictionary *p in plan) { blonda::ExportItem it; it.k = [p[@"k"] UTF8String] ?: ""; it.file = [p[@"file"] UTF8String] ?: "x.wav"; it.hide = [p[@"hide"] boolValue];
+        if ([p[@"b64"] isKindOfClass:[NSString class]]) { NSData *d = [[NSData alloc] initWithBase64EncodedString:p[@"b64"] options:0]; if (d) it.data.assign((const char *)d.bytes, d.length); }   // (v457) k "file": MIDI, the project, README
+        job->plan.push_back(it); }
     auto lastSent = std::make_shared<double>(-1);   // the export thread only
     void (^prog)(double) = [progress copy];
     job->progress = [prog, lastSent](double p) { if (p - *lastSent < .01 && p < 1) return; *lastSent = p; dispatch_async(dispatch_get_main_queue(), ^{ if (prog) prog(p); }); };

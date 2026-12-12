@@ -1222,7 +1222,7 @@ void Seq3::render(float* L, float* R, int frames) {
         std::fill(std::begin(trkPk_), std::end(trkPk_), 0.f); std::fill(std::begin(trkAcc_), std::end(trkAcc_), 0.f);   // meters: this block
         if (taps_) {   // export: every tap grows by this block (zeros where nothing plays), so all stems stay sample-aligned
             tapAt_ = taps_->fx[0].size(); const size_t nz = tapAt_ + n;
-            for (auto& t : taps_->trk) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } for (auto& t : taps_->bus) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } taps_->fx[0].resize(nz, 0.f); taps_->fx[1].resize(nz, 0.f); }
+            for (auto& t : taps_->trk) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } for (auto& t : taps_->bus) { t[0].resize(nz, 0.f); t[1].resize(nz, 0.f); } taps_->fx[0].resize(nz, 0.f); taps_->fx[1].resize(nz, 0.f); taps_->stm[0].resize(nz, 0.f); taps_->stm[1].resize(nz, 0.f); }
         // instruments into their channels
         for (int i = 0; i < kTracks; ++i) { std::memset(chL_[i].data(), 0, sizeof(float) * n); std::memset(chR_[i].data(), 0, sizeof(float) * n); }
         for (int i = 0; i < kTracks; ++i) if (isDrumT(i) && trkOn(i)) drums_[i].process(chL_[i].data(), n);
@@ -1323,7 +1323,7 @@ void Seq3::render(float* L, float* R, int frames) {
                 for (int b = 0; b < kBuses; ++b) { const float l = bus_[b].L[x] * g[b], r = bus_[b].R[x] * g[b]; pk[b] = std::max(pk[b], std::max(std::fabs(l), std::fabs(r))); ms[b] += .5f * (l * l + r * r); } }
             for (int b = 0; b < kBuses; ++b) { busPo_[b] = pk[b]; busMo_[b] += (ms[b] / n - busMo_[b]) * a; }
         }
-        if (taps_) for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float p1 = penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t), dor = orDuck_.valueAt(t) * penv_[3].at(t);   // export: the buses after their pump (web pg)
+        if (taps_) for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float p1 = duck_.valueAt(t) * penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t), dor = orDuck_.valueAt(t) * penv_[3].at(t);   // export: the buses after their pump (web pg); (v457) the synth bus with its classic duck too, as the mix has it
             taps_->bus[0][0][tapAt_ + x] = bus_[0].L[x]; taps_->bus[0][1][tapAt_ + x] = bus_[0].R[x];
             taps_->bus[1][0][tapAt_ + x] = bus_[1].L[x] * p1; taps_->bus[1][1][tapAt_ + x] = bus_[1].R[x] * p1;
             taps_->bus[2][0][tapAt_ + x] = bus_[2].L[x] * dl; taps_->bus[2][1][tapAt_ + x] = bus_[2].R[x] * dl;
@@ -1335,6 +1335,7 @@ void Seq3::render(float* L, float* R, int frames) {
         std::memcpy(tmpL_.data(), busL_.data(), sizeof(float) * n); std::memcpy(tmpR_.data(), busR_.data(), sizeof(float) * n);
         stm_.process(busL_.data(), busR_.data(), n, (double)b0 / sr_);   // Stämmor: its own bus into the dry mix (web mkBus(A.dry))
         measureAdd(tmpL_.data(), tmpR_.data(), busL_.data(), busR_.data(), n, stmPo_, stmMo_);   // meters: Stämmor's bus
+        if (taps_) for (int x = 0; x < n; ++x) { taps_->stm[0][tapAt_ + x] = busL_[x] - tmpL_[x]; taps_->stm[1][tapAt_ + x] = busR_[x] - tmpR_[x]; }   // (v457) export: Stämmor's bus as its own stem
         // live throw (web: dry -> perf -> dIn + rIn)
         for (int x = 0; x < n; ++x) { const float g = perf_.next(); if (g > 1e-5f) { dInL_[x] += busL_[x] * g; dInR_[x] += busR_[x] * g; rInL_[x] += busL_[x] * g; rInR_[x] += busR_[x] * g; } }
         // echo: dIn -> delay -> bandpass 1800 -> feedback; return to bus

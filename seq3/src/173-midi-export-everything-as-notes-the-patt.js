@@ -26,9 +26,9 @@ function midiStarter(P,pl,N){const out=[];STX_LAY.forEach(([k,l])=>{if(!P.lay[k]
       ns.forEach(n=>notes.push({t:g,d:Math.max(.25,e.l-.05),n:n+sh,v}))}
     if(notes.length)out.push({name:'starter '+l,ch:MID_CH[k],notes})});return out}
 async function midiExport(o){o=o||{};initAudio();const P=stx(),pname=((typeof curP==='function'&&curP()&&curP().name)||(document.getElementById('projName')||{}).textContent||'project').replace(/[\\/:*?"<>|]/g,'').trim()||'project';
-  const chain=(S.chain||[]).filter(v=>v>=0),song=S.song&&chain.length,bars=typeof EXP!=='undefined'&&!EXP.song&&EXP.bars?EXP.bars:4;
-  const seq=song?chain.slice():Array(Math.max(bars,P.on||o.starter?4:1)).fill(S.pat),withSt=P.on||!!o.starter,bpm=Math.round(S.bpm);
-  const files=[];const all=midiCollect(seq,withSt);if(!all.length){toast('Inget att exportera än');return}
+  const chain=(S.chain||[]).filter(v=>v>=0),song=typeof songBars==='function'&&typeof EXP!=='undefined'?!!(EXP.song&&songBars()):S.song&&chain.length,bars=typeof EXP!=='undefined'&&!EXP.song&&EXP.bars?EXP.bars:4;
+  const seq=typeof expSeq==='function'&&(song||typeof expArrOn==='function'&&expArrOn())?expSeq():song?chain.slice():Array(Math.max(bars,P.on||o.starter?4:1)).fill(S.pat),withSt=P.on||!!o.starter,bpm=Math.round(S.bpm);
+  const files=[];const all=midiCollect(seq,withSt);if(!all.length){toast('Nothing to export yet');return}
   files.push({name:pname+' – all – '+(song?'song':seq.length+' bars')+'.mid',data:midiSMF(all,bpm,pname)});
   if(withSt){const st=midiStarter(P,stxPlanCached(),64);if(st.length)files.push({name:pname+' – starter – '+STX_NN[P.root]+' '+(P.mode==='dur'?'major':'minor')+'.mid',data:midiSMF(st,bpm,pname+' starter')})}
   window.__lastMidi=files.map(f=>[f.name,f.data.length]);window.__lastMidiData=files;

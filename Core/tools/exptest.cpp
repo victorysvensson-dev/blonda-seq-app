@@ -105,6 +105,33 @@ int main(int argc, char** argv) {
         std::printf("     orbit bus rms: no pump %.4f · pump .8 %.4f (%.1f dB)\n", a0, a8, 20 * std::log10(a8 / std::max(1e-9, a0)));
         expect(a0 > .005 && 20 * std::log10(a8 / a0) < -1, "the orbit bus pumps with the kick");
     }
+    {   // v457: the package – files the page made (MIDI, project, README) go in the zip as they are; Stämmor's own bus is a stem
+        json::Value Q = P; json::Value M = json::Value::object();
+        M.at("on") = json::Value::number(1); M.at("lv") = json::Value::number(.8);
+        json::Value vs = json::Value::array(); for (int c = 0; c < 2; ++c) { json::Value ch = json::Value::array(); for (int n : {57 + c * 5, 60 + c * 5, 64 + c * 5}) ch.arr.push_back(json::Value::number(n)); vs.arr.push_back(ch); }
+        M.at("vs") = vs; json::Value snd = json::Value::object(); json::Value t = json::Value::array(), g = json::Value::array();
+        for (const char* w : {"sawtooth", "triangle", "sine"}) t.arr.push_back(json::Value::string_(w)); for (double x : {.5, .3, .2}) g.arr.push_back(json::Value::number(x));
+        snd.at("t") = t; snd.at("g") = g; M.at("snd") = snd; Q.at("_stm") = M;
+        ExportJob j; j.json = json::dump(Q); j.secs = 3; ExportItem fi; fi.k = "file"; fi.file = "pkg/midi/proj.mid"; fi.data = std::string("MThd\0\x01\xffbytes", 12);
+        j.plan = {{"stm", "pkg/stems/proj – chords.wav", false}, {"bus-sy", "pkg/stems/proj – synths.wav", false}, fi};
+        const auto f = unzip(exportZip(j, live, sr, &err)); std::vector<float> l, r; int w = 0; double stmR = 0;
+        size_t on = 0; if (f.size() == 2 + 1) { wavRead(f[0].data, l, r, w); stmR = rms(l); while (on < l.size() && std::fabs(l[on]) < 1e-4f) ++on; }
+        const bool fileOk = f.size() == 3 && f[2].name == "pkg/midi/proj.mid" && std::string(f[2].data.begin(), f[2].data.end()) == fi.data && crc32(f[2].data.data(), f[2].data.size()) == f[2].crc;
+        std::printf("     package: %zu files · Stämmor stem rms %.4f, starts at %.2f ms · extra file %s\n", f.size(), stmR, on / 48.0, fileOk ? "byte for byte" : "WRONG");
+        expect(fileOk, "the page's own files (MIDI, project, README) are in the zip byte for byte");
+        expect(stmR > .001 && on < 240, "Stämmor's own bus is its own stem (it is in no bus stem), lined up with bar 1");
+        // the group stems add up to the mix before the master chain: the bus taps + Stämmor + fx against the engine's own bus, same render
+        {   Host h; h.sampleRate = sr; h.load(j.json, &err); float bl[128], br[128]; h.render(bl, br, 128); Seq3* e = h.offlineEngine();
+            TapSink tp; std::vector<float> bus; e->setTaps(&tp); e->dbgBus = &bus; h.setPlaying(true);
+            for (int f = 0; f < (int)(2.5 * sr); f += 128) h.render(bl, br, 128);
+            e->setTaps(nullptr); e->dbgBus = nullptr;
+            double d = 0, ref = 0; const size_t n = std::min(bus.size() / 2, tp.fx[0].size());
+            for (size_t q = 0; q < n; ++q) for (int c = 0; c < 2; ++c) { double y = tp.fx[c][q] + tp.stm[c][q]; for (int b = 0; b < kBuses; ++b) y += tp.bus[b][c][q]; const double x = bus[2 * q + c]; d += (x - y) * (x - y); ref += x * x; }
+            const double snr = 10 * std::log10(ref / std::max(1e-30, d));
+            std::printf("     the group stems' sum against the bus before the master: %.1f dB apart (%zu frames)\n", snr, n);
+            expect(n > 0 && ref > 0 && snr > 100, "the group stems (buses, Stämmor, fx returns) add up to the mix before the master");
+        }
+    }
     {   // cancel
         ExportJob j2; j2.json = js; j2.secs = 60; j2.plan = job.plan; j2.progress = [&](double p) { if (p > .05) j2.cancel = true; };
         const auto z2 = exportZip(j2, live, sr, &err); expect(z2.empty(), "cancel stops the export");

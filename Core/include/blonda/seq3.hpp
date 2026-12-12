@@ -226,7 +226,7 @@ struct MidiOutEv { long long f = 0; int kind = 0, track = 0, note = 0; float vel
 // Export (offline): the stems as the web export taps them (piece 152) – each track after its fader and pan, each bus after its
 // pump (the synth bus before the kick duck), echo + space as their returns. The exporter appends every block; never set live.
 const char* trackIdOf(int i);   // the web track id ("kick" …) of track i
-struct TapSink { std::vector<float> trk[kTracks][2], bus[kBuses][2], fx[2]; };
+struct TapSink { std::vector<float> trk[kTracks][2], bus[kBuses][2], fx[2], stm[2]; };   // stm: Stämmor's own bus (web 207 mkBus into the dry mix)
 class Seq3 {
 public:
     void prepare(float sampleRate);
