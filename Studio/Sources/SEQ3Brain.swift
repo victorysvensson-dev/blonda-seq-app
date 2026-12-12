@@ -64,7 +64,8 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
         let run: () -> Void = { [weak self] in self?.press(a, completion: completion) }
         if web != nil && ready && cur == lastJSON { run(); return }
         // ny sida med STUDIO:s projekt i lagringen. Sidans localStorage byts mot en i minnet (WebKit ger inte alltid
-        // en fungerande lagring för filsidor) – med det sidan sparat förut (t.ex. vald stil) och projektet under SEQ.3:s nyckel.
+        // en fungerande lagring för filsidor) – med idéernas inställningar sidan sparat förut (blonda.duo…: stil, tonart, tempolås) och
+        // projektet under SEQ.3:s nyckel. Projektbiblioteket följer inte med: då skulle sidan öppna sitt gamla projekt i stället.
         let start = { [weak self] (mem: String) in
             guard let self else { return }
             let lit = (try? JSONSerialization.data(withJSONObject: [cur])).flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "''"
@@ -87,7 +88,7 @@ final class SEQ3Brain: NSObject, WKNavigationDelegate {
             w.load(URLRequest(url: BrainScheme.startURL))
         }
         if let old = web, ready {
-            old.evaluateJavaScript("JSON.stringify(Object.fromEntries(Object.entries(window.__studioMem||{}).filter(([k])=>k!=='blonda-seq3-glass')))") { v, _ in start((v as? String) ?? "{}") }
+            old.evaluateJavaScript("JSON.stringify(Object.fromEntries(Object.entries(window.__studioMem||{}).filter(([k])=>k.startsWith('blonda.duo'))))") { v, _ in start((v as? String) ?? "{}") }
         } else { start("{}") }
     }
 
