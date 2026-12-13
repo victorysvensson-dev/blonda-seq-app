@@ -55,7 +55,7 @@ function stySounds(P,R0,fresh){const L=P.ls;
   if(fresh){for(const l in L){const s=R0.ls&&R0.ls[l];if(s){L[l].snd=s.snd;L[l].oct=s.oct||0;L[l].lv=s.lv;L[l].len=s.len;L[l].ton=s.ton}}if(R0.ep)for(const e in R0.ep)engLoad(e,R0.ep[e])}
   const cnt={};['ack','klo','sub','luft'].forEach(l=>{const sn=L[l].snd;if(P.lay[l]&&sn&&sn.startsWith('e:'))cnt[sn]=(cnt[sn]||0)+1});
   ['ack','klo','sub','luft'].forEach(l=>{const sn=L[l].snd;if(!sn||!P.lay[l])return;
-    if(sn.startsWith('e:')){const e=sn.slice(2),lst=BIG[l]&&BIG[l][e];if(!lst||cnt[sn]>1||sRnd()>=.55)return;const cur=(R0.ep||{})[e],pn=sPk(lst.filter(x=>x!==cur));if(!pn)return;engLoad(e,pn);
+    if(sn.startsWith('e:')){const e=sn.slice(2),lst=BIG[l]&&BIG[l][e];if(!lst||cnt[sn]>1||sRnd()>=.55)return;const cur=(R0.ep||{})[e],pn=(typeof favPick==='function'&&favPick(e,l,lst))||sPk(lst.filter(x=>x!==cur));if(!pn)return;engLoad(e,pn);
       if(BIG_OCT[e+':'+l+':'+pn]!=null||BIG_OCT[e+':'+l]!=null)L[l].oct=octOf(e,l,pn)}
     else if(REAL[sn]&&sRnd()<(styCore(R0)?(l==='sub'?.15:l==='luft'?.15:.25):(l==='sub'?.3:l==='luft'?.3:.45))){L[l].snd=sPk(REAL[sn]);if(l==='ack'&&(L[l].oct||0)<-0)L[l].oct=0}
     else if(sRnd()<(styCore(R0)?.15:(l==='sub'?.2:.3))){const g=FAM.filter(g=>g.includes(sn));if(g.length){const o=sPk(g).filter(x=>x!==sn&&(l!=='sub'||['sinus','kort','808','moog'].includes(x)));if(o.length)L[l].snd=sPk(o)}}});

@@ -370,7 +370,9 @@ pattern is enough. Say what you did with the patterns.
         A.secs.forEach(x=>{const L=g[g.length-1];if(L&&!x.nm&&L.muted===(x.m||[]).join(','))L.bars+=x.bars;else g.push({name:x.nm||(L?L.name:''),from_bar:b,bars:x.bars,muted:(x.m||[]).join(','),starter:!!x.stx,loops:!!x.lp});b+=x.bars});
         return {on:!!A.on,loop:!!A.loop,total_bars:b-1,sections:g.slice(0,60)}}catch(e){return {on:false}}})(),
       starter:{on:!!P.on,key:NN[((P.root%12)+12)%12]+' '+(P.mode==='dur'?'major':'minor'),chords,progression:(()=>{try{return stxProgName(P)}catch(e){return ''}})()},
-      drums,synths,sounds,loops,stems:stemsLib,songs:[...SMP.values()].filter(x=>x.dur>20).sort((p,q)=>q.t-p.t).slice(0,12).map(x=>({id:x.id,name:x.name,seconds:Math.round(x.dur)})),engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
+      drums,synths,sounds,loops,stems:stemsLib,taste:(()=>{try{return window.__likes&&__likes.summary()}catch(e){return null}})(),
+      favourite_presets:(()=>{try{return window.FAV?FAV.all().slice(0,40).map(x=>x.ns.replace(/^eng:/,'')+' · '+String(x.key).split('/').pop().replace(/\.SerumPreset$/i,'')):[]}catch(e){return []}})(),
+      songs:[...SMP.values()].filter(x=>x.dur>20).sort((p,q)=>q.t-p.t).slice(0,12).map(x=>({id:x.id,name:x.name,seconds:Math.round(x.dur)})),engines,effects:fx,effect_types:types,free_drum_tracks:TRACKS.filter((t,i)=>!t.mel&&!ids.includes(i)).map(t=>t.id).slice(0,12)};
   }
 
   /* ---------------- the tools: what Claude may change ---------------- */

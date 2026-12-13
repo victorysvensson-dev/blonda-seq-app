@@ -14,6 +14,15 @@ const BIG_LV={mini:.75,sh101:.75,bris:.72,grime:.75,acid:.72,super:.75,fm:.6,plu
    the SH-101 lead two over its top line */
 const BIG_OCT={'mini:sub':1,'sh101:sub':1,'bris:sub:Sub moog':1,'bris:sub:Plockbas':1,'sh101:klo:Lead 101':-1,'super:luft':1};
 const octOf=(e,l,pr)=>BIG_OCT[e+':'+l+':'+pr]??BIG_OCT[e+':'+l]??0;
+/* (v466) your favourite presets (the pin in the preset browser, 256zi FAV, per engine "eng:<engine>") are picked more often:
+   when the engine plays a layer, 6 times in 10 the preset is one of your favourites that fits the layer – one of the role's
+   own presets, or one whose name says it is of that kind (bass for the sub, keys / pluck / chord / organ for the chords,
+   lead / pluck / bell / arp for the top line, pad / texture / strings for the pad). Wave's favourites (by the preset's path)
+   the same, and a Wave layer comes more often once you have favourites there. */
+const FAV_KIND={sub:['bass'],ack:['keys','pluck','chord','organ'],klo:['lead','pluck','bell','arp'],luft:['pad','texture','strings']};
+function favPick(e,l,list){try{const F=(window.FAV&&FAV.list('eng:'+e))||[];if(!F.length)return null;
+  const ok=F.filter(n=>(Array.isArray(list)&&list.includes(n))||(typeof presetType==='function'&&FAV_KIND[l]&&FAV_KIND[l].includes(presetType(n))));
+  if(ok.length&&Math.random()<.6)return ok[Math.floor(Math.random()*ok.length)]}catch(err){globalThis.__el&&globalThis.__el(err)}return null}
 function engLoad(e,name){try{if(!name)return;
   if(e==='bris'&&typeof BR_PRE!=='undefined'){const p=BR_PRE.find(x=>x[1]===name);if(!p)return;Object.assign(engE('bris'),JSON.parse(JSON.stringify(BR_DEF)),p[2])}
   else if(e==='mini'||e==='sh101'){const C=e==='mini'?window.__mini:window.__sh101,p=C&&C.pre&&C.pre.find(x=>x[0]===name);if(!p)return;Object.assign(engE(e),ENG_DEF_OF(e),p[1]);if(!S.clP)S.clP={};S.clP[e]={...(S.clP[e]||{}),n:p[0]}}
@@ -34,7 +43,7 @@ function bigSounds(P,sty,p){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
     const e=wpick(okE,fav);if(!e)return;used.add(e);got.push([l,e])});
   /* never an idea without a big synth: if the dice gave none, the bass or the chords get one */
   if(!got.length){const l=['sub','ack'].find(l=>P.lay[l]&&free(l));if(l){const okE=Object.keys(BIG[l]),fav=((st.eng||{})[ROLE_TRK[l]]||[]).filter(e=>okE.includes(e));const e=wpick(okE,fav);used.add(e);got.push([l,e])}}
-  got.forEach(([l,e])=>{const id=ROLE_TRK[l],pre=BIG[l][e];L[l].snd='e:'+e;L[l].ch=id;S.inst[id]=e;L[l].lv=BIG_LV[e]||.7;const pn=pre?pk(pre):null;L[l].oct=octOf(e,l,pn);if(pn)engLoad(e,pn)});
+  got.forEach(([l,e])=>{const id=ROLE_TRK[l],pre=BIG[l][e];L[l].snd='e:'+e;L[l].ch=id;S.inst[id]=e;L[l].lv=BIG_LV[e]||.7;const pn=favPick(e,l,pre)||(pre?pk(pre):null);L[l].oct=octOf(e,l,pn);if(pn)engLoad(e,pn)});
   engRefresh();return got.map(([l,e])=>e)}
 /* (v464) Wave: in the app, once the Serum folder has been read, a layer of a new idea now and then gets a Serum 2 preset of its
    own kind (bass for the sub, keys / pluck / chord / organ for the chords, lead / pluck / bell / arp for the top line, pad /
@@ -46,9 +55,9 @@ function waveLayers(P,prob){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
   try{const W=window.__wave;if(W&&W.st&&!W.st.idx&&W.index)W.index();
     if(!(W&&W.st&&Array.isArray(W.st.idx)&&W.st.idx.length&&typeof presetType==='function'))return out;
     const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
-    const KIND={sub:['bass'],ack:['keys','pluck','chord','organ'],klo:['lead','pluck','bell','arp'],luft:['pad','texture','strings']};
+    const KIND=FAV_KIND,FW=(window.FAV&&FAV.list('eng:wave'))||[];if(FW.length)prob=Math.min(.6,prob+.15);
     ['sub','ack','luft','klo'].sort(()=>R()-.5).forEach(l=>{if(out.length>=2||!P.lay[l]||!L[l]||!free(l)||R()>=prob)return;
-      const pool=W.st.idx.filter(f=>KIND[l].includes(presetType(f.name)));if(!pool.length)return;const f=pk(pool),id=ROLE_TRK[l];
+      const pool=W.st.idx.filter(f=>KIND[l].includes(presetType(f.name)));if(!pool.length)return;const fp=pool.filter(f=>FW.includes(f.rel)),f=fp.length&&R()<.6?pk(fp):pk(pool),id=ROLE_TRK[l];
       L[l].snd='e:wave';L[l].ch=id;S.inst[id]='wave';if(!S.wv)S.wv={};S.wv[id]={rel:f.rel,name:f.name,c:{}};L[l].lv=.75;L[l].oct=0;out.push(f.name);
       const k=W.MEL_IDS.indexOf(id);if(k>=0)W.load(k,f.rel)});
     if(out.length){if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn)__natSetOn(true);engRefresh()}}catch(err){globalThis.__el&&globalThis.__el(err)}
