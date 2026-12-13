@@ -142,6 +142,10 @@ public:
     void renderTrack(int track, float* L, float* R, int n) {
         for (auto& v : v_) if (v.on && v.trk == track) runVoice(v, L, R, n);
     }
+    // (v468) the voices of one channel that one track started (Orbit's sound channels)
+    void renderTrackCh(int track, int ch, float* L, float* R, int n) {
+        for (auto& v : v_) if (v.on && v.trk == track && v.ch == ch) runVoice(v, L, R, n);
+    }
     void advance(int n) { now_ += n; }
     // all channels into one pair
     void process(float* L, float* R, int n) { for (int c = 0; c < kCh; ++c) render(c, L, R, n); advance(n); }

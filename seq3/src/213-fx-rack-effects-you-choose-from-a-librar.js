@@ -100,10 +100,12 @@
      strip between its make-up gain and its pump / fader, like inserts on a desk). A rack that was never used leaves the wiring
      exactly as it was. */
   /* (v435) 'l:0'..'l:3': each loop slot's own channel (118 loopCh), saved in S.tfx['@lp1'..'@lp4'].rack */
-  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id),'b:lp','l:0','l:1','l:2','l:3'];
+  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id),'b:lp','l:0','l:1','l:2','l:3','b:or','o:0','o:1','o:2','o:3','o:4','o:5','o:6','o:7'];
+  /* (v468) 'b:or': Orbit's bus (S.tfx['@or'].rack, after its mute) · 'o:0'..'o:7': each Orbit sound's own channel (S.tfx['@or1'..'@or8'].rack), piece 233b */
+  const orK=tg=>/^o:[0-7]$/.test(tg)?+tg[2]:-1;
   const lpK=tg=>/^l:[0-3]$/.test(tg)?+tg[2]:-1;
-  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg==='b:lp'?'@lp':lpK(tg)>=0?'@lp'+(lpK(tg)+1):tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
-  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;if(tg==='b:lp')return [loopOut(),loopPost()];if(lpK(tg)>=0){const c=loopCh(lpK(tg));return [c.in,c.post]}const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
+  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg==='b:lp'?'@lp':lpK(tg)>=0?'@lp'+(lpK(tg)+1):tg==='b:or'?'@or':orK(tg)>=0?'@or'+(orK(tg)+1):tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
+  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;if(tg==='b:lp')return [loopOut(),loopPost()];if(lpK(tg)>=0){const c=loopCh(lpK(tg));return [c.in,c.post]}if(tg==='b:or'||orK(tg)>=0)return window.__orbx?__orbx.io(tg):null;const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
   const sk=tg=>arrOf(tg).map(e=>e.id+e.t).join(','),lastS={};
   function rebuild(tg){if(tg==null){TG().forEach(rebuild);return}const io=ioOf(tg);if(!io)return;loadW();const rack=arrOf(tg),[I,O]=io;
     const ids=new Set(rack.map(e=>e.id));for(const [id,n] of NODES)if(n.tg===tg&&!ids.has(id)){kill(n);NODES.delete(id)}
@@ -150,18 +152,18 @@
     if(want.length!==have.length||want.some((x,i)=>x!==have[i]))want.forEach(x=>grid.appendChild(x))}
   /* ---------- the fx tab in the mastering window ---------- */
   let pane=null,lib=null,chainEl=null,tgEl=null,libOpen=false,curT='m';
-  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':lpK(tg)>=0?'loop '+(lpK(tg)+1):(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
+  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':lpK(tg)>=0?'loop '+(lpK(tg)+1):tg==='b:or'?'orbit':orK(tg)>=0?'orbit · '+(window.__orbx?__orbx.name(orK(tg)):'').toLowerCase():(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
   if(window.__pqOv){pane=__pqOv.addTab('fx','fx',()=>paintWin(true));
     pane.innerHTML='<div class="rk-tg"></div><div class="rk-chain"></div><div class="rk-lib" hidden></div>';chainEl=pane.querySelector('.rk-chain');lib=pane.querySelector('.rk-lib');tgEl=pane.querySelector('.rk-tg');
     tgEl.addEventListener('click',ev=>{const b=ev.target.closest('button[data-tg]');if(!b)return;curT=b.dataset.tg;libOpen=!arrOf(curT).length;paintWin(true)});
     lib.innerHTML=Object.keys(CAT).map(c=>`<div class="rk-cat" style="--cc:${CAT[c].c}"><b>${CAT[c].n}</b>${ORDER.filter(t=>DEFS[t].cat===c).map(t=>`<button data-t="${t}">${DEFS[t].n}</button>`).join('')}</div>`).join('');
     lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const A2=arrOf(curT);if(A2.length>=MAX){toast('Max '+MAX+' effects');return}initAudio();const t=b.dataset.t,e={id:uid(),t,on:1,p:defP(t)};A2.push(e);libOpen=false;changed(e,true,curT);paintWin(true);toast(DEFS[t].n+' · '+tgName(curT))})}
   /* (v390) the mixer's insert slots and their knobs use the rack directly */
-  window.__rk={arrOf,DEFS,CAT,changed,fmt,openWin:(...a)=>openWin(...a)};
+  window.__rk={arrOf,DEFS,CAT,changed,fmt,rebuild,openWin:(...a)=>openWin(...a)};
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
     const lpOn=(Array.isArray(S.loops)&&S.loops.some(l=>l&&(l.id||l.sid||l.name)))||arrOf('b:lp').length||curT==='b:lp';
-    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[]),...[0,1,2,3].filter(k=>(S.loops&&S.loops[k]&&S.loops[k].sid)||arrOf('l:'+k).length||curT==='l:'+k).map(k=>'l:'+k)].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
+    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[]),...[0,1,2,3].filter(k=>(S.loops&&S.loops[k]&&S.loops[k].sid)||arrOf('l:'+k).length||curT==='l:'+k).map(k=>'l:'+k),...(()=>{const on=!!(window.__orbx&&__orbx.active());return ['b:or',...[0,1,2,3,4,5,6,7].map(c=>'o:'+c)].filter(t=>on||arrOf(t).length||curT===t)})()].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
     if(full){chainEl.innerHTML='';rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
         card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');

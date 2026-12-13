@@ -28,7 +28,8 @@
 namespace blonda {
 
 constexpr int kTracks = 24, kSteps = 16, kPatterns = 4;
-constexpr int kRacks = kTracks + 6, kLoopRack = kTracks + 1, kLoopSlotRack = kTracks + 2;   // FX racks: 0 master, 1 + i channel i, kLoopRack the loops (v426, web 'b:lp'), kLoopSlotRack + k loop slot k's own channel (v435, web 'l:k', S.tfx['@lp<k+1>'])
+constexpr int kRacks = kTracks + 15, kLoopRack = kTracks + 1, kLoopSlotRack = kTracks + 2, kOrbRack = kTracks + 6, kOrbSlotRack = kTracks + 7;   // (v468) kOrbRack Orbit's bus rack (web 'b:or', S.tfx['@or']), kOrbSlotRack + c Orbit sound c's own channel (web 'o:c', S.tfx['@or<c+1>'])
+//   // FX racks: 0 master, 1 + i channel i, kLoopRack the loops (v426, web 'b:lp'), kLoopSlotRack + k loop slot k's own channel (v435, web 'l:k', S.tfx['@lp<k+1>'])
 // the web layout (v213+): drums 0–5 and 10–19, synths 6–9 and 20–23. Synth arrays use the synth index k (0–7);
 // drum-side arrays are sized kTracks and indexed by the track itself.
 constexpr int kMel = 8;
@@ -54,7 +55,8 @@ struct MasterParams { float filter = 0, echo = .38f, space = .4f, drive = .12f, 
 struct PumpParams { int src = 0; int rate = 4; float shape = -1, rel = -1, amt = 0; };   // src 0 = follow kick, 1 = beat (every `rate` 16ths); shape/rel -1 = classic (web null); amt: loopar (synth uses master.pump)
 struct BusParams { float lv = 1, filter = 0, drive = 0, glue = 0; int mute = 0, solo = 0; PumpParams pump; };
 constexpr int kBuses = 4;
-constexpr int kExtraMeters = 12 + 4 * 17 + 8;   // (v435) + the four loop channels' peak and rms (80 + 2k, 81 + 2k); Seq3::extraMeters: see there (v403: + the master rack's first four effects, type then 16 values)
+constexpr int kExtraMeters = 12 + 4 * 17 + 8 + 16;   // (v468) + Orbit's eight sound channels' peak and rms (88 + 2c, 89 + 2c)
+//   // (v435) + the four loop channels' peak and rms (80 + 2k, 81 + 2k); Seq3::extraMeters: see there (v403: + the master rack's first four effects, type then 16 values)
 static const char* const kBusIds[kBuses] = {"dr", "sy", "lp", "or"};
 struct FxParams { bool echoOn = true; float echoFb = .38f, echoTime = .75f; bool spaceOn = true; float spaceSize = 2.6f; bool tapeOn = true; float tapeColor = .75f;
                   bool crushOn = false; float crushBits = 6, crushMix = .4f; };
@@ -122,7 +124,8 @@ struct Project {
     // Orbit (web 233b, v338): DUNK's eight channels played by their own rings, not through the pattern.
     // s: 0 off / 1 hit / 2 accent; l: the ring's length; lc: low cut Hz (<= 20.5 off); lv: level; mute: S.orb.mu or a solo elsewhere (_orbMute)
     struct Orbit { bool any = false; uint8_t s[8][16]{}; int l[8] = {16, 16, 16, 16, 16, 16, 16, 16}; float lc = 20, lv = 1; bool mute = false;
-                   int fe = 0; bool fh = false; } orb;   // fill (v350): fe = a fill in the last beat of every fe-th bar (0 off), fh = the fill button held
+                   int fe = 0; bool fh = false;
+                   float chV[8] = {1, 1, 1, 1, 1, 1, 1, 1}, chP[8]{}; bool chOn[8] = {true, true, true, true, true, true, true, true}; } orb;   // (v468) each sound's own channel: S.orb.ch[c] = {v, p, m}, on = the page's _orbOn (mute + solo 60–67)   // fill (v350): fe = a fill in the last beat of every fe-th bar (0 off), fh = the fill button held
     int trkND = 10, trkNS = 4;   // web S.trk: how many drum / synth tracks are in use (the rest are silent)
     bool loadJSON(const std::string& text, std::string* err = nullptr);   // the web version's S object
     // writes the project back in the web format; fields the app does not model are kept from `base` (the loaded file)
@@ -403,6 +406,7 @@ private:
     dunk::Dunk dunk_; std::array<int, kTracks> dunkCh_{}; std::array<bool, kTracks> dunkTail_{}; std::array<long long, kTracks> dunkAud_{}; std::vector<float> audL_, audR_;
     // Orbit (web 233b): its voices (DUNK track id kOrbT) → highpass (web BiquadFilter, Q −3.0103 dB) → level → mute → the drum bus
     static constexpr int kOrbT = kTracks + 1;
+    std::array<std::vector<float>, 8> ocL_, ocR_; std::array<Smoother, 8> ocV_, ocP_, ocG_; float ocPk_[8] = {}, ocMs_[8] = {};   // (v468) Orbit's sound channels (web 233b OB.ch[c]: rack → level → pan → mute / solo)
     std::vector<float> orbL_, orbR_; double orbZ_[2][2]{}, orbF_ = 1, orbFc_ = -1, orbC_[5]{1, 0, 0, 0, 0}; float orbLv_ = 1, orbMu_ = 1;
     void renderOrbit(int n);
     std::array<Strip, kTracks> strips_;
@@ -485,6 +489,7 @@ private:
         x[4] = db(comp_.reduction()); x[5] = db(lim_.reduction()); for (int b = 0; b < 3; ++b) x[6 + b] = db(mb_.cp[b].reduction());
         const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); x[11] = orDuck_.valueAt(t) * penv_[3].at(t);
         for (int k = 0; k < 4; ++k) { x[80 + 2 * k] = lsPk_[k]; x[81 + 2 * k] = std::sqrt(std::max(0.f, lsMs_[k])); }
+        for (int c = 0; c < 8; ++c) { x[88 + 2 * c] = ocPk_[c]; x[89 + 2 * c] = std::sqrt(std::max(0.f, ocMs_[c])); }   // (v468) Orbit's sound channels
         for (int s = 0; s < 4; ++s) { float* o = x + 12 + s * 17; const FxRack* R = rack_[0]; if (R && s < R->n && R->fx[s]) { o[0] = (float)R->fx[s]->type(); R->fx[s]->meter(o + 1); } else { o[0] = -1; for (int i = 1; i < 17; ++i) o[i] = 0; } } }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain, A.buses.or.pg.gain
     private: float stxPo_ = 0, stxMo_ = 0, stmPo_ = 0, stmMo_ = 0;
     std::array<std::vector<float>, 4> lsL_, lsR_; std::array<Smoother, 4> lsPan_, lsGate_; float lsPk_[4] = {}, lsMs_[4] = {};   // (v435) the loop slots' own channels (web 118 loopCh)

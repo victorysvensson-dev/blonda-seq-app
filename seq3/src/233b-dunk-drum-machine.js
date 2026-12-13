@@ -199,13 +199,28 @@
   const ost=()=>{let o=S.orb;if(!o||typeof o!=='object'||!Array.isArray(o.r)||o.r.length!==8)o=S.orb={r:MAP.map(()=>({s:Array(16).fill(0),l:16,rot:0})),lc:20,lv:1,mu:0,v:'c',sty:0,fe:0};
     for(let c=0;c<8;c++){let R=o.r[c];if(!R||typeof R!=='object')R=o.r[c]={};if(!Array.isArray(R.s))R.s=[];for(let k=0;k<16;k++)R.s[k]=Math.max(0,Math.min(2,R.s[k]|0));R.s.length=16;
       R.l=Math.max(1,Math.min(16,(R.l|0)||16));R.rot=R.rot|0}
+    if(!Array.isArray(o.ch))o.ch=[];for(let c=0;c<8;c++){const C=o.ch[c]&&typeof o.ch[c]==='object'?o.ch[c]:(o.ch[c]={});C.v=Math.max(0,Math.min(2,C.v==null||!isFinite(+C.v)?1:+C.v));C.p=Math.max(-1,Math.min(1,+C.p||0));C.m=C.m?1:0}o.ch.length=8;   /* (v468) each sound's own channel */
     o.lc=Math.max(20,Math.min(2000,+o.lc||20));o.lv=Math.max(0,Math.min(1.5,o.lv==null||!isFinite(+o.lv)?1:+o.lv));o.mu=o.mu?1:0;o.v=o.v==='e'?'e':'c';o.sty=Math.max(0,o.sty|0);return o};
-  const orbClosed=()=>{const o=S.orb;return !!(o&&o.mu)||(typeof anySolo==='function'&&anySolo()&&!soloOn(OSOLO))};
+  /* (v468) every Orbit sound has its own mixer channel: S.orb.ch[c] = {v: level 0–2 (1 = 0 dB), p: pan, m: mute}, solo S.solos[60 + c].
+     A sound's solo keeps Orbit open and silences the tracks, the loops and the other sounds (as a loop channel's solo, 256zd). */
+  const OCS=60,orbSoloAny=()=>{for(let c=0;c<8;c++)if(typeof soloOn==='function'&&soloOn(OCS+c))return true;return false};
+  const chOn=c=>{const o=S.orb,C=o&&Array.isArray(o.ch)&&o.ch[c];return !(C&&C.m)&&(!orbSoloAny()||soloOn(OCS+c))};
+  const orbClosed=()=>{const o=S.orb;return !!(o&&o.mu)||(typeof anySolo==='function'&&anySolo()&&!soloOn(OSOLO)&&!orbSoloAny())};
+  const orbKey=()=>{const o=S.orb;if(!o)return '';return o.lc+'/'+o.lv+'/'+JSON.stringify(o.ch||null)+'/'+[0,1,2,3,4,5,6,7].map(c=>chOn(c)?1:0).join('')};
   let OB=null;
   function orbBus(){if(!ctx||!A||!A.buses||!A.buses.or)return null;if(OB&&OB.ctx===ctx)return OB;
-    const inp=ctx.createGain(),hp=ctx.createBiquadFilter(),lv=ctx.createGain(),mu=ctx.createGain();hp.type='highpass';hp.Q.value=-3.0103;   /* Q in dB: Butterworth */
-    inp.connect(hp);hp.connect(lv);lv.connect(mu);mu.connect(A.buses.or.in);OB={ctx,inp,hp,lv,mu,closed:null,key:''};orbApply(true);return OB}
-  function orbApply(now){if(!OB||OB.ctx!==ctx)return;const o=ost(),t=ctx.currentTime,f=o.lc<=20.5?1:o.lc,cl=orbClosed();OB.closed=cl;OB.key=o.lc+'/'+o.lv;
+    const inp=ctx.createGain(),hp=ctx.createBiquadFilter(),lv=ctx.createGain(),mu=ctx.createGain(),rk=ctx.createGain(),post=ctx.createGain();hp.type='highpass';hp.Q.value=-3.0103;   /* Q in dB: Butterworth */
+    /* (v468) mute → rk … post: Orbit's bus rack ('b:or', 213) sits between them; each sound: in … post ('o:c' rack) → level → pan → gate → inp */
+    inp.connect(hp);hp.connect(lv);lv.connect(mu);mu.connect(rk);rk.connect(post);post.connect(A.buses.or.in);
+    const ch=MAP.map(()=>{const x={in:ctx.createGain(),post:ctx.createGain(),vol:ctx.createGain(),pan:ctx.createStereoPanner(),gate:ctx.createGain(),an:ctx.createAnalyser()};x.an.fftSize=512;
+      x.in.connect(x.post);x.post.connect(x.vol);x.vol.connect(x.pan);x.pan.connect(x.gate);x.gate.connect(inp);x.gate.connect(x.an);return x});
+    ch.forEach((x,c)=>x.an.__tap='o'+c);   /* in the app the engine's channel meters stand in (234c) */
+    OB={ctx,inp,hp,lv,mu,rk,post,ch,closed:null,key:''};orbApply(true);
+    try{const r=window.__rk;if(r&&r.rebuild)['b:or',...MAP.map((_,c)=>'o:'+c)].forEach(t=>r.rebuild(t))}catch(e){globalThis.__el&&globalThis.__el(e)}
+    return OB}
+  function orbApply(now){if(!OB||OB.ctx!==ctx)return;const o=ost(),t=ctx.currentTime,f=o.lc<=20.5?1:o.lc,cl=orbClosed();OB.closed=cl;OB.key=orbKey();
+    OB.ch.forEach((x,c)=>{const C=o.ch[c],g=chOn(c)?1:0;if(now){x.vol.gain.value=C.v;x.pan.pan.value=C.p;x.gate.gain.value=g}
+      else{x.vol.gain.setTargetAtTime(C.v,t,.015);x.pan.pan.setTargetAtTime(C.p,t,.015);x.gate.gain.setTargetAtTime(g,t,.015)}});
     if(now){OB.hp.frequency.value=f;OB.lv.gain.value=o.lv;OB.mu.gain.value=cl?0:1}
     else{OB.hp.frequency.setTargetAtTime(f,t,.02);OB.lv.gain.setTargetAtTime(o.lv,t,.02);OB.mu.gain.setTargetAtTime(cl?0:1,t,.015)}}
   /* the page's sequencer calls this on every 16th (piece 110): g = the global step, t0 = its time before swing */
@@ -227,9 +242,15 @@
   window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;if(o.fh&&!FHELD){o.fh=0;save()}const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
     if(!orbClosed())orbHits(o,g).forEach(([c,v,f])=>OLIT.push([c,t+f*sd]));if(OLIT.length>256)OLIT.splice(0,OLIT.length-256);   /* (v467) the pads and rings light when their sound plays (web and native) */
     if(nat)return;   /* native audio: the engine plays the rings (and the fills) itself */
-    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.inp));
+    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.ch[c].in));
     if(orbFill(o,g)&&body&&!(g%4)){const fb=body.querySelector('.ob-fh');if(fb){fb.classList.add('hit');setTimeout(()=>fb.classList.remove('hit'),Math.max(60,(t-ctx.currentTime)*1000+sd*4000))}}};
   window.__orbClosed=orbClosed;
+  /* (v468) for the mixer's Orbit channels (256zk), the fx racks (213) and the native engine (234c) */
+  window.__orbx={OCOL:null,OCS,chOn,orbSoloAny,ost,name:c=>{const n=String(((st().p||[])[c]||{}).name||CHN[c]);return /^tom$/i.test(n.trim())?n.trim()+'s':n},   /* 'tom' alone reads as Swedish 'empty' to the word list */apply:()=>{try{initAudio();orbBus();orbApply()}catch(e){globalThis.__el&&globalThis.__el(e)}},
+    io:tg=>{const b=orbBus();if(!b)return null;if(tg==='b:or')return [b.rk,b.post];const c=/^o:[0-7]$/.test(tg)?+tg[2]:-1;return c<0?null:[b.ch[c].in,b.ch[c].post]},
+    an:c=>{const b=OB&&OB.ctx===ctx?OB:null;return b?b.ch[c].an:null},onArr:()=>[0,1,2,3,4,5,6,7].map(c=>chOn(c)?1:0),
+    active:()=>{const o=S.orb;return !!(o&&Array.isArray(o.r)&&o.r.some(R=>R&&Array.isArray(R.s)&&R.s.slice(0,R.l||16).some(Boolean)))},
+    select:c=>{try{selSound(c)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
   /* (v339) the drum map, MIDI channel 10 (C3 = 60): A0 B0 C1 D1 = patterns A–D · F1–C2 = Orbit's eight sounds · C3–B3 = the selected
      Orbit sound played chromatically (C3 its own pitch) · C4 and up = the pattern's drum tracks in order (as their pads, recorded with ● ▶).
      Returns true when the note is the map's. Note offs are taken too (the sounds are one-shots). */
@@ -241,7 +262,7 @@
     if(typeof hitPad==='function')hitPad(i,vel);return true};
   function orbPlay(c,vel,tune,t){try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;const at=t!=null?Math.max(ctx.currentTime,t):ctx.currentTime+.005;
     if(globalThis.__natDunk&&globalThis.__natDunk(c,-1,vel,tune,Math.max(0,at-ctx.currentTime-.005)))return;   /* native audio: the engine plays it (dl: how far ahead) */
-    const b=orbBus();if(b)voice(c,at,vel,tune?{tune}:null,b.inp)}
+    const b=orbBus();if(b)voice(c,at,vel,tune?{tune}:null,b.ch[c].in)}
   const isOn=()=>MAP.some(id=>String((S.dk||{})[id]||'').startsWith('dk:'));
   function setOn(on){const d=st();if(on===isOn())return;d.on=on;
     /* channels 7 and 8 (toms, rim) are drum tracks 7–8: a project with only 6 drum tracks gets them back, or they would stay silent */
@@ -260,7 +281,7 @@
   /* (v338) a pad or a ring tapped: the channel into Orbit's own bus (its low cut, level and mute) */
   const audition=c=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;
     if(globalThis.__natDunk&&globalThis.__natDunk(c,-1))return;   /* native audio: the engine plays it (the page's audio is suspended) */
-    const b=orbBus();if(b)voice(c,ctx.currentTime+.015,.9,null,b.inp)};
+    const b=orbBus();if(b)voice(c,ctx.currentTime+.015,.9,null,b.ch[c].in)};
   let sig='';const sigNow=()=>{const d=st();return JSON.stringify([d.kit,d.p,d.fat,d.sel,S.orb||null])};
   let dirty=false;const touch=()=>{if(!dirty){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}dirty=true}};const settle=()=>{dirty=false;sig=sigNow();try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}};
   const LOG=(a,b)=>({toN:v=>Math.log(Math.max(a,v)/a)/Math.log(b/a),fromN:u=>a*Math.pow(b/a,u)});
@@ -343,7 +364,7 @@
     fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;let txt='';try{txt=await f.text()}catch(e){globalThis.__el&&globalThis.__el(e)}importText(txt,f.name)};
     paint();moves();sig=sigNow();keepScroll()}
   /* ---------------- (v338) Orbit: the circle ---------------- */
-  const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];
+  const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];window.__orbx.OCOL=OCOL;
   const OKEY=['F1','F#1','G1','G#1','A1','A#1','B1','C2'];   /* (v339) the drum map on MIDI channel 10 (C3 = 60) */
   const GRIP='<svg viewBox="0 0 14 9" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="12" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/></svg>';
   /* (v340) note repeat on Orbit's pads, as the Pads module's (piece 221): hold a pad and it plays at the rate, on the grid while
@@ -431,7 +452,7 @@
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?1.35:1.12)+2.6,0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
-  (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==S.orb.lc+'/'+S.orb.lv)))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
+  (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==orbKey())))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
   /* ---------------- (v338) Orbit: the generator ---------------- */
   const STYLES=[...GROOVES.map(g=>g[0]),'Euclid'];
   const rr=()=>Math.random(),pk=a=>a[Math.floor(rr()*a.length)%a.length],clp=(v,a,b)=>Math.max(a,Math.min(b,v));

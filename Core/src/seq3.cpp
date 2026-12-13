@@ -243,6 +243,8 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     rackOf(S["master"]["rack"], racks[0]); for (int i = 0; i < kTracks; ++i) rackOf(S["tfx"][kTrackIds[i]]["rack"], racks[1 + i]);
     rackOf(S["tfx"]["@lp"]["rack"], racks[kLoopRack]);   // (v426) the loops' rack (web 213 'b:lp')
     for (int k = 0; k < 4; ++k) rackOf(S["tfx"]["@lp" + std::to_string(k + 1)]["rack"], racks[kLoopSlotRack + k]);   // (v435) each loop slot's own rack (web 213 'l:k')
+    rackOf(S["tfx"]["@or"]["rack"], racks[kOrbRack]);   // (v468) Orbit's bus rack (web 213 'b:or')
+    for (int c = 0; c < 8; ++c) rackOf(S["tfx"]["@or" + std::to_string(c + 1)]["rack"], racks[kOrbSlotRack + c]);   // (v468) each Orbit sound's own rack (web 213 'o:c')
     gxEx.fill(false); gxExStx = gxExLp = false;
     if (S["gxEx"].type == json::Value::Object) for (const auto& kv : S["gxEx"].obj) { if (!(kv.second.type == json::Value::Number ? kv.second.num != 0 : kv.second.type == json::Value::Bool ? kv.second.b : false)) continue;
         if (kv.first == "@stx") gxExStx = true; else if (kv.first == "@lp") gxExLp = true; else for (int i = 0; i < kTracks; ++i) if (kv.first == kTrackIds[i]) gxEx[i] = true; }
@@ -301,6 +303,8 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             orb.lc = (float)std::max(20.0, std::min(2000.0, O["lc"].numOr(20))); orb.lv = (float)std::max(0.0, std::min(1.5, O["lv"].numOr(1)));
             orb.mute = S["_orbMute"].type == json::Value::Number ? S["_orbMute"].numOr(0) != 0 : O["mu"].numOr(0) != 0;
             orb.fe = std::max(0, std::min(16, (int)O["fe"].numOr(0))); orb.fh = O["fh"].numOr(0) != 0;
+            for (int c = 0; c < 8; ++c) { const json::Value& C = O["ch"][c]; orb.chV[c] = (float)std::max(0.0, std::min(2.0, C["v"].numOr(1))); orb.chP[c] = clampf((float)C["p"].numOr(0), -1, 1);
+                orb.chOn[c] = S["_orbOn"][c].type == json::Value::Number ? S["_orbOn"][c].numOr(1) != 0 : C["m"].numOr(0) == 0; }   // (v468) the page works out mute + solo (60–67) into _orbOn
         }
     }
     trkND = std::max(6, std::min(16, (int)S["trk"]["nd"].numOr(10))); trkNS = std::max(4, std::min(8, (int)S["trk"]["ns"].numOr(4)));
@@ -438,7 +442,8 @@ void Seq3::prepare(float sampleRate) {
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
     audL_.assign(maxB, 0); audR_.assign(maxB, 0); dunkAud_.fill(0);
-    orbL_.assign(maxB, 0); orbR_.assign(maxB, 0); std::memset(orbZ_, 0, sizeof orbZ_); orbF_ = 1; orbFc_ = -1;
+    orbL_.assign(maxB, 0); orbR_.assign(maxB, 0); for (int c = 0; c < 8; ++c) { ocL_[c].assign(maxB, 0); ocR_[c].assign(maxB, 0); ocV_[c].setTau(.015f, sr_); ocP_[c].setTau(.015f, sr_); ocG_[c].setTau(.015f, sr_);
+        ocV_[c].snap(P_.orb.chV[c]); ocP_[c].snap(P_.orb.chP[c]); ocG_[c].snap(P_.orb.chOn[c] ? 1.f : 0.f); ocPk_[c] = ocMs_[c] = 0; } std::memset(orbZ_, 0, sizeof orbZ_); orbF_ = 1; orbFc_ = -1;
     orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f;
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
     for (auto& b : bus_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
@@ -488,6 +493,7 @@ Convolver* Seq3::swapReverb(Convolver* c) {
 void Seq3::load(const Project& p) {
     for (int k = 0; k < kMel; ++k) releaseHeld(k, true);   // (v434) another project: a key still down would ring on forever (its note-off would go to the new project's engine)
     P_ = p; playing_ = false; evq_.clear(); for (auto& e : penv_) e.clear();
+    for (int c = 0; c < 8; ++c) { ocV_[c].snap(P_.orb.chV[c]); ocP_[c].snap(P_.orb.chP[c]); ocG_[c].snap(P_.orb.chOn[c] ? 1.f : 0.f); }   // (v468) Orbit's sound channels too
     orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f; orbF_ = P_.orb.lc <= 20.5f ? 1 : P_.orb.lc; orbFc_ = -1;   // Orbit: a loaded project starts at its values (web: set when its bus is made)
     for (int i = 0; i < kTracks; ++i) reg_[i] = regionFor(P_, i);
     for (int k = 0; k < kMel; ++k) { mot_[k].reset(); motN_[k] = 0; for (int q = 0; q < bris::kNumParams; ++q) mot_[k].setParam(q, P_.motor[k].vals[q]); }
@@ -520,7 +526,8 @@ void Seq3::adopt(Project& np) {
 
 // applyAll(): push parameters to the smoothers (time constants like the web's setTargetAtTime calls)
 void Seq3::applyParams() {
-    for (int k = 0; k < 4; ++k) { lsPan_[k].target = P_.loops[k].pan; lsGate_[k].target = loopSlotOn(k) ? 1.f : 0.f; }   // (v435) the loop channels (web 118 loopChApply: setTargetAtTime .015)
+    for (int k = 0; k < 4; ++k) { lsPan_[k].target = P_.loops[k].pan; lsGate_[k].target = loopSlotOn(k) ? 1.f : 0.f; }
+    for (int c = 0; c < 8; ++c) { ocV_[c].target = P_.orb.chV[c]; ocP_[c].target = P_.orb.chP[c]; ocG_[c].target = P_.orb.chOn[c] ? 1.f : 0.f; }   // (v468) Orbit's sound channels (web orbApply: setTargetAtTime .015)   // (v435) the loop channels (web 118 loopChApply: setTargetAtTime .015)
     stm_.set(P_.stm, (double)frame_ / sr_);   // Stämmor's knobs, on / off, mute / solo
     for (int i = 0; i < kTracks; ++i) {
         Strip& s = strips_[i]; const TrackParams& p = P_.params[i]; const TrackFX& F = P_.tfx[i];
@@ -762,7 +769,17 @@ void Seq3::measureAdd(const float* L0, const float* R0, const float* L1, const f
 }
 void Seq3::renderOrbit(int n) {
     std::memset(orbL_.data(), 0, sizeof(float) * n); std::memset(orbR_.data(), 0, sizeof(float) * n);
-    dunk_.renderTrack(kOrbT, orbL_.data(), orbR_.data(), n);
+    // (v468) each sound on its own channel, as web 233b OB.ch[c]: its rack ('o:c') → level → pan (StereoPanner) → mute / solo gate → the sum
+    const float ka = 1.f - std::exp(-(float)n / (.05f * sr_));
+    for (int c = 0; c < 8; ++c) {
+        float* l = ocL_[c].data(); float* r = ocR_[c].data(); std::memset(l, 0, sizeof(float) * n); std::memset(r, 0, sizeof(float) * n);
+        dunk_.renderTrackCh(kOrbT, c, l, r, n);
+        if (rack_[kOrbSlotRack + c] && rack_[kOrbSlotRack + c]->n > 0) rack_[kOrbSlotRack + c]->process(l, r, n);
+        float pk = 0, q = 0;
+        for (int x = 0; x < n; ++x) { const float v = ocV_[c].next(), p = ocP_[c].next(), g = ocG_[c].next(); float a = l[x] * v, b = r[x] * v; panStereo(a, b, p); a *= g; b *= g;
+            orbL_[x] += a; orbR_[x] += b; pk = std::max(pk, std::max(std::fabs(a), std::fabs(b))); q += .5f * (a * a + b * b); }
+        ocPk_[c] = std::max(ocPk_[c] * .9f, pk); ocMs_[c] += (q / std::max(1, n) - ocMs_[c]) * ka;
+    }
     // web: setTargetAtTime(…, .02) on frequency and level, .015 on the mute; "off" is 1 Hz (the filter always runs, as on the web)
     const float target = P_.orb.lc <= 20.5f ? 1.f : P_.orb.lc, kf = 1.f - std::exp(-1.f / (.02f * sr_)), km = 1.f - std::exp(-1.f / (.015f * sr_)), lvT = P_.orb.lv, muT = P_.orb.mute ? 0.f : 1.f;
     orbF_ += (target - orbF_) * (1.0 - std::pow(1.0 - kf, n));   // the frequency per block (coefficients once a block)
@@ -775,6 +792,7 @@ void Seq3::renderOrbit(int n) {
         float* io[2] = {orbL_.data(), orbR_.data()};
         for (int c = 0; c < 2; ++c) { double* z = orbZ_[c]; const double in = io[c][x], y = orbC_[0] * in + z[0]; z[0] = orbC_[1] * in - orbC_[3] * y + z[1]; z[1] = orbC_[2] * in - orbC_[4] * y; io[c][x] = (float)(y * g); }
     }
+    if (rack_[kOrbRack] && rack_[kOrbRack]->n > 0) rack_[kOrbRack]->process(orbL_.data(), orbR_.data(), n);   // (v468) Orbit's bus rack, after its mute (web OB.mu → rack → OB.post → bus or)
 }
 LoopVoice* Seq3::startLoop(int slot, const SampleData* s, long long f, double dur, double rate, float lv) {
     LoopVoice* v = nullptr; long long oldest = LLONG_MAX;

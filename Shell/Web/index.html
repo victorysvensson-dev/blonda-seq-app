@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v467</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v468</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11797,7 +11797,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v467</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v468</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -13613,10 +13613,12 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
      strip between its make-up gain and its pump / fader, like inserts on a desk). A rack that was never used leaves the wiring
      exactly as it was. */
   /* (v435) 'l:0'..'l:3': each loop slot's own channel (118 loopCh), saved in S.tfx['@lp1'..'@lp4'].rack */
-  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id),'b:lp','l:0','l:1','l:2','l:3'];
+  const TG=()=>['m',...TRACKS.map(t=>'c:'+t.id),'b:lp','l:0','l:1','l:2','l:3','b:or','o:0','o:1','o:2','o:3','o:4','o:5','o:6','o:7'];
+  /* (v468) 'b:or': Orbit's bus (S.tfx['@or'].rack, after its mute) · 'o:0'..'o:7': each Orbit sound's own channel (S.tfx['@or1'..'@or8'].rack), piece 233b */
+  const orK=tg=>/^o:[0-7]$/.test(tg)?+tg[2]:-1;
   const lpK=tg=>/^l:[0-3]$/.test(tg)?+tg[2]:-1;
-  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg==='b:lp'?'@lp':lpK(tg)>=0?'@lp'+(lpK(tg)+1):tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
-  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;if(tg==='b:lp')return [loopOut(),loopPost()];if(lpK(tg)>=0){const c=loopCh(lpK(tg));return [c.in,c.post]}const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
+  const arrOf=tg=>{if(tg==='m')return R();const F=tfxOf(tg==='b:lp'?'@lp':lpK(tg)>=0?'@lp'+(lpK(tg)+1):tg==='b:or'?'@or':orK(tg)>=0?'@or'+(orK(tg)+1):tg.slice(2));if(!Array.isArray(F.rack))F.rack=[];return F.rack};
+  const ioOf=tg=>{if(!ctx||!A.mst)return null;if(tg==='m')return A.mst.fxIn?[A.mst.fxIn,A.mst.fxOut]:null;if(tg==='b:lp')return [loopOut(),loopPost()];if(lpK(tg)>=0){const c=loopCh(lpK(tg));return [c.in,c.post]}if(tg==='b:or'||orK(tg)>=0)return window.__orbx?__orbx.io(tg):null;const i=TRACKS.findIndex(t=>'c:'+t.id===tg),c=A.ch&&A.ch[i];return c&&c.mk&&c.pg?[c.mk,c.pg]:null};
   const sk=tg=>arrOf(tg).map(e=>e.id+e.t).join(','),lastS={};
   function rebuild(tg){if(tg==null){TG().forEach(rebuild);return}const io=ioOf(tg);if(!io)return;loadW();const rack=arrOf(tg),[I,O]=io;
     const ids=new Set(rack.map(e=>e.id));for(const [id,n] of NODES)if(n.tg===tg&&!ids.has(id)){kill(n);NODES.delete(id)}
@@ -13663,18 +13665,18 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
     if(want.length!==have.length||want.some((x,i)=>x!==have[i]))want.forEach(x=>grid.appendChild(x))}
   /* ---------- the fx tab in the mastering window ---------- */
   let pane=null,lib=null,chainEl=null,tgEl=null,libOpen=false,curT='m';
-  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':lpK(tg)>=0?'loop '+(lpK(tg)+1):(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
+  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':lpK(tg)>=0?'loop '+(lpK(tg)+1):tg==='b:or'?'orbit':orK(tg)>=0?'orbit · '+(window.__orbx?__orbx.name(orK(tg)):'').toLowerCase():(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
   if(window.__pqOv){pane=__pqOv.addTab('fx','fx',()=>paintWin(true));
     pane.innerHTML='<div class="rk-tg"></div><div class="rk-chain"></div><div class="rk-lib" hidden></div>';chainEl=pane.querySelector('.rk-chain');lib=pane.querySelector('.rk-lib');tgEl=pane.querySelector('.rk-tg');
     tgEl.addEventListener('click',ev=>{const b=ev.target.closest('button[data-tg]');if(!b)return;curT=b.dataset.tg;libOpen=!arrOf(curT).length;paintWin(true)});
     lib.innerHTML=Object.keys(CAT).map(c=>`<div class="rk-cat" style="--cc:${CAT[c].c}"><b>${CAT[c].n}</b>${ORDER.filter(t=>DEFS[t].cat===c).map(t=>`<button data-t="${t}">${DEFS[t].n}</button>`).join('')}</div>`).join('');
     lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const A2=arrOf(curT);if(A2.length>=MAX){toast('Max '+MAX+' effects');return}initAudio();const t=b.dataset.t,e={id:uid(),t,on:1,p:defP(t)};A2.push(e);libOpen=false;changed(e,true,curT);paintWin(true);toast(DEFS[t].n+' · '+tgName(curT))})}
   /* (v390) the mixer's insert slots and their knobs use the rack directly */
-  window.__rk={arrOf,DEFS,CAT,changed,fmt,openWin:(...a)=>openWin(...a)};
+  window.__rk={arrOf,DEFS,CAT,changed,fmt,rebuild,openWin:(...a)=>openWin(...a)};
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
     const lpOn=(Array.isArray(S.loops)&&S.loops.some(l=>l&&(l.id||l.sid||l.name)))||arrOf('b:lp').length||curT==='b:lp';
-    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[]),...[0,1,2,3].filter(k=>(S.loops&&S.loops[k]&&S.loops[k].sid)||arrOf('l:'+k).length||curT==='l:'+k).map(k=>'l:'+k)].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
+    if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[]),...[0,1,2,3].filter(k=>(S.loops&&S.loops[k]&&S.loops[k].sid)||arrOf('l:'+k).length||curT==='l:'+k).map(k=>'l:'+k),...(()=>{const on=!!(window.__orbx&&__orbx.active());return ['b:or',...[0,1,2,3,4,5,6,7].map(c=>'o:'+c)].filter(t=>on||arrOf(t).length||curT===t)})()].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
     if(full){chainEl.innerHTML='';rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
         card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');
@@ -15633,13 +15635,28 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   const ost=()=>{let o=S.orb;if(!o||typeof o!=='object'||!Array.isArray(o.r)||o.r.length!==8)o=S.orb={r:MAP.map(()=>({s:Array(16).fill(0),l:16,rot:0})),lc:20,lv:1,mu:0,v:'c',sty:0,fe:0};
     for(let c=0;c<8;c++){let R=o.r[c];if(!R||typeof R!=='object')R=o.r[c]={};if(!Array.isArray(R.s))R.s=[];for(let k=0;k<16;k++)R.s[k]=Math.max(0,Math.min(2,R.s[k]|0));R.s.length=16;
       R.l=Math.max(1,Math.min(16,(R.l|0)||16));R.rot=R.rot|0}
+    if(!Array.isArray(o.ch))o.ch=[];for(let c=0;c<8;c++){const C=o.ch[c]&&typeof o.ch[c]==='object'?o.ch[c]:(o.ch[c]={});C.v=Math.max(0,Math.min(2,C.v==null||!isFinite(+C.v)?1:+C.v));C.p=Math.max(-1,Math.min(1,+C.p||0));C.m=C.m?1:0}o.ch.length=8;   /* (v468) each sound's own channel */
     o.lc=Math.max(20,Math.min(2000,+o.lc||20));o.lv=Math.max(0,Math.min(1.5,o.lv==null||!isFinite(+o.lv)?1:+o.lv));o.mu=o.mu?1:0;o.v=o.v==='e'?'e':'c';o.sty=Math.max(0,o.sty|0);return o};
-  const orbClosed=()=>{const o=S.orb;return !!(o&&o.mu)||(typeof anySolo==='function'&&anySolo()&&!soloOn(OSOLO))};
+  /* (v468) every Orbit sound has its own mixer channel: S.orb.ch[c] = {v: level 0–2 (1 = 0 dB), p: pan, m: mute}, solo S.solos[60 + c].
+     A sound's solo keeps Orbit open and silences the tracks, the loops and the other sounds (as a loop channel's solo, 256zd). */
+  const OCS=60,orbSoloAny=()=>{for(let c=0;c<8;c++)if(typeof soloOn==='function'&&soloOn(OCS+c))return true;return false};
+  const chOn=c=>{const o=S.orb,C=o&&Array.isArray(o.ch)&&o.ch[c];return !(C&&C.m)&&(!orbSoloAny()||soloOn(OCS+c))};
+  const orbClosed=()=>{const o=S.orb;return !!(o&&o.mu)||(typeof anySolo==='function'&&anySolo()&&!soloOn(OSOLO)&&!orbSoloAny())};
+  const orbKey=()=>{const o=S.orb;if(!o)return '';return o.lc+'/'+o.lv+'/'+JSON.stringify(o.ch||null)+'/'+[0,1,2,3,4,5,6,7].map(c=>chOn(c)?1:0).join('')};
   let OB=null;
   function orbBus(){if(!ctx||!A||!A.buses||!A.buses.or)return null;if(OB&&OB.ctx===ctx)return OB;
-    const inp=ctx.createGain(),hp=ctx.createBiquadFilter(),lv=ctx.createGain(),mu=ctx.createGain();hp.type='highpass';hp.Q.value=-3.0103;   /* Q in dB: Butterworth */
-    inp.connect(hp);hp.connect(lv);lv.connect(mu);mu.connect(A.buses.or.in);OB={ctx,inp,hp,lv,mu,closed:null,key:''};orbApply(true);return OB}
-  function orbApply(now){if(!OB||OB.ctx!==ctx)return;const o=ost(),t=ctx.currentTime,f=o.lc<=20.5?1:o.lc,cl=orbClosed();OB.closed=cl;OB.key=o.lc+'/'+o.lv;
+    const inp=ctx.createGain(),hp=ctx.createBiquadFilter(),lv=ctx.createGain(),mu=ctx.createGain(),rk=ctx.createGain(),post=ctx.createGain();hp.type='highpass';hp.Q.value=-3.0103;   /* Q in dB: Butterworth */
+    /* (v468) mute → rk … post: Orbit's bus rack ('b:or', 213) sits between them; each sound: in … post ('o:c' rack) → level → pan → gate → inp */
+    inp.connect(hp);hp.connect(lv);lv.connect(mu);mu.connect(rk);rk.connect(post);post.connect(A.buses.or.in);
+    const ch=MAP.map(()=>{const x={in:ctx.createGain(),post:ctx.createGain(),vol:ctx.createGain(),pan:ctx.createStereoPanner(),gate:ctx.createGain(),an:ctx.createAnalyser()};x.an.fftSize=512;
+      x.in.connect(x.post);x.post.connect(x.vol);x.vol.connect(x.pan);x.pan.connect(x.gate);x.gate.connect(inp);x.gate.connect(x.an);return x});
+    ch.forEach((x,c)=>x.an.__tap='o'+c);   /* in the app the engine's channel meters stand in (234c) */
+    OB={ctx,inp,hp,lv,mu,rk,post,ch,closed:null,key:''};orbApply(true);
+    try{const r=window.__rk;if(r&&r.rebuild)['b:or',...MAP.map((_,c)=>'o:'+c)].forEach(t=>r.rebuild(t))}catch(e){globalThis.__el&&globalThis.__el(e)}
+    return OB}
+  function orbApply(now){if(!OB||OB.ctx!==ctx)return;const o=ost(),t=ctx.currentTime,f=o.lc<=20.5?1:o.lc,cl=orbClosed();OB.closed=cl;OB.key=orbKey();
+    OB.ch.forEach((x,c)=>{const C=o.ch[c],g=chOn(c)?1:0;if(now){x.vol.gain.value=C.v;x.pan.pan.value=C.p;x.gate.gain.value=g}
+      else{x.vol.gain.setTargetAtTime(C.v,t,.015);x.pan.pan.setTargetAtTime(C.p,t,.015);x.gate.gain.setTargetAtTime(g,t,.015)}});
     if(now){OB.hp.frequency.value=f;OB.lv.gain.value=o.lv;OB.mu.gain.value=cl?0:1}
     else{OB.hp.frequency.setTargetAtTime(f,t,.02);OB.lv.gain.setTargetAtTime(o.lv,t,.02);OB.mu.gain.setTargetAtTime(cl?0:1,t,.015)}}
   /* the page's sequencer calls this on every 16th (piece 110): g = the global step, t0 = its time before swing */
@@ -15661,9 +15678,15 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;if(o.fh&&!FHELD){o.fh=0;save()}const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
     if(!orbClosed())orbHits(o,g).forEach(([c,v,f])=>OLIT.push([c,t+f*sd]));if(OLIT.length>256)OLIT.splice(0,OLIT.length-256);   /* (v467) the pads and rings light when their sound plays (web and native) */
     if(nat)return;   /* native audio: the engine plays the rings (and the fills) itself */
-    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.inp));
+    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.ch[c].in));
     if(orbFill(o,g)&&body&&!(g%4)){const fb=body.querySelector('.ob-fh');if(fb){fb.classList.add('hit');setTimeout(()=>fb.classList.remove('hit'),Math.max(60,(t-ctx.currentTime)*1000+sd*4000))}}};
   window.__orbClosed=orbClosed;
+  /* (v468) for the mixer's Orbit channels (256zk), the fx racks (213) and the native engine (234c) */
+  window.__orbx={OCOL:null,OCS,chOn,orbSoloAny,ost,name:c=>{const n=String(((st().p||[])[c]||{}).name||CHN[c]);return /^tom$/i.test(n.trim())?n.trim()+'s':n},   /* 'tom' alone reads as Swedish 'empty' to the word list */apply:()=>{try{initAudio();orbBus();orbApply()}catch(e){globalThis.__el&&globalThis.__el(e)}},
+    io:tg=>{const b=orbBus();if(!b)return null;if(tg==='b:or')return [b.rk,b.post];const c=/^o:[0-7]$/.test(tg)?+tg[2]:-1;return c<0?null:[b.ch[c].in,b.ch[c].post]},
+    an:c=>{const b=OB&&OB.ctx===ctx?OB:null;return b?b.ch[c].an:null},onArr:()=>[0,1,2,3,4,5,6,7].map(c=>chOn(c)?1:0),
+    active:()=>{const o=S.orb;return !!(o&&Array.isArray(o.r)&&o.r.some(R=>R&&Array.isArray(R.s)&&R.s.slice(0,R.l||16).some(Boolean)))},
+    select:c=>{try{selSound(c)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
   /* (v339) the drum map, MIDI channel 10 (C3 = 60): A0 B0 C1 D1 = patterns A–D · F1–C2 = Orbit's eight sounds · C3–B3 = the selected
      Orbit sound played chromatically (C3 its own pitch) · C4 and up = the pattern's drum tracks in order (as their pads, recorded with ● ▶).
      Returns true when the note is the map's. Note offs are taken too (the sounds are one-shots). */
@@ -15675,7 +15698,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     if(typeof hitPad==='function')hitPad(i,vel);return true};
   function orbPlay(c,vel,tune,t){try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;const at=t!=null?Math.max(ctx.currentTime,t):ctx.currentTime+.005;
     if(globalThis.__natDunk&&globalThis.__natDunk(c,-1,vel,tune,Math.max(0,at-ctx.currentTime-.005)))return;   /* native audio: the engine plays it (dl: how far ahead) */
-    const b=orbBus();if(b)voice(c,at,vel,tune?{tune}:null,b.inp)}
+    const b=orbBus();if(b)voice(c,at,vel,tune?{tune}:null,b.ch[c].in)}
   const isOn=()=>MAP.some(id=>String((S.dk||{})[id]||'').startsWith('dk:'));
   function setOn(on){const d=st();if(on===isOn())return;d.on=on;
     /* channels 7 and 8 (toms, rim) are drum tracks 7–8: a project with only 6 drum tracks gets them back, or they would stay silent */
@@ -15694,7 +15717,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   /* (v338) a pad or a ring tapped: the channel into Orbit's own bus (its low cut, level and mute) */
   const audition=c=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!ctx)return;
     if(globalThis.__natDunk&&globalThis.__natDunk(c,-1))return;   /* native audio: the engine plays it (the page's audio is suspended) */
-    const b=orbBus();if(b)voice(c,ctx.currentTime+.015,.9,null,b.inp)};
+    const b=orbBus();if(b)voice(c,ctx.currentTime+.015,.9,null,b.ch[c].in)};
   let sig='';const sigNow=()=>{const d=st();return JSON.stringify([d.kit,d.p,d.fat,d.sel,S.orb||null])};
   let dirty=false;const touch=()=>{if(!dirty){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}dirty=true}};const settle=()=>{dirty=false;sig=sigNow();try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}};
   const LOG=(a,b)=>({toN:v=>Math.log(Math.max(a,v)/a)/Math.log(b/a),fromN:u=>a*Math.pow(b/a,u)});
@@ -15777,7 +15800,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;let txt='';try{txt=await f.text()}catch(e){globalThis.__el&&globalThis.__el(e)}importText(txt,f.name)};
     paint();moves();sig=sigNow();keepScroll()}
   /* ---------------- (v338) Orbit: the circle ---------------- */
-  const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];
+  const OCOL=['#E9C54A','#FF6B5B','#F2A541','#6BE28C','#5BD1C9','#5B9BFF','#B48CFF','#E87BC4'];window.__orbx.OCOL=OCOL;
   const OKEY=['F1','F#1','G1','G#1','A1','A#1','B1','C2'];   /* (v339) the drum map on MIDI channel 10 (C3 = 60) */
   const GRIP='<svg viewBox="0 0 14 9" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="12" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/></svg>';
   /* (v340) note repeat on Orbit's pads, as the Pads module's (piece 221): hold a pad and it plays at the rate, on the grid while
@@ -15865,7 +15888,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?1.35:1.12)+2.6,0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
-  (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==S.orb.lc+'/'+S.orb.lv)))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
+  (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==orbKey())))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
   /* ---------------- (v338) Orbit: the generator ---------------- */
   const STYLES=[...GROOVES.map(g=>g[0]),'Euclid'];
   const rr=()=>Math.random(),pk=a=>a[Math.floor(rr()*a.length)%a.length],clp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -16201,7 +16224,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(o._stxE&&S.stx&&S.stx.on)o._stxPl=stxNatPl()}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(S.stm&&window.__stmNat)o._stm=window.__stmNat()}catch(e){globalThis.__el&&globalThis.__el(e)}
-    try{if(window.__orbClosed)o._orbMute=window.__orbClosed()?1:0}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v338) Orbit's mute / solo, as the page works it out */
+    try{if(window.__orbClosed)o._orbMute=window.__orbClosed()?1:0;if(window.__orbx)o._orbOn=window.__orbx.onArr()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v468) + each Orbit sound's mute / solo */   /* (v338) Orbit's mute / solo, as the page works it out */
     /* the Starter's own output (its echo, room, bed) and its chord layer (the swell) are silenced by its mixer mute, or by a solo that leaves it out (piece 205) */
     try{const X=window.__mixstx,mx=(S.stx&&S.stx.mx)||{};if(X&&S.stx)o._stxMute={all:(mx.all||X.closed('all'))?1:0,ack:(mx.ack||X.closed('ack'))?1:0}}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const so=TRACKS.map((_,i)=>stxSoloOpen(i)?1:0);if(so.some(Boolean))o._stxSolo=so}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v377) the synth tracks a Starter solo keeps open (piece 104) */
@@ -16338,14 +16361,14 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
       if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
       /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */
-      const k=+t.slice(1),pk=(t[0]==='l'?[D.x[80],D.x[82],D.x[84],D.x[86]]:t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='l'?[D.x[81],D.x[83],D.x[85],D.x[87]]:t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,   /* (v435) 'l<k>' a loop channel */
+      const k=+t.slice(1),pk=(t[0]==='o'?[0,1,2,3,4,5,6,7].map(c=>D.x[88+2*c]):t[0]==='l'?[D.x[80],D.x[82],D.x[84],D.x[86]]:t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='o'?[0,1,2,3,4,5,6,7].map(c=>D.x[89+2*c]):t[0]==='l'?[D.x[81],D.x[83],D.x[85],D.x[87]]:t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,   /* (v435) 'l<k>' a loop channel */
       v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
       arr[0]=pk;for(let i=1;i<N;i++)arr[i]=i&1?-v:v;return true};
     /* the spectrum, as the Web Audio spec computes it: Blackman window, FFT, |X|/N, smoothing over time, dB */
     const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
       for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],xr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,xi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
         re[i+j]=ur+xr;im[i+j]=ui+xi;re[i+j+len/2]=ur-xr;im[i+j+len/2]=ui-xi;const t2=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t2}}}};
-    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x'||t[0]==='l')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
+    const spec=an=>{const t=tapOf(an);if(!t||t[0]==='t'||t[0]==='b'||t[0]==='x'||t[0]==='l'||t[0]==='o')return null;wantIt(an.fftSize);if(!live())return null;const N=an.fftSize,x=new Float32Array(N);td(an,x);
       const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=x[i]*(.42-.5*Math.cos(2*Math.PI*i/N)+.08*Math.cos(4*Math.PI*i/N));fft(re,im);
       let S=NM.sm.get(an);if(!S||S.length!==N/2){S=new Float64Array(N/2);NM.sm.set(an,S)}const tc=an.smoothingTimeConstant;
       for(let k=0;k<N/2;k++)S[k]=tc*S[k]+(1-tc)*Math.hypot(re[k],im[k])/N;return S};
@@ -17985,6 +18008,7 @@ body.look-studio .duo .d-hint,body.look-studio .duo .d-foot{font-family:var(--f-
   const RK=()=>window.__rk;
   const short=e=>{const d=RK()&&RK().DEFS[e.t];return (d?d.n:e.t).toLowerCase()};
   const tgOf=el=>{if(el.dataset.lp!=null)return 'l:'+el.dataset.lp;   /* (v435) a loop's own channel (256zd) */
+    if(el.dataset.oc!=null)return 'o:'+el.dataset.oc;if(el.matches('.bus')&&el.dataset.b==='or')return 'b:or';if(el.matches('.bus')&&el.dataset.b==='lp')return 'b:lp';   /* (v468) Orbit's sounds (256zk), the orbit and loops buses */
     const i=el.dataset.ti==null?NaN:+el.dataset.ti;return Number.isFinite(i)&&TRACKS[i]?'c:'+TRACKS[i].id:null};
   const gxIdOf=el=>{if(el.dataset.ti!=null&&TRACKS[+el.dataset.ti])return TRACKS[+el.dataset.ti].id;if(el.matches('.sx-all'))return '@stx';if(el.matches('.bus')&&el.dataset.b==='lp')return '@lp';return null};
   function ensure(el){
@@ -18984,7 +19008,7 @@ Mud: too many things in 150–400 Hz – lower pads/keys or cut their lows. Hars
 If the mix is too loud or clips, lower everything a bit rather than raising one thing.
 Effects: Punch (transient, sub) and Drum Bus (boom, punch, crunch, air, glue) for drums; Tape (warmth, wow, flutter, drift, age),
 Lofi (noise, wobble, bits) and Grain (texture) for character; Crush for grit; compressor and EQ effects exist too. Put effects on a
-track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop slot's own channel), or on "master". Keep master effects subtle.
+track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop slot's own channel), on "orbit" (Orbit's bus) or "orbit1"–"orbit8" (one Orbit sound's own channel, in Orbit's order kick, snare, clap, hat, open hat, perc, toms, rim), or on "master". Keep master effects subtle.
 
 ## SEQ.3 specifics
 - The starter plays the chords (set_chords) in its key (set_key); it follows the song's tempo. Chords are changed as a list of
@@ -19210,7 +19234,7 @@ pattern is enough. Say what you did with the patterns.
     let chords=[];try{chords=stxChords(P).map(c=>c.name)}catch(e){}
     const loops=(S.loops||[]).map((L,k)=>{if(!L||!L.sid)return null;const sm=SMP.get(L.sid);return {slot:k+1,name:sm?String(sm.name||''):'loop',bpm:sm&&sm.bpm?Math.round(sm.bpm*10)/10:null,key:sm&&sm.key||null,from_suno:!!(window.__sunoTools&&window.__sunoTools.clipOf(L.sid)),on:!!L.on,volume:r2(L.vol)}}).filter(Boolean);
     const rack=tg=>{try{return window.__rk.arrOf(tg).map(e=>({type:e.t,on:!!e.on,params:e.p}))}catch(e){return []}};
-    const fx={master:rack('m'),loops:rack('b:lp')};[0,1,2,3].forEach(k=>{const a=rack('l:'+k);if(a.length)fx['loop'+(k+1)]=a});ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
+    const fx={master:rack('m'),loops:rack('b:lp')};[0,1,2,3].forEach(k=>{const a=rack('l:'+k);if(a.length)fx['loop'+(k+1)]=a});{const a=rack('b:or');if(a.length)fx.orbit=a}[0,1,2,3,4,5,6,7].forEach(c=>{const a=rack('o:'+c);if(a.length)fx['orbit'+(c+1)]=a});ids.forEach(i=>{const a=rack('c:'+TRACKS[i].id);if(a.length)fx[TRACKS[i].id]=a});
     let types=[];try{types=Object.keys(window.__rk.DEFS)}catch(e){}
     const engines={};try{Object.keys(ENG).forEach(k=>{if(ENG[k]&&ENG[k].name&&k!=='msx'&&k!=='smp')engines[k]=ENG[k].name})}catch(e){}
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
@@ -19277,7 +19301,7 @@ pattern is enough. Say what you did with the patterns.
     {name:'set_drum_steps',description:'Set one drum track\'s 16 steps in a pattern: a string of 16 characters, x = hit, X = accent, . = rest.',input_schema:{type:'object',properties:{track:{type:'string',description:'drum track id'},steps:{type:'string'},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','steps']}},
     {name:'set_notes',description:'Replace a synth track\'s notes in a pattern. Each note: step 0–15, len in steps (0.25–16), note like "A2" or a MIDI number.',input_schema:{type:'object',properties:{track:{type:'string',description:'synth track id: bass, keys, lead, pad, syn5–syn8'},notes:{type:'array',items:{type:'object',properties:{step:{type:'number'},len:{type:'number'},note:{type:['string','number']},vel:{type:'number'}},required:['step','note']}},pattern:{type:'string',enum:['A','B','C','D']}},required:['track','notes']}},
     {name:'set_mix',description:'Change a track in the mixer. level 0–1, pan -1..1, echo 0–1 and space 0–1 (send amounts), muted.',input_schema:{type:'object',properties:{track:{type:'string'},level:{type:'number'},pan:{type:'number'},echo:{type:'number'},space:{type:'number'},muted:{type:'boolean'}},required:['track']}},
-    {name:'add_effect',description:'Add an effect to "master", "loops" (all loops), "loop1"–"loop4" (one loop) or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
+    {name:'add_effect',description:'Add an effect to "master", "loops" (all loops), "loop1"–"loop4" (one loop), "orbit" (the Orbit bus), "orbit1"–"orbit8" (one Orbit sound) or a track id. type is one of effect_types in the project. params optional (knob ids of that effect).',input_schema:{type:'object',properties:{target:{type:'string'},type:{type:'string'},params:{type:'object'}},required:['target','type']}},
     {name:'set_effect',description:'Change an effect already on a target: index (0 = first) or type, new params, on/off.',input_schema:{type:'object',properties:{target:{type:'string'},index:{type:'number'},type:{type:'string'},params:{type:'object'},on:{type:'boolean'}},required:['target']}},
     {name:'set_starter',description:'Turn the starter on or off, or its layers: chord (keys), top (lead), sub (bass), air (pad). Use it to clear what the starter plays on the synth tracks.',input_schema:{type:'object',properties:{on:{type:'boolean'},chord:{type:'boolean'},top:{type:'boolean'},sub:{type:'boolean'},air:{type:'boolean'}}}},
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
@@ -19327,7 +19351,7 @@ pattern is enough. Say what you did with the patterns.
       if(g[1]==='add')set.add(base);else if(d===5){tri=tri.filter(x=>x!==7&&x!==6&&x!==8);tri.push(g[1]==='b'?6:8)}else set.add(base+(g[1]==='b'?-1:1))}
     if(top===11&&tri[1]===4)tri=tri.filter(x=>x!==4);   /* a dominant 11 leaves the 3rd out */
     const iv=[...tri];if(sev!=null)iv.push(sev);set.forEach(x=>{if(!iv.includes(x))iv.push(x)});return iv.sort((a,b)=>a-b)}
-  const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';{const m=t.match(/^loop\s*([1-4])$/);if(m)return 'l:'+(+m[1]-1)}const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
+  const tgOf=t=>{t=String(t||'').trim().toLowerCase();if(t==='master'||t==='m')return 'm';if(t==='loops'||t==='loop')return 'b:lp';{const m=t.match(/^loop\s*([1-4])$/);if(m)return 'l:'+(+m[1]-1)}if(t==='orbit')return 'b:or';{const m=t.match(/^orbit\s*([1-8])$/);if(m)return 'o:'+(+m[1]-1)}const i=tIdx(t);if(i<0)throw new Error('no track '+t);return 'c:'+TRACKS[i].id};
   const fxDef=t=>{const D=window.__rk.DEFS[t];if(!D)throw new Error('no effect type '+t);const o={};D.ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,D.init||{})};
   const fxFind=(A,a)=>{let i=a.index!=null?Math.round(a.index):A.findIndex(e=>e.t===a.type);if(i<0||i>=A.length)throw new Error('no such effect there');return i};
   const fxParams=(e,ps)=>{const D=window.__rk.DEFS[e.t];if(!ps||!D)return;Object.keys(ps).forEach(k=>{const q=D.ps.find(x=>x.k===k);if(!q)return;let v=+ps[k];if(!isFinite(v))return;v=Math.max(q.min,Math.min(q.max,v));e.p[k]=v})};
@@ -20700,6 +20724,66 @@ pattern is enough. Say what you did with the patterns.
   addEventListener('keydown',e=>{const d=document.querySelector('.duo');if(!d||d.hidden||getComputedStyle(d).display==='none'||e.metaKey||e.ctrlKey||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;
     const k=e.key.toLowerCase();if(k==='l'){e.preventDefault();rate(1)}else if(k==='x'){e.preventDefault();rate(-1)}});
 })();
+/* ================= (v468) Orbit's eight sounds get their own channels in the mixer, and Orbit gets fx =================
+   One strip per Orbit sound ("orbit" group, after the loops, before the buses), shown while Orbit plays something (a ring with a
+   hit) or a sound has effects:
+   - fader = S.orb.ch[c].v (0–2, 1 = 0 dB), pan = S.orb.ch[c].p, M = S.orb.ch[c].m, S = solo S.solos[60 + c] (a sound's solo
+     keeps Orbit open and silences the tracks, the loops and the other sounds, as a loop channel's solo)
+   - fx: insert effects per sound (213 target 'o:c', saved in S.tfx['@or<c+1>'].rack) through the mixer's fx slots (256n);
+     Orbit's bus has its own rack ('b:or', S.tfx['@or'].rack, after Orbit's low cut, level and mute): the fx slots on the
+     orbit bus strip and the FX button on the Orbit card open it
+   - the meter shows the sound after its level, pan and mute (web: an analyser on 233b OB.ch[c].gate; in the app the engine's
+     Orbit channel peaks, extra meters 88 + 2c)
+   Thought through:
+   - audio: 233b OB.ch[c] sits between each sound's voices and Orbit's sum (OB.inp), so the low cut, level, mute, the orbit bus,
+     its pump and export work as before; a sound without level, pan, mute, solo or effects sounds exactly as before (both
+     engines; orbtest checks the native one bit for bit). Pads, note repeat, MIDI and fills all go through the sound's channel.
+   - native engine (seq3.cpp renderOrbit, Dunk::renderTrackCh, racks kOrbSlotRack + c and kOrbRack, _orbOn from the page):
+     the same chain, tested in orbtest. Recorded in seq3/NATIVE.md.
+   - saved projects: old projects have no S.orb.ch / '@or' racks and get the defaults (0 dB, centre, on, no fx); everything is in
+     S.orb, S.tfx and S.solos, which are already saved, undone and loaded with the project.
+   - layouts: no strips while Orbit is empty, so a project without Orbit looks as before; the mixer row scrolls when wider.
+   - the assistant can put effects on 'orbit' and 'orbit1'..'orbit8' (256zb). ================= */
+(()=>{if(typeof mxEl==='undefined'||!mxEl||!window.__orbx)return;const X=window.__orbx;
+  {const st=document.createElement('style');st.textContent='.dk-top .dk-fx.on{background:#E9C54A;color:#17181A;box-shadow:none}';document.head.appendChild(st)}
+  const col=c=>(X.OCOL&&X.OCOL[c])||'#E9C54A';
+  const chOf=c=>X.ost().ch[c];
+  const after=()=>{X.apply();save()};
+  const hasFx=c=>{try{return window.__rk&&__rk.arrOf('o:'+c).length>0}catch(e){return false}};
+  const openCard=c=>{X.select(c);const card=document.querySelector('.card[data-card="dunk"]');if(card&&card.offsetParent)card.scrollIntoView({behavior:'smooth',block:'center'})};
+  /* level: the fader is the square root, 0.707 = 0 dB (as the tracks), top +6 dB */
+  const toU=v=>Math.sqrt(Math.max(0,v)/2),fromU=u=>+(2*u*u).toFixed(4);
+  function mk(){if(mxEl.querySelector('.ms.orch'))return;const before=mxEl.querySelector('.ms-sep:not(.sx-sep):not(.lp-sep):not(.or-sep),.ms.bus,.ms.master');if(!before)return;
+    const sep=document.createElement('div');sep.className='ms-sep or-sep';sep.innerHTML='<span>orbit</span>';mxEl.insertBefore(sep,before);
+    for(let c=0;c<8;c++){const el=document.createElement('div');el.className='ms orch';el.dataset.oc=c;el.style.setProperty('--tc',col(c));
+      el.innerHTML=`<div class="nm"><i>o${c+1}</i><span data-noi18n></span></div><div class="mks"></div><div class="pn" title="Pan"><b></b></div><div class="fd"><div class="tr"><div class="fl"></div><div class="cap0"></div></div><div class="mt"><i></i></div></div><div class="db"></div><div class="bt"><button class="m" aria-label="Mute Orbit sound ${c+1}">M</button><button class="s" aria-label="Solo Orbit sound ${c+1}">S</button></div><div class="mlab" data-noi18n></div>`;
+      {const ks=el.querySelector('.mks');for(let j=0;j<4;j++){const w=document.createElement('div');w.className='mk';w.style.visibility='hidden';w.innerHTML='<span class="mk-k"><i></i></span><em>-</em><b>-</b>';ks.appendChild(w)}}
+      el.querySelector('.nm').onclick=()=>openCard(c);
+      mxDrag(el.querySelector('.fd'),()=>toU(chOf(c).v),u=>{chOf(c).v=fromU(u);X.apply()},'y',toU(1));
+      mxDrag(el.querySelector('.pn'),()=>(chOf(c).p+1)/2,v=>{let p=v*2-1;if(Math.abs(p)<.04)p=0;chOf(c).p=+p.toFixed(3);X.apply()},'x',.5);
+      el.querySelector('.m').onclick=()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const C=chOf(c);C.m=C.m?0:1;after()};
+      el.querySelector('.s').onclick=()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}soloTog(X.OCS+c);applyAll();if(typeof renderSel==='function')renderSel();try{applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}after()};
+      el._x={tr:el.querySelector('.tr'),pn:el.querySelector('.pn'),mt:el.querySelector('.mt i'),db:el.querySelector('.db'),m:el.querySelector('.m'),s:el.querySelector('.s'),nm:el.querySelector('.nm span'),dot:el.querySelector('.nm i'),lab:el.querySelector('.mlab'),key:'',pk:0};
+      mxEl.insertBefore(el,before)}}
+  {const _b=buildMixer;buildMixer=function(){_b.apply(this,arguments);mk()}}mk();
+  /* the pad lights (233b) also light the strip's number, as the tracks' */
+  (function loop(){requestAnimationFrame(loop);const card=mxEl.closest('.card');if(!card||!card.offsetParent)return;
+    const act=X.active();let any=false;
+    mxEl.querySelectorAll('.ms.orch').forEach(el=>{const c=+el.dataset.oc,x=el._x;if(!x)return;const show=act||hasFx(c);el.style.display=show?'':'none';if(!show)return;any=true;
+      const C=chOf(c),so=soloOn(X.OCS+c),on=X.chOn(c)&&!window.__orbClosed()&&busOn('or'),nm=X.name(c).toLowerCase(),key=C.v+'|'+C.p+'|'+so+'|'+on+'|'+C.m+'|'+nm;
+      if(key!==x.key){x.key=key;x.tr.style.setProperty('--fv',toU(C.v).toFixed(4));x.db.textContent=toDb(C.v);x.pn.style.setProperty('--pv',((C.p+1)/2).toFixed(3));x.pn.title='Pan '+(Math.abs(C.p)<.01?'C':(C.p<0?'L':'R')+Math.round(Math.abs(C.p)*100));
+        x.m.classList.toggle('on',!!C.m);x.s.classList.toggle('on',so);el.classList.toggle('muted',!on);x.nm.textContent=nm;x.lab.textContent=nm;el.title='Orbit · '+nm}
+      let q=0;const an=X.an(c);if(an){if(!x.buf||x.buf.length!==an.fftSize)x.buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(x.buf);for(let i=0;i<x.buf.length;i+=2){const a=Math.abs(x.buf[i]);if(a>q)q=a}}
+      x.pk=Math.max(q,x.pk*.9);x.mt.style.setProperty('--lv',lvOf(x.pk).toFixed(3));x.mt.classList.toggle('hot',x.pk>.89);
+      const pad=document.querySelectorAll('.card.dunk .dk-pad')[c];x.dot.classList.toggle('hit',!!(pad&&pad.classList.contains('lit')))});
+    const sep=mxEl.querySelector('.ms-sep.or-sep');if(sep)sep.style.display=any?'':'none'})();
+  /* the Orbit card: an FX button beside IMPORT opens Orbit's bus rack (the mixer's fx slots open each sound's) */
+  (function fxBtn(){const card=document.querySelector('.card[data-card="dunk"]');if(!card){return}
+    const put=()=>{const imp=card.querySelector('.dk-imp');if(!imp||card.querySelector('.dk-fx'))return;const b=document.createElement('button');b.className='dk-fx';b.title='Effects on Orbit · each sound has its own in the mixer';
+      b.onclick=ev=>{ev.stopPropagation();const r=window.__rk;if(!r)return;try{initAudio()}catch(e){globalThis.__el&&globalThis.__el(e)}r.openWin(false,null,'b:or')};imp.before(b);paint()};
+    const paint=()=>{const b=card.querySelector('.dk-fx');if(!b)return;let n=0;try{n=window.__rk?__rk.arrOf('b:or').length:0}catch(e){}const t=n?'FX '+n:'FX';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',n>0)};
+    put();new MutationObserver(put).observe(card,{childList:true,subtree:true});setInterval(paint,500)})();
+  window.__orbch={mk}})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;
@@ -20786,6 +20870,28 @@ body .card.mixer .mx-wrap.ovf .mx>.ms.master,body :is(#panes,#fullHost,.daw .dw-
   wrap.addEventListener('touchend',e=>{if(pd&&e.targetTouches.length<2){pd=0;setZ(z)}if(e.targetTouches.length<2)window.__mxPinch=0},{passive:true});
   wrap.addEventListener('touchcancel',()=>{pd=0;window.__mxPinch=0},{passive:true});
   ['gesturestart','gesturechange'].forEach(t=>wrap.addEventListener(t,e=>e.preventDefault()))})();
+/* ================= (v468) the full-screen mixer on the iPhone Duo (open): wider strips, knobs in SSL pairs =================
+   On a large-format console (SSL 4000 / 9000) a channel's knobs sit two by two, each pair offset diagonally: one knob on the
+   left, the next on the right a little lower, and so on down the strip. That uses the strip's width instead of its height.
+   Here (touch screens up to 1000 px wide, or up to 760 px high, i.e. the Duo open either way round and phones held sideways):
+   - every strip is wider (82 px) and its four knobs zig-zag in two columns, each knob half a knob lower than the one before,
+     so the knob block is about half as tall and a whole channel – knobs, fx, fader, M / S, glitch, name – fits on the screen
+     without scrolling down; the row still scrolls sideways when there are more channels than room.
+   - the fader keeps at least 120 px; the effect slots keep their own (shorter) space.
+   Thought through: CSS only, nothing saved, no sound; every strip kind has the same four knob places (tracks, Starter, voices,
+   buses; loops and Orbit's sounds have four hidden ones), so the faders stay in line. iPad, Mac and the small mixer card are
+   unchanged. The zoom button still scales on top of it. ================= */
+(()=>{const st=document.createElement('style');st.textContent=`
+@media (pointer:coarse) and (max-width:1000px),(pointer:coarse) and (max-height:760px){
+  .fullhost .card.mixer .mx>.ms{min-width:82px}
+  .fullhost .card.mixer .mx>.ms>.mks{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:27px;column-gap:0;row-gap:0;align-items:start;justify-items:center;gap:0;padding-bottom:8px}
+  .fullhost .card.mixer .mx>.ms>.mks>.mk:nth-child(1){grid-column:1;grid-row:1/3}
+  .fullhost .card.mixer .mx>.ms>.mks>.mk:nth-child(2){grid-column:2;grid-row:2/4}
+  .fullhost .card.mixer .mx>.ms>.mks>.mk:nth-child(3){grid-column:1;grid-row:3/5}
+  .fullhost .card.mixer .mx>.ms>.mks>.mk:nth-child(4){grid-column:2;grid-row:4/6}
+  .fullhost .card.mixer .mx>.ms>.mks>.mk:nth-child(n+5){grid-column:auto;grid-row:auto}
+  .fullhost .card.mixer .mx>.ms>.fxz{flex-basis:clamp(22px,calc(100vh - 740px),79px)}
+}`;document.head.appendChild(st)})();
 
 /* ================= error log view (v283): hold the version number for a moment → the log, with copy and clear ================= */
 (function(){let tm=null,box=null;

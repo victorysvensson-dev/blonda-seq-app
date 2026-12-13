@@ -20,6 +20,7 @@
   const RK=()=>window.__rk;
   const short=e=>{const d=RK()&&RK().DEFS[e.t];return (d?d.n:e.t).toLowerCase()};
   const tgOf=el=>{if(el.dataset.lp!=null)return 'l:'+el.dataset.lp;   /* (v435) a loop's own channel (256zd) */
+    if(el.dataset.oc!=null)return 'o:'+el.dataset.oc;if(el.matches('.bus')&&el.dataset.b==='or')return 'b:or';if(el.matches('.bus')&&el.dataset.b==='lp')return 'b:lp';   /* (v468) Orbit's sounds (256zk), the orbit and loops buses */
     const i=el.dataset.ti==null?NaN:+el.dataset.ti;return Number.isFinite(i)&&TRACKS[i]?'c:'+TRACKS[i].id:null};
   const gxIdOf=el=>{if(el.dataset.ti!=null&&TRACKS[+el.dataset.ti])return TRACKS[+el.dataset.ti].id;if(el.matches('.sx-all'))return '@stx';if(el.matches('.bus')&&el.dataset.b==='lp')return '@lp';return null};
   function ensure(el){

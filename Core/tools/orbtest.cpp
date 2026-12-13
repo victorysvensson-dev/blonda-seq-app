@@ -120,6 +120,32 @@ int main(int argc, char** argv) {
         std::printf("     audition onset %.1f ms, with 0.1 s delay %.1f ms\n", a, b);
         expect(std::fabs((b - a) - 100) < 1.5, "a delayed audition lands on its time");
     }
+    {   // v468: each Orbit sound has its own channel (S.orb.ch[c] = {v, p, m}, the page's _orbOn) and rack (S.tfx['@or<c+1>']), Orbit's bus a rack (S.tfx['@or'])
+        auto setJ = [&](const std::string& js, const std::string& path1, const std::string& key, const std::string& val) { V p; blonda::json::parse(js, p); V v; blonda::json::parse(val, v);
+            if (path1.empty()) p.at(key) = v; else { V& o = p.at(path1); o.at(key) = v; } return blonda::json::dump(p); };
+        const std::string m = make(kick16, true);
+        const std::string chDef = R"([{"v":1,"p":0,"m":0},{"v":1,"p":0,"m":0},{"v":1,"p":0,"m":0},{"v":1,"p":0,"m":0},{"v":1,"p":0,"m":0},{"v":1,"p":0,"m":0},{"v":1,"p":0,"m":0},{"v":1,"p":0,"m":0}])";
+        const auto def = render(setJ(m, "orb", "ch", chDef), 2.0);
+        double d = 0; for (size_t i = 0; i < std::min(def.size(), play.size()); ++i) d = std::max(d, (double)std::fabs(def[i] - play[i]));
+        const auto muted = render(setJ(m, "orb", "ch", R"([{"v":1,"p":0,"m":1}])"), 2.0), off = render(setJ(m, "", "_orbOn", "[0,1,1,1,1,1,1,1]"), 2.0),
+                   other = render(setJ(m, "", "_orbOn", "[1,0,0,0,0,0,0,0]"), 2.0), half = render(setJ(m, "orb", "ch", R"([{"v":0.5,"p":0,"m":0}])"), 2.0);
+        std::vector<float> dl, dr; const auto le = render(setJ(m, "orb", "ch", R"([{"v":1,"p":-1,"m":0}])"), 2.0, &dl); render(m, 2.0, &dr);
+        double rL = 0; for (size_t i = 0; i < le.size(); ++i) { const double r = .5 * (le[i] - dl[i]); rL += r * r; } rL = std::sqrt(rL / std::max<size_t>(1, le.size()));   // the right side
+        const double g = 20 * std::log10(rms(half, 4800) / std::max(1e-9, rms(play, 4800)));
+        std::printf("     channels at their defaults: max diff %.2g · kick muted %.6f · _orbOn off %.6f · another sound on %.4f · level 0.5: %.2f dB · panned left, right side %.6f of %.4f\n",
+                    d, rms(muted, 4800), rms(off, 4800), rms(other), g, rL, rms(le));
+        expect(d < 1e-5, "Orbit's sound channels at their defaults sound as before");
+        expect(rms(muted, 4800) < 1e-4 && rms(off, 4800) < 1e-4 && std::fabs(rms(other) - rms(play)) < 1e-6, "a sound channel's mute and the page's _orbOn silence that sound only");
+        expect(g < -3.5 && g > -7 && rL < .02 * rms(le), "a sound channel's level and pan");
+        const std::string rk = R"({"rack":[{"id":"t1","t":"butter","on":1,"p":{"amount":1,"boom":0.8,"shack":0.6,"punch":0.7,"sustain":0.5,"drive":0.6,"glue":0.5,"air":0.5,"mix":1}}]})";
+        auto tfx = [&](const std::string& key) { V p; blonda::json::parse(m, p); V r; blonda::json::parse(rk, r); p.at("tfx").at(key) = r; return blonda::json::dump(p); };
+        const auto r1 = render(tfx("@or1"), 2.0), r2 = render(tfx("@or2"), 2.0), rb = render(tfx("@or"), 2.0);
+        double d1 = 0, d2 = 0, db = 0; for (size_t i = 0; i < play.size() && i < r1.size(); ++i) { d1 += (double)(r1[i] - play[i]) * (r1[i] - play[i]); d2 = std::max(d2, (double)std::fabs(r2[i] - play[i])); db += (double)(rb[i] - play[i]) * (rb[i] - play[i]); }
+        d1 = std::sqrt(d1 / play.size()); db = std::sqrt(db / play.size());
+        std::printf("     rack on the kick's channel: diff %.4f · on the (empty) snare's %.2g · on Orbit's bus %.4f\n", d1, d2, db);
+        expect(d1 > .005 && d2 < 1e-6 && db > .005, "a sound channel's rack acts on its sound only, Orbit's bus rack on all of it");
+        blonda::Project q; std::string err; expect(q.loadJSON(tfx("@or3"), &err) && q.racks[blonda::kOrbSlotRack + 2].size() == 1 && q.loadJSON(tfx("@or"), &err) && q.racks[blonda::kOrbRack].size() == 1, "the racks are read");
+    }
     std::puts(fails ? "ORBTEST FAIL" : "ORBTEST OK");
     return fails ? 1 : 0;
 }
