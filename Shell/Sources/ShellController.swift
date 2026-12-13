@@ -66,6 +66,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         web.navigationDelegate = self
         web.uiDelegate = self
         view = web
+        hideInputBars()
+        NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in self?.hideInputBars() }
 
         midi.onPorts = { [weak self] ins, outs in
             let enc = { (p: [MIDIBridge.Port]) in p.map { ["id": $0.id, "name": $0.name, "man": $0.man] } }
@@ -533,6 +535,27 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
 
     /// The page's own origin may record (the sampler); iOS still asks the user once (the microphone permission).
     @available(iOS 15.0, *)
+    /// (v465) No keyboard bars over the app: when a text field in the page has focus, iPadOS (and the iPad app on the Mac) shows
+    /// the keyboard's shortcut bar and WebKit's input accessory (arrows, Done) as a glass bar along the bottom of the screen,
+    /// on top of SEQ.3's own panels. The page has its own controls, so both are taken away: the content view's shortcut groups are
+    /// emptied (again each time the keyboard shows, since WebKit may set them per field) and it gets a subclass whose
+    /// inputAccessoryView is nil.
+    private func hideInputBars() {
+        guard let web = web, let content = web.scrollView.subviews.first(where: { NSStringFromClass(type(of: $0)).hasPrefix("WKContent") }) else { return }
+        content.inputAssistantItem.leadingBarButtonGroups = []
+        content.inputAssistantItem.trailingBarButtonGroups = []
+        let base: AnyClass = type(of: content), name = NSStringFromClass(base) + "_BlondaNoBar"
+        if NSStringFromClass(base).hasSuffix("_BlondaNoBar") { return }
+        var cls: AnyClass? = NSClassFromString(name)
+        if cls == nil, let c = objc_allocateClassPair(base, name, 0) {
+            let none: @convention(block) (AnyObject) -> AnyObject? = { _ in nil }
+            let sel = #selector(getter: UIResponder.inputAccessoryView)
+            if let m = class_getInstanceMethod(base, sel) { class_addMethod(c, sel, imp_implementationWithBlock(none), method_getTypeEncoding(m)) }
+            objc_registerClassPair(c); cls = c
+        }
+        if let cls = cls { object_setClass(content, cls) }
+    }
+
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         decisionHandler(origin.protocol == BundleScheme.scheme && type != .camera ? .grant : .deny)
