@@ -103,7 +103,7 @@ function reconcile(pi,ti){const id=TRACKS[ti].id,R=S.roll[pi][id],row=S.pats[pi]
     if(!c.v&&ns.length)ns.forEach(n=>R.splice(R.indexOf(n),1));
     else if(c.v&&!ns.length)R.push({s:st,l:1,n:c.n,v:c.v===2?1:.72});
     else if(c.v){const acc=ns.some(n=>n.v>=.95);if(c.v===2&&!acc)ns.forEach(n=>n.v=1);if(c.v===1&&acc)ns.forEach(n=>{if(n.v>=.95)n.v=.72});
-      const lo=Math.min(...ns.map(n=>n.n));if(c.n!==lo){const d=c.n-lo;ns.forEach(n=>n.n=clamp(n.n+d,24,96))}}}
+      const lo=Math.min(...ns.map(n=>n.n));if(c.n!==lo){const d=c.n-lo;ns.forEach(n=>n.n=clamp(n.n+d,0,127))}}}
   const ids=new Set(R.filter(m=>m.id).map(m=>m.id));R.forEach(m=>{if(m.g&&!ids.has(m.g))delete m.g})}
 function reconcileAll(){if(!S.roll)return;for(let pi=0;pi<4;pi++)TRACKS.forEach((t,ti)=>{if(t.mel)reconcile(pi,ti)})}
 let saveT=0;function save(){reconcileAll();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){globalThis.__el&&globalThis.__el(e)}/* (v362) the project library is written only when autosave is on; otherwise the change is just marked unsaved */if(typeof libAuto==='function')libAuto()},300)}
