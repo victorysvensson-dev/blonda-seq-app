@@ -96,6 +96,8 @@ Senast kontrollerad: v305 (2026-11-28).
 
 Panelen för Native audio (MIDI-menyn) visar vilka av dessa ett projekt använder.
 
+Från v471 är motorn på från start i appen (234c, slutet): en start som kraschar inom 15 s gör att nästa start går på sidans ljud en gång; avslagen för hand är den av tills appen startas om.
+
 ## Ordning
 
 Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sample+, rattrörelser, Starter):

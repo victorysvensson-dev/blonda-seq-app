@@ -3,7 +3,7 @@
    version, ported) plays the project; the page stays the editor. The page sends its project whenever it changes
    (checked five times a second), and play / stop. Its own sound is cut off (nothing is built in Web Audio for the
    sequencer), but it keeps its clock for the screen (the playhead, the pads lighting up) and for MIDI out.
-   Switched in the MIDI panel (beta: always off at the start). Not yet in the C++ engine: samples and loops (silent),
+   Switched in the MIDI panel (v471: on from the start, see the end of this piece). Not yet in the C++ engine: samples and loops (silent),
    Grime, live glitch from the page. ================= */
 (()=>{const N=window.BLONDA_NATIVE;if(!N||!N.native)return;const NA=N.native,LS='blonda.native';
   const K={on:false,last:'',st:{},muted:false,sent:null};
@@ -234,8 +234,8 @@
   function paint(){const el=document.getElementById('naSt');if(el)el.innerHTML=stat();const b=document.getElementById('naBtn');if(b){b.textContent=K.on?'ON':'OFF';b.classList.toggle('on',K.on)}}
   NA.sub(s=>{K.st=s;follow(s);if(s.want){String(s.want).split(',').forEach(x=>{if(x&&!SQ.have.has(x)&&!SQ.have.has(x+':m'))SQ.want.add(x)});s.want=''}if(SQ.want.size&&!SQ.busy)pumpSamples();paint()});
   window.NATIVE={
-    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · plays the Starter too · switching off restarts the page</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
-    bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(!K.on)}},
+    panelHTML(){return `<div class="lk-row"><span><b>Native audio · beta</b><small>the C++ engine plays (steadier, lighter) · on from the start · switching off restarts the page and stays off until the app starts again</small></span><button class="lk-btn na-btn" id="naBtn">${K.on?'ON':'OFF'}</button></div><div class="clk-st" id="naSt">${stat()}</div>`},
+    bindPanel(el){const b=el.querySelector('#naBtn');if(b)b.onclick=()=>{try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}const nv=!K.on;try{sessionStorage.setItem('blonda.native.off',nv?'0':'1')}catch(e){globalThis.__el&&globalThis.__el(e)}setOn(nv)}},
     on:()=>K.on,
     /* the keyboard holds notes: on at key down, off at key up */
     /* (v345) t: the page time the note is for. A note more than 20 ms ahead (the keyboard's arp) is sent with its time on the engine's clock, so it lands exactly */
@@ -264,6 +264,20 @@
       return r},   /* left on: switching off restarts the page */
     _st:()=>({on:K.on,muted:K.muted,st:K.st,len:K.last.length})};
   const css=document.createElement('style');css.textContent='.na-btn.on{background:#F2C318!important;color:#141517!important;box-shadow:none!important}';document.head.appendChild(css);
-  /* beta: never switched on by itself at the start (a crash in the engine must not lock you out of the app) */
-  try{localStorage.removeItem(LS)}catch(e){globalThis.__el&&globalThis.__el(e)}
+  /* (v471) on from the start: everything plays in the engine now (NATIVE.md "Saknas i C++" is empty, and Wave only plays there).
+     It switches on as soon as the page's audio exists (after the intro tap). Safety, so a crash in the engine can't lock you
+     out of the app: a start mark is kept until the engine has run for 15 s; if the app closed before that, the next start
+     stays on the page's own audio once (with a note) and the button turns it on again. Switched off by hand it stays off
+     until the app is started again (the page reloads when it switches off). */
+  const BOOT='blonda.native.boot',OFF='blonda.native.off';
+  let crashed=false,userOff=false;
+  try{localStorage.removeItem(LS);crashed=localStorage.getItem(BOOT)==='1'}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{userOff=sessionStorage.getItem(OFF)==='1'}catch(e){globalThis.__el&&globalThis.__el(e)}
+  if(crashed){try{localStorage.setItem(BOOT,'0')}catch(e){globalThis.__el&&globalThis.__el(e)}
+    setTimeout(()=>{try{toast('Native audio is off this time: the app closed while it was starting · turn it on under MIDI › Native audio')}catch(e){globalThis.__el&&globalThis.__el(e)}},3000)}
+  else if(!userOff){const go=()=>{if(K.on)return;if(typeof ctx==='undefined'||!ctx||!A||!A.an){setTimeout(go,300);return}
+      try{localStorage.setItem(BOOT,'1')}catch(e){globalThis.__el&&globalThis.__el(e)}
+      try{setOn(true)}catch(e){globalThis.__el&&globalThis.__el(e)}
+      const ok=()=>{if(K.on&&K.st.on===true){try{localStorage.setItem(BOOT,'0')}catch(e){globalThis.__el&&globalThis.__el(e)}return}setTimeout(ok,5000)};setTimeout(ok,15000)};
+    setTimeout(go,300)}
 })();
