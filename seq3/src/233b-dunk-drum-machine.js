@@ -217,8 +217,15 @@
   function orbHits(o,g){const out=[];if(!orbFill(o,g)){for(let c=0;c<8;c++){const v=ringV(o,c,g);if(v)out.push([c,v===2?1:.72,0])}return out}
     const p=((g%4)+4)%4,u=p/3;[3,5,7].forEach(c=>{const v=ringV(o,c,g);if(v)out.push([c,v===2?1:.72,0])});
     if(p===0)out.push([0,1,0]);out.push([1,.45+.5*u,0]);if(p===3)out.push([1,1,.5]);if(p===1||p===2)out.push([6,.7+.2*u,0]);if(p===3){out.push([2,1,0]);out.push([4,.8,0])}return out}
+  /* (v467) what plays when, as the pattern's pads: every hit's time is kept here (orbStep) and the frame loop lights the pad
+     (.lit, as the Pads module) and the ring of each sound while it sounds. Only the view: nothing saved, the sound is unchanged. */
+  const OLIT=[],LITN=new Array(8).fill(false);
+  function orbLit(){const ct=ctx?ctx.currentTime:0,run=typeof playing!=='undefined'&&playing,on=new Array(8).fill(false);
+    if(!run)OLIT.length=0;for(let i=OLIT.length-1;i>=0;i--){const [c,t]=OLIT[i];if(ct-t>.2){OLIT.splice(i,1);continue}if(ct>=t&&ct-t<.12)on[c]=true}
+    const pads=body?body.querySelectorAll('.dk-pad'):[];for(let c=0;c<8;c++){if(on[c]!==LITN[c]&&pads[c])pads[c].classList.toggle('lit',on[c]);LITN[c]=on[c]}return on}
   let FHELD=false;   /* the fill button really held (a saved o.fh from a project saved mid-press never sticks) */
   window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;if(o.fh&&!FHELD){o.fh=0;save()}const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
+    if(!orbClosed())orbHits(o,g).forEach(([c,v,f])=>OLIT.push([c,t+f*sd]));if(OLIT.length>256)OLIT.splice(0,OLIT.length-256);   /* (v467) the pads and rings light when their sound plays (web and native) */
     if(nat)return;   /* native audio: the engine plays the rings (and the fills) itself */
     const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.inp));
     if(orbFill(o,g)&&body&&!(g%4)){const fb=body.querySelector('.ob-fh');if(fb){fb.classList.add('hit');setTimeout(()=>fb.classList.remove('hit'),Math.max(60,(t-ctx.currentTime)*1000+sd*4000))}}};
@@ -412,19 +419,19 @@
       if(Math.hypot(x-ax,y-ay)<Math.max(9,g.gap*.55)){touch();R.s[q]=(R.s[q]+1)%3;settle();if(R.s[q])audition(best)}else audition(best);paint()})}   /* (v339) a dot: off → hit → accent → off */
   function drawOrb(){const cv=body&&body.querySelector('.ob-orb canvas');if(!cv||!cv.offsetParent||card.classList.contains('min'))return;
     const dpr=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect(),w=Math.round(r.width*dpr);if(w<10)return;if(cv.width!==w||cv.height!==w){cv.width=w;cv.height=w}
-    const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,cx=W/2,g=orbGeo(cv),o=ost(),sel=st().sel,run=typeof playing!=='undefined'&&playing,G=run&&typeof curG==='number'?curG:-1;
+    const lit=LITN,c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,cx=W/2,g=orbGeo(cv),o=ost(),sel=st().sel,run=typeof playing!=='undefined'&&playing,G=run&&typeof curG==='number'?curG:-1;
     c.clearRect(0,0,W,W);
     if(G>=0){const a=((G%16)/16)*Math.PI*2-Math.PI/2,gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*g.R1,cx+Math.sin(a)*g.R1);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.5)');
       c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*g.R0*.7,cx+Math.sin(a)*g.R0*.7);c.lineTo(cx+Math.cos(a)*(g.R1+6),cx+Math.sin(a)*(g.R1+6));c.stroke()}
     for(let k=0;k<8;k++){const R=o.r[k],Rr=g.ringR(k),L=R.l,col=OCOL[k],isSel=k===sel,pos=G>=0?G%L:-1,dot=Math.min(g.gap*.36,5.5);
-      c.beginPath();c.arc(cx,cx,Rr,0,Math.PI*2);c.strokeStyle=isSel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1;c.stroke();
+      c.beginPath();c.arc(cx,cx,Rr,0,Math.PI*2);if(lit[k]){c.strokeStyle=col;c.lineWidth=2;c.shadowColor=col;c.shadowBlur=10}else{c.strokeStyle=isSel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1}c.stroke();c.shadowBlur=0;
       for(let q=0;q<L;q++){const a=q/L*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*Rr,y=cx+Math.sin(a)*Rr,v=R.s[q],cur=q===pos;
         c.beginPath();c.arc(x,y,v?dot*(cur?1.35:v===2?1.12:1):Math.max(1.2,dot*.4),0,Math.PI*2);
         if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?1.35:1.12)+2.6,0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
-  (function loop(){try{drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==S.orb.lc+'/'+S.orb.lv)))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
+  (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==S.orb.lc+'/'+S.orb.lv)))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
   /* ---------------- (v338) Orbit: the generator ---------------- */
   const STYLES=[...GROOVES.map(g=>g[0]),'Euclid'];
   const rr=()=>Math.random(),pk=a=>a[Math.floor(rr()*a.length)%a.length],clp=(v,a,b)=>Math.max(a,Math.min(b,v));
