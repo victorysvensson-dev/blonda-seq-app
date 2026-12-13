@@ -3,7 +3,7 @@ const roll=$('#roll'),rCv=$('#rollCv'),rVel=$('#rollVel');
 const MEL=TRACKS.map((t,i)=>t.mel?i:-1).filter(i=>i>=0),LO=24,HI=96,KW=46;
 let rShift=false,rClip=[];const nid=()=>Math.random().toString(36).slice(2,9);
 function glideTime(id){return (S.inst[id]==='acid')?.02+S.eng.acid.st*.28:(S.glideT||.07)}
-let rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=SCALE_ON,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
+let rLastEmpty={t:0,x:0,y:0},rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=SCALE_ON,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
 const rSel=new Set(),rPtr=new Map(),rPress=new Map();
 const SNAPS=[[1,'1/16'],[.5,'1/32'],[.25,'1/64']],LENS=[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2'],[16,'1 takt']];
 const rSnap=()=>SNAPS[rSnapI][0],rLen=()=>LENS[rLenI][0];
@@ -82,6 +82,12 @@ rCv.addEventListener('pointerdown',e=>{e.preventDefault();rCv.setPointerCapture(
     hit.nt=lead;
     rDrag={type:hit.edge==='L'?'resizeL':hit.edge?'resize':'move',p0:p,nt:hit.nt,orig:[...rSel].map(n=>({n,s:n.s,l:n.l,p:n.n})),lastN:hit.nt.n};lastVel=hit.nt.v;if(!hit.edge)rAud(hit.nt.n,hit.nt.v);rInfo();return}
   if(rMode==='sel'||SH){const base=SH?[...rSel]:[];if(!SH)rSel.clear();rDrag={type:'box',x0:p.x,y0:p.y,x1:p.x,y1:p.y,base};rInfo();return}
+  /* (v469) on the empty grid one press (or drag) only moves the view, so you can look around without adding notes by mistake;
+     a double tap / double click draws a note there (drag on the second press = its length). Tapping a note still selects it,
+     a double tap on a note still removes it, shift / "select" still draws a box. */
+  {const E=rLastEmpty;rLastEmpty={t:now,x:p.x,y:p.y};
+   if(!(E.t&&now-E.t<350&&Math.hypot(p.x-E.x,p.y-E.y)<26)){rSel.clear();rInfo();rDrag={type:'pan',x0:p.x,y0:p.y,sx:rSX,sy:rSY,moved:false};return}
+   rLastEmpty={t:0,x:0,y:0}}
   pushHist();rSel.clear();const sn=rSnap(),st=clamp(Math.floor(posS(p.x)/sn)*sn,0,16-sn),n=scaleFix(clamp(posN(p.y),LO,HI)),nt={s:st,l:Math.min(rLen(),16-st),n,v:lastVel};
   RN().push(nt);rSel.add(nt);rDrag={type:'resize',p0:p,nt,orig:[{n:nt,s:nt.s,l:nt.l,p:nt.n}],created:true};rAud(n,nt.v);commitRoll()});
 rCv.addEventListener('pointermove',e=>{if(!rPtr.has(e.pointerId))return;const p=rPos(e);rPtr.set(e.pointerId,p);
@@ -91,6 +97,7 @@ rCv.addEventListener('pointermove',e=>{if(!rPtr.has(e.pointerId))return;const p=
   const D=rDrag;if(!D)return;const g=rGeom(),sn=rSnap();
   if(D.type==='keys'){const dy=p.y-D.y0;if(!D.moved&&Math.abs(dy)>8){D.moved=true;keyUp(D.n)}if(D.moved){rSY=D.sy-dy;rClamp()}return}
   if(D.type==='cable'){D.x=p.x;D.y=p.y;return}
+  if(D.type==='pan'){const dx=p.x-D.x0,dy=p.y-D.y0;if(!D.moved&&Math.hypot(dx,dy)>6){D.moved=true;rLastEmpty={t:0,x:0,y:0}}if(D.moved){rSX=D.sx-dx;rSY=D.sy-dy;rClamp()}return}
   if(D.type==='box'){D.x1=p.x;D.y1=p.y;const x0=Math.min(D.x0,D.x1),x1=Math.max(D.x0,D.x1),y0=Math.min(D.y0,D.y1),y1=Math.max(D.y0,D.y1);
     rSel.clear();(D.base||[]).forEach(n=>rSel.add(n));RN().forEach(nt=>{const nx=rX(nt.s),ny=rY(nt.n),wd=nt.l*g.sw;if(nx<x1&&nx+wd>x0&&ny<y1&&ny+rRowH>y0)rSel.add(nt)});rInfo();return}
   if(D.type==='move'){const ds=Math.round((p.x-D.p0.x)/g.sw/sn)*sn,dn=Math.round(-(p.y-D.p0.y)/rRowH);
@@ -107,6 +114,7 @@ const rEnd=e=>{rPtr.delete(e.pointerId);if(rPtr.size<2)rPan=null;if(rPtr.size===
     if(hit&&hit.nt!==D.from&&hit.nt.s>D.from.s+1e-6){linkGlide(D.from,hit.nt);previewGlide(D.from,hit.nt);toast('Glide '+nname(D.from.n)+' → '+nname(hit.nt.n))}
     else if(!hit&&D.from.g){delete D.from.g;toast('Glide borttagen')}else if(hit&&hit.nt.s<=D.from.s+1e-6&&hit.nt!==D.from)toast('Dra kabeln till en senare ton');
     rDrag=null;commitRoll();return}
+  if(rDrag&&rDrag.type==='pan'){rDrag=null;return}   /* (v469) only the view moved */
   if(rDrag){if(rDrag.type==='keys'&&!rDrag.moved)keyUp(rDrag.n);if(rDrag.type==='move'||rDrag.type==='resize'){if(rDrag.type==='resize')rLenI=Math.max(0,LENS.findIndex(x=>x[0]>=rDrag.nt.l-1e-6));}rDrag=null;commitRoll();rUI()}};
 rCv.addEventListener('pointerup',rEnd);rCv.addEventListener('pointercancel',rEnd);
 rCv.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){rZoom=clamp(rZoom*(e.deltaY<0?1.15:1/1.15),1,6)}else{rSY+=e.deltaY;rSX+=e.deltaX}rClamp()},{passive:false});
@@ -189,7 +197,7 @@ function drawRoll(now){if(!rOpen)return;const f=fit(rCv);if(!f)return;const {c,w
   for(let n=HI;n>=LO;n--){const y=rY(n);if(y>h||y+rRowH<0||!isBlack(n))continue;c.fillStyle=rPress.has(n)?col:'#18181C';rr(c,0,y+1,KW*.6,rRowH-2,2);c.fill()}
   c.fillStyle='rgba(255,255,255,.12)';c.fillRect(KW-1,0,1,h);
   if(!RN().length){c.fillStyle='rgba(255,255,255,.55)';c.font='400 12px "BLONDA Sans",system-ui';c.textBaseline='top';
-    ['tryck för att rita en ton · dra för längd','dra kanten = längd · dubbeltryck = ta bort','dra från ringen bakom en ton till nästa = glide','shift = markera flera · två fingrar = scrolla/zooma'].forEach((t,i)=>c.fillText(t,KW+14,14+i*18))}
+    ['double tap to draw a note · keep dragging for its length','drag on the grid = move around · drag an edge = length · double tap a note = remove','drag from the ring behind a note to the next = glide','shift = select several · two fingers = scroll / zoom'].forEach((t,i)=>c.fillText(t,KW+14,14+i*18))}
   // velocity lane
   const v=fit(rVel);if(!v)return;const vc=v.c,vh=v.h;vc.fillStyle='rgba(255,255,255,.06)';vc.fillRect(0,vh-6,v.w,1);
   RN().forEach(nt=>{const x=rX(nt.s)+4;if(x<KW||x>v.w)return;const sel=rSel.has(nt),top=vh-6-(vh-14)*nt.v;
