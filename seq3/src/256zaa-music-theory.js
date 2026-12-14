@@ -123,6 +123,7 @@ window.__mt=(()=>{
     ambient:{bpm:70,swing:50,b:{shaker:'....x.......x...',tick:'..........x.....'},fill:{tom:'............x.x.'}},
     chill:{bpm:92,swing:56,b:{kick:'X.......X.x.....',snare:'....X.......X...',hat:'x.x.x.xxx.x.x.x.',shaker:'..x...x...x...x.'},fill:{snare:'....X.......X.xx',hat:'x.x.x.xxx.x.xxxx'}},
     lofi_house:{bpm:118,swing:58,b:{kick:'X...X...X...X...',clap:'....X.......X...',hat:'..x...x...x...x.',shaker:'x.xxx.xxx.xxx.xx',rim:'.......x.....x..'},fill:{clap:'....X.......X.xx'}},
+    vibe_beats:{bpm:84,swing:58,b:{kick:'X.........X.....',clap:'........X.......',hat:'x...x...x.x.x...',rim:'..............x.'},fill:{hat:'x...x...x.xxxxxx',clap:'........X.....x.'}},   /* (v473) Victory's Lushi beats */
     tech_house:{bpm:127,swing:52,b:{kick:'X...X...X...X...',clap:'....X.......X...',ohat:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.',perc:'...x......x..x..'},fill:{clap:'....X.......X.xx',perc:'...x..x..x.xxxx.'}},   /* (v473) Victory's own demos */
     melodic_techno:{bpm:124,swing:50,b:{kick:'X...X...X...X...',clap:'....x.......x...',ohat:'..x...x...x...x.',hat:'xxxxxxxxxxxxxxxx',perc:'...x.....x....x.'},fill:{perc:'...x..x..x.xxxx.',hat:'xxxxxxxxxxxxXXXX'}},
     eastern_trap:{bpm:140,swing:50,b:{kick:'X......x...X....',clap:'........X.......',hat:'x.x.x.x.x.x.x.x.',conga:'X.X...x.X...x...',perc:'...x.......x..x.'},fill:{hat:'x.x.xxxxx.x.xxxx',conga:'X.X.x.xxX.x.xxxx',kick:'X......x...X..x.'}},

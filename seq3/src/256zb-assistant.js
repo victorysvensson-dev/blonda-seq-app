@@ -249,6 +249,11 @@ then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
 - Ambient 60–80 (ambient: no kick): no groove to speak of – soft shaker and ticks or nothing · sub_long or no bass · lydian or
   major 7th / sus2 / add9 chords that change slowly (one per bar or two bars), pad comp with long notes · Super Pad and Bris
   with slow attack (1–3 s) and long release, space 0.6+, echo on a sparse melody (density sparse, register high).
+- Lushi vibes / vibe beats 75–92 (vibe_beats) – Victory's own songs and beats as Lushi, the default when he asks for "my vibe",
+  "lushi", vibe beats or chill hip hop: few drum hits and lots of space, clap or snare on beat 3 (half-time) or 2 and 4, swing 56–60,
+  a deep 808 (trap808 / sub_long bass) that follows the kick and holds · warm jazzy chords (maj9, m9, 7sus4) held long, one per bar
+  or two, a soft sparse top line (mallet, voice, pluck) · warm and dark: tape, low tone, little air, little pump · stops and gaps
+  (a bar with only the chords) keep it alive.
 - BLONDA club / tech house 124–131 (tech_house) – what Victory's own demos sound like, so the default when he asks for "my sound",
   club or house: kick on every beat, clap on 2 and 4, open hats on the off-beats, closed 8ths · the bass rolls between the kicks
   (on the 2nd–4th sixteenths, never on the kick), short and deep – the sub is the loudest part of the mix · F, G or F# minor (or

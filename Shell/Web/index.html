@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v473</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v474</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -8297,7 +8297,30 @@ const STX_PRE=[
   {nm:'ljusare',bpm:126,root:2,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[7,'add9'],[4,'m7']],
     rh:['x-----....x-....','x-----....x-....','x-----....x-....','x-----..x---x-..'],
     lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.62,len:.5,ton:.48}),klo:L_('mallet',{lv:.4,len:.35,ton:.5}),sub:L_('kort',{lv:.6,len:.35}),luft:L_('moln',{lv:.32,ton:.4})},mel:{dens:.22,reg:1},
-    k:{tail:.45,ton:.42,len:.42,drv:.14,tejp:.15,eko:.22,rum:.18,br:.5,pump:.35,vol:.74},fx:{}}];
+    k:{tail:.45,ton:.42,len:.42,drv:.14,tejp:.15,eko:.22,rum:.18,br:.5,pump:.35,vol:.74},fx:{}},
+  /* (v473) Lushi vibes – modelled on Victory's own songs and beats as Lushi (Breath, warm hugs, Gum, Old Cars, Forgiven …):
+     hip hop at 75–92 bpm, warm jazzy chords held long with space between, a deep 808 under the kick, sparse soft top lines,
+     dark and warm (tape, low tone), little pump. Drums: the "vibe beats" style (198). */
+  {nm:'andas',bpm:84,root:10,mode:'moll',ch:[[0,'m9'],[0,'m9'],[8,'maj7'],[7,'7sus4']],ep:{bris:'Epiano bris'},
+    rh:['x-------........','x-------........','x-------........','x-----....x-----'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.7,len:.75,ton:.4}),klo:L_('mallet',{lv:.35,len:.4,ton:.42}),sub:L_('808',{lv:.7}),luft:L_('moln',{lv:.3,ton:.35})},mel:{dens:.16,reg:1},
+    k:{tail:.6,ton:.36,len:.7,drv:.16,tejp:.5,eko:.18,rum:.2,br:.6,pump:.1,vol:.72},fx:{}},
+  {nm:'varm kram',bpm:92,root:9,mode:'dur',ch:[[0,'maj9'],[4,'m7'],[2,'m9'],[7,'7sus4']],
+    rh:['x-----..x-----..','x---------......','x-----..x-----..','x-------x---x---'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('juno',{lv:.68,len:.6,ton:.45}),klo:L_('röst',{lv:.4,len:.4}),sub:L_('808',{lv:.66}),luft:L_('mjuk',{lv:.3})},mel:{dens:.2,reg:1},
+    k:{tail:.5,ton:.4,len:.6,drv:.2,tejp:.55,eko:.16,rum:.16,br:.6,pump:.12,vol:.72},fx:{}},
+  {nm:'tuggummi',bpm:87,root:4,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[5,'maj9'],[11,'7']],
+    rh:['x-------........','........x-------','x-------........','x-------x-------'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('keys',{lv:.62,len:.65,ton:.42}),klo:L_('plock',{lv:.42,len:.3,ton:.45}),sub:L_('808',{lv:.72}),luft:L_('moln',{lv:.25})},mel:{dens:.24,reg:1},
+    k:{tail:.45,ton:.4,len:.55,drv:.22,tejp:.45,eko:.14,rum:.14,br:.65,pump:.08,vol:.73},fx:{}},
+  {nm:'gamla bilar',bpm:84,root:0,mode:'dur',ch:[[0,'maj9'],[5,'maj7'],[9,'m9'],[7,'7sus4']],ep:{bris:'Epiano bris'},
+    rh:['x---x-....x-x---','x---....x---x-..','x---x-....x-x---','x---..x---x-x-..'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.66,len:.5,ton:.45}),klo:L_('glas',{lv:.36,len:.35,ton:.45}),sub:L_('808',{lv:.66}),luft:L_('moln',{lv:.28,ton:.4})},mel:{dens:.22,reg:1},
+    k:{tail:.5,ton:.42,len:.55,drv:.18,tejp:.5,eko:.18,rum:.18,br:.6,pump:.1,vol:.72},fx:{}},
+  {nm:'förlåten',bpm:80,root:4,mode:'moll',ch:[[0,'m9'],[5,'m9'],[3,'maj7'],[10,'add9']],
+    rh:['x---------------','x---------------','x---------------','x-------........'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.7,len:.85,ton:.4}),klo:L_('mallet',{lv:.34,len:.45,ton:.4}),sub:L_('808',{lv:.7}),luft:L_('moln',{lv:.35,ton:.35})},mel:{dens:.14,reg:1},
+    k:{tail:.7,ton:.34,len:.8,drv:.12,tejp:.55,eko:.2,rum:.24,br:.6,pump:.06,vol:.72},fx:{}}];
 /* where the factory voice (röst) and one-shot (ljud) come in, per preset: [on, how often] */
 {const M={'mulet':[[1,.3],[1,.22]],'mulet natt':[[1,.35],[0]],'hotellrum':[[1,.5],[1,.2]],'lämna':[[0],[1,.4]],'inte nog':[[1,.3],[0]],'spring':[[1,.25],[0]],'moln':[[1,.3],[0]],
   'efterlyst':[[0],[1,.3]],'jupiter':[[1,.3],[0]],'imorgon':[[1,.35],[0]],'annorlunda':[[1,.25],[1,.2]],'ny':[[0],[1,.25]],'grime':[[1,.3],[0]],'grime dyk':[[0],[1,.35]],'sakta':[[1,.25],[0]]};
@@ -11843,7 +11866,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v473</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v474</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11995,8 +12018,15 @@ STY.techhouse={name:'tech house',sw:.06,K:['X...X...X...X...'],S:[''],C:['....X.
   B:['..xx..xx..xx..xx','.xx..xx..xx..xx.','..x...x...x...x.','.x.x..x..x.x..x.','...x..x....x..x.'],KY:['..x.......x.....','...x-.....x-....','..........x..x..'],
   L:['x.......','..x..x..','x..x....'],pad:.25,bassOct:.1,kit:{kick:['deep','punch','909'],snare:['909','tight','rim'],hat:['silk','909','tick'],perc:['','clave','conga']},
   eng:{bass:['sub','analog','mini','bris'],keys:['fm','pluck','bris'],lead:['pluck','fm'],pad:['super','bris']}};
-['garage','afro','lofi','synthwave','drill','dnb','techhouse'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
-const BPMR={techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
+/* (v473) vibe beats – from Victory's own Lushi songs and beats (dec 2026): hip hop at 75–92 bpm (or felt half-time at 150–175),
+   few hits and lots of space, the snare or clap on beat 3 (half-time) or 2 and 4, a deep 808 that follows the kick and holds,
+   sparse hats with swing, warm and dark (little air), stops and gaps */
+STY.vibe={name:'vibe beats',sw:.2,K:['X.........X.....','X......X..X.....','X...........X...','X..X......X.....','X.....X.........'],S:[''],C:['........X.......','........X......g','....X.......X...'],
+  H:['x...x...x...x...','x.x.x.x.x.x.x.x.','x...x...x.x.x...','x.......x.x.....'],O:[''],P:['','......g.......g.','..........g.....'],
+  B:'kick',bassLong:1,KY:['x-------........','x---------------','x-----..x-------'],L:['x...x...','..x.....','x.....x.'],pad:.6,bassOct:0,
+  kit:{kick:['808','soft','thump'],snare:['rim','lofi','808'],hat:['tick','shaker','silk'],perc:['','conga']},eng:{bass:['sub','mini'],keys:['bris','fm','pluck'],lead:['pluck','fm','bris'],pad:['super','bris']}};
+['garage','afro','lofi','synthwave','drill','dnb','techhouse','vibe'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
+const BPMR={vibe:[75,92],techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
 /* (v254) the key of new ideas: any (as before), or locked to one key, or to minor / major only */
 let keyLock=(()=>{try{const k=JSON.parse(localStorage.getItem('blonda.duo.key')||'null');return k&&typeof k.r==='number'?k:{r:-1,m:'any'}}catch(e){return {r:-1,m:'any'}}})();
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -12016,7 +12046,7 @@ function melClear(){const pi=S.pat;if(!S.roll[pi])S.roll[pi]={};MELT.forEach(ti=
    "alla stilar" picks a style for every idea; "fri slump" is the old free dice. ---------- */
 const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällskap':'house','sakta':'house','moln':'trap','spring':'hiphop','lämna':'trap','burk':'trap',
   'efterlyst':'lofi','inte nog':'house','grime':'brk','grime dyk':'drill','hotellrum':'house','jupiter':'lofi','imorgon':'electro','introspektion':'trap','ny':'hiphop',
-  'annorlunda':'hiphop','berghain':'techno','miami':'disco','neon':'synthwave','tvåsteg':'garage','solnedgång':'afro','regn':'lofi','kaffe':'lofi','dimma':'lofi','sovrum':'lofi','söndag':'lofi','tegel':'lofi','kvällsljus':'lofi','london':'drill','flytande':'dnb','källare':'techhouse','gryning':'techhouse','tunnel':'techhouse','puls':'techhouse','ljusare':'techhouse',
+  'annorlunda':'hiphop','berghain':'techno','miami':'disco','neon':'synthwave','tvåsteg':'garage','solnedgång':'afro','regn':'lofi','kaffe':'lofi','dimma':'lofi','sovrum':'lofi','söndag':'lofi','tegel':'lofi','kvällsljus':'lofi','london':'drill','flytande':'dnb','källare':'techhouse','gryning':'techhouse','tunnel':'techhouse','puls':'techhouse','ljusare':'techhouse','andas':'vibe','varm kram':'vibe','tuggummi':'vibe','gamla bilar':'vibe','förlåten':'vibe',
   'pianohus':'house','syra':'techno','stjärnor':'trap','fanfar':'hiphop'};
 /* the styles before 'berghain' are the original ones, built from Komorebi "Reconnecting" (Hanz x Sem0r) */
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
@@ -12026,11 +12056,13 @@ const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['m
 const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
-DUO.pre=(()=>{try{const v=localStorage.getItem(DUO_PRE_K);if(!v||v==='all')return 'all';if(v==='fri')return 'fri';if(v==='lofi')return 'lofi';if(v==='club')return 'club';const i=STX_PRE.findIndex(r=>r.nm===v);return i>=0?i:'all'}catch(e){return 'all'}})();
+/* (v473) the idea screen's style groups: [the drum style its presets have (PDR), the name in the list, the line under new idea] */
+const PGRP={club:['techhouse','all blonda club','a new blonda club style each time'],vibe:['vibe','all lushi vibes','a new lushi vibe each time'],lofi:['lofi','all lo-fi','a new lo-fi style each time']};
+DUO.pre=(()=>{try{const v=localStorage.getItem(DUO_PRE_K);if(!v||v==='all')return 'all';if(v==='fri')return 'fri';if(PGRP[v])return v;const i=STX_PRE.findIndex(r=>r.nm===v);return i>=0?i:'all'}catch(e){return 'all'}})();
 function preSave(){try{localStorage.setItem(DUO_PRE_K,typeof DUO.pre==='number'?STX_PRE[DUO.pre].nm:DUO.pre)}catch(e){globalThis.__el&&globalThis.__el(e)}}
-const preName=v=>v==='club'?'all blonda club':v==='lofi'?'all lo-fi':v==='all'?'alla stilar':v==='fri'?'fri slump':(STX_PRE[v]?STX_PRE[v].nm:'alla stilar');
+const preName=v=>PGRP[v]?PGRP[v][1]:v==='all'?'alla stilar':v==='fri'?'fri slump':(STX_PRE[v]?STX_PRE[v].nm:'alla stilar');
 /* the style the current idea belongs to (null = free) */
-function curSty(){if(typeof DUO.pre==='number')return DUO.pre;if((DUO.pre==='all'||DUO.pre==='lofi'||DUO.pre==='club')&&S.dice&&typeof S.dice.si==='number')return S.dice.si;return null}
+function curSty(){if(typeof DUO.pre==='number')return DUO.pre;if((DUO.pre==='all'||PGRP[DUO.pre])&&S.dice&&typeof S.dice.si==='number')return S.dice.si;return null}
 /* chords: keep, swap one or two, or a new progression of the same shape, from chords with the style's colours */
 function styChords(R0,mode){const ch=R0.ch.map(c=>[+c[0],c[1]]),Q=new Set(R0.ch.map(c=>c[1])),pool=(STX_POOL[mode]||STX_POOL.moll).map(c=>[+c[0],c[1]]);
   const key=c=>c[0]+'|'+c[1],w=c=>Q.has(c[1])?3:1,uniq=[...new Set(ch.map(key))],r=sRnd();
@@ -12126,7 +12158,7 @@ function clarity(P){const k=P.k;k.drv=Math.min(k.drv,.3);k.tejp=Math.min(k.tejp,
   if(P.lay.klo&&P.lay.ack&&(L.klo.oct||0)<(L.ack.oct||0))L.klo.oct=L.ack.oct||0;if(['ack','klo','sub','luft'].every(l=>P.lay[l]))L.luft.lv=+(L.luft.lv*.85).toFixed(2)}
 function pickStyle(){if(typeof DUO.pre==='number')return DUO.pre;if(DUO.pre==='fri')return null;
   /* (v462) "all lo-fi": a new lo-fi style each time (the presets whose drums are the lofi groove), never the same twice in a row */
-  if(DUO.pre==='lofi'||DUO.pre==='club'){const want=DUO.pre==='club'?'techhouse':'lofi',L=STX_PRE.map((r,i)=>i).filter(i=>PDR[STX_PRE[i].nm]===want),last=S.dice&&S.dice.si;let i;do{i=L[sRi(L.length)]}while(i===last&&L.length>1);return i}const last=S.dice&&S.dice.si,cn=styCoreN();let i;
+  if(PGRP[DUO.pre]){const want=PGRP[DUO.pre][0],L=STX_PRE.map((r,i)=>i).filter(i=>PDR[STX_PRE[i].nm]===want),last=S.dice&&S.dice.si;let i;do{i=L[sRi(L.length)]}while(i===last&&L.length>1);return i}const last=S.dice&&S.dice.si,cn=styCoreN();let i;
   /* "alla stilar": mostly the Komorebi / Hanz x Sem0r styles the Starter was built on, now and then one of the genre styles */
   do{i=sRnd()<.72?sRi(cn):cn+sRi(STX_PRE.length-cn)}while(i===last&&STX_PRE.length>1);return i}
 const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const n=grooveNew();if(S.dice)delete S.dice.si;melClear();const P=stx();stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';const big=fatten(P,S.dice.style);clarity(P);calm(P);kitFor(S.dice.style);stmIdea(S.dice.style);proMix(S.dice.style);const b=bpmNew();return 'Ny idé · '+n+' · '+STX_NN[P.root]+' '+P.mode+b+(big.length?' · '+big.map(e=>STX_ENGN[e]||e).join(' + '):'')},
@@ -12159,6 +12191,7 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
    the native engine), so it can be turned off or removed on the track's fx. */
 {const BUT={lofi:{amount:.5,boom:.3,shack:.35,punch:.35,sustain:.3,drive:.45,glue:.5,air:.12},
     trap:{amount:.55,boom:.6,shack:.2,punch:.5,sustain:.25,drive:.3,glue:.4,air:.3},hiphop:{amount:.55,boom:.5,shack:.3,punch:.5,sustain:.25,drive:.35,glue:.45,air:.22},
+    vibe:{amount:.55,boom:.55,shack:.3,punch:.45,sustain:.3,drive:.4,glue:.5,air:.15},   /* (v473) warm and round, as Lushi's beats */
     techhouse:{amount:.55,boom:.55,shack:.2,punch:.55,sustain:.22,drive:.32,glue:.5,air:.2},   /* (v473) weight and punch, a dark top as the demos */
     def:{amount:.5,boom:.45,shack:.25,punch:.5,sustain:.2,drive:.3,glue:.4,air:.32}};
   const butterOn=()=>{try{const RK=window.__rk;if(!RK||!RK.DEFS||!RK.DEFS.butter)return;const st=(S.dice&&S.dice.style)||'house',B=BUT[st]||(st==='drill'?BUT.trap:BUT.def),pi=S.pat;
@@ -12199,7 +12232,7 @@ el.querySelectorAll('.d-fx').forEach(b=>{const f=b.dataset.fx;let on=false;
   b.addEventListener('pointerdown',go);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end)});
 const preTempo=()=>{const P=stx(),R=STX_PRE[P.pre];if(R&&R.bpm&&!bpmLock)try{setBpm(R.bpm)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 /* the style row: ‹ › and the name choose the style – and make a new idea in it right away */
-const PRE_L=()=>['all','club','lofi',...STX_PRE.map((r,i)=>i),'fri'];
+const PRE_L=()=>['all',...Object.keys(PGRP),...STX_PRE.map((r,i)=>i),'fri'];
 function fromTop(){if(playing)stop();play()}
 /* v222: a new idea (or a new groove) puts the same beat in A–D, so the drums loop one bar under the Starter's four */
 function drumsAll(){try{if(window.drumsToAll)drumsToAll()}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -12222,7 +12255,7 @@ function paint(){if(!DUO.open)return;const P=stx();
   [...drC.children].forEach((b,k)=>{const i=DR[k],mu=!!S.mute[i],empty=!S.pats[S.pat][i].some(c=>c.v);b.classList.toggle('mut',mu);b.classList.toggle('tom',!mu&&empty);b.title=mu?'Tyst · tryck = på':empty?'Tom · tryck = nytt mönster':'Tryck = tysta · håll = nytt mönster'});
   [...stC.children].forEach((b,k)=>{const l=DLAY[k][0];const on=l[0]==='s'&&l.length===2?!!(P.smp[+l[1]]&&P.smp[+l[1]].on):!!P.lay[l];b.classList.toggle('off',!on||!P.on)});
   $d('[data-pl]').textContent=preName(DUO.pre);
-  {const y=$d('.d-sty');if(y)y.textContent=typeof DUO.pre==='number'?'i stilen '+preName(DUO.pre):DUO.pre==='fri'?'helt fri slump':DUO.pre==='club'?'a new blonda club style each time':DUO.pre==='lofi'?'a new lo-fi style each time':'en ny stil varje gång'}
+  {const y=$d('.d-sty');if(y)y.textContent=typeof DUO.pre==='number'?'i stilen '+preName(DUO.pre):DUO.pre==='fri'?'helt fri slump':PGRP[DUO.pre]?PGRP[DUO.pre][2]:'en ny stil varje gång'}
   $d('.t').textContent=S.bpm;{const kb=$d('.d-key2');kb.querySelector('b').textContent=keyLbl();kb.classList.toggle('d-on',!(keyLock.r<0&&keyLock.m==='any'))}{const lk=$d('.d-lk');lk.classList.toggle('d-on',bpmLock);lk.innerHTML=bpmLock?LK_ON:LK_OFF;lk.title=bpmLock?'Tempot är låst – tryck för att öppna':'Tempot är öppet – ny idé väljer tempo · tryck för att låsa'}$d('.d-play').innerHTML=playing?PAUSE:PLAY;
   if(!Array.isArray(S.duoMem))S.duoMem=[null,null,null,null];   /* (v403) a new project starts without them */
   el.querySelectorAll('[data-m]').forEach((b,i)=>{const m=S.duoMem[i];b.classList.toggle('full',!!m);b.classList.toggle('cur',i===memCur&&!!m);b.querySelector('small').textContent=m?m.l:'tom'});draw();try{trkPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -18919,6 +18952,7 @@ window.__mt=(()=>{
     ambient:{bpm:70,swing:50,b:{shaker:'....x.......x...',tick:'..........x.....'},fill:{tom:'............x.x.'}},
     chill:{bpm:92,swing:56,b:{kick:'X.......X.x.....',snare:'....X.......X...',hat:'x.x.x.xxx.x.x.x.',shaker:'..x...x...x...x.'},fill:{snare:'....X.......X.xx',hat:'x.x.x.xxx.x.xxxx'}},
     lofi_house:{bpm:118,swing:58,b:{kick:'X...X...X...X...',clap:'....X.......X...',hat:'..x...x...x...x.',shaker:'x.xxx.xxx.xxx.xx',rim:'.......x.....x..'},fill:{clap:'....X.......X.xx'}},
+    vibe_beats:{bpm:84,swing:58,b:{kick:'X.........X.....',clap:'........X.......',hat:'x...x...x.x.x...',rim:'..............x.'},fill:{hat:'x...x...x.xxxxxx',clap:'........X.....x.'}},   /* (v473) Victory's Lushi beats */
     tech_house:{bpm:127,swing:52,b:{kick:'X...X...X...X...',clap:'....X.......X...',ohat:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.',perc:'...x......x..x..'},fill:{clap:'....X.......X.xx',perc:'...x..x..x.xxxx.'}},   /* (v473) Victory's own demos */
     melodic_techno:{bpm:124,swing:50,b:{kick:'X...X...X...X...',clap:'....x.......x...',ohat:'..x...x...x...x.',hat:'xxxxxxxxxxxxxxxx',perc:'...x.....x....x.'},fill:{perc:'...x..x..x.xxxx.',hat:'xxxxxxxxxxxxXXXX'}},
     eastern_trap:{bpm:140,swing:50,b:{kick:'X......x...X....',clap:'........X.......',hat:'x.x.x.x.x.x.x.x.',conga:'X.X...x.X...x...',perc:'...x.......x..x.'},fill:{hat:'x.x.xxxxx.x.xxxx',conga:'X.X.x.xxX.x.xxxx',kick:'X......x...X..x.'}},
@@ -19205,6 +19239,11 @@ then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
 - Ambient 60–80 (ambient: no kick): no groove to speak of – soft shaker and ticks or nothing · sub_long or no bass · lydian or
   major 7th / sus2 / add9 chords that change slowly (one per bar or two bars), pad comp with long notes · Super Pad and Bris
   with slow attack (1–3 s) and long release, space 0.6+, echo on a sparse melody (density sparse, register high).
+- Lushi vibes / vibe beats 75–92 (vibe_beats) – Victory's own songs and beats as Lushi, the default when he asks for "my vibe",
+  "lushi", vibe beats or chill hip hop: few drum hits and lots of space, clap or snare on beat 3 (half-time) or 2 and 4, swing 56–60,
+  a deep 808 (trap808 / sub_long bass) that follows the kick and holds · warm jazzy chords (maj9, m9, 7sus4) held long, one per bar
+  or two, a soft sparse top line (mallet, voice, pluck) · warm and dark: tape, low tone, little air, little pump · stops and gaps
+  (a bar with only the chords) keep it alive.
 - BLONDA club / tech house 124–131 (tech_house) – what Victory's own demos sound like, so the default when he asks for "my sound",
   club or house: kick on every beat, clap on 2 and 4, open hats on the off-beats, closed 8ths · the bass rolls between the kicks
   (on the 2nd–4th sixteenths, never on the kick), short and deep – the sub is the loudest part of the mix · F, G or F# minor (or
@@ -20803,9 +20842,9 @@ pattern is enough. Say what you did with the patterns.
   window.__likes={rate,all:load,scores,summary};
 
   /* the style dice leans on the ratings (only the groups "all" and "all lo-fi"; a locked style stays locked) */
-  try{const orig=pickStyle;pickStyle=function(){let i=orig.apply(this,arguments);try{if(typeof DUO==='undefined'||(DUO.pre!=='all'&&DUO.pre!=='lofi'&&DUO.pre!=='club')||typeof i!=='number')return i;
+  try{const orig=pickStyle;pickStyle=function(){let i=orig.apply(this,arguments);try{if(typeof DUO==='undefined'||(DUO.pre!=='all'&&!(typeof PGRP!=='undefined'&&PGRP[DUO.pre]))||typeof i!=='number')return i;
       const sc=scores(),nm=k=>STX_PRE[k]&&STX_PRE[k].nm;if((sc[nm(i)]||0)<=-3){const j=orig.apply(this,arguments);if(typeof j==='number')i=j}
-      const pool=STX_PRE.map((r,k)=>k).filter(k=>(sc[nm(k)]||0)>0&&(DUO.pre==='all'||PDR[nm(k)]===(DUO.pre==='club'?'techhouse':'lofi'))&&k!==(S.dice&&S.dice.si));
+      const pool=STX_PRE.map((r,k)=>k).filter(k=>(sc[nm(k)]||0)>0&&(DUO.pre==='all'||PDR[nm(k)]===PGRP[DUO.pre][0])&&k!==(S.dice&&S.dice.si));
       if(pool.length&&Math.random()<.35){let t=0;pool.forEach(k=>t+=1+sc[nm(k)]);let x=Math.random()*t;for(const k of pool){x-=1+sc[nm(k)];if(x<=0){i=k;break}}}}catch(e){globalThis.__el&&globalThis.__el(e)}return i}}
   catch(e){globalThis.__el&&globalThis.__el(e)}
 

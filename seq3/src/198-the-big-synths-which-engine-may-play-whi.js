@@ -102,8 +102,15 @@ STY.techhouse={name:'tech house',sw:.06,K:['X...X...X...X...'],S:[''],C:['....X.
   B:['..xx..xx..xx..xx','.xx..xx..xx..xx.','..x...x...x...x.','.x.x..x..x.x..x.','...x..x....x..x.'],KY:['..x.......x.....','...x-.....x-....','..........x..x..'],
   L:['x.......','..x..x..','x..x....'],pad:.25,bassOct:.1,kit:{kick:['deep','punch','909'],snare:['909','tight','rim'],hat:['silk','909','tick'],perc:['','clave','conga']},
   eng:{bass:['sub','analog','mini','bris'],keys:['fm','pluck','bris'],lead:['pluck','fm'],pad:['super','bris']}};
-['garage','afro','lofi','synthwave','drill','dnb','techhouse'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
-const BPMR={techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
+/* (v473) vibe beats – from Victory's own Lushi songs and beats (dec 2026): hip hop at 75–92 bpm (or felt half-time at 150–175),
+   few hits and lots of space, the snare or clap on beat 3 (half-time) or 2 and 4, a deep 808 that follows the kick and holds,
+   sparse hats with swing, warm and dark (little air), stops and gaps */
+STY.vibe={name:'vibe beats',sw:.2,K:['X.........X.....','X......X..X.....','X...........X...','X..X......X.....','X.....X.........'],S:[''],C:['........X.......','........X......g','....X.......X...'],
+  H:['x...x...x...x...','x.x.x.x.x.x.x.x.','x...x...x.x.x...','x.......x.x.....'],O:[''],P:['','......g.......g.','..........g.....'],
+  B:'kick',bassLong:1,KY:['x-------........','x---------------','x-----..x-------'],L:['x...x...','..x.....','x.....x.'],pad:.6,bassOct:0,
+  kit:{kick:['808','soft','thump'],snare:['rim','lofi','808'],hat:['tick','shaker','silk'],perc:['','conga']},eng:{bass:['sub','mini'],keys:['bris','fm','pluck'],lead:['pluck','fm','bris'],pad:['super','bris']}};
+['garage','afro','lofi','synthwave','drill','dnb','techhouse','vibe'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
+const BPMR={vibe:[75,92],techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
 /* (v254) the key of new ideas: any (as before), or locked to one key, or to minor / major only */
 let keyLock=(()=>{try{const k=JSON.parse(localStorage.getItem('blonda.duo.key')||'null');return k&&typeof k.r==='number'?k:{r:-1,m:'any'}}catch(e){return {r:-1,m:'any'}}})();
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];

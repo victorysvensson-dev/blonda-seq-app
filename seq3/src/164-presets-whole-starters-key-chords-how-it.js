@@ -197,7 +197,30 @@ const STX_PRE=[
   {nm:'ljusare',bpm:126,root:2,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[7,'add9'],[4,'m7']],
     rh:['x-----....x-....','x-----....x-....','x-----....x-....','x-----..x---x-..'],
     lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.62,len:.5,ton:.48}),klo:L_('mallet',{lv:.4,len:.35,ton:.5}),sub:L_('kort',{lv:.6,len:.35}),luft:L_('moln',{lv:.32,ton:.4})},mel:{dens:.22,reg:1},
-    k:{tail:.45,ton:.42,len:.42,drv:.14,tejp:.15,eko:.22,rum:.18,br:.5,pump:.35,vol:.74},fx:{}}];
+    k:{tail:.45,ton:.42,len:.42,drv:.14,tejp:.15,eko:.22,rum:.18,br:.5,pump:.35,vol:.74},fx:{}},
+  /* (v473) Lushi vibes – modelled on Victory's own songs and beats as Lushi (Breath, warm hugs, Gum, Old Cars, Forgiven …):
+     hip hop at 75–92 bpm, warm jazzy chords held long with space between, a deep 808 under the kick, sparse soft top lines,
+     dark and warm (tape, low tone), little pump. Drums: the "vibe beats" style (198). */
+  {nm:'andas',bpm:84,root:10,mode:'moll',ch:[[0,'m9'],[0,'m9'],[8,'maj7'],[7,'7sus4']],ep:{bris:'Epiano bris'},
+    rh:['x-------........','x-------........','x-------........','x-----....x-----'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.7,len:.75,ton:.4}),klo:L_('mallet',{lv:.35,len:.4,ton:.42}),sub:L_('808',{lv:.7}),luft:L_('moln',{lv:.3,ton:.35})},mel:{dens:.16,reg:1},
+    k:{tail:.6,ton:.36,len:.7,drv:.16,tejp:.5,eko:.18,rum:.2,br:.6,pump:.1,vol:.72},fx:{}},
+  {nm:'varm kram',bpm:92,root:9,mode:'dur',ch:[[0,'maj9'],[4,'m7'],[2,'m9'],[7,'7sus4']],
+    rh:['x-----..x-----..','x---------......','x-----..x-----..','x-------x---x---'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('juno',{lv:.68,len:.6,ton:.45}),klo:L_('röst',{lv:.4,len:.4}),sub:L_('808',{lv:.66}),luft:L_('mjuk',{lv:.3})},mel:{dens:.2,reg:1},
+    k:{tail:.5,ton:.4,len:.6,drv:.2,tejp:.55,eko:.16,rum:.16,br:.6,pump:.12,vol:.72},fx:{}},
+  {nm:'tuggummi',bpm:87,root:4,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[5,'maj9'],[11,'7']],
+    rh:['x-------........','........x-------','x-------........','x-------x-------'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('keys',{lv:.62,len:.65,ton:.42}),klo:L_('plock',{lv:.42,len:.3,ton:.45}),sub:L_('808',{lv:.72}),luft:L_('moln',{lv:.25})},mel:{dens:.24,reg:1},
+    k:{tail:.45,ton:.4,len:.55,drv:.22,tejp:.45,eko:.14,rum:.14,br:.65,pump:.08,vol:.73},fx:{}},
+  {nm:'gamla bilar',bpm:84,root:0,mode:'dur',ch:[[0,'maj9'],[5,'maj7'],[9,'m9'],[7,'7sus4']],ep:{bris:'Epiano bris'},
+    rh:['x---x-....x-x---','x---....x---x-..','x---x-....x-x---','x---..x---x-x-..'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.66,len:.5,ton:.45}),klo:L_('glas',{lv:.36,len:.35,ton:.45}),sub:L_('808',{lv:.66}),luft:L_('moln',{lv:.28,ton:.4})},mel:{dens:.22,reg:1},
+    k:{tail:.5,ton:.42,len:.55,drv:.18,tejp:.5,eko:.18,rum:.18,br:.6,pump:.1,vol:.72},fx:{}},
+  {nm:'förlåten',bpm:80,root:4,mode:'moll',ch:[[0,'m9'],[5,'m9'],[3,'maj7'],[10,'add9']],
+    rh:['x---------------','x---------------','x---------------','x-------........'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.7,len:.85,ton:.4}),klo:L_('mallet',{lv:.34,len:.45,ton:.4}),sub:L_('808',{lv:.7}),luft:L_('moln',{lv:.35,ton:.35})},mel:{dens:.14,reg:1},
+    k:{tail:.7,ton:.34,len:.8,drv:.12,tejp:.55,eko:.2,rum:.24,br:.6,pump:.06,vol:.72},fx:{}}];
 /* where the factory voice (röst) and one-shot (ljud) come in, per preset: [on, how often] */
 {const M={'mulet':[[1,.3],[1,.22]],'mulet natt':[[1,.35],[0]],'hotellrum':[[1,.5],[1,.2]],'lämna':[[0],[1,.4]],'inte nog':[[1,.3],[0]],'spring':[[1,.25],[0]],'moln':[[1,.3],[0]],
   'efterlyst':[[0],[1,.3]],'jupiter':[[1,.3],[0]],'imorgon':[[1,.35],[0]],'annorlunda':[[1,.25],[1,.2]],'ny':[[0],[1,.25]],'grime':[[1,.3],[0]],'grime dyk':[[0],[1,.35]],'sakta':[[1,.25],[0]]};
