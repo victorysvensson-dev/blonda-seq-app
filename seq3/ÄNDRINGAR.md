@@ -6,6 +6,7 @@ version (datum · version · vad som ändrats). Detaljerna står i commit-meddel
 
 Versioner före v283 (när koden delades upp i `seq3/src/`) beskrivs i kommentarerna överst i varje bit, med versionsnummer.
 
+- 2026-12-14 · SEQ.3 v472 (iPad test): the track-length handles in the pattern grids – a track at full length shows no line any more (it appears on hover and while dragging; a shorter track keeps its yellow line and number), and the handle is placed by the grid itself (in % of the steps) instead of by measuring, so under the Mac app's page zoom it no longer stands in the middle of the steps.
 - 2026-12-13 · SEQ.3 v471 (iPad test): native audio (the C++ engine) is on from the start in the app – it switches on by itself after the intro tap. Safety: if the app closes within 15 s of the engine starting, the next start stays on the page's own audio once and says so. Switched off by hand (MIDI › Native audio) it stays off until the app is started again.
 - 2026-12-13 · SEQ.3 v470 (iPad test): roll shows the whole MIDI range, C-1 to G9 (was C1 to C7), so notes can be drawn and moved (and -oct used) in the lowest octaves C0 and C-1 too.
 - 2026-12-13 · SEQ.3 v469 (iPad test): roll – a single tap or drag on the empty grid now only moves the view (no note by mistake); a double tap / double click draws a note (keep dragging on the second press for its length). Tapping a note still selects it, a double tap on a note still removes it, shift / select still draws a box. The hint text says so.

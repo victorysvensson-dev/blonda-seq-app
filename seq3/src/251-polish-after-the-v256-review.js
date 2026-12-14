@@ -32,7 +32,7 @@ body.mob .fullhost .card[data-card="pads"] .pad::after{width:6px!important;heigh
   /* 1b. A card made big is zoomed (CSS zoom, e.g. 1.2). The handle's place was measured on screen (zoomed pixels) but set
      as an unzoomed position, so in a big synth card the handles stood 20 % too far right – out past the steps. The measured
      place is now divided by the card's zoom. (Where the browser already measures unzoomed, the zoom reads as 1.) */
-  try{const one=renderLens;renderLens=function(){one.apply(this,arguments);document.querySelectorAll('.lenh').forEach(h=>{const op=h.offsetParent;if(!op||!op.offsetWidth||!h.style.left)return;
+  try{const one=renderLens;renderLens=function(){one.apply(this,arguments);document.querySelectorAll('.lenh').forEach(h=>{const op=h.offsetParent;if(!op||!op.offsetWidth||!h.style.left||h.style.left.startsWith('calc'))return;   /* (v472) placed in % of the grid now: no zoom to undo */
       const k=op.getBoundingClientRect().width/op.offsetWidth;if(k>0&&Math.abs(k-1)>.01)h.style.left=(parseFloat(h.style.left)/k)+'px'})}}catch(e){console.warn('polish lens zoom',e)}
   try{const seen=new WeakSet(),ro=new ResizeObserver(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}});
     const watch=()=>{document.querySelectorAll('.lenh').forEach(h=>{const g=h.closest('.grid')||h.parentElement;if(g&&!seen.has(g)){seen.add(g);ro.observe(g)}})};

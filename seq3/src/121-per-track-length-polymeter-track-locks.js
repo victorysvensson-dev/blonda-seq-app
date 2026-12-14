@@ -2,7 +2,10 @@
 function trkLen(i){const v=S.len&&S.len[TRACKS[i].id];return v>=1&&v<=16?v:16}
 function renderLens(){if(!gridEl)return;TRACKS.forEach((t,i)=>{const row=trkRowEl(i);if(!row)return;const L=trkLen(i),cs=cellEls[i];
   cs.forEach((c,k)=>c.classList.toggle('out',k>=L));const h=row.querySelector('.lenh');const last=cs[L-1];
-  if(h&&last&&last.offsetWidth){const nx=cs[L],cr=(h.offsetParent||row).getBoundingClientRect(),lr=last.getBoundingClientRect();h.style.left=((nx?(lr.right+nx.getBoundingClientRect().left)/2:lr.right+3)-cr.left)+'px';h.dataset.n=L<16?L:'';h.classList.toggle('short',L<16)}
+  /* (v472) placed by the grid itself (16 equal columns with a gap), not by measuring: measured places went wrong under the
+     app's page zoom on the Mac (the line stood in the middle of the steps), and when a column was laid out while hidden */
+  if(h&&last){const g=parseFloat(getComputedStyle(h.parentElement).columnGap)||0;
+    h.style.left=L<16?`calc(${(L/16*100).toFixed(4)}% + ${((L/16-.5)*g).toFixed(3)}px)`:'calc(100% + 3px)';h.dataset.n=L<16?L:'';h.classList.toggle('short',L<16)}
   row.classList.toggle('locked',!!S.lock[t.id])})}
 function lenDrag(h,cells,i){let on=false,lastT=0;
   h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const n=performance.now();if(n-lastT<300){pushHist();S.len[TRACKS[i].id]=16;renderLens();save();lastT=0;return}lastT=n;pushHist();on=true;h.setPointerCapture(e.pointerId);h.classList.add('drag')});

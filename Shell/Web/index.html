@@ -1480,11 +1480,11 @@ body{font-feature-settings:"ss01","cv11";-webkit-font-smoothing:antialiased;-moz
 .cell.out{opacity:.28;pointer-events:none}
 .seqlite.dotm .cells .cell.out::before{background:none}
 .lenh{position:absolute;top:-3px;bottom:-3px;width:14px;margin-left:-7px;cursor:ew-resize;touch-action:none;z-index:3;display:flex;justify-content:center}
-.lenh::before{content:"";width:2px;height:100%;background:rgba(232,230,220,.18);transition:background .2s,width .2s}
+.lenh::before{content:"";width:2px;height:100%;background:transparent;transition:background .2s,width .2s}   /* (v472) a full-length track shows no line: it appears on hover and while dragging; a shorter track keeps its yellow line */
 .lenh:hover::before,.lenh.drag::before{background:#E9C54A;width:3px}
 .lenh.short::before{background:#E9C54A}
 .lenh.short::after{content:attr(data-n);position:absolute;top:50%;left:9px;transform:translateY(-50%);font:500 9px var(--f-mono);color:#E9C54A}
-.seqlite:not(.dotm) .lenh::before{background:rgba(29,29,27,.2)}
+.seqlite:not(.dotm) .lenh:not(.short):not(:hover):not(.drag)::before{background:transparent}
 .row .rl{position:relative;padding-right:14px!important}
 .row .rl .lock{position:absolute;right:0;top:50%;margin-top:-7px;width:14px;height:14px;display:grid;place-items:center;opacity:0;transition:opacity .2s;cursor:pointer}
 .row .rl .lock svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.3}
@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v471</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v472</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4902,7 +4902,10 @@ $('#actDice').onclick=rollDice;drawDie(dieN);
 function trkLen(i){const v=S.len&&S.len[TRACKS[i].id];return v>=1&&v<=16?v:16}
 function renderLens(){if(!gridEl)return;TRACKS.forEach((t,i)=>{const row=trkRowEl(i);if(!row)return;const L=trkLen(i),cs=cellEls[i];
   cs.forEach((c,k)=>c.classList.toggle('out',k>=L));const h=row.querySelector('.lenh');const last=cs[L-1];
-  if(h&&last&&last.offsetWidth){const nx=cs[L],cr=(h.offsetParent||row).getBoundingClientRect(),lr=last.getBoundingClientRect();h.style.left=((nx?(lr.right+nx.getBoundingClientRect().left)/2:lr.right+3)-cr.left)+'px';h.dataset.n=L<16?L:'';h.classList.toggle('short',L<16)}
+  /* (v472) placed by the grid itself (16 equal columns with a gap), not by measuring: measured places went wrong under the
+     app's page zoom on the Mac (the line stood in the middle of the steps), and when a column was laid out while hidden */
+  if(h&&last){const g=parseFloat(getComputedStyle(h.parentElement).columnGap)||0;
+    h.style.left=L<16?`calc(${(L/16*100).toFixed(4)}% + ${((L/16-.5)*g).toFixed(3)}px)`:'calc(100% + 3px)';h.dataset.n=L<16?L:'';h.classList.toggle('short',L<16)}
   row.classList.toggle('locked',!!S.lock[t.id])})}
 function lenDrag(h,cells,i){let on=false,lastT=0;
   h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const n=performance.now();if(n-lastT<300){pushHist();S.len[TRACKS[i].id]=16;renderLens();save();lastT=0;return}lastT=n;pushHist();on=true;h.setPointerCapture(e.pointerId);h.classList.add('drag')});
@@ -11805,7 +11808,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v471</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v472</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16898,7 +16901,7 @@ body.mob .fullhost .card[data-card="pads"] .pad::after{width:6px!important;heigh
   /* 1b. A card made big is zoomed (CSS zoom, e.g. 1.2). The handle's place was measured on screen (zoomed pixels) but set
      as an unzoomed position, so in a big synth card the handles stood 20 % too far right – out past the steps. The measured
      place is now divided by the card's zoom. (Where the browser already measures unzoomed, the zoom reads as 1.) */
-  try{const one=renderLens;renderLens=function(){one.apply(this,arguments);document.querySelectorAll('.lenh').forEach(h=>{const op=h.offsetParent;if(!op||!op.offsetWidth||!h.style.left)return;
+  try{const one=renderLens;renderLens=function(){one.apply(this,arguments);document.querySelectorAll('.lenh').forEach(h=>{const op=h.offsetParent;if(!op||!op.offsetWidth||!h.style.left||h.style.left.startsWith('calc'))return;   /* (v472) placed in % of the grid now: no zoom to undo */
       const k=op.getBoundingClientRect().width/op.offsetWidth;if(k>0&&Math.abs(k-1)>.01)h.style.left=(parseFloat(h.style.left)/k)+'px'})}}catch(e){console.warn('polish lens zoom',e)}
   try{const seen=new WeakSet(),ro=new ResizeObserver(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}});
     const watch=()=>{document.querySelectorAll('.lenh').forEach(h=>{const g=h.closest('.grid')||h.parentElement;if(g&&!seen.has(g)){seen.add(g);ro.observe(g)}})};
