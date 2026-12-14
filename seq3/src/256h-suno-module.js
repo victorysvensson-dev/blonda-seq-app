@@ -96,6 +96,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
         const pl=it.querySelector('.pl');pl.title='listen in the Suno window (free)';pl.onclick=()=>listen(r);box.appendChild(it);return}
       if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'){[0,1,2,3].forEach(k=>{const b=document.createElement('button');b.className='sn-bt sm'+(S.loops[k]&&S.loops[k].sid===r.sid?' on':'');b.textContent='L'+(k+1);b.title='Put it in loop slot '+(k+1);
         b.onclick=()=>{const sm=SMP.get(r.sid);if(sm){assignLoop(sm,k);render()}};to.appendChild(b)})}
+      if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'&&window.openLoopEditor){const e=document.createElement('button');e.className='sn-bt sm';e.textContent='edit';e.title='Open it in the loop editor: cut, trim and save';e.onclick=()=>{const sm=SMP.get(r.sid),k=(S.loops||[]).findIndex(L=>L.sid===r.sid);if(sm)openLoopEditor(sm,{slot:k})};to.appendChild(e)}   /* (v473) */
       const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on a free drum track';c.onclick=()=>chopIt(r);to.appendChild(c);
       /* (v376) key: the Starter (and the synths that follow it) take key and chords from this sound */
       const kb=document.createElement('button');kb.className='sn-bt sm';kb.textContent='key';kb.title='Key and chords from this sound to the Starter, so the synths play in the same key';
@@ -183,14 +184,17 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     const loop=!!isLoop&&buf.duration>1;let out=buf,bars=0;
     /* (v378) auto tempo and Suno said none: the loop is taken as whole bars, at the tempo nearest the song's that gives 1, 2, 4, 8 or 16 bars */
     if(loop&&!tempo){const d=buf.duration,s0=bpmNow();let best=null;for(const b of [1,2,4,8,16]){const t=b*240/d;if(t<60||t>200)continue;if(!best||Math.abs(t-s0)<Math.abs(best-s0))best=t}tempo=best?Math.round(best*10)/10:s0}
-    if(loop){const fb=buf.duration*tempo/240;bars=[16,8,4,2,1].find(b=>b<=fb+.06)||1;const n=Math.min(buf.length,Math.round(bars*240/tempo*buf.sampleRate));out=cut(buf,n)}
-    const name=('suno '+title).replace(/[\/\\:*?"<>|]+/g,' ').trim()+(loop?` ${tempo}bpm`:'')+(key?' '+key:'');
+    /* (v473) listen for the loop instead of cutting from the file's start: the heard tempo (or Suno's when they agree), the
+       first downbeat that carries sound and the number of whole bars that repeat best (256zcs findLoop) */
+    let at=0;if(loop&&window.__song&&__song.findLoop){try{const F=await __song.findLoop(buf,tempo||0);if(F&&F.bpm>50&&F.bpm<220){tempo=F.bpm;at=F.start_s;bars=F.bars}}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    if(loop){if(!bars){const fb=buf.duration*tempo/240;bars=[16,8,4,2,1].find(b=>b<=fb+.06)||1}const a0=Math.max(0,Math.round(at*buf.sampleRate)),n=Math.min(buf.length-a0,Math.round(bars*240/tempo*buf.sampleRate));out=cut(buf,n,a0)}
+    const name=('suno '+title).replace(/[\/\\:*?"<>|]+/g,' ').trim()+(loop?` ${Math.round(tempo)}bpm`:'')   /* whole bpm in the name: the import works the exact tempo out from the bars and the length */+(key?' '+key:'');
     const file=new File([wav(out)],name+'.wav',{type:'audio/wav'});
     const before=new Set(SMP.keys());await importFiles([file]);
     const sid=[...SMP.keys()].find(id=>!before.has(id));const sm=sid&&SMP.get(sid);if(!sm)return null;
     return {sid,name:sm.name,kind:sm.kind,info:(sm.kind==='loop'?`${sm.bars} bar${sm.bars>1?'s':''} · ${Math.round(sm.bpm)} bpm`:'one-shot')+(key?' · '+key:'')}}
-  function cut(buf,n){const ctxO=new OfflineAudioContext(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),o=ctxO.createBuffer(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),fade=Math.min(n,Math.round(buf.sampleRate*.004));
-    for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c).subarray(0,n),d=o.getChannelData(c);d.set(s);for(let i=0;i<fade;i++)d[n-1-i]*=i/fade}return o}
+  function cut(buf,n,a0){a0=a0|0;const ctxO=new OfflineAudioContext(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),o=ctxO.createBuffer(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),fade=Math.min(n,Math.round(buf.sampleRate*.004));
+    for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c).subarray(a0,a0+n),d=o.getChannelData(c);d.set(s);for(let i=0;i<fade;i++)d[n-1-i]*=i/fade}return o}
   function wav(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,dv=new DataView(new ArrayBuffer(44+n*ch*2)),W=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
     W(0,'RIFF');dv.setUint32(4,36+n*ch*2,true);W(8,'WAVE');W(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);W(36,'data');dv.setUint32(40,n*ch*2,true);
     const data=[];for(let c=0;c<ch;c++)data.push(b.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,data[c][i]));dv.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return dv.buffer}

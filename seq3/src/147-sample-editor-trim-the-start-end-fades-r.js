@@ -32,7 +32,17 @@ let SFX=null;
 function chopOf(tid){const c=S.chop[tid];return c&&c.sid===seCur(tid)&&c.cuts&&c.cuts.length?c:null}
 function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
   if(mode==='slag'){const o=seOnsets(sm).filter(t=>t>.01);cuts=[0];o.forEach(t=>{if(cuts.length<16)cuts.push(seZero(sm,Math.max(0,t-.002))/d)})}
+  else if(mode==='smart')cuts=chopSmart(sm);
   else{cuts=[];for(let k=0;k<mode;k++)cuts.push(k?seZero(sm,k/mode*d)/d:0)}
+  return cuts}
+/* (v473) smart chop: the parts start on the hits that fall on the loop's own grid (its tempo and bars): the hits near a 16th are
+   kept, each cut on the hit itself (its attack, not the grid line), so every part starts with a sound and stays in time.
+   More than 16: only the hits on 8ths, then on beats. A sound without a tempo (a one-shot) is cut on its hits. */
+function chopSmart(sm){const d=sm.buf.duration,bpm=sm.kind==='loop'&&sm.bpm>30?sm.bpm:0;if(!bpm)return chopAuto(sm,'slag');
+  const st=60/bpm/4,ons=seOnsets(sm),near=(t,g)=>Math.abs(t/g-Math.round(t/g))*g;
+  let pick=ons.filter(t=>t>.01&&near(t,st)<.035);for(const g of [st*2,st*4,st*8])if(pick.length>15)pick=pick.filter(t=>near(t,g)<.035);
+  const cuts=[0];pick.forEach(t=>{const x=seZero(sm,Math.max(0,t-.002))/d;if(cuts.length<16&&x-cuts[cuts.length-1]>st*.6/d)cuts.push(x)});
+  if(cuts.length<2){cuts.length=0;const n=Math.max(2,Math.min(16,Math.round(d/st/2)));for(let k=0;k<n;k++)cuts.push(k?seZero(sm,k/n*d)/d:0)}
   return cuts}
 /* (v383) hold mode (S.chopHold[track id] = 1): a pad plays its part only while it is held; let go = a short fade (one-shot, the default, plays the part to its end) */
 const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
@@ -99,8 +109,8 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     <button class="sed-b tog" id="sedRev">baklänges</button>
     <button class="sed-b tog chop" id="sedChop" title="Hacka upp ljudet i delar">✂ chop</button>
   </div>
-  <div class="sed-cbar" id="sedCBar" hidden><span class="sed-cl">dela upp</span>
-    <button class="sed-b" data-ch="slag" title="En del per slag">efter slag</button><button class="sed-b" data-ch="4">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button><button class="sed-b" id="sedHold" title="Pads: play the part to its end (off) or only while the pad is held (on)">hold</button>
+  <div class="sed-cbar" id="sedCBar" hidden><span class="sed-cl">chop by</span>
+    <button class="sed-b" data-ch="smart" title="Smart: on the hits that fall on the loop's own beat grid">smart</button><button class="sed-b" data-ch="slag" title="On every transient (each hit becomes a part)">transients</button><button class="sed-b" data-ch="4" title="Four equal parts">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button><button class="sed-b" id="sedHold" title="Pads: play the part to its end (off) or only while the pad is held (on)">hold</button>
     <button class="sed-b" id="sedCPat" title="Lägg ut delarna i ordning i mönstret">→ mönster</button>
     <span class="sed-ct" id="sedCt"></span></div>
   <div class="sed-pads" id="sedPads" hidden></div>
@@ -221,7 +231,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     else{const sm=SE.sm;S.chop[SE.tid]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};SE.v0=0;SE.v1=D();toast('chop på · '+S.chop[SE.tid].cuts.length+' delar')}save()};
   /* (v383) hold: the pads play only while held (saved with the project, per track) */
   $('#sedHold').onclick=()=>{if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const id=SE.tid;if(S.chopHold[id])delete S.chopHold[id];else S.chopHold[id]=1;save();{const hb=$('#sedHold');hb.classList.toggle('on',!!S.chopHold[id]);hb.setAttribute('aria-pressed',S.chopHold[id]?'true':'false')}toast(S.chopHold[id]?'hold · the pads play while held':'one-shot · the pads play the whole part')};
-  $('#sedCBar').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const C=chopOf(SE.tid);if(!C)return;pushHist();const m=b.dataset.ch;C.cuts=chopAuto(SE.sm,m==='slag'?'slag':+m);save();toast(C.cuts.length+' delar')});
+  $('#sedCBar').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const C=chopOf(SE.tid);if(!C)return;pushHist();const m=b.dataset.ch;C.cuts=chopAuto(SE.sm,m==='slag'||m==='smart'?m:+m);save();toast(C.cuts.length+' delar')});
   $('#sedCPat').onclick=()=>chopToPattern(SE.i);
   $('#sedMute').onclick=()=>{const i=SE.i;S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save();$('#sedMute').classList.toggle('on',!!S.mute[i])};
   /* choke: a new hit cuts what is still ringing – on the same track (själv) or on every track in the same group */

@@ -133,7 +133,8 @@ function applyPreset(pr,i){const t=TRACKS[i],id=t.id;pushHist();
 /* library overlay */
 const lib=$('#lib');
 function openLib(tab,target){libTab=tab||libTab;libTarget=target||null;if(target&&target.type==='drum'){const g={kick:'kick',snare:'snare',clap:'clap',hat:'hat',ohat:'open',perc:'perc'}[TRACKS[target.i].kind||TRACKS[target.i].id];if(g){libGroup=g;if(libSrc==='egna')libSrc='alla'}}lib.hidden=false;requestAnimationFrame(()=>lib.classList.add('show'));renderLib()}
-function closeLib(){lib.classList.remove('show');setTimeout(()=>{lib.hidden=true},280);libTarget=null}
+function closeLib(){if(prevSrc){try{prevSrc.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}prevSrc=null}   /* (v473) leaving the library stops its preview */
+  lib.classList.remove('show');setTimeout(()=>{lib.hidden=true},280);libTarget=null}
 $('#libBtn').onclick=()=>openLib(null,null);$('#libX').onclick=closeLib;
 $('#libImp').onclick=()=>$('#libFile').click();$('#libFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)};
 [...$('#libTabs').children].forEach(b=>b.onclick=()=>{libTab=b.dataset.t;renderLib()});
@@ -186,6 +187,7 @@ function renderLib(){[...$('#libTabs').children].forEach(b=>b.classList.toggle('
     el.innerHTML='<div class="wv"><canvas></canvas><span class="pl">▶</span></div><div class="nm"></div><div class="mt"></div><div class="ch"></div>'+(sm.pack?'<span class="pk">BLONDA</span>':sm.asset?'<span class="cloud" title="synkad">☁</span>':'');
     favStar(el,sm.id);el.querySelector('.nm').textContent=sm.name;el.querySelector('.mt').textContent=sm.kind==='loop'?sm.bars+' takt'+(sm.bars>1?'er':'')+' · '+Math.round(sm.bpm)+' bpm · '+sm.dur.toFixed(1)+' s':(sm.dur<1?Math.round(sm.dur*1000)+' ms':sm.dur.toFixed(2)+' s');
     el.querySelector('.wv').onclick=()=>previewSmp(sm,el);const ch=el.querySelector('.ch');chopBtn(sm,ch);
+    if(sm.kind==='loop'&&window.openLoopEditor){const eb=document.createElement('button');eb.textContent='edit';eb.title='Open in the loop editor: cut, trim and save a new loop';eb.onclick=()=>{const k=tg&&tg.type==='loop'?tg.k:-1;closeLib();openLoopEditor(sm,{slot:k})};ch.appendChild(eb)}   /* (v473) */
     if(sm.kind==='loop'){[1,2,4,8].forEach(n=>{const b=document.createElement('button');b.className='bars'+(sm.bars===n?' on':'');b.textContent=n+'t';b.title=n+' takter';b.onclick=()=>{sm.bars=n;sm.bpm=240*n/sm.dur;if(sm.pack){packBars[sm.id]=n;savePackBars()}idbDo('readwrite',st=>{const r=st.get(sm.id);r.onsuccess=()=>{if(r.result){r.result.bars=n;r.result.bpm=sm.bpm;st.put(r.result)}}});cloudMeta(sm);renderLib();renderLoops()};ch.appendChild(b)});
       if(tg&&tg.type==='loop'){const b=document.createElement('button');b.className='go';b.textContent='→ loop '+(tg.k+1);b.onclick=()=>assignLoop(sm,tg.k);ch.appendChild(b)}
       else [0,1,2,3].forEach(k=>{const b=document.createElement('button');b.textContent='L'+(k+1);b.classList.toggle('on',S.loops[k].sid===sm.id);b.onclick=()=>assignLoop(sm,k);ch.appendChild(b)})}

@@ -65,9 +65,21 @@
   const CACHE=new Map();
   async function analyze(sm,onInfo){if(CACHE.has(sm.id))return CACHE.get(sm.id);const buf=await ensureBuf(sm);if(!buf)throw new Error('the sound could not be read');
     onInfo&&onInfo('listening to '+sm.name+' ('+Math.round(buf.duration)+' s)');
+    const r=await analyzeBuf(buf);CACHE.set(sm.id,r);return r}
+  /* (v473) the same for a buffer that is not in the library yet (a Suno loop before it is cut, the loop editor) */
+  async function analyzeBuf(buf){
     const {x,sr}=mono(buf),{F,nf,fps}=await frames(x,sr);
     const env=new Float32Array(nf);for(let i=0;i<nf;i++)env[i]=F.all[i]+2*F.lo[i];
     const T=tempo(env,fps),bl=60*fps/T.bpm;
+    /* (v473) the beat's phase from the kick itself: in club music the bass rolls between the kicks and its low end moved the
+       comb's phase onto the bass (Victory's demos: the grid sat on the 3rd sixteenth). Below 100 Hz the kick is the biggest
+       sharp rise in each beat, so its rises (time domain, two one-pole low-passes) place the beat; kept only when they agree
+       clearly (no kick, as in ambient: the comb's phase stays). */
+    {const k1=Math.exp(-2*Math.PI*100/sr);let y1=0,y2=0;const kd=new Float32Array(nf);let prev=0;
+      for(let f=0;f<nf;f++){let m=0;for(let i=f*H,z=Math.min(x.length,f*H+H);i<z;i++){y1=x[i]+(y1-x[i])*k1;y2=y1+(y2-y1)*k1;const v=Math.abs(y2);if(v>m)m=v}kd[f]=Math.max(0,m-prev);prev=m}
+      const at=t=>{const i=Math.round(t);let m=0;for(let q=-1;q<=1;q++){const v=kd[i+q]||0;if(v>m)m=v}return m};
+      let best=-1,bp=T.phase,sum=0,cnt=0;for(let ph=0;ph<bl;ph+=bl/48){let sc=0;for(let t=ph;t<nf-1;t+=bl)sc+=at(t);sum+=sc;cnt++;if(sc>best){best=sc;bp=ph}}
+      if(best>1.6*(sum/Math.max(1,cnt)))T.phase=bp}
     /* the downbeat: which beat of four carries the low end and the changes */
     const at=(arr,t)=>{const i=Math.round(t);let m=0;for(let k=-2;k<=2;k++){const v=arr[i+k]||0;if(v>m)m=v}return m};
     let db=0,dbs=-1;for(let q=0;q<4;q++){let s=0;for(let t=T.phase+q*bl;t<nf;t+=4*bl)s+=at(F.lo,t)*1.5+at(F.all,t);if(s>dbs){dbs=s;db=q}}
@@ -92,8 +104,20 @@
       const es=bars.slice(b,b+L).map(x=>x.e),steady=1-(Math.max(...es)-Math.min(...es));const sc=s*.75+steady*.25;loops.push({from_bar:b+1,bars:L,score:+sc.toFixed(3),energy:+(es.reduce((a,v)=>a+v,0)/L).toFixed(2)})}
     loops.sort((a,b)=>b.score-a.score);const pick=[];for(const l of loops){if(pick.length>=8)break;if(pick.some(p=>l.from_bar<p.from_bar+p.bars&&p.from_bar<l.from_bar+l.bars))continue;pick.push(l)}
     const r={bpm:+T.bpm.toFixed(2),key:keyOf([...chAll]),bars:nb,first_downbeat_s:+(t0/fps).toFixed(3),bar_s:+(barF/fps).toFixed(3),seconds:+buf.duration.toFixed(1),
-      sections:secs,loops:pick.sort((a,b)=>a.from_bar-b.from_bar),energy_per_bar:bars.map(b=>b.e),_F:F,_fps:fps,_t0:t0,_barF:barF};
-    CACHE.set(sm.id,r);return r}
+      sections:secs,loops:pick.sort((a,b)=>a.from_bar-b.from_bar),energy_per_bar:bars.map(b=>b.e),_F:F,_fps:fps,_t0:t0,_barF:barF,_bars:bars};
+    return r}
+  /* (v473) where a loop really is in a sound: its tempo (heard, or the one given when it agrees), the downbeat it starts on and
+     how many whole bars repeat best – instead of taking the file from its first sample. Tries the first downbeats that carry
+     sound and 16 / 8 / 4 / 2 / 1 bars; scores length, a steady level and how well the loop's end runs into its start. */
+  async function findLoop(buf,givenBpm){const A=await analyzeBuf(buf);let bpm=A.bpm,t0=A.first_downbeat_s,barS=A.bar_s;
+    if(givenBpm>30){for(const m of [1,2,.5]){const g=givenBpm*m;if(Math.abs(g/bpm-1)<.04){/* the given tempo, on the heard grid */barS=240/givenBpm;bpm=givenBpm;break}}}
+    const bars=A._bars||[],nb=Math.floor((buf.duration-t0)/barS+.02),eMax=Math.max(.001,...bars.map(b=>b.e));
+    let best=null;for(let s=0;s<Math.min(4,nb);s++){if(bars[s]&&bars[s].e<.35*eMax)continue;
+      for(const L of [16,8,4,2,1]){if(s+L>nb)continue;const seg=bars.slice(s,s+L);if(seg.length<L)continue;
+        const es=seg.map(b=>b.e),steady=1-(Math.max(...es)-Math.min(...es))/eMax,seam=bars[s+L]?cos(bars[s].v,bars[s+L].v):(L>1?cos(bars[s].v,bars[s+L-1].v)*.8:.6);
+        const sc=.4*Math.log2(L+1)/Math.log2(17)+.3*steady+.3*seam;if(!best||sc>best.sc)best={s,L,sc}}}
+    if(!best)best={s:0,L:Math.max(1,Math.min(16,2**Math.floor(Math.log2(Math.max(1,nb))))),sc:0};
+    return {bpm:+bpm.toFixed(2),start_s:+(t0+best.s*barS).toFixed(4),bars:best.L,bar_s:barS,key:A.key}}
   /* the bands of another sound (a stem) on a song's grid: the stem's own frames, the song's beats */
   const FCACHE=new Map();
   async function onGrid(sm,grid){if(!grid)return await analyze(sm);if(CACHE.get(sm.id)===grid)return grid;let F=FCACHE.get(sm.id);
@@ -176,5 +200,5 @@
       got.push({part:PARTS[k],sample:s2.id,name:s2.name,quiet:PK[k]<.02})}
     try{renderLib()}catch(e){}onInfo&&onInfo('stems ready in '+Math.round((Date.now()-t0)/1000)+' s');return {engine:ep,seconds:Math.round((Date.now()-t0)/1000),stems:got}}
 
-  window.__song={analyze:async(sm,on)=>pub(await analyze(sm,on)),grid:analyze,cut,drums,similar,stems:stemsLocal};
+  window.__song={analyze:async(sm,on)=>pub(await analyze(sm,on)),grid:analyze,cut,drums,similar,stems:stemsLocal,analyzeBuf,findLoop};
 })();

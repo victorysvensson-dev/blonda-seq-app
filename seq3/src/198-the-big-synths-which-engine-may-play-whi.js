@@ -63,7 +63,7 @@ function waveLayers(P,prob){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
     if(out.length){if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn)__natSetOn(true);engRefresh()}}catch(err){globalThis.__el&&globalThis.__el(err)}
   return out}
 /* a fatter idea: more layers, a big synth or two, a bit of drive, pump on the four-to-the-floor styles, wider */
-function fatten(P,sty){const R=Math.random,rng=(a,b)=>+(a+R()*(b-a)).toFixed(2),four=['house','techno','disco','garage','afro','synthwave'].includes(sty);
+function fatten(P,sty){const R=Math.random,rng=(a,b)=>+(a+R()*(b-a)).toFixed(2),four=['house','techno','disco','garage','afro','synthwave','techhouse'].includes(sty);
   P.lay.luft=P.lay.luft||(R()<.5?1:0);if(Object.values(P.lay).reduce((a,b)=>a+b,0)<3){P.lay.ack=1;P.lay.sub=1;if(R()<.6)P.lay.klo=1}
   const big=bigSounds(P,sty,.62);
   const k=P.k;k.drv=R()<.55?rng(.08,.3):k.drv;k.br=Math.max(k.br,rng(.45,.75));if(four)k.pump=Math.max(k.pump,rng(.25,.55));if(sty==='lofi'){k.tejp=Math.max(k.tejp,rng(.35,.6));k.drv=Math.max(k.drv,.12)}
@@ -95,8 +95,15 @@ Object.assign(STY,{
     H:['x.x.x.x.x.x.x.x.','x.xgx.x.x.xgx.xg'],O:['','..............x.'],P:['','......g.......g.'],
     B:['x.......x.x.....','x...........x...','x.....x...x.....'],KY:['x-------........','x-------x-------'],L:['x.x.....','x...x.x.'],pad:.7,bassOct:0,
     kit:{kick:['','thump'],snare:['909',''],hat:['','909'],perc:['','tom']},eng:{bass:['sub','grime','mini'],keys:['bris','fm'],lead:['pluck','bris'],pad:['super','bris']}}});
-['garage','afro','lofi','synthwave','drill','dnb'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
-const BPMR={house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
+/* (v473) tech house – from Victory's demos (Blonda_001–006): the kick on every beat, the clap on 2 and 4, open hats on the
+   off-beats, the bass rolling between the kicks (on the 2nd–4th sixteenths), sparse dark stabs, little pad */
+STY.techhouse={name:'tech house',sw:.06,K:['X...X...X...X...'],S:[''],C:['....X.......X...','....X.......X..g','....X....g..X...'],
+  H:['g.g.g.g.g.g.g.g.','gggggggggggggggg','.g.g.g.g.g.g.g.g'],O:['..x...x...x...x.','..x...x...x...xg'],P:['','...g......g..g..','.g.....g..g.....','......g.......g.'],
+  B:['..xx..xx..xx..xx','.xx..xx..xx..xx.','..x...x...x...x.','.x.x..x..x.x..x.','...x..x....x..x.'],KY:['..x.......x.....','...x-.....x-....','..........x..x..'],
+  L:['x.......','..x..x..','x..x....'],pad:.25,bassOct:.1,kit:{kick:['deep','punch','909'],snare:['909','tight','rim'],hat:['silk','909','tick'],perc:['','clave','conga']},
+  eng:{bass:['sub','analog','mini','bris'],keys:['fm','pluck','bris'],lead:['pluck','fm'],pad:['super','bris']}};
+['garage','afro','lofi','synthwave','drill','dnb','techhouse'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
+const BPMR={techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
 /* (v254) the key of new ideas: any (as before), or locked to one key, or to minor / major only */
 let keyLock=(()=>{try{const k=JSON.parse(localStorage.getItem('blonda.duo.key')||'null');return k&&typeof k.r==='number'?k:{r:-1,m:'any'}}catch(e){return {r:-1,m:'any'}}})();
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];

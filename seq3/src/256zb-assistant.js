@@ -249,6 +249,11 @@ then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
 - Ambient 60–80 (ambient: no kick): no groove to speak of – soft shaker and ticks or nothing · sub_long or no bass · lydian or
   major 7th / sus2 / add9 chords that change slowly (one per bar or two bars), pad comp with long notes · Super Pad and Bris
   with slow attack (1–3 s) and long release, space 0.6+, echo on a sparse melody (density sparse, register high).
+- BLONDA club / tech house 124–131 (tech_house) – what Victory's own demos sound like, so the default when he asks for "my sound",
+  club or house: kick on every beat, clap on 2 and 4, open hats on the off-beats, closed 8ths · the bass rolls between the kicks
+  (on the 2nd–4th sixteenths, never on the kick), short and deep – the sub is the loudest part of the mix · F, G or F# minor (or
+  D major), one or two chords per four bars, short stabs with space (Bris "Stab 90", FM), a sparse top line or none · a dark top
+  (little above 5 kHz: hats quiet, tone low), pump from the kick · songs build with long breakdowns and filter sweeps.
 - Melodic techno 120–126 (melodic_techno): 4/4, 16th hats, open hats on the offbeat · rolling bass · minor, one or two chords,
   an arpeggio (arp comp) and a long evolving lead · SH-101/Bris, filter movement, big space on the lead.
 - Eastern trap 135–145 (eastern_trap): trap drums plus a darbuka doum–tak on the conga, hat rolls · trap808 with glide ·

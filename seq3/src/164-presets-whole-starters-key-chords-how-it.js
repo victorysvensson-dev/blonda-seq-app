@@ -174,7 +174,30 @@ const STX_PRE=[
   {nm:'kvällsljus',bpm:80,root:7,mode:'dur',ch:[[0,'maj9'],[4,'m7'],[9,'m9'],[5,'maj9']],ep:{bris:'Epiano bris'},
     rh:['x-------..x-----','x-------........','x-------..x-----','x-----..x-x-x---'],
     lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.7,len:.75,ton:.4}),klo:L_('mallet',{lv:.38,len:.35}),sub:L_('sinus',{lv:.5}),luft:L_('moln',{lv:.3,ton:.4})},mel:{dens:.2,reg:1},
-    k:{tail:.72,ton:.35,len:.72,drv:.1,tejp:.55,eko:.16,rum:.22,br:.6,pump:.14,vol:.72},fx:{3:1,9:1}}];
+    k:{tail:.72,ton:.35,len:.72,drv:.1,tejp:.55,eko:.16,rum:.22,br:.6,pump:.14,vol:.72},fx:{3:1,9:1}},
+  /* (v473) BLONDA club – modelled on Victory's own demos (dec 2026, Blonda_001–006): tech / minimal house at 124–131 bpm,
+     F, G and F# minor or D major, a big sub and a dark top (little above 5 kHz), few chords (one or two per four bars),
+     short stabs with space, sparse top lines, pump from the kick. Drums: the "tech house" style (198). */
+  {nm:'källare',bpm:125,root:5,mode:'moll',ch:[[0,'m9'],[0,'m9'],[8,'maj7'],[10,'7sus4']],ep:{bris:'Stab 90'},
+    rh:['..x-.......x-...','..x-.......x-...','..x-......x-..x.','..x-.......x-...'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.62,len:.22,ton:.38}),klo:L_('glas',{lv:.32,len:.3,ton:.4}),sub:L_('kort',{lv:.62,len:.3}),luft:L_('moln',{lv:.25,ton:.3})},mel:{dens:.12,reg:1},
+    k:{tail:.3,ton:.34,len:.25,drv:.22,tejp:.18,eko:.2,rum:.1,br:.55,pump:.4,vol:.74},fx:{}},
+  {nm:'gryning',bpm:124,root:7,mode:'moll',ch:[[0,'m7'],[3,'maj7'],[10,'add9'],[5,'m7']],
+    rh:['x---......x-....','x---......x-....','x---......x-....','x---....x---x-..'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.6,len:.45,ton:.42}),klo:L_('mallet',{lv:.38,len:.35,ton:.45}),sub:L_('kort',{lv:.6,len:.35}),luft:L_('moln',{lv:.3,ton:.35})},mel:{dens:.2,reg:1},
+    k:{tail:.45,ton:.38,len:.4,drv:.16,tejp:.2,eko:.22,rum:.16,br:.55,pump:.35,vol:.74},fx:{}},
+  {nm:'tunnel',bpm:128,root:5,mode:'moll',ch:[[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7']],ep:{bris:'Stab 90'},
+    rh:['...x.......x....','...x............','...x.......x....','...x......x..x..'],
+    lay:{ack:1,klo:0,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.55,len:.18,ton:.32}),klo:L_('glas',{lv:.3}),sub:L_('kort',{lv:.66,len:.25}),luft:L_('moln',{lv:.2,ton:.3})},mel:{dens:.08,reg:1},
+    k:{tail:.2,ton:.3,len:.2,drv:.28,tejp:.15,eko:.18,rum:.08,br:.6,pump:.45,vol:.75},fx:{}},
+  {nm:'puls',bpm:131,root:6,mode:'moll',ch:[[0,'m'],[0,'m'],[3,''],[10,'']],
+    rh:['..x...x...x...x.','..x...x...x...x.','..x...x...x...x.','..x...x...x.x.x.'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.5,len:.15,ton:.35}),klo:L_('glas',{lv:.3,len:.25,ton:.38}),sub:L_('kort',{lv:.68,len:.22}),luft:L_('moln',{lv:.2})},mel:{dens:.14,reg:1},
+    k:{tail:.15,ton:.3,len:.18,drv:.3,tejp:.12,eko:.16,rum:.08,br:.6,pump:.5,vol:.75},fx:{}},
+  {nm:'ljusare',bpm:126,root:2,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[7,'add9'],[4,'m7']],
+    rh:['x-----....x-....','x-----....x-....','x-----....x-....','x-----..x---x-..'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.62,len:.5,ton:.48}),klo:L_('mallet',{lv:.4,len:.35,ton:.5}),sub:L_('kort',{lv:.6,len:.35}),luft:L_('moln',{lv:.32,ton:.4})},mel:{dens:.22,reg:1},
+    k:{tail:.45,ton:.42,len:.42,drv:.14,tejp:.15,eko:.22,rum:.18,br:.5,pump:.35,vol:.74},fx:{}}];
 /* where the factory voice (röst) and one-shot (ljud) come in, per preset: [on, how often] */
 {const M={'mulet':[[1,.3],[1,.22]],'mulet natt':[[1,.35],[0]],'hotellrum':[[1,.5],[1,.2]],'lämna':[[0],[1,.4]],'inte nog':[[1,.3],[0]],'spring':[[1,.25],[0]],'moln':[[1,.3],[0]],
   'efterlyst':[[0],[1,.3]],'jupiter':[[1,.3],[0]],'imorgon':[[1,.35],[0]],'annorlunda':[[1,.25],[1,.2]],'ny':[[0],[1,.25]],'grime':[[1,.3],[0]],'grime dyk':[[0],[1,.35]],'sakta':[[1,.25],[0]]};

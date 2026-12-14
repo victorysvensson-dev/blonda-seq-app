@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v472</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v473</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4623,7 +4623,8 @@ function applyPreset(pr,i){const t=TRACKS[i],id=t.id;pushHist();
 /* library overlay */
 const lib=$('#lib');
 function openLib(tab,target){libTab=tab||libTab;libTarget=target||null;if(target&&target.type==='drum'){const g={kick:'kick',snare:'snare',clap:'clap',hat:'hat',ohat:'open',perc:'perc'}[TRACKS[target.i].kind||TRACKS[target.i].id];if(g){libGroup=g;if(libSrc==='egna')libSrc='alla'}}lib.hidden=false;requestAnimationFrame(()=>lib.classList.add('show'));renderLib()}
-function closeLib(){lib.classList.remove('show');setTimeout(()=>{lib.hidden=true},280);libTarget=null}
+function closeLib(){if(prevSrc){try{prevSrc.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}prevSrc=null}   /* (v473) leaving the library stops its preview */
+  lib.classList.remove('show');setTimeout(()=>{lib.hidden=true},280);libTarget=null}
 $('#libBtn').onclick=()=>openLib(null,null);$('#libX').onclick=closeLib;
 $('#libImp').onclick=()=>$('#libFile').click();$('#libFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)};
 [...$('#libTabs').children].forEach(b=>b.onclick=()=>{libTab=b.dataset.t;renderLib()});
@@ -4676,6 +4677,7 @@ function renderLib(){[...$('#libTabs').children].forEach(b=>b.classList.toggle('
     el.innerHTML='<div class="wv"><canvas></canvas><span class="pl">▶</span></div><div class="nm"></div><div class="mt"></div><div class="ch"></div>'+(sm.pack?'<span class="pk">BLONDA</span>':sm.asset?'<span class="cloud" title="synkad">☁</span>':'');
     favStar(el,sm.id);el.querySelector('.nm').textContent=sm.name;el.querySelector('.mt').textContent=sm.kind==='loop'?sm.bars+' takt'+(sm.bars>1?'er':'')+' · '+Math.round(sm.bpm)+' bpm · '+sm.dur.toFixed(1)+' s':(sm.dur<1?Math.round(sm.dur*1000)+' ms':sm.dur.toFixed(2)+' s');
     el.querySelector('.wv').onclick=()=>previewSmp(sm,el);const ch=el.querySelector('.ch');chopBtn(sm,ch);
+    if(sm.kind==='loop'&&window.openLoopEditor){const eb=document.createElement('button');eb.textContent='edit';eb.title='Open in the loop editor: cut, trim and save a new loop';eb.onclick=()=>{const k=tg&&tg.type==='loop'?tg.k:-1;closeLib();openLoopEditor(sm,{slot:k})};ch.appendChild(eb)}   /* (v473) */
     if(sm.kind==='loop'){[1,2,4,8].forEach(n=>{const b=document.createElement('button');b.className='bars'+(sm.bars===n?' on':'');b.textContent=n+'t';b.title=n+' takter';b.onclick=()=>{sm.bars=n;sm.bpm=240*n/sm.dur;if(sm.pack){packBars[sm.id]=n;savePackBars()}idbDo('readwrite',st=>{const r=st.get(sm.id);r.onsuccess=()=>{if(r.result){r.result.bars=n;r.result.bpm=sm.bpm;st.put(r.result)}}});cloudMeta(sm);renderLib();renderLoops()};ch.appendChild(b)});
       if(tg&&tg.type==='loop'){const b=document.createElement('button');b.className='go';b.textContent='→ loop '+(tg.k+1);b.onclick=()=>assignLoop(sm,tg.k);ch.appendChild(b)}
       else [0,1,2,3].forEach(k=>{const b=document.createElement('button');b.textContent='L'+(k+1);b.classList.toggle('on',S.loops[k].sid===sm.id);b.onclick=()=>assignLoop(sm,k);ch.appendChild(b)})}
@@ -6894,7 +6896,17 @@ let SFX=null;
 function chopOf(tid){const c=S.chop[tid];return c&&c.sid===seCur(tid)&&c.cuts&&c.cuts.length?c:null}
 function chopAuto(sm,mode){const d=sm.buf.duration;let cuts;
   if(mode==='slag'){const o=seOnsets(sm).filter(t=>t>.01);cuts=[0];o.forEach(t=>{if(cuts.length<16)cuts.push(seZero(sm,Math.max(0,t-.002))/d)})}
+  else if(mode==='smart')cuts=chopSmart(sm);
   else{cuts=[];for(let k=0;k<mode;k++)cuts.push(k?seZero(sm,k/mode*d)/d:0)}
+  return cuts}
+/* (v473) smart chop: the parts start on the hits that fall on the loop's own grid (its tempo and bars): the hits near a 16th are
+   kept, each cut on the hit itself (its attack, not the grid line), so every part starts with a sound and stays in time.
+   More than 16: only the hits on 8ths, then on beats. A sound without a tempo (a one-shot) is cut on its hits. */
+function chopSmart(sm){const d=sm.buf.duration,bpm=sm.kind==='loop'&&sm.bpm>30?sm.bpm:0;if(!bpm)return chopAuto(sm,'slag');
+  const st=60/bpm/4,ons=seOnsets(sm),near=(t,g)=>Math.abs(t/g-Math.round(t/g))*g;
+  let pick=ons.filter(t=>t>.01&&near(t,st)<.035);for(const g of [st*2,st*4,st*8])if(pick.length>15)pick=pick.filter(t=>near(t,g)<.035);
+  const cuts=[0];pick.forEach(t=>{const x=seZero(sm,Math.max(0,t-.002))/d;if(cuts.length<16&&x-cuts[cuts.length-1]>st*.6/d)cuts.push(x)});
+  if(cuts.length<2){cuts.length=0;const n=Math.max(2,Math.min(16,Math.round(d/st/2)));for(let k=0;k<n;k++)cuts.push(k?seZero(sm,k/n*d)/d:0)}
   return cuts}
 /* (v383) hold mode (S.chopHold[track id] = 1): a pad plays its part only while it is held; let go = a short fade (one-shot, the default, plays the part to its end) */
 const chopHoldOn=i=>!!(S.chopHold&&TRACKS[i]&&S.chopHold[TRACKS[i].id]);
@@ -6961,8 +6973,8 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     <button class="sed-b tog" id="sedRev">baklänges</button>
     <button class="sed-b tog chop" id="sedChop" title="Hacka upp ljudet i delar">✂ chop</button>
   </div>
-  <div class="sed-cbar" id="sedCBar" hidden><span class="sed-cl">dela upp</span>
-    <button class="sed-b" data-ch="slag" title="En del per slag">efter slag</button><button class="sed-b" data-ch="4">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button><button class="sed-b" id="sedHold" title="Pads: play the part to its end (off) or only while the pad is held (on)">hold</button>
+  <div class="sed-cbar" id="sedCBar" hidden><span class="sed-cl">chop by</span>
+    <button class="sed-b" data-ch="smart" title="Smart: on the hits that fall on the loop's own beat grid">smart</button><button class="sed-b" data-ch="slag" title="On every transient (each hit becomes a part)">transients</button><button class="sed-b" data-ch="4" title="Four equal parts">4</button><button class="sed-b" data-ch="8">8</button><button class="sed-b" data-ch="16">16</button><button class="sed-b" id="sedHold" title="Pads: play the part to its end (off) or only while the pad is held (on)">hold</button>
     <button class="sed-b" id="sedCPat" title="Lägg ut delarna i ordning i mönstret">→ mönster</button>
     <span class="sed-ct" id="sedCt"></span></div>
   <div class="sed-pads" id="sedPads" hidden></div>
@@ -7083,7 +7095,7 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     else{const sm=SE.sm;S.chop[SE.tid]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};SE.v0=0;SE.v1=D();toast('chop på · '+S.chop[SE.tid].cuts.length+' delar')}save()};
   /* (v383) hold: the pads play only while held (saved with the project, per track) */
   $('#sedHold').onclick=()=>{if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const id=SE.tid;if(S.chopHold[id])delete S.chopHold[id];else S.chopHold[id]=1;save();{const hb=$('#sedHold');hb.classList.toggle('on',!!S.chopHold[id]);hb.setAttribute('aria-pressed',S.chopHold[id]?'true':'false')}toast(S.chopHold[id]?'hold · the pads play while held':'one-shot · the pads play the whole part')};
-  $('#sedCBar').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const C=chopOf(SE.tid);if(!C)return;pushHist();const m=b.dataset.ch;C.cuts=chopAuto(SE.sm,m==='slag'?'slag':+m);save();toast(C.cuts.length+' delar')});
+  $('#sedCBar').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const C=chopOf(SE.tid);if(!C)return;pushHist();const m=b.dataset.ch;C.cuts=chopAuto(SE.sm,m==='slag'||m==='smart'?m:+m);save();toast(C.cuts.length+' delar')});
   $('#sedCPat').onclick=()=>chopToPattern(SE.i);
   $('#sedMute').onclick=()=>{const i=SE.i;S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save();$('#sedMute').classList.toggle('on',!!S.mute[i])};
   /* choke: a new hit cuts what is still ringing – on the same track (själv) or on every track in the same group */
@@ -8262,7 +8274,30 @@ const STX_PRE=[
   {nm:'kvällsljus',bpm:80,root:7,mode:'dur',ch:[[0,'maj9'],[4,'m7'],[9,'m9'],[5,'maj9']],ep:{bris:'Epiano bris'},
     rh:['x-------..x-----','x-------........','x-------..x-----','x-----..x-x-x---'],
     lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.7,len:.75,ton:.4}),klo:L_('mallet',{lv:.38,len:.35}),sub:L_('sinus',{lv:.5}),luft:L_('moln',{lv:.3,ton:.4})},mel:{dens:.2,reg:1},
-    k:{tail:.72,ton:.35,len:.72,drv:.1,tejp:.55,eko:.16,rum:.22,br:.6,pump:.14,vol:.72},fx:{3:1,9:1}}];
+    k:{tail:.72,ton:.35,len:.72,drv:.1,tejp:.55,eko:.16,rum:.22,br:.6,pump:.14,vol:.72},fx:{3:1,9:1}},
+  /* (v473) BLONDA club – modelled on Victory's own demos (dec 2026, Blonda_001–006): tech / minimal house at 124–131 bpm,
+     F, G and F# minor or D major, a big sub and a dark top (little above 5 kHz), few chords (one or two per four bars),
+     short stabs with space, sparse top lines, pump from the kick. Drums: the "tech house" style (198). */
+  {nm:'källare',bpm:125,root:5,mode:'moll',ch:[[0,'m9'],[0,'m9'],[8,'maj7'],[10,'7sus4']],ep:{bris:'Stab 90'},
+    rh:['..x-.......x-...','..x-.......x-...','..x-......x-..x.','..x-.......x-...'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.62,len:.22,ton:.38}),klo:L_('glas',{lv:.32,len:.3,ton:.4}),sub:L_('kort',{lv:.62,len:.3}),luft:L_('moln',{lv:.25,ton:.3})},mel:{dens:.12,reg:1},
+    k:{tail:.3,ton:.34,len:.25,drv:.22,tejp:.18,eko:.2,rum:.1,br:.55,pump:.4,vol:.74},fx:{}},
+  {nm:'gryning',bpm:124,root:7,mode:'moll',ch:[[0,'m7'],[3,'maj7'],[10,'add9'],[5,'m7']],
+    rh:['x---......x-....','x---......x-....','x---......x-....','x---....x---x-..'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.6,len:.45,ton:.42}),klo:L_('mallet',{lv:.38,len:.35,ton:.45}),sub:L_('kort',{lv:.6,len:.35}),luft:L_('moln',{lv:.3,ton:.35})},mel:{dens:.2,reg:1},
+    k:{tail:.45,ton:.38,len:.4,drv:.16,tejp:.2,eko:.22,rum:.16,br:.55,pump:.35,vol:.74},fx:{}},
+  {nm:'tunnel',bpm:128,root:5,mode:'moll',ch:[[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7']],ep:{bris:'Stab 90'},
+    rh:['...x.......x....','...x............','...x.......x....','...x......x..x..'],
+    lay:{ack:1,klo:0,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.55,len:.18,ton:.32}),klo:L_('glas',{lv:.3}),sub:L_('kort',{lv:.66,len:.25}),luft:L_('moln',{lv:.2,ton:.3})},mel:{dens:.08,reg:1},
+    k:{tail:.2,ton:.3,len:.2,drv:.28,tejp:.15,eko:.18,rum:.08,br:.6,pump:.45,vol:.75},fx:{}},
+  {nm:'puls',bpm:131,root:6,mode:'moll',ch:[[0,'m'],[0,'m'],[3,''],[10,'']],
+    rh:['..x...x...x...x.','..x...x...x...x.','..x...x...x...x.','..x...x...x.x.x.'],
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.5,len:.15,ton:.35}),klo:L_('glas',{lv:.3,len:.25,ton:.38}),sub:L_('kort',{lv:.68,len:.22}),luft:L_('moln',{lv:.2})},mel:{dens:.14,reg:1},
+    k:{tail:.15,ton:.3,len:.18,drv:.3,tejp:.12,eko:.16,rum:.08,br:.6,pump:.5,vol:.75},fx:{}},
+  {nm:'ljusare',bpm:126,root:2,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[7,'add9'],[4,'m7']],
+    rh:['x-----....x-....','x-----....x-....','x-----....x-....','x-----..x---x-..'],
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.62,len:.5,ton:.48}),klo:L_('mallet',{lv:.4,len:.35,ton:.5}),sub:L_('kort',{lv:.6,len:.35}),luft:L_('moln',{lv:.32,ton:.4})},mel:{dens:.22,reg:1},
+    k:{tail:.45,ton:.42,len:.42,drv:.14,tejp:.15,eko:.22,rum:.18,br:.5,pump:.35,vol:.74},fx:{}}];
 /* where the factory voice (röst) and one-shot (ljud) come in, per preset: [on, how often] */
 {const M={'mulet':[[1,.3],[1,.22]],'mulet natt':[[1,.35],[0]],'hotellrum':[[1,.5],[1,.2]],'lämna':[[0],[1,.4]],'inte nog':[[1,.3],[0]],'spring':[[1,.25],[0]],'moln':[[1,.3],[0]],
   'efterlyst':[[0],[1,.3]],'jupiter':[[1,.3],[0]],'imorgon':[[1,.35],[0]],'annorlunda':[[1,.25],[1,.2]],'ny':[[0],[1,.25]],'grime':[[1,.3],[0]],'grime dyk':[[0],[1,.35]],'sakta':[[1,.25],[0]]};
@@ -11808,7 +11843,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v472</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v473</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11921,7 +11956,7 @@ function waveLayers(P,prob){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
     if(out.length){if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn)__natSetOn(true);engRefresh()}}catch(err){globalThis.__el&&globalThis.__el(err)}
   return out}
 /* a fatter idea: more layers, a big synth or two, a bit of drive, pump on the four-to-the-floor styles, wider */
-function fatten(P,sty){const R=Math.random,rng=(a,b)=>+(a+R()*(b-a)).toFixed(2),four=['house','techno','disco','garage','afro','synthwave'].includes(sty);
+function fatten(P,sty){const R=Math.random,rng=(a,b)=>+(a+R()*(b-a)).toFixed(2),four=['house','techno','disco','garage','afro','synthwave','techhouse'].includes(sty);
   P.lay.luft=P.lay.luft||(R()<.5?1:0);if(Object.values(P.lay).reduce((a,b)=>a+b,0)<3){P.lay.ack=1;P.lay.sub=1;if(R()<.6)P.lay.klo=1}
   const big=bigSounds(P,sty,.62);
   const k=P.k;k.drv=R()<.55?rng(.08,.3):k.drv;k.br=Math.max(k.br,rng(.45,.75));if(four)k.pump=Math.max(k.pump,rng(.25,.55));if(sty==='lofi'){k.tejp=Math.max(k.tejp,rng(.35,.6));k.drv=Math.max(k.drv,.12)}
@@ -11953,8 +11988,15 @@ Object.assign(STY,{
     H:['x.x.x.x.x.x.x.x.','x.xgx.x.x.xgx.xg'],O:['','..............x.'],P:['','......g.......g.'],
     B:['x.......x.x.....','x...........x...','x.....x...x.....'],KY:['x-------........','x-------x-------'],L:['x.x.....','x...x.x.'],pad:.7,bassOct:0,
     kit:{kick:['','thump'],snare:['909',''],hat:['','909'],perc:['','tom']},eng:{bass:['sub','grime','mini'],keys:['bris','fm'],lead:['pluck','bris'],pad:['super','bris']}}});
-['garage','afro','lofi','synthwave','drill','dnb'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
-const BPMR={house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
+/* (v473) tech house – from Victory's demos (Blonda_001–006): the kick on every beat, the clap on 2 and 4, open hats on the
+   off-beats, the bass rolling between the kicks (on the 2nd–4th sixteenths), sparse dark stabs, little pad */
+STY.techhouse={name:'tech house',sw:.06,K:['X...X...X...X...'],S:[''],C:['....X.......X...','....X.......X..g','....X....g..X...'],
+  H:['g.g.g.g.g.g.g.g.','gggggggggggggggg','.g.g.g.g.g.g.g.g'],O:['..x...x...x...x.','..x...x...x...xg'],P:['','...g......g..g..','.g.....g..g.....','......g.......g.'],
+  B:['..xx..xx..xx..xx','.xx..xx..xx..xx.','..x...x...x...x.','.x.x..x..x.x..x.','...x..x....x..x.'],KY:['..x.......x.....','...x-.....x-....','..........x..x..'],
+  L:['x.......','..x..x..','x..x....'],pad:.25,bassOct:.1,kit:{kick:['deep','punch','909'],snare:['909','tight','rim'],hat:['silk','909','tick'],perc:['','clave','conga']},
+  eng:{bass:['sub','analog','mini','bris'],keys:['fm','pluck','bris'],lead:['pluck','fm'],pad:['super','bris']}};
+['garage','afro','lofi','synthwave','drill','dnb','techhouse'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
+const BPMR={techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
 /* (v254) the key of new ideas: any (as before), or locked to one key, or to minor / major only */
 let keyLock=(()=>{try{const k=JSON.parse(localStorage.getItem('blonda.duo.key')||'null');return k&&typeof k.r==='number'?k:{r:-1,m:'any'}}catch(e){return {r:-1,m:'any'}}})();
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -11974,7 +12016,7 @@ function melClear(){const pi=S.pat;if(!S.roll[pi])S.roll[pi]={};MELT.forEach(ti=
    "alla stilar" picks a style for every idea; "fri slump" is the old free dice. ---------- */
 const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällskap':'house','sakta':'house','moln':'trap','spring':'hiphop','lämna':'trap','burk':'trap',
   'efterlyst':'lofi','inte nog':'house','grime':'brk','grime dyk':'drill','hotellrum':'house','jupiter':'lofi','imorgon':'electro','introspektion':'trap','ny':'hiphop',
-  'annorlunda':'hiphop','berghain':'techno','miami':'disco','neon':'synthwave','tvåsteg':'garage','solnedgång':'afro','regn':'lofi','kaffe':'lofi','dimma':'lofi','sovrum':'lofi','söndag':'lofi','tegel':'lofi','kvällsljus':'lofi','london':'drill','flytande':'dnb',
+  'annorlunda':'hiphop','berghain':'techno','miami':'disco','neon':'synthwave','tvåsteg':'garage','solnedgång':'afro','regn':'lofi','kaffe':'lofi','dimma':'lofi','sovrum':'lofi','söndag':'lofi','tegel':'lofi','kvällsljus':'lofi','london':'drill','flytande':'dnb','källare':'techhouse','gryning':'techhouse','tunnel':'techhouse','puls':'techhouse','ljusare':'techhouse',
   'pianohus':'house','syra':'techno','stjärnor':'trap','fanfar':'hiphop'};
 /* the styles before 'berghain' are the original ones, built from Komorebi "Reconnecting" (Hanz x Sem0r) */
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
@@ -11984,11 +12026,11 @@ const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['m
 const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
-DUO.pre=(()=>{try{const v=localStorage.getItem(DUO_PRE_K);if(!v||v==='all')return 'all';if(v==='fri')return 'fri';if(v==='lofi')return 'lofi';const i=STX_PRE.findIndex(r=>r.nm===v);return i>=0?i:'all'}catch(e){return 'all'}})();
+DUO.pre=(()=>{try{const v=localStorage.getItem(DUO_PRE_K);if(!v||v==='all')return 'all';if(v==='fri')return 'fri';if(v==='lofi')return 'lofi';if(v==='club')return 'club';const i=STX_PRE.findIndex(r=>r.nm===v);return i>=0?i:'all'}catch(e){return 'all'}})();
 function preSave(){try{localStorage.setItem(DUO_PRE_K,typeof DUO.pre==='number'?STX_PRE[DUO.pre].nm:DUO.pre)}catch(e){globalThis.__el&&globalThis.__el(e)}}
-const preName=v=>v==='lofi'?'all lo-fi':v==='all'?'alla stilar':v==='fri'?'fri slump':(STX_PRE[v]?STX_PRE[v].nm:'alla stilar');
+const preName=v=>v==='club'?'all blonda club':v==='lofi'?'all lo-fi':v==='all'?'alla stilar':v==='fri'?'fri slump':(STX_PRE[v]?STX_PRE[v].nm:'alla stilar');
 /* the style the current idea belongs to (null = free) */
-function curSty(){if(typeof DUO.pre==='number')return DUO.pre;if((DUO.pre==='all'||DUO.pre==='lofi')&&S.dice&&typeof S.dice.si==='number')return S.dice.si;return null}
+function curSty(){if(typeof DUO.pre==='number')return DUO.pre;if((DUO.pre==='all'||DUO.pre==='lofi'||DUO.pre==='club')&&S.dice&&typeof S.dice.si==='number')return S.dice.si;return null}
 /* chords: keep, swap one or two, or a new progression of the same shape, from chords with the style's colours */
 function styChords(R0,mode){const ch=R0.ch.map(c=>[+c[0],c[1]]),Q=new Set(R0.ch.map(c=>c[1])),pool=(STX_POOL[mode]||STX_POOL.moll).map(c=>[+c[0],c[1]]);
   const key=c=>c[0]+'|'+c[1],w=c=>Q.has(c[1])?3:1,uniq=[...new Set(ch.map(key))],r=sRnd();
@@ -12084,7 +12126,7 @@ function clarity(P){const k=P.k;k.drv=Math.min(k.drv,.3);k.tejp=Math.min(k.tejp,
   if(P.lay.klo&&P.lay.ack&&(L.klo.oct||0)<(L.ack.oct||0))L.klo.oct=L.ack.oct||0;if(['ack','klo','sub','luft'].every(l=>P.lay[l]))L.luft.lv=+(L.luft.lv*.85).toFixed(2)}
 function pickStyle(){if(typeof DUO.pre==='number')return DUO.pre;if(DUO.pre==='fri')return null;
   /* (v462) "all lo-fi": a new lo-fi style each time (the presets whose drums are the lofi groove), never the same twice in a row */
-  if(DUO.pre==='lofi'){const L=STX_PRE.map((r,i)=>i).filter(i=>PDR[STX_PRE[i].nm]==='lofi'),last=S.dice&&S.dice.si;let i;do{i=L[sRi(L.length)]}while(i===last&&L.length>1);return i}const last=S.dice&&S.dice.si,cn=styCoreN();let i;
+  if(DUO.pre==='lofi'||DUO.pre==='club'){const want=DUO.pre==='club'?'techhouse':'lofi',L=STX_PRE.map((r,i)=>i).filter(i=>PDR[STX_PRE[i].nm]===want),last=S.dice&&S.dice.si;let i;do{i=L[sRi(L.length)]}while(i===last&&L.length>1);return i}const last=S.dice&&S.dice.si,cn=styCoreN();let i;
   /* "alla stilar": mostly the Komorebi / Hanz x Sem0r styles the Starter was built on, now and then one of the genre styles */
   do{i=sRnd()<.72?sRi(cn):cn+sRi(STX_PRE.length-cn)}while(i===last&&STX_PRE.length>1);return i}
 const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const n=grooveNew();if(S.dice)delete S.dice.si;melClear();const P=stx();stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';const big=fatten(P,S.dice.style);clarity(P);calm(P);kitFor(S.dice.style);stmIdea(S.dice.style);proMix(S.dice.style);const b=bpmNew();return 'Ny idé · '+n+' · '+STX_NN[P.root]+' '+P.mode+b+(big.length?' · '+big.map(e=>STX_ENGN[e]||e).join(' + '):'')},
@@ -12117,6 +12159,7 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
    the native engine), so it can be turned off or removed on the track's fx. */
 {const BUT={lofi:{amount:.5,boom:.3,shack:.35,punch:.35,sustain:.3,drive:.45,glue:.5,air:.12},
     trap:{amount:.55,boom:.6,shack:.2,punch:.5,sustain:.25,drive:.3,glue:.4,air:.3},hiphop:{amount:.55,boom:.5,shack:.3,punch:.5,sustain:.25,drive:.35,glue:.45,air:.22},
+    techhouse:{amount:.55,boom:.55,shack:.2,punch:.55,sustain:.22,drive:.32,glue:.5,air:.2},   /* (v473) weight and punch, a dark top as the demos */
     def:{amount:.5,boom:.45,shack:.25,punch:.5,sustain:.2,drive:.3,glue:.4,air:.32}};
   const butterOn=()=>{try{const RK=window.__rk;if(!RK||!RK.DEFS||!RK.DEFS.butter)return;const st=(S.dice&&S.dice.style)||'house',B=BUT[st]||(st==='drill'?BUT.trap:BUT.def),pi=S.pat;
     const has=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i>=0&&S.pats[pi]&&S.pats[pi][i]&&S.pats[pi][i].some(c=>c.v>0)};
@@ -12156,7 +12199,7 @@ el.querySelectorAll('.d-fx').forEach(b=>{const f=b.dataset.fx;let on=false;
   b.addEventListener('pointerdown',go);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end)});
 const preTempo=()=>{const P=stx(),R=STX_PRE[P.pre];if(R&&R.bpm&&!bpmLock)try{setBpm(R.bpm)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 /* the style row: ‹ › and the name choose the style – and make a new idea in it right away */
-const PRE_L=()=>['all','lofi',...STX_PRE.map((r,i)=>i),'fri'];
+const PRE_L=()=>['all','club','lofi',...STX_PRE.map((r,i)=>i),'fri'];
 function fromTop(){if(playing)stop();play()}
 /* v222: a new idea (or a new groove) puts the same beat in A–D, so the drums loop one bar under the Starter's four */
 function drumsAll(){try{if(window.drumsToAll)drumsToAll()}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -12179,7 +12222,7 @@ function paint(){if(!DUO.open)return;const P=stx();
   [...drC.children].forEach((b,k)=>{const i=DR[k],mu=!!S.mute[i],empty=!S.pats[S.pat][i].some(c=>c.v);b.classList.toggle('mut',mu);b.classList.toggle('tom',!mu&&empty);b.title=mu?'Tyst · tryck = på':empty?'Tom · tryck = nytt mönster':'Tryck = tysta · håll = nytt mönster'});
   [...stC.children].forEach((b,k)=>{const l=DLAY[k][0];const on=l[0]==='s'&&l.length===2?!!(P.smp[+l[1]]&&P.smp[+l[1]].on):!!P.lay[l];b.classList.toggle('off',!on||!P.on)});
   $d('[data-pl]').textContent=preName(DUO.pre);
-  {const y=$d('.d-sty');if(y)y.textContent=typeof DUO.pre==='number'?'i stilen '+preName(DUO.pre):DUO.pre==='fri'?'helt fri slump':DUO.pre==='lofi'?'a new lo-fi style each time':'en ny stil varje gång'}
+  {const y=$d('.d-sty');if(y)y.textContent=typeof DUO.pre==='number'?'i stilen '+preName(DUO.pre):DUO.pre==='fri'?'helt fri slump':DUO.pre==='club'?'a new blonda club style each time':DUO.pre==='lofi'?'a new lo-fi style each time':'en ny stil varje gång'}
   $d('.t').textContent=S.bpm;{const kb=$d('.d-key2');kb.querySelector('b').textContent=keyLbl();kb.classList.toggle('d-on',!(keyLock.r<0&&keyLock.m==='any'))}{const lk=$d('.d-lk');lk.classList.toggle('d-on',bpmLock);lk.innerHTML=bpmLock?LK_ON:LK_OFF;lk.title=bpmLock?'Tempot är låst – tryck för att öppna':'Tempot är öppet – ny idé väljer tempo · tryck för att låsa'}$d('.d-play').innerHTML=playing?PAUSE:PLAY;
   if(!Array.isArray(S.duoMem))S.duoMem=[null,null,null,null];   /* (v403) a new project starts without them */
   el.querySelectorAll('[data-m]').forEach((b,i)=>{const m=S.duoMem[i];b.classList.toggle('full',!!m);b.classList.toggle('cur',i===memCur&&!!m);b.querySelector('small').textContent=m?m.l:'tom'});draw();try{trkPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -17527,6 +17570,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
         const pl=it.querySelector('.pl');pl.title='listen in the Suno window (free)';pl.onclick=()=>listen(r);box.appendChild(it);return}
       if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'){[0,1,2,3].forEach(k=>{const b=document.createElement('button');b.className='sn-bt sm'+(S.loops[k]&&S.loops[k].sid===r.sid?' on':'');b.textContent='L'+(k+1);b.title='Put it in loop slot '+(k+1);
         b.onclick=()=>{const sm=SMP.get(r.sid);if(sm){assignLoop(sm,k);render()}};to.appendChild(b)})}
+      if(r.sid&&SMP.get(r.sid)&&SMP.get(r.sid).kind==='loop'&&window.openLoopEditor){const e=document.createElement('button');e.className='sn-bt sm';e.textContent='edit';e.title='Open it in the loop editor: cut, trim and save';e.onclick=()=>{const sm=SMP.get(r.sid),k=(S.loops||[]).findIndex(L=>L.sid===r.sid);if(sm)openLoopEditor(sm,{slot:k})};to.appendChild(e)}   /* (v473) */
       const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on a free drum track';c.onclick=()=>chopIt(r);to.appendChild(c);
       /* (v376) key: the Starter (and the synths that follow it) take key and chords from this sound */
       const kb=document.createElement('button');kb.className='sn-bt sm';kb.textContent='key';kb.title='Key and chords from this sound to the Starter, so the synths play in the same key';
@@ -17614,14 +17658,17 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     const loop=!!isLoop&&buf.duration>1;let out=buf,bars=0;
     /* (v378) auto tempo and Suno said none: the loop is taken as whole bars, at the tempo nearest the song's that gives 1, 2, 4, 8 or 16 bars */
     if(loop&&!tempo){const d=buf.duration,s0=bpmNow();let best=null;for(const b of [1,2,4,8,16]){const t=b*240/d;if(t<60||t>200)continue;if(!best||Math.abs(t-s0)<Math.abs(best-s0))best=t}tempo=best?Math.round(best*10)/10:s0}
-    if(loop){const fb=buf.duration*tempo/240;bars=[16,8,4,2,1].find(b=>b<=fb+.06)||1;const n=Math.min(buf.length,Math.round(bars*240/tempo*buf.sampleRate));out=cut(buf,n)}
-    const name=('suno '+title).replace(/[\/\\:*?"<>|]+/g,' ').trim()+(loop?` ${tempo}bpm`:'')+(key?' '+key:'');
+    /* (v473) listen for the loop instead of cutting from the file's start: the heard tempo (or Suno's when they agree), the
+       first downbeat that carries sound and the number of whole bars that repeat best (256zcs findLoop) */
+    let at=0;if(loop&&window.__song&&__song.findLoop){try{const F=await __song.findLoop(buf,tempo||0);if(F&&F.bpm>50&&F.bpm<220){tempo=F.bpm;at=F.start_s;bars=F.bars}}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    if(loop){if(!bars){const fb=buf.duration*tempo/240;bars=[16,8,4,2,1].find(b=>b<=fb+.06)||1}const a0=Math.max(0,Math.round(at*buf.sampleRate)),n=Math.min(buf.length-a0,Math.round(bars*240/tempo*buf.sampleRate));out=cut(buf,n,a0)}
+    const name=('suno '+title).replace(/[\/\\:*?"<>|]+/g,' ').trim()+(loop?` ${Math.round(tempo)}bpm`:'')   /* whole bpm in the name: the import works the exact tempo out from the bars and the length */+(key?' '+key:'');
     const file=new File([wav(out)],name+'.wav',{type:'audio/wav'});
     const before=new Set(SMP.keys());await importFiles([file]);
     const sid=[...SMP.keys()].find(id=>!before.has(id));const sm=sid&&SMP.get(sid);if(!sm)return null;
     return {sid,name:sm.name,kind:sm.kind,info:(sm.kind==='loop'?`${sm.bars} bar${sm.bars>1?'s':''} · ${Math.round(sm.bpm)} bpm`:'one-shot')+(key?' · '+key:'')}}
-  function cut(buf,n){const ctxO=new OfflineAudioContext(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),o=ctxO.createBuffer(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),fade=Math.min(n,Math.round(buf.sampleRate*.004));
-    for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c).subarray(0,n),d=o.getChannelData(c);d.set(s);for(let i=0;i<fade;i++)d[n-1-i]*=i/fade}return o}
+  function cut(buf,n,a0){a0=a0|0;const ctxO=new OfflineAudioContext(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),o=ctxO.createBuffer(buf.numberOfChannels,Math.max(1,n),buf.sampleRate),fade=Math.min(n,Math.round(buf.sampleRate*.004));
+    for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c).subarray(a0,a0+n),d=o.getChannelData(c);d.set(s);for(let i=0;i<fade;i++)d[n-1-i]*=i/fade}return o}
   function wav(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,dv=new DataView(new ArrayBuffer(44+n*ch*2)),W=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
     W(0,'RIFF');dv.setUint32(4,36+n*ch*2,true);W(8,'WAVE');W(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);W(36,'data');dv.setUint32(40,n*ch*2,true);
     const data=[];for(let c=0;c<ch;c++)data.push(b.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,data[c][i]));dv.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return dv.buffer}
@@ -18872,6 +18919,7 @@ window.__mt=(()=>{
     ambient:{bpm:70,swing:50,b:{shaker:'....x.......x...',tick:'..........x.....'},fill:{tom:'............x.x.'}},
     chill:{bpm:92,swing:56,b:{kick:'X.......X.x.....',snare:'....X.......X...',hat:'x.x.x.xxx.x.x.x.',shaker:'..x...x...x...x.'},fill:{snare:'....X.......X.xx',hat:'x.x.x.xxx.x.xxxx'}},
     lofi_house:{bpm:118,swing:58,b:{kick:'X...X...X...X...',clap:'....X.......X...',hat:'..x...x...x...x.',shaker:'x.xxx.xxx.xxx.xx',rim:'.......x.....x..'},fill:{clap:'....X.......X.xx'}},
+    tech_house:{bpm:127,swing:52,b:{kick:'X...X...X...X...',clap:'....X.......X...',ohat:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.',perc:'...x......x..x..'},fill:{clap:'....X.......X.xx',perc:'...x..x..x.xxxx.'}},   /* (v473) Victory's own demos */
     melodic_techno:{bpm:124,swing:50,b:{kick:'X...X...X...X...',clap:'....x.......x...',ohat:'..x...x...x...x.',hat:'xxxxxxxxxxxxxxxx',perc:'...x.....x....x.'},fill:{perc:'...x..x..x.xxxx.',hat:'xxxxxxxxxxxxXXXX'}},
     eastern_trap:{bpm:140,swing:50,b:{kick:'X......x...X....',clap:'........X.......',hat:'x.x.x.x.x.x.x.x.',conga:'X.X...x.X...x...',perc:'...x.......x..x.'},fill:{hat:'x.x.xxxxx.x.xxxx',conga:'X.X.x.xxX.x.xxxx',kick:'X......x...X..x.'}},
     psytrance:{bpm:142,swing:50,b:{kick:'X...X...X...X...',ohat:'..x...x...x...x.',hat:'.x.x.x.x.x.x.x.x',clap:'....x.......x...'},fill:{clap:'....x.......x.xx'}},
@@ -19157,6 +19205,11 @@ then shape the sound (set_sound, set_instrument) and the mix (set_mix, effects).
 - Ambient 60–80 (ambient: no kick): no groove to speak of – soft shaker and ticks or nothing · sub_long or no bass · lydian or
   major 7th / sus2 / add9 chords that change slowly (one per bar or two bars), pad comp with long notes · Super Pad and Bris
   with slow attack (1–3 s) and long release, space 0.6+, echo on a sparse melody (density sparse, register high).
+- BLONDA club / tech house 124–131 (tech_house) – what Victory's own demos sound like, so the default when he asks for "my sound",
+  club or house: kick on every beat, clap on 2 and 4, open hats on the off-beats, closed 8ths · the bass rolls between the kicks
+  (on the 2nd–4th sixteenths, never on the kick), short and deep – the sub is the loudest part of the mix · F, G or F# minor (or
+  D major), one or two chords per four bars, short stabs with space (Bris "Stab 90", FM), a sparse top line or none · a dark top
+  (little above 5 kHz: hats quiet, tone low), pump from the kick · songs build with long breakdowns and filter sweeps.
 - Melodic techno 120–126 (melodic_techno): 4/4, 16th hats, open hats on the offbeat · rolling bass · minor, one or two chords,
   an arpeggio (arp comp) and a long evolving lead · SH-101/Bris, filter movement, big space on the lead.
 - Eastern trap 135–145 (eastern_trap): trap drums plus a darbuka doum–tak on the conga, hat rolls · trap808 with glide ·
@@ -19898,9 +19951,21 @@ pattern is enough. Say what you did with the patterns.
   const CACHE=new Map();
   async function analyze(sm,onInfo){if(CACHE.has(sm.id))return CACHE.get(sm.id);const buf=await ensureBuf(sm);if(!buf)throw new Error('the sound could not be read');
     onInfo&&onInfo('listening to '+sm.name+' ('+Math.round(buf.duration)+' s)');
+    const r=await analyzeBuf(buf);CACHE.set(sm.id,r);return r}
+  /* (v473) the same for a buffer that is not in the library yet (a Suno loop before it is cut, the loop editor) */
+  async function analyzeBuf(buf){
     const {x,sr}=mono(buf),{F,nf,fps}=await frames(x,sr);
     const env=new Float32Array(nf);for(let i=0;i<nf;i++)env[i]=F.all[i]+2*F.lo[i];
     const T=tempo(env,fps),bl=60*fps/T.bpm;
+    /* (v473) the beat's phase from the kick itself: in club music the bass rolls between the kicks and its low end moved the
+       comb's phase onto the bass (Victory's demos: the grid sat on the 3rd sixteenth). Below 100 Hz the kick is the biggest
+       sharp rise in each beat, so its rises (time domain, two one-pole low-passes) place the beat; kept only when they agree
+       clearly (no kick, as in ambient: the comb's phase stays). */
+    {const k1=Math.exp(-2*Math.PI*100/sr);let y1=0,y2=0;const kd=new Float32Array(nf);let prev=0;
+      for(let f=0;f<nf;f++){let m=0;for(let i=f*H,z=Math.min(x.length,f*H+H);i<z;i++){y1=x[i]+(y1-x[i])*k1;y2=y1+(y2-y1)*k1;const v=Math.abs(y2);if(v>m)m=v}kd[f]=Math.max(0,m-prev);prev=m}
+      const at=t=>{const i=Math.round(t);let m=0;for(let q=-1;q<=1;q++){const v=kd[i+q]||0;if(v>m)m=v}return m};
+      let best=-1,bp=T.phase,sum=0,cnt=0;for(let ph=0;ph<bl;ph+=bl/48){let sc=0;for(let t=ph;t<nf-1;t+=bl)sc+=at(t);sum+=sc;cnt++;if(sc>best){best=sc;bp=ph}}
+      if(best>1.6*(sum/Math.max(1,cnt)))T.phase=bp}
     /* the downbeat: which beat of four carries the low end and the changes */
     const at=(arr,t)=>{const i=Math.round(t);let m=0;for(let k=-2;k<=2;k++){const v=arr[i+k]||0;if(v>m)m=v}return m};
     let db=0,dbs=-1;for(let q=0;q<4;q++){let s=0;for(let t=T.phase+q*bl;t<nf;t+=4*bl)s+=at(F.lo,t)*1.5+at(F.all,t);if(s>dbs){dbs=s;db=q}}
@@ -19925,8 +19990,20 @@ pattern is enough. Say what you did with the patterns.
       const es=bars.slice(b,b+L).map(x=>x.e),steady=1-(Math.max(...es)-Math.min(...es));const sc=s*.75+steady*.25;loops.push({from_bar:b+1,bars:L,score:+sc.toFixed(3),energy:+(es.reduce((a,v)=>a+v,0)/L).toFixed(2)})}
     loops.sort((a,b)=>b.score-a.score);const pick=[];for(const l of loops){if(pick.length>=8)break;if(pick.some(p=>l.from_bar<p.from_bar+p.bars&&p.from_bar<l.from_bar+l.bars))continue;pick.push(l)}
     const r={bpm:+T.bpm.toFixed(2),key:keyOf([...chAll]),bars:nb,first_downbeat_s:+(t0/fps).toFixed(3),bar_s:+(barF/fps).toFixed(3),seconds:+buf.duration.toFixed(1),
-      sections:secs,loops:pick.sort((a,b)=>a.from_bar-b.from_bar),energy_per_bar:bars.map(b=>b.e),_F:F,_fps:fps,_t0:t0,_barF:barF};
-    CACHE.set(sm.id,r);return r}
+      sections:secs,loops:pick.sort((a,b)=>a.from_bar-b.from_bar),energy_per_bar:bars.map(b=>b.e),_F:F,_fps:fps,_t0:t0,_barF:barF,_bars:bars};
+    return r}
+  /* (v473) where a loop really is in a sound: its tempo (heard, or the one given when it agrees), the downbeat it starts on and
+     how many whole bars repeat best – instead of taking the file from its first sample. Tries the first downbeats that carry
+     sound and 16 / 8 / 4 / 2 / 1 bars; scores length, a steady level and how well the loop's end runs into its start. */
+  async function findLoop(buf,givenBpm){const A=await analyzeBuf(buf);let bpm=A.bpm,t0=A.first_downbeat_s,barS=A.bar_s;
+    if(givenBpm>30){for(const m of [1,2,.5]){const g=givenBpm*m;if(Math.abs(g/bpm-1)<.04){/* the given tempo, on the heard grid */barS=240/givenBpm;bpm=givenBpm;break}}}
+    const bars=A._bars||[],nb=Math.floor((buf.duration-t0)/barS+.02),eMax=Math.max(.001,...bars.map(b=>b.e));
+    let best=null;for(let s=0;s<Math.min(4,nb);s++){if(bars[s]&&bars[s].e<.35*eMax)continue;
+      for(const L of [16,8,4,2,1]){if(s+L>nb)continue;const seg=bars.slice(s,s+L);if(seg.length<L)continue;
+        const es=seg.map(b=>b.e),steady=1-(Math.max(...es)-Math.min(...es))/eMax,seam=bars[s+L]?cos(bars[s].v,bars[s+L].v):(L>1?cos(bars[s].v,bars[s+L-1].v)*.8:.6);
+        const sc=.4*Math.log2(L+1)/Math.log2(17)+.3*steady+.3*seam;if(!best||sc>best.sc)best={s,L,sc}}}
+    if(!best)best={s:0,L:Math.max(1,Math.min(16,2**Math.floor(Math.log2(Math.max(1,nb))))),sc:0};
+    return {bpm:+bpm.toFixed(2),start_s:+(t0+best.s*barS).toFixed(4),bars:best.L,bar_s:barS,key:A.key}}
   /* the bands of another sound (a stem) on a song's grid: the stem's own frames, the song's beats */
   const FCACHE=new Map();
   async function onGrid(sm,grid){if(!grid)return await analyze(sm);if(CACHE.get(sm.id)===grid)return grid;let F=FCACHE.get(sm.id);
@@ -20009,7 +20086,7 @@ pattern is enough. Say what you did with the patterns.
       got.push({part:PARTS[k],sample:s2.id,name:s2.name,quiet:PK[k]<.02})}
     try{renderLib()}catch(e){}onInfo&&onInfo('stems ready in '+Math.round((Date.now()-t0)/1000)+' s');return {engine:ep,seconds:Math.round((Date.now()-t0)/1000),stems:got}}
 
-  window.__song={analyze:async(sm,on)=>pub(await analyze(sm,on)),grid:analyze,cut,drums,similar,stems:stemsLocal};
+  window.__song={analyze:async(sm,on)=>pub(await analyze(sm,on)),grid:analyze,cut,drums,similar,stems:stemsLocal,analyzeBuf,findLoop};
 })();
 /* ================= (v435) the loops get their own channels in the mixer =================
    One strip per filled loop slot ("loops" group, between the Starter and the buses), so each loop can have its own effects:
@@ -20726,9 +20803,9 @@ pattern is enough. Say what you did with the patterns.
   window.__likes={rate,all:load,scores,summary};
 
   /* the style dice leans on the ratings (only the groups "all" and "all lo-fi"; a locked style stays locked) */
-  try{const orig=pickStyle;pickStyle=function(){let i=orig.apply(this,arguments);try{if(typeof DUO==='undefined'||(DUO.pre!=='all'&&DUO.pre!=='lofi')||typeof i!=='number')return i;
+  try{const orig=pickStyle;pickStyle=function(){let i=orig.apply(this,arguments);try{if(typeof DUO==='undefined'||(DUO.pre!=='all'&&DUO.pre!=='lofi'&&DUO.pre!=='club')||typeof i!=='number')return i;
       const sc=scores(),nm=k=>STX_PRE[k]&&STX_PRE[k].nm;if((sc[nm(i)]||0)<=-3){const j=orig.apply(this,arguments);if(typeof j==='number')i=j}
-      const pool=STX_PRE.map((r,k)=>k).filter(k=>(sc[nm(k)]||0)>0&&(DUO.pre!=='lofi'||PDR[nm(k)]==='lofi')&&k!==(S.dice&&S.dice.si));
+      const pool=STX_PRE.map((r,k)=>k).filter(k=>(sc[nm(k)]||0)>0&&(DUO.pre==='all'||PDR[nm(k)]===(DUO.pre==='club'?'techhouse':'lofi'))&&k!==(S.dice&&S.dice.si));
       if(pool.length&&Math.random()<.35){let t=0;pool.forEach(k=>t+=1+sc[nm(k)]);let x=Math.random()*t;for(const k of pool){x-=1+sc[nm(k)];if(x<=0){i=k;break}}}}catch(e){globalThis.__el&&globalThis.__el(e)}return i}}
   catch(e){globalThis.__el&&globalThis.__el(e)}
 
@@ -20812,6 +20889,137 @@ pattern is enough. Say what you did with the patterns.
     const paint=()=>{const b=card.querySelector('.dk-fx');if(!b)return;let n=0;try{n=window.__rk?__rk.arrOf('b:or').length:0}catch(e){}const t=n?'FX '+n:'FX';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',n>0)};
     put();new MutationObserver(put).observe(card,{childList:true,subtree:true});setInterval(paint,500)})();
   window.__orbch={mk}})();
+/* ================= (v473) loop editor: open any loop – from the library, a loop slot or Suno – and cut it =================
+   A sheet over the app with the loop's waveform on its own beat grid (bars bright, beats faint). Drag on the wave to select
+   (snapped to bars, beats or 16ths, or free); drag a selection's edge to move it.
+   - keep: only the selection stays (truncate) · cut: the selection is taken out and the rest joins up · silence · reverse
+     (the selection, or all) · fade in / fade out over the selection · louder / softer (1 dB) · find loop: it listens for the
+     tempo, the downbeat and the bars that repeat best (256zcs findLoop) and selects them
+   - play: the selection (or all) loops, at the loop's own tempo; undo / redo inside the editor
+   - save: a new sound in the library ("<name> · edit", the original stays); opened from a loop slot it goes into that slot.
+     A loop is saved as whole bars at its own tempo (what the loop slots play in time); a length that is not whole bars is
+     filled with silence up to the next bar, and the note says so.
+   Thought through: nothing changes until save, and save only adds a library sample (wav, as an import: saved on the device,
+   in the cloud library when it is on, sent to the native engine like any sample), so projects, undo and both engines need
+   nothing new. Playback in the app goes through the engine's preview (__natPrev), on the web through the page. iPad, Mac and
+   phone: the sheet fills the screen; buttons wrap. ================= */
+(()=>{if(typeof SMP==='undefined')return;
+  const st=document.createElement('style');st.textContent=`
+#loopEd{position:fixed;inset:0;z-index:120;background:rgba(10,10,10,.72);display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+#loopEd[hidden]{display:none}
+#loopEd .le{width:min(1100px,100%);max-height:100%;overflow:auto;background:#17181A;border:1px solid #2A2B2D;border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:12px;color:#E8E6DC;font:500 12px var(--f-mono,ui-monospace,monospace)}
+#loopEd .le-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#loopEd .le-top b{font:400 22px var(--f-dot,var(--f-mono));letter-spacing:1px;color:#E9C54A}
+#loopEd .le-top .nm{font-size:13px;color:#E8E6DC;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}
+#loopEd .le-top .inf{color:#8A8A86;font-size:11px}
+#loopEd .le-top .x{margin-left:auto}
+#loopEd .le-wv{position:relative;height:clamp(150px,34vh,300px);background:#0E0F10;border-radius:12px;touch-action:none;cursor:crosshair;overflow:hidden}
+#loopEd canvas{position:absolute;inset:0;width:100%;height:100%}
+#loopEd .le-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#loopEd .le-row .lb{color:#8A8A86;font-size:10px;letter-spacing:.06em;margin-right:4px}
+#loopEd button{font:500 11px var(--f-mono,ui-monospace,monospace);height:32px;padding:0 12px;border-radius:9px;border:1px solid #2C2D2F;background:#1F2022;color:#E8E6DC;cursor:pointer}
+#loopEd button.on{background:#E9C54A;color:#17181A;border-color:#E9C54A}
+#loopEd button.go{background:#E9C54A;color:#17181A;border-color:#E9C54A}
+#loopEd button:disabled{opacity:.35;cursor:default}
+#loopEd .le-msg{color:#8A8A86;font-size:11px;min-height:14px}
+.lp .ed{height:22px;padding:0 8px;border-radius:99px;font:500 10px var(--f-mono);background:rgba(255,255,255,.07);opacity:.8}
+.lp.empty .ed{display:none}`;document.head.appendChild(st);
+  const box=document.createElement('div');box.id='loopEd';box.hidden=true;box.innerHTML=`<div class="le" role="dialog" aria-label="Loop editor">
+  <div class="le-top"><b>LOOP EDIT</b><span class="nm"></span><span class="inf"></span><button class="x" data-a="close">close</button></div>
+  <div class="le-wv"><canvas></canvas></div>
+  <div class="le-row"><span class="lb">SNAP</span><button data-snap="bar">bar</button><button data-snap="beat">beat</button><button data-snap="16">1/16</button><button data-snap="off">off</button>
+    <span class="lb" style="margin-left:10px">SELECT</span><button data-a="all">all</button><button data-a="find">find loop</button></div>
+  <div class="le-row"><button data-a="play" class="go">play</button><button data-a="keep">keep</button><button data-a="cut">cut</button><button data-a="silence">silence</button><button data-a="rev">reverse</button>
+    <button data-a="fin">fade in</button><button data-a="fout">fade out</button><button data-a="down">−1 dB</button><button data-a="up">+1 dB</button>
+    <button data-a="undo">undo</button><button data-a="redo">redo</button><button data-a="save" class="go" style="margin-left:auto">save</button></div>
+  <div class="le-msg"></div></div>`;document.body.appendChild(box);
+  const $q=s=>box.querySelector(s),cv=$q('canvas'),wv=$q('.le-wv');
+  const E={sm:null,slot:-1,ch:null,sr:48000,bpm:120,sel:null,snap:'beat',undo:[],redo:[],ver:0,play:null,drag:null};
+  const len=()=>E.ch?E.ch[0].length:0,dur=()=>len()/E.sr,beatS=()=>60/E.bpm;
+  const say=(m)=>{$q('.le-msg').textContent=m||''};
+  const info=()=>{const d=dur(),bars=d/(4*beatS());$q('.inf').textContent=`${(+E.bpm.toFixed(2))} bpm · ${+bars.toFixed(2)} bars · ${d.toFixed(2)} s`+(E.sel?` · selected ${((E.sel[1]-E.sel[0])/beatS()).toFixed(2)} beats`:'')};
+  const snapT=t=>{const g=E.snap==='bar'?4*beatS():E.snap==='beat'?beatS():E.snap==='16'?beatS()/4:0;if(!g)return Math.max(0,Math.min(dur(),t));return Math.max(0,Math.min(dur(),Math.round(t/g)*g))};
+  /* the wave: min / max per pixel, the beat grid, the selection, the playhead */
+  let PK=null;function peaks(w){const n=len(),P=new Float32Array(w*2);const c0=E.ch[0],c1=E.ch[1]||c0;for(let x=0;x<w;x++){let a=1,b=-1;const i0=Math.floor(x*n/w),i1=Math.max(i0+1,Math.floor((x+1)*n/w));const st=Math.max(1,(i1-i0)>>8);
+      for(let i=i0;i<i1;i+=st){const v=(c0[i]+c1[i])*.5;if(v<a)a=v;if(v>b)b=v}P[2*x]=a;P[2*x+1]=b}return P}
+  function draw(){const r=wv.getBoundingClientRect(),dpr=devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(r.height*dpr));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;PK=null}
+    const c=cv.getContext('2d');c.clearRect(0,0,W,H);if(!E.ch)return;if(!PK||PK.length!==W*2)PK=peaks(W);const d=dur(),bs=beatS();
+    for(let k=1;k*bs<d;k++){const x=Math.round(k*bs/d*W)+.5,bar=k%4===0;c.fillStyle=bar?'rgba(232,230,220,.22)':'rgba(232,230,220,.07)';c.fillRect(x,0,bar?1.5*dpr:dpr,H)}
+    if(E.sel){const a=E.sel[0]/d*W,b=E.sel[1]/d*W;c.fillStyle='rgba(233,197,74,.16)';c.fillRect(a,0,b-a,H);c.fillStyle='#E9C54A';c.fillRect(a-dpr,0,2*dpr,H);c.fillRect(b-dpr,0,2*dpr,H)}
+    const mid=H/2;c.fillStyle='#6BE28C';for(let x=0;x<W;x++){const a=PK[2*x],b=PK[2*x+1];const y0=mid-b*mid*.95,y1=mid-a*mid*.95;c.fillRect(x,y0,1,Math.max(1,y1-y0))}
+    if(E.play){const t=E.play.pos();if(t!=null){c.fillStyle='#fff';c.fillRect(t/d*W-dpr*.75,0,1.5*dpr,H)}}}
+  /* selecting: drag on the wave; near an edge (12 px) the edge moves */
+  const tAt=e=>{const r=wv.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*dur()};
+  wv.addEventListener('pointerdown',e=>{if(!E.ch)return;e.preventDefault();wv.setPointerCapture(e.pointerId);const t=tAt(e),r=wv.getBoundingClientRect(),px=d=>d/dur()*r.width;
+    if(E.sel&&Math.abs(px(t-E.sel[0]))<12)E.drag={edge:0};else if(E.sel&&Math.abs(px(t-E.sel[1]))<12)E.drag={edge:1};else{const s=snapT(t);E.drag={from:s};E.sel=null}draw();info()});
+  wv.addEventListener('pointermove',e=>{if(!E.drag)return;const t=snapT(tAt(e));if(E.drag.edge!=null){E.sel[E.drag.edge]=t;if(E.sel[0]>E.sel[1])E.sel.reverse(),E.drag.edge=1-E.drag.edge}else{const a=E.drag.from;E.sel=t>a?[a,t]:[t,a]}draw();info()});
+  const up=()=>{if(!E.drag)return;E.drag=null;if(E.sel&&E.sel[1]-E.sel[0]<.005)E.sel=null;draw();info();paintBtns();if(E.play)playStart()};wv.addEventListener('pointerup',up);wv.addEventListener('pointercancel',up);
+  /* editing: every change keeps the state before it (undo, at most 8 steps: a long loop is many MB) */
+  const copy=()=>({ch:E.ch.map(a=>a.slice()),sel:E.sel&&E.sel.slice()});
+  function change(fn,msg){E.undo.push(copy());if(E.undo.length>8)E.undo.shift();E.redo.length=0;fn();E.ver++;PK=null;draw();info();paintBtns();say(msg||'');if(E.play)playStart()}
+  const range=()=>{const n=len();if(!E.sel)return [0,n];return [Math.max(0,Math.round(E.sel[0]*E.sr)),Math.min(n,Math.round(E.sel[1]*E.sr))]};
+  const zero=(d,i)=>{const w=Math.round(E.sr*.003);let best=i,bd=1e9;for(let k=Math.max(1,i-w);k<Math.min(d.length-1,i+w);k++)if((d[k-1]<=0&&d[k]>0)||(d[k-1]>=0&&d[k]<0)){const dd=Math.abs(k-i);if(dd<bd){bd=dd;best=k}}return best};
+  const fadeEdges=(arr,f)=>{const n=arr.length,k=Math.min(n>>1,Math.round(E.sr*f));for(let i=0;i<k;i++){const g=i/k;arr[i]*=g;arr[n-1-i]*=g}};
+  const ACT={
+    all:()=>{E.sel=[0,dur()];draw();info();paintBtns()},
+    keep:()=>{if(!E.sel)return;const [a,b]=range();change(()=>{E.ch=E.ch.map(d=>{const o=d.slice(a,b);fadeEdges(o,.002);return o});E.sel=null},'kept the selection')},
+    cut:()=>{if(!E.sel)return;const [a,b]=range();if(b-a>=len()-8)return say('that would leave nothing');change(()=>{E.ch=E.ch.map(d=>{const o=new Float32Array(d.length-(b-a));o.set(d.subarray(0,a));o.set(d.subarray(b),a);
+      const k=Math.round(E.sr*.003);for(let i=0;i<k;i++){const g=i/k;if(a-1-i>=0)o[a-1-i]*=g;if(a+i<o.length)o[a+i]*=g}return o});E.sel=null},'cut out and joined')},
+    silence:()=>{if(!E.sel)return;const [a,b]=range();change(()=>{E.ch.forEach(d=>d.fill(0,a,b))},'silenced')},
+    rev:()=>{const [a,b]=range();change(()=>{E.ch.forEach(d=>{d.subarray(a,b).reverse()})},'reversed')},
+    fin:()=>{const [a,b]=range();change(()=>{E.ch.forEach(d=>{for(let i=a;i<b;i++)d[i]*=(i-a)/Math.max(1,b-a)})},'faded in')},
+    fout:()=>{const [a,b]=range();change(()=>{E.ch.forEach(d=>{for(let i=a;i<b;i++)d[i]*=(b-i)/Math.max(1,b-a)})},'faded out')},
+    up:()=>{const [a,b]=range(),g=Math.pow(10,1/20);change(()=>{E.ch.forEach(d=>{for(let i=a;i<b;i++)d[i]=Math.max(-1,Math.min(1,d[i]*g))})},'+1 dB')},
+    down:()=>{const [a,b]=range(),g=Math.pow(10,-1/20);change(()=>{E.ch.forEach(d=>{for(let i=a;i<b;i++)d[i]*=g})},'−1 dB')},
+    undo:()=>{if(!E.undo.length)return;E.redo.push(copy());const s=E.undo.pop();E.ch=s.ch;E.sel=s.sel;E.ver++;PK=null;draw();info();paintBtns();if(E.play)playStart()},
+    redo:()=>{if(!E.redo.length)return;E.undo.push(copy());const s=E.redo.pop();E.ch=s.ch;E.sel=s.sel;E.ver++;PK=null;draw();info();paintBtns();if(E.play)playStart()},
+    find:async()=>{if(!(window.__song&&__song.findLoop))return say('loop finding is not available');say('listening…');try{const F=await __song.findLoop(toBuf(),E.bpm);
+      if(!F||!(F.bpm>30))return say('no loop found');E.bpm=F.bpm;const end=Math.min(dur(),F.start_s+F.bars*240/F.bpm);E.sel=[F.start_s,end];draw();info();paintBtns();say(`found ${F.bars} bar${F.bars>1?'s':''} at ${+F.bpm.toFixed(2)} bpm · press keep, then save`)}catch(e){say('could not listen: '+(e.message||e))}},
+    play:()=>{if(E.play){playStop();paintBtns();return}playStart();paintBtns()},
+    save:()=>save(),close:()=>close()};
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!box.contains(b))return;if(b.dataset.snap){E.snap=b.dataset.snap;paintBtns();return}const f=ACT[b.dataset.a];if(f)f()});
+  function paintBtns(){box.querySelectorAll('[data-snap]').forEach(b=>b.classList.toggle('on',b.dataset.snap===E.snap));const has=!!E.sel;['keep','cut','silence'].forEach(k=>{const b=$q(`[data-a="${k}"]`);if(b)b.disabled=!has});
+    $q('[data-a="undo"]').disabled=!E.undo.length;$q('[data-a="redo"]').disabled=!E.redo.length;$q('[data-a="play"]').textContent=E.play?'stop':'play';$q('[data-a="play"]').classList.toggle('on',!!E.play)}
+  /* a buffer of the current state (for playing and listening) */
+  function toBuf(){const n=Math.max(1,len()),b=new AudioBuffer({numberOfChannels:E.ch.length,length:n,sampleRate:E.sr});E.ch.forEach((d,c)=>b.copyToChannel(d,c));return b}
+  /* play: the selection (or everything) looped, through the engine in the app */
+  function playStop(){const P=E.play;E.play=null;if(!P)return;try{P.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}draw()}
+  function playStart(){playStop();try{initAudio();ctx.resume()}catch(e){globalThis.__el&&globalThis.__el(e)}const [a,b]=range(),d=(b-a)/E.sr;if(d<.01)return;
+    const buf=toBuf(),NP=globalThis.__natPrev;
+    if(NP&&NP.on()){const sm={id:'led:'+E.ver+':'+(E.sm&&E.sm.id)},t0=performance.now()/1000;let alive=true,tm=0;
+      const go=()=>{if(!alive)return;NP.play(sm,buf,1,.8,a/E.sr,d);tm=setTimeout(go,d*1000)};go();
+      E.play={stop(){alive=false;clearTimeout(tm);NP.stop()},pos:()=>a/E.sr+((performance.now()/1000-t0)%d)}}
+    else{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;s.loop=true;s.loopStart=a/E.sr;s.loopEnd=b/E.sr;g.gain.value=.8;s.connect(g);g.connect(A.dry||ctx.destination);const t0=ctx.currentTime;s.start(t0,a/E.sr);
+      E.play={stop(){s.stop()},pos:()=>a/E.sr+((ctx.currentTime-t0)%d)}}
+    const loop=()=>{if(!E.play||box.hidden)return;draw();requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+  /* save: a new library loop of whole bars (filled with silence to the next bar), into the slot it was opened from */
+  function wav16(chs,sr){const n=chs[0].length,c=chs.length,b=new ArrayBuffer(44+n*c*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*c*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,sr,true);v.setUint32(28,sr*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*c*2,true);
+    let o=44;for(let i=0;i<n;i++)for(let k=0;k<c;k++){const s=Math.max(-1,Math.min(1,chs[k][i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}return b}
+  async function save(){if(!E.ch)return;playStop();const barN=Math.round(4*beatS()*E.sr),n=len();let bars=n/barN,padded=false,chs=E.ch;
+    if(Math.abs(bars-Math.round(bars))>.01||bars<.99){bars=Math.max(1,Math.ceil(bars-.01));padded=true}else bars=Math.max(1,Math.round(bars));
+    const N=bars*barN;chs=E.ch.map(d=>{const o=new Float32Array(N);o.set(d.subarray(0,Math.min(N,d.length)));return o});
+    const base=String(E.sm.name||'loop').replace(/ · edit( \d+)?$/,'').replace(/\s+\d{2,3}(\.\d+)?\s*bpm/i,'').replace(/[\/\\:*?"<>|]+/g,' ').trim();
+    const name=`${base} · edit ${Math.round(E.bpm)}bpm`;const file=new File([wav16(chs,E.sr)],name+'.wav',{type:'audio/wav'});
+    const before=new Set(SMP.keys());await importFiles([file]);const sid=[...SMP.keys()].find(id=>!before.has(id)),sm=sid&&SMP.get(sid);if(!sm)return say('could not save it');
+    /* exactly the bars and the tempo it was cut at (the import guesses them from the name and the length) */
+    sm.kind='loop';sm.bars=bars;sm.bpm=240*bars/sm.dur;try{idbDo('readwrite',s=>{const r=s.get(sm.id);r.onsuccess=()=>{if(r.result){r.result.kind='loop';r.result.bars=bars;r.result.bpm=sm.bpm;s.put(r.result)}}})}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{cloudMeta(sm)}catch(e){}
+    if(E.slot>=0&&S.loops&&S.loops[E.slot])assignLoop(sm,E.slot);try{renderLib()}catch(e){}try{renderLoops()}catch(e){}
+    say(`saved · ${bars} bar${bars>1?'s':''} at ${Math.round(sm.bpm)} bpm`+(padded?' · filled with silence to whole bars':'')+(E.slot>=0?' · in loop '+(E.slot+1):' · in the library'));toast('saved: '+sm.name)}
+  async function open(sm,o){o=o||{};try{initAudio()}catch(e){}const buf=await ensureBuf(sm);if(!buf){toast('the sound is not downloaded yet');return}
+    playStop();E.sm=sm;E.slot=o.slot!=null?o.slot:-1;E.sr=buf.sampleRate;E.ch=[...Array(Math.min(2,buf.numberOfChannels)).keys()].map(c=>buf.getChannelData(c).slice());
+    E.bpm=sm.kind==='loop'&&sm.bpm>30?sm.bpm:(typeof S!=='undefined'&&S.bpm)||120;E.sel=null;E.undo=[];E.redo=[];E.ver++;PK=null;
+    $q('.nm').textContent=sm.name;box.hidden=false;say('drag on the wave to select · snap '+E.snap);requestAnimationFrame(()=>{draw();info();paintBtns()})}
+  function close(){playStop();box.hidden=true;E.ch=null;E.undo=[];E.redo=[]}
+  box.addEventListener('pointerdown',e=>{if(e.target===box)close()});
+  addEventListener('keydown',e=>{if(box.hidden)return;if(e.key==='Escape'){close();e.preventDefault()}else if(e.key===' '&&!(e.target&&/input|textarea/i.test(e.target.tagName))){ACT.play();e.preventDefault();e.stopPropagation()}},true);
+  addEventListener('resize',()=>{if(!box.hidden){PK=null;draw()}});
+  window.openLoopEditor=open;
+  /* the loop slots: an edit button on each row that holds a sound */
+  const addEd=()=>{document.querySelectorAll('.lp').forEach((row,k)=>{if(row.querySelector('.ed'))return;const x=row.querySelector('.x');if(!x)return;const b=document.createElement('button');b.className='ed';b.textContent='edit';b.title='Open the loop in the loop editor';
+    b.onclick=ev=>{ev.stopPropagation();const L=S.loops[k],sm=L&&L.sid&&SMP.get(L.sid);if(sm)open(sm,{slot:k})};x.before(b)})};
+  try{const _b=buildLoops;buildLoops=function(){_b.apply(this,arguments);addEd()}}catch(e){globalThis.__el&&globalThis.__el(e)}addEd()})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;
