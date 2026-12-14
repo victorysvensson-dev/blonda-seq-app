@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v474</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v475</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -8126,7 +8126,7 @@ const STX_PRE=[
     lay:{ack:1,klo:0,sub:0,luft:1},ls:{ack:L_('moln',{lv:1,oct:1,arp:{on:1,rate:'1/16',mode:'upp-ner',oct:2,gate:.5,fill:0}}),klo:L_('klocka'),sub:L_('sinus'),luft:L_('moln',{lv:.75,oct:1})},
     k:{tail:0.6,ton:.97,len:.45,drv:0,tejp:.25,eko:.32,rum:.3,br:.95,pump:.15,vol:.72},fx:{3:1,6:1,9:1}},
   {nm:'spring',bpm:100,root:10,mode:'moll',ch:[[0,'m9'],[0,'m9'],[10,'7'],[8,'maj9']],rh:['..xxxxxx.xx.x.x.','x.x.xxxxx.x.x.x.','x..xx.x..xx.x.x.','x..xxxx.xxx.xxx.'],
-    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.6,oct:-1}),klo:L_('röst',{lv:.8}),sub:L_('808',{lv:.75}),luft:L_('mjuk')},mel:{dens:.7,reg:1},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.6,oct:-1}),klo:L_('kalimba',{lv:.72}),sub:L_('808',{lv:.75}),luft:L_('mjuk')},mel:{dens:.7,reg:1},
     k:{tail:0.4,ton:.36,len:.35,drv:.15,tejp:.45,eko:.15,rum:.12,br:.6,pump:.3,vol:.72},fx:{1:1,6:1}},
   {nm:'lämna',bpm:138,root:5,mode:'moll',subLo:28,ch:[[3,'maj7'],[8,'maj7'],[0,'m9'],[7,'sus2']],
     pat:{ack:['x-----..........','......x-----....','x-----........x-','..x---..x---....'],sub:['x-----..........','......x-----....','x-----........x-','..x---..x---....'],klo:{4:7,22:3,40:10,46:7,58:5}},
@@ -8199,7 +8199,7 @@ const STX_PRE=[
   {nm:'tvåsteg',bpm:132,root:6,mode:'moll',ch:[[0,'m9'],[3,'maj9'],[8,'maj7'],[7,'m7']],ep:{bris:'Epiano bris',grime:'reese'},
     pat:{ack:['x..x..x...x..x..','x..x..x...x..x..','x..x..x...x..x..','x..x..x...x.xx..'],sub:['x-----..x.x-----','x-----....x---x-','x-----..x.x-----','x-----..x-x-^---'],
       klo:{2:7,5:10,8:12,11:10,14:7,22:3,26:5,29:7,34:7,37:10,40:12,43:14,46:12,54:10,58:7,61:5},kl:{14:4,46:4}},
-    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.66,len:.35}),klo:L_('röst',{lv:.95}),sub:L_('e:grime',{lv:.72}),luft:L_('mjuk')},mel:{dens:.45,reg:1},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.66,len:.35}),klo:L_('dx-mallet',{lv:.8}),sub:L_('e:grime',{lv:.72}),luft:L_('mjuk')},mel:{dens:.45,reg:1},
     k:{tail:.3,ton:.5,len:.4,drv:.15,tejp:.2,eko:.14,rum:.1,br:.55,pump:.3,vol:.72},fx:{1:1,5:1}},
   /* Solnedgång (122, G minor): afro house — Bris keys, a funky Moog bass, marimba-ish top, Super Pad */
   {nm:'solnedgång',bpm:122,root:7,mode:'moll',ch:[[0,'m7'],[5,'m7'],[0,'m7'],[3,'maj7']],ep:{bris:'Poly keys',mini:'Funk bas'},
@@ -8307,7 +8307,7 @@ const STX_PRE=[
     k:{tail:.6,ton:.36,len:.7,drv:.16,tejp:.5,eko:.18,rum:.2,br:.6,pump:.1,vol:.72},fx:{}},
   {nm:'varm kram',bpm:92,root:9,mode:'dur',ch:[[0,'maj9'],[4,'m7'],[2,'m9'],[7,'7sus4']],
     rh:['x-----..x-----..','x---------......','x-----..x-----..','x-------x---x---'],
-    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('juno',{lv:.68,len:.6,ton:.45}),klo:L_('röst',{lv:.4,len:.4}),sub:L_('808',{lv:.66}),luft:L_('mjuk',{lv:.3})},mel:{dens:.2,reg:1},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('juno',{lv:.68,len:.6,ton:.45}),klo:L_('vibrafon',{lv:.4,len:.4}),sub:L_('808',{lv:.66}),luft:L_('mjuk',{lv:.3})},mel:{dens:.2,reg:1},
     k:{tail:.5,ton:.4,len:.6,drv:.2,tejp:.55,eko:.16,rum:.16,br:.6,pump:.12,vol:.72},fx:{}},
   {nm:'tuggummi',bpm:87,root:4,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[5,'maj9'],[11,'7']],
     rh:['x-------........','........x-------','x-------........','x-------x-------'],
@@ -8377,7 +8377,7 @@ function stxDiceAll(P){const R=Math.random,ri=n=>Math.floor(R()*n),pick=a=>a[ri(
   P.vc=R()<.5?'vid':'tät';P.subLo=pick([28,30,31,33,35,36]);
   /* sounds */
   const L=P.ls;L.ack.snd=wp({'dx-piano':5,rhodes:4,flygel:3,gitarr:2,juno:2,keys:1,plock:1,mjuk:1,stack:1,vibrafon:1,moln:1,korn:1});
-  L.klo.snd=wp({'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1,sinus:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
+  L.klo.snd=wp({'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
   for(const l in L){L[l].tw=ri(1e6);L[l].len=rng(.3,.72);L[l].ton=rng(.42,.72);L[l].lv=l==='klo'?rng(.62,.82):rng(.66,.82)}
   L.ack.oct=+wp({'-1':1,'0':6,'1':1});L.klo.oct=+wp({'0':3,'1':1});L.luft.oct=+wp({'0':3,'-1':1});L.sub.oct=0;
   /* which layers; never fewer than two */
@@ -11866,7 +11866,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v474</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v475</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11921,7 +11921,8 @@ function soundsNew(){if(window.randomKit)randomKit();bigSounds(stx(),(S.dice&&S.
 const BIG={
   sub:{mini:['Model D bas','Funk bas','Overload'],sh101:['101 bas','Sub-puls'],bris:['Ladderbas','Sub moog','Plockbas','Unison bas'],grime:['wob','reese','dyk','growl'],acid:null},
   ack:{bris:['Poly keys','Epiano bris','Clav-ish','Brass 6','Stab 90','House-ackord'],super:null,fm:null},
-  klo:{sh101:['Lead 101','Arp-bubbla','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead','Visslan','Glaspluck','Arp-klocka'],chip:null,fm:null},
+  /* (v475) no whistle, chip or untuned FM on the top line of an idea any more: high and thin, they came out shrill ("like a cat") */
+  klo:{sh101:['Lead 101','Arp-bubbla','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead','Glaspluck','Arp-klocka']},
   luft:{super:null,bris:['Bris','Molnbank','Juno dröm','Varmt glas','Nattsjö','Strings 77']}};
 const ROLE_TRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
 /* how loud each engine sits as a Starter layer (measured against the Starter's own sounds), and its octave for the role */
@@ -11971,7 +11972,8 @@ function waveLayers(P,prob){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
   try{const W=window.__wave;if(W&&W.st&&!W.st.idx&&W.index)W.index();
     if(!(W&&W.st&&Array.isArray(W.st.idx)&&W.st.idx.length&&typeof presetType==='function'))return out;
     const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
-    const KIND=FAV_KIND,FW=(window.FAV&&FAV.list('eng:wave'))||[];if(FW.length)prob=Math.min(.6,prob+.15);
+    /* (v475) the top line by style: no screaming leads in the soft styles (vibe / lo-fi / hip hop: plucks, bells, keys) */
+    const fam=window.__ideaFam?__ideaFam():'any',KIND=fam==='vibe'?Object.assign({},FAV_KIND,{klo:['pluck','bell','keys']}):fam==='club'?Object.assign({},FAV_KIND,{klo:['pluck','bell','lead']}):FAV_KIND,FW=(window.FAV&&FAV.list('eng:wave'))||[];if(FW.length)prob=Math.min(.6,prob+.15);
     ['sub','ack','luft','klo'].sort(()=>R()-.5).forEach(l=>{if(out.length>=2||!P.lay[l]||!L[l]||!free(l)||R()>=prob)return;
       const pool=W.st.idx.filter(f=>KIND[l].includes(presetType(f.name)));if(!pool.length)return;const fp=pool.filter(f=>FW.includes(f.rel)),f=fp.length&&R()<.6?pk(fp):pk(pool),id=ROLE_TRK[l];
       L[l].snd='e:wave';L[l].ch=id;S.inst[id]='wave';if(!S.wv)S.wv={};S.wv[id]={rel:f.rel,name:f.name,c:{}};L[l].lv=.75;L[l].oct=0;out.push(f.name);
@@ -12052,7 +12054,8 @@ const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällsk
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
 const SC7={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
 const REAL={keys:['dx-piano','rhodes','flygel'],juno:['dx-piano','rhodes','korn'],stack:['dx-piano','rhodes','flygel','gitarr'],mjuk:['rhodes','dx-piano'],mallet:['dx-mallet','marimba','vibrafon','kalimba'],plock:['gitarr','kalimba','dx-mallet'],glas:['dx-klocka','kalimba','vibrafon'],klocka:['dx-klocka','vibrafon'],'röst':['dx-klocka','vibrafon'],sinus:['fingerbas','dx-bas'],kort:['fingerbas','dx-bas'],moog:['fingerbas','dx-bas'],moln:['korn'],'kör':['korn']};
-const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['röst','kör','moln'],['glas','klocka','sinus']];
+/* (v475) no swap into the vowel voice ("röst": a → o, like a miaow) or onto a plain sine for the top line */
+const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['kör','moln','korn'],['glas','klocka','dx-klocka']];
 const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
@@ -12116,9 +12119,12 @@ function styGroove(si){const st=PDR[STX_PRE[si].nm]||'house',pat=S.pats[S.pat];S
 /* every new idea gets a new drum kit that suits the style: the style's own drum models, or a sample from the library now and then */
 function kitFor(genre){const st=STY[genre]||{},R=Math.random,pk=a=>a[Math.floor(R()*a.length)];let lib=[];try{lib=[...SMP.values()].filter(s=>s&&s.pack&&s.group&&s.group!=='loop'&&s.group!=='vox')}catch(e){globalThis.__el&&globalThis.__el(e)}
   TRACKS.forEach((t,i)=>{if(t.mel||t.x||(S.lock&&S.lock[t.id])||String(S.dk[t.id]||'').startsWith('dk:'))return;/* (v293) a DUNK sound stays */const key=t.id==='ohat'?'hat':t.id,P=S.params[t.id]||{},pool=lib.filter(s=>((typeof KIT_G!=='undefined'&&KIT_G[t.id])||[]).includes(s.group));
-    if(pool.length&&R()<.4){const sm=pk(pool);S.dk[t.id]='smp:'+sm.id;Object.assign(P,{tone:.5,decay:1,tune:0});try{ensureBuf(sm).then(()=>{try{applyTrack(i)}catch(e){globalThis.__el&&globalThis.__el(e)}})}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    const dark=['hat','ohat','shaker','ride','tamb'].includes(t.id)&&window.__ideaFam&&['club','vibe'].includes(__ideaFam());   /* (v475) */
+    if(pool.length&&R()<.4){const sm=pk(pool);S.dk[t.id]='smp:'+sm.id;Object.assign(P,{tone:dark?.32:.5,decay:1,tune:0});if(dark&&typeof P.level==='number'){const D0=(typeof DEF_P!=='undefined'&&DEF_P[t.id])||{};if(D0.level!=null)P.level=+(D0.level*.65).toFixed(3)}try{ensureBuf(sm).then(()=>{try{applyTrack(i)}catch(e){globalThis.__el&&globalThis.__el(e)}})}catch(e){globalThis.__el&&globalThis.__el(e)}}
     else{const opts=(st.kit&&st.kit[key])||((typeof DKM!=='undefined'&&DKM[key])||[]).map(o=>o[0]),o=pk(opts.length?opts:['']);if(o)S.dk[t.id]=o;else delete S.dk[t.id];
-      const D=(typeof DEF_P!=='undefined'&&DEF_P[t.id])||{};P.tone=Math.max(0,Math.min(1,(D.tone??.5)+(R()-.5)*.25));P.decay=Math.max(.05,Math.min(1,(D.decay??.5)+(R()-.5)*.25));P.tune=0}
+      const D=(typeof DEF_P!=='undefined'&&DEF_P[t.id])||{};P.tone=Math.max(0,Math.min(1,(D.tone??.5)+(R()-.5)*.25));
+      /* (v475) club and vibe: the hats and shakers darker and a little quieter (Victory's songs have little above 5 kHz) */
+      if(['hat','ohat','shaker','ride','tamb'].includes(t.id)&&window.__ideaFam&&['club','vibe'].includes(__ideaFam())){P.tone=+Math.max(.2,Math.min(.42,P.tone-.22)).toFixed(2);if(typeof P.level==='number'&&D.level!=null)P.level=+(D.level*.65).toFixed(3)}P.decay=Math.max(.05,Math.min(1,(D.decay??.5)+(R()-.5)*.25));P.tune=0}
     try{applyTrack(i)}catch(e){globalThis.__el&&globalThis.__el(e)}});
   if(!(S.lock&&S.lock.ohat)&&!(S.dk.ohat||'').startsWith('smp:')&&!(S.dk.ohat||'').startsWith('dk:')&&!(S.dk.hat||'').startsWith('smp:')){if(S.dk.hat)S.dk.ohat=S.dk.hat;else delete S.dk.ohat}
   try{renderSnd();renderDial()}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -12126,10 +12132,13 @@ function kitFor(genre){const st=STY[genre]||{},R=Math.random,pk=a=>a[Math.floor(
 const proMix=g=>{try{if(window.__mix)__mix.mixFor(g)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 const stmIdea=g=>{try{return window.__stm&&__stm.idea?__stm.idea(g):''}catch(e){return ''}};
 function smpIdea(P,own){const Q=P.smp;if(!Array.isArray(Q))return;const R=Math.random,rg=(a,b)=>+(a+R()*(b-a)).toFixed(2);
-  Q.forEach((q,k)=>{if(!q)return;if(!q.id)q.id=STX_FABSMP[k];const mine=!!own[k];q.on=mine||R()<(k?.25:.4)?1:0;
+  /* (v475) the club and vibe styles (Victory's own sound): a voice chop in 2 of 10 ideas, never an octave up (pitched-up
+     vowel chops came out like a cat), a sound one-shot in 1 of 5 */
+  const fam=window.__ideaFam?__ideaFam():'any',soft=fam==='club'||fam==='vibe';
+  Q.forEach((q,k)=>{if(!q)return;if(!q.id)q.id=STX_FABSMP[k];const mine=!!own[k];q.on=mine||R()<(k?(soft?.2:.25):(soft?.2:.4))?1:0;
     /* (v260) slot 2: the synth stop or wubbas, half each (a sample you picked yourself stays) */
     if(k===1&&!mine&&STX_SNDSMP.includes(q.id))q.id=STX_SNDSMP[Math.floor(R()*STX_SNDSMP.length)];
-    if(!q.on)return;if(k===0){q.mode='klipp';q.amt=mine?Math.min(.5,Math.max(.34,q.amt||.4)):rg(.32,.5);q.lv=rg(.5,.6);q.fx=rg(.3,.55);q.oct=R()<.2?1:0}
+    if(!q.on)return;if(k===0){q.mode='klipp';q.amt=mine?Math.min(.5,Math.max(.34,q.amt||.4)):rg(.32,.5);q.lv=rg(.5,.6);q.fx=rg(.3,.55);q.oct=soft?(R()<.3?-1:0):R()<.2?1:0}
     else{const wub=q.id==='b-stx-wubbas-c';q.mode=wub||R()<.75?'ett':'klipp';q.amt=rg(.28,.42);q.lv=rg(.45,.55);q.fx=rg(.25,.45);q.oct=wub?0:R()<.3?-1:0}});
   /* both at once: a little less of each, so they don't fight */
   if(Q[0]&&Q[1]&&Q[0].on&&Q[1].on){Q[0].amt=+(Q[0].amt*.85).toFixed(2);Q[1].amt=+(Q[1].amt*.8).toFixed(2)}
@@ -12137,7 +12146,7 @@ function smpIdea(P,own){const Q=P.smp;if(!Array.isArray(Q))return;const R=Math.r
 /* calmer ideas (v212): one gentle fx at most, no sample slots (voice chops) unless you turn them on, a top line that leaves room */
 function calm(P,R0){const core=styCore(R0),own=R0?(R0.smp||[]).map(q=>!!(q&&q.on)):[];delete P._kmx;delete P._ksrc;for(const l in P.ls||{})if(P.ls[l]){delete P.ls[l]._mx;delete P.ls[l]._src}/* stacks (v212): now and then a second instrument doubles the top line, or puts a shimmer over the chords */
   if(P.ls&&P.lay){const R=Math.random,pk=x=>x[Math.floor(R()*x.length)];if(P.ls.klo)delete P.ls.klo.st;if(P.ls.ack)delete P.ls.ack.st;
-    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk([0,1,1,-1]),lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
+    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk(window.__ideaFam&&['club','vibe'].includes(__ideaFam())?[0,0,-1]:[0,1,1,-1]),   /* (v475) no doubling an octave up in club / vibe: too thin and shrill on top */lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
     if(P.lay.ack&&P.ls.ack&&R()<(core?.15:.3)){const o=['korn','vibrafon','dx-klocka'].filter(x=>x!==P.ls.ack.snd);P.ls.ack.st={snd:pk(o),oct:1,lv:+(.22+R()*.15).toFixed(2),pan:0,tw:Math.floor(R()*1e6)}}}
 if(P.k){if(Math.random()<(core?.45:.3)){P.k.atm=+(.2+Math.random()*.25).toFixed(2);P.atmK=Math.random()<.8?'vinyl':'rum'}else P.k.atm=0}
   const fw={allt:2,levande:3,'fråga-svar':2,gles:2,andning:1};if(!(R0&&Math.random()<(core?.6:.4))){let tt=0;for(const k in fw)tt+=fw[k];let x=Math.random()*tt;for(const k in fw){x-=fw[k];if(x<=0){P.form=k;break}}}
@@ -12201,7 +12210,7 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
       const p={};RK.DEFS.butter.ps.forEach(q=>p[q.k]=q.def);Object.assign(p,B);if(id!=='kick'){p.boom=+(p.boom*.35).toFixed(2);p.shack=+Math.min(1,p.shack*1.4).toFixed(2)}
       if(!e){if(A.length>=8)return;e={id:Math.random().toString(36).slice(2,9),t:'butter',on:1,p,auto:1};A.push(e)}else{e.p=p;e.on=1}
       RK.changed(e,true,tg)})}catch(err){globalThis.__el&&globalThis.__el(err)}};
-  const f=act.idea;act.idea=function(){let m=f.apply(this,arguments);butterOn();const w=typeof waveLayers==='function'?waveLayers(stx(),.4):[];if(w.length)m+=' · wave: '+w.join(' + ');return m}}
+  const f=act.idea;act.idea=function(){let m=f.apply(this,arguments);butterOn();const w=typeof waveLayers==='function'?waveLayers(stx(),.5):[];if(w.length)m+=' · wave: '+w.join(' + ');return m}}
 ['idea','ch'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);let w=[];
   try{const lk=TRACKS.filter(t=>t.mel&&S.lock&&S.lock[t.id]).map(t=>t.name.toLowerCase());if(lk.length)w.push('locked, not changed: '+lk.join(', '))}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{if(typeof ARR!=='undefined'&&ARR.active)w.push('song mode is on – it plays the song, turn it off to hear the idea')}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -17922,30 +17931,44 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const act=window.__duoActs,B=window.__duoBig;if(!act||typeof act.idea!=='function'||!B)return;
   const {BIG,BIG_LV,ROLE_TRK,octOf,engLoad,engRefresh}=B;
   const R=Math.random,pk=a=>a[Math.floor(R()*a.length)];
-  const POOL={
-    klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel','röst','sinus'],
-    ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],
-    sub:['sinus','kort','808','moog','fingerbas','dx-bas'],
-    luft:['mjuk','moln','kör','korn','juno']};
+  /* (v475) the sounds follow the style. Each family of styles has its own palette per layer (the Starter's own sounds, and the
+     big synths' presets that suit it); the vowel voice "röst" (it slides a → o: "miaow") and the plain sine are no longer
+     drawn for the top line, and no whistle or chip lead. A style preset keeps its own sounds more often: its top line changes
+     in 4 of 10 ideas, the other layers in 3 of 10 – always to sounds of the style's family, never the last three tops. */
+  const FAMILY={techhouse:'club',house:'club',techno:'club',afro:'club',disco:'club',garage:'club',electro:'club',brk:'club',
+    vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
+  const PAL={
+    club:{klo:['glas','dx-mallet','plock','klocka','dx-klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
+      big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25},
+    vibe:{klo:['rhodes','dx-mallet','vibrafon','kalimba','marimba','gitarr','flygel','mallet','glas'],ack:['rhodes','dx-piano','flygel','gitarr','juno','keys','mjuk','korn'],sub:['808','sinus','fingerbas','kort'],luft:['mjuk','moln','korn','kör'],
+      big:{bris:['Glaspluck']},bigP:.12},
+    synth:{klo:['glas','plock','klocka','dx-klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
+      big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4},
+    any:{klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
+      big:null,bigP:.3}};
+  const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';
   const CHANGE={ack:.6,sub:.5,luft:.55};
-  const recent={klo:[],ack:[],sub:[],luft:[]},remember=(l,s)=>{const r=recent[l];r.push(s);if(r.length>3)r.shift()};
-  const trkFree=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* after "new idea" and "new sounds" have made their choice (whatever path made it: a style, the dice, a fatter idea) */
   function vary(P){try{const L=P&&P.ls;if(!L||!P.lay)return;
       const used=new Set(['ack','klo','sub','luft'].filter(l=>P.lay[l]&&String(L[l]&&L[l].snd).startsWith('e:')).map(l=>L[l].snd.slice(2)));
       /* the top line */
       if(P.lay.klo&&L.klo&&trkFree('klo')){const cur=String(L.klo.snd||'');
         if(cur.startsWith('e:'))used.delete(cur.slice(2));
-        const engs=Object.keys(BIG.klo).filter(e=>BIG.klo[e]&&!used.has(e));
-        if(engs.length&&R()<.33){const e=pk(engs),pn=pk(BIG.klo[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=octOf(e,'klo',pn);engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
-        else{const opts=POOL.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:POOL.klo);
+        const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number'),BK=F.big||BIG.klo;
+        /* a Serum (Wave) top chosen for this idea just before (199 waveLayers) stays in 7 of 10 */
+        const keepTop=(cur==='e:wave'&&R()<.7)||(styled&&!cur.startsWith('e:')&&cur!=='röst'&&cur!=='sinus'&&R()>=.4);
+        const engs=Object.keys(BK).filter(e=>BK[e]&&BIG.klo[e]&&!used.has(e));
+        if(keepTop){remember('klo',cur)}
+        else if(engs.length&&R()<F.bigP){const e=pk(engs),pn=pk(BK[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=Math.min(0,octOf(e,'klo',pn));engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
+        else{const opts=F.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:F.klo);
           L.klo.snd=s;delete L.klo.ch;if(S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel';L.klo.oct=0;L.klo.lv=+(.66+R()*.14).toFixed(2);remember('klo',s)}}
       /* the chords, the sub and the air: their own sounds change more often (a big synth chosen by the style stays) */
       ['ack','sub','luft'].forEach(l=>{const c=L[l];if(!P.lay[l]||!c||!trkFree(l))return;const sn=String(c.snd||'');if(sn.startsWith('e:'))return;
-        if(R()>=CHANGE[l]&&!recent[l].includes(sn)){remember(l,sn);return}
-        const opts=POOL[l].filter(s=>s!==sn&&!recent[l].includes(s)&&(l!=='ack'||s!==L.klo.snd));if(!opts.length)return;const s=pk(opts);c.snd=s;remember(l,s)});
+        const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number');
+        if(R()>=(styled?.3:CHANGE[l])&&!recent[l].includes(sn)){remember(l,sn);return}
+        const opts=F[l].filter(s=>s!==sn&&!recent[l].includes(s)&&(l!=='ack'||s!==L.klo.snd));if(!opts.length)return;const s=pk(opts);c.snd=s;remember(l,s)});
       /* the chords and the top line never on the same sound, and a doubling never doubles with the same sound */
-      if(P.lay.klo&&P.lay.ack&&L.klo&&L.ack&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=POOL.klo.filter(s=>s!==L.ack.snd&&!recent.klo.includes(s));if(o.length)L.klo.snd=pk(o)}
+      if(P.lay.klo&&P.lay.ack&&L.klo&&L.ack&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=famOf().klo.filter(s=>s!==L.ack.snd&&!recent.klo.includes(s));if(o.length)L.klo.snd=pk(o)}
       ['klo','ack'].forEach(l=>{const c=L[l];if(c&&c.st&&c.st.snd===c.snd){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(s=>s!==c.snd);c.st.snd=pk(o)}});
       for(const l in L)if(L[l])L[l].tw=Math.floor(R()*1e6);
       engRefresh()}catch(e){globalThis.__el&&globalThis.__el(e)}}

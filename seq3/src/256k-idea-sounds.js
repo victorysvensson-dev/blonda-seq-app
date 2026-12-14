@@ -7,30 +7,44 @@
   const act=window.__duoActs,B=window.__duoBig;if(!act||typeof act.idea!=='function'||!B)return;
   const {BIG,BIG_LV,ROLE_TRK,octOf,engLoad,engRefresh}=B;
   const R=Math.random,pk=a=>a[Math.floor(R()*a.length)];
-  const POOL={
-    klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel','röst','sinus'],
-    ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],
-    sub:['sinus','kort','808','moog','fingerbas','dx-bas'],
-    luft:['mjuk','moln','kör','korn','juno']};
+  /* (v475) the sounds follow the style. Each family of styles has its own palette per layer (the Starter's own sounds, and the
+     big synths' presets that suit it); the vowel voice "röst" (it slides a → o: "miaow") and the plain sine are no longer
+     drawn for the top line, and no whistle or chip lead. A style preset keeps its own sounds more often: its top line changes
+     in 4 of 10 ideas, the other layers in 3 of 10 – always to sounds of the style's family, never the last three tops. */
+  const FAMILY={techhouse:'club',house:'club',techno:'club',afro:'club',disco:'club',garage:'club',electro:'club',brk:'club',
+    vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
+  const PAL={
+    club:{klo:['glas','dx-mallet','plock','klocka','dx-klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
+      big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25},
+    vibe:{klo:['rhodes','dx-mallet','vibrafon','kalimba','marimba','gitarr','flygel','mallet','glas'],ack:['rhodes','dx-piano','flygel','gitarr','juno','keys','mjuk','korn'],sub:['808','sinus','fingerbas','kort'],luft:['mjuk','moln','korn','kör'],
+      big:{bris:['Glaspluck']},bigP:.12},
+    synth:{klo:['glas','plock','klocka','dx-klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
+      big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4},
+    any:{klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
+      big:null,bigP:.3}};
+  const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';
   const CHANGE={ack:.6,sub:.5,luft:.55};
-  const recent={klo:[],ack:[],sub:[],luft:[]},remember=(l,s)=>{const r=recent[l];r.push(s);if(r.length>3)r.shift()};
-  const trkFree=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* after "new idea" and "new sounds" have made their choice (whatever path made it: a style, the dice, a fatter idea) */
   function vary(P){try{const L=P&&P.ls;if(!L||!P.lay)return;
       const used=new Set(['ack','klo','sub','luft'].filter(l=>P.lay[l]&&String(L[l]&&L[l].snd).startsWith('e:')).map(l=>L[l].snd.slice(2)));
       /* the top line */
       if(P.lay.klo&&L.klo&&trkFree('klo')){const cur=String(L.klo.snd||'');
         if(cur.startsWith('e:'))used.delete(cur.slice(2));
-        const engs=Object.keys(BIG.klo).filter(e=>BIG.klo[e]&&!used.has(e));
-        if(engs.length&&R()<.33){const e=pk(engs),pn=pk(BIG.klo[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=octOf(e,'klo',pn);engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
-        else{const opts=POOL.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:POOL.klo);
+        const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number'),BK=F.big||BIG.klo;
+        /* a Serum (Wave) top chosen for this idea just before (199 waveLayers) stays in 7 of 10 */
+        const keepTop=(cur==='e:wave'&&R()<.7)||(styled&&!cur.startsWith('e:')&&cur!=='röst'&&cur!=='sinus'&&R()>=.4);
+        const engs=Object.keys(BK).filter(e=>BK[e]&&BIG.klo[e]&&!used.has(e));
+        if(keepTop){remember('klo',cur)}
+        else if(engs.length&&R()<F.bigP){const e=pk(engs),pn=pk(BK[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=Math.min(0,octOf(e,'klo',pn));engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
+        else{const opts=F.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:F.klo);
           L.klo.snd=s;delete L.klo.ch;if(S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel';L.klo.oct=0;L.klo.lv=+(.66+R()*.14).toFixed(2);remember('klo',s)}}
       /* the chords, the sub and the air: their own sounds change more often (a big synth chosen by the style stays) */
       ['ack','sub','luft'].forEach(l=>{const c=L[l];if(!P.lay[l]||!c||!trkFree(l))return;const sn=String(c.snd||'');if(sn.startsWith('e:'))return;
-        if(R()>=CHANGE[l]&&!recent[l].includes(sn)){remember(l,sn);return}
-        const opts=POOL[l].filter(s=>s!==sn&&!recent[l].includes(s)&&(l!=='ack'||s!==L.klo.snd));if(!opts.length)return;const s=pk(opts);c.snd=s;remember(l,s)});
+        const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number');
+        if(R()>=(styled?.3:CHANGE[l])&&!recent[l].includes(sn)){remember(l,sn);return}
+        const opts=F[l].filter(s=>s!==sn&&!recent[l].includes(s)&&(l!=='ack'||s!==L.klo.snd));if(!opts.length)return;const s=pk(opts);c.snd=s;remember(l,s)});
       /* the chords and the top line never on the same sound, and a doubling never doubles with the same sound */
-      if(P.lay.klo&&P.lay.ack&&L.klo&&L.ack&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=POOL.klo.filter(s=>s!==L.ack.snd&&!recent.klo.includes(s));if(o.length)L.klo.snd=pk(o)}
+      if(P.lay.klo&&P.lay.ack&&L.klo&&L.ack&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=famOf().klo.filter(s=>s!==L.ack.snd&&!recent.klo.includes(s));if(o.length)L.klo.snd=pk(o)}
       ['klo','ack'].forEach(l=>{const c=L[l];if(c&&c.st&&c.st.snd===c.snd){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(s=>s!==c.snd);c.st.snd=pk(o)}});
       for(const l in L)if(L[l])L[l].tw=Math.floor(R()*1e6);
       engRefresh()}catch(e){globalThis.__el&&globalThis.__el(e)}}

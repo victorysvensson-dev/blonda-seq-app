@@ -5,7 +5,8 @@
 const BIG={
   sub:{mini:['Model D bas','Funk bas','Overload'],sh101:['101 bas','Sub-puls'],bris:['Ladderbas','Sub moog','Plockbas','Unison bas'],grime:['wob','reese','dyk','growl'],acid:null},
   ack:{bris:['Poly keys','Epiano bris','Clav-ish','Brass 6','Stab 90','House-ackord'],super:null,fm:null},
-  klo:{sh101:['Lead 101','Arp-bubbla','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead','Visslan','Glaspluck','Arp-klocka'],chip:null,fm:null},
+  /* (v475) no whistle, chip or untuned FM on the top line of an idea any more: high and thin, they came out shrill ("like a cat") */
+  klo:{sh101:['Lead 101','Arp-bubbla','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead','Glaspluck','Arp-klocka']},
   luft:{super:null,bris:['Bris','Molnbank','Juno dröm','Varmt glas','Nattsjö','Strings 77']}};
 const ROLE_TRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
 /* how loud each engine sits as a Starter layer (measured against the Starter's own sounds), and its octave for the role */
@@ -55,7 +56,8 @@ function waveLayers(P,prob){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
   try{const W=window.__wave;if(W&&W.st&&!W.st.idx&&W.index)W.index();
     if(!(W&&W.st&&Array.isArray(W.st.idx)&&W.st.idx.length&&typeof presetType==='function'))return out;
     const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
-    const KIND=FAV_KIND,FW=(window.FAV&&FAV.list('eng:wave'))||[];if(FW.length)prob=Math.min(.6,prob+.15);
+    /* (v475) the top line by style: no screaming leads in the soft styles (vibe / lo-fi / hip hop: plucks, bells, keys) */
+    const fam=window.__ideaFam?__ideaFam():'any',KIND=fam==='vibe'?Object.assign({},FAV_KIND,{klo:['pluck','bell','keys']}):fam==='club'?Object.assign({},FAV_KIND,{klo:['pluck','bell','lead']}):FAV_KIND,FW=(window.FAV&&FAV.list('eng:wave'))||[];if(FW.length)prob=Math.min(.6,prob+.15);
     ['sub','ack','luft','klo'].sort(()=>R()-.5).forEach(l=>{if(out.length>=2||!P.lay[l]||!L[l]||!free(l)||R()>=prob)return;
       const pool=W.st.idx.filter(f=>KIND[l].includes(presetType(f.name)));if(!pool.length)return;const fp=pool.filter(f=>FW.includes(f.rel)),f=fp.length&&R()<.6?pk(fp):pk(pool),id=ROLE_TRK[l];
       L[l].snd='e:wave';L[l].ch=id;S.inst[id]='wave';if(!S.wv)S.wv={};S.wv[id]={rel:f.rel,name:f.name,c:{}};L[l].lv=.75;L[l].oct=0;out.push(f.name);

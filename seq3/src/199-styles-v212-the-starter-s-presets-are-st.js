@@ -9,7 +9,8 @@ const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällsk
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
 const SC7={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
 const REAL={keys:['dx-piano','rhodes','flygel'],juno:['dx-piano','rhodes','korn'],stack:['dx-piano','rhodes','flygel','gitarr'],mjuk:['rhodes','dx-piano'],mallet:['dx-mallet','marimba','vibrafon','kalimba'],plock:['gitarr','kalimba','dx-mallet'],glas:['dx-klocka','kalimba','vibrafon'],klocka:['dx-klocka','vibrafon'],'röst':['dx-klocka','vibrafon'],sinus:['fingerbas','dx-bas'],kort:['fingerbas','dx-bas'],moog:['fingerbas','dx-bas'],moln:['korn'],'kör':['korn']};
-const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['röst','kör','moln'],['glas','klocka','sinus']];
+/* (v475) no swap into the vowel voice ("röst": a → o, like a miaow) or onto a plain sine for the top line */
+const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['kör','moln','korn'],['glas','klocka','dx-klocka']];
 const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
@@ -73,9 +74,12 @@ function styGroove(si){const st=PDR[STX_PRE[si].nm]||'house',pat=S.pats[S.pat];S
 /* every new idea gets a new drum kit that suits the style: the style's own drum models, or a sample from the library now and then */
 function kitFor(genre){const st=STY[genre]||{},R=Math.random,pk=a=>a[Math.floor(R()*a.length)];let lib=[];try{lib=[...SMP.values()].filter(s=>s&&s.pack&&s.group&&s.group!=='loop'&&s.group!=='vox')}catch(e){globalThis.__el&&globalThis.__el(e)}
   TRACKS.forEach((t,i)=>{if(t.mel||t.x||(S.lock&&S.lock[t.id])||String(S.dk[t.id]||'').startsWith('dk:'))return;/* (v293) a DUNK sound stays */const key=t.id==='ohat'?'hat':t.id,P=S.params[t.id]||{},pool=lib.filter(s=>((typeof KIT_G!=='undefined'&&KIT_G[t.id])||[]).includes(s.group));
-    if(pool.length&&R()<.4){const sm=pk(pool);S.dk[t.id]='smp:'+sm.id;Object.assign(P,{tone:.5,decay:1,tune:0});try{ensureBuf(sm).then(()=>{try{applyTrack(i)}catch(e){globalThis.__el&&globalThis.__el(e)}})}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    const dark=['hat','ohat','shaker','ride','tamb'].includes(t.id)&&window.__ideaFam&&['club','vibe'].includes(__ideaFam());   /* (v475) */
+    if(pool.length&&R()<.4){const sm=pk(pool);S.dk[t.id]='smp:'+sm.id;Object.assign(P,{tone:dark?.32:.5,decay:1,tune:0});if(dark&&typeof P.level==='number'){const D0=(typeof DEF_P!=='undefined'&&DEF_P[t.id])||{};if(D0.level!=null)P.level=+(D0.level*.65).toFixed(3)}try{ensureBuf(sm).then(()=>{try{applyTrack(i)}catch(e){globalThis.__el&&globalThis.__el(e)}})}catch(e){globalThis.__el&&globalThis.__el(e)}}
     else{const opts=(st.kit&&st.kit[key])||((typeof DKM!=='undefined'&&DKM[key])||[]).map(o=>o[0]),o=pk(opts.length?opts:['']);if(o)S.dk[t.id]=o;else delete S.dk[t.id];
-      const D=(typeof DEF_P!=='undefined'&&DEF_P[t.id])||{};P.tone=Math.max(0,Math.min(1,(D.tone??.5)+(R()-.5)*.25));P.decay=Math.max(.05,Math.min(1,(D.decay??.5)+(R()-.5)*.25));P.tune=0}
+      const D=(typeof DEF_P!=='undefined'&&DEF_P[t.id])||{};P.tone=Math.max(0,Math.min(1,(D.tone??.5)+(R()-.5)*.25));
+      /* (v475) club and vibe: the hats and shakers darker and a little quieter (Victory's songs have little above 5 kHz) */
+      if(['hat','ohat','shaker','ride','tamb'].includes(t.id)&&window.__ideaFam&&['club','vibe'].includes(__ideaFam())){P.tone=+Math.max(.2,Math.min(.42,P.tone-.22)).toFixed(2);if(typeof P.level==='number'&&D.level!=null)P.level=+(D.level*.65).toFixed(3)}P.decay=Math.max(.05,Math.min(1,(D.decay??.5)+(R()-.5)*.25));P.tune=0}
     try{applyTrack(i)}catch(e){globalThis.__el&&globalThis.__el(e)}});
   if(!(S.lock&&S.lock.ohat)&&!(S.dk.ohat||'').startsWith('smp:')&&!(S.dk.ohat||'').startsWith('dk:')&&!(S.dk.hat||'').startsWith('smp:')){if(S.dk.hat)S.dk.ohat=S.dk.hat;else delete S.dk.ohat}
   try{renderSnd();renderDial()}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -83,10 +87,13 @@ function kitFor(genre){const st=STY[genre]||{},R=Math.random,pk=a=>a[Math.floor(
 const proMix=g=>{try{if(window.__mix)__mix.mixFor(g)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 const stmIdea=g=>{try{return window.__stm&&__stm.idea?__stm.idea(g):''}catch(e){return ''}};
 function smpIdea(P,own){const Q=P.smp;if(!Array.isArray(Q))return;const R=Math.random,rg=(a,b)=>+(a+R()*(b-a)).toFixed(2);
-  Q.forEach((q,k)=>{if(!q)return;if(!q.id)q.id=STX_FABSMP[k];const mine=!!own[k];q.on=mine||R()<(k?.25:.4)?1:0;
+  /* (v475) the club and vibe styles (Victory's own sound): a voice chop in 2 of 10 ideas, never an octave up (pitched-up
+     vowel chops came out like a cat), a sound one-shot in 1 of 5 */
+  const fam=window.__ideaFam?__ideaFam():'any',soft=fam==='club'||fam==='vibe';
+  Q.forEach((q,k)=>{if(!q)return;if(!q.id)q.id=STX_FABSMP[k];const mine=!!own[k];q.on=mine||R()<(k?(soft?.2:.25):(soft?.2:.4))?1:0;
     /* (v260) slot 2: the synth stop or wubbas, half each (a sample you picked yourself stays) */
     if(k===1&&!mine&&STX_SNDSMP.includes(q.id))q.id=STX_SNDSMP[Math.floor(R()*STX_SNDSMP.length)];
-    if(!q.on)return;if(k===0){q.mode='klipp';q.amt=mine?Math.min(.5,Math.max(.34,q.amt||.4)):rg(.32,.5);q.lv=rg(.5,.6);q.fx=rg(.3,.55);q.oct=R()<.2?1:0}
+    if(!q.on)return;if(k===0){q.mode='klipp';q.amt=mine?Math.min(.5,Math.max(.34,q.amt||.4)):rg(.32,.5);q.lv=rg(.5,.6);q.fx=rg(.3,.55);q.oct=soft?(R()<.3?-1:0):R()<.2?1:0}
     else{const wub=q.id==='b-stx-wubbas-c';q.mode=wub||R()<.75?'ett':'klipp';q.amt=rg(.28,.42);q.lv=rg(.45,.55);q.fx=rg(.25,.45);q.oct=wub?0:R()<.3?-1:0}});
   /* both at once: a little less of each, so they don't fight */
   if(Q[0]&&Q[1]&&Q[0].on&&Q[1].on){Q[0].amt=+(Q[0].amt*.85).toFixed(2);Q[1].amt=+(Q[1].amt*.8).toFixed(2)}
@@ -94,7 +101,7 @@ function smpIdea(P,own){const Q=P.smp;if(!Array.isArray(Q))return;const R=Math.r
 /* calmer ideas (v212): one gentle fx at most, no sample slots (voice chops) unless you turn them on, a top line that leaves room */
 function calm(P,R0){const core=styCore(R0),own=R0?(R0.smp||[]).map(q=>!!(q&&q.on)):[];delete P._kmx;delete P._ksrc;for(const l in P.ls||{})if(P.ls[l]){delete P.ls[l]._mx;delete P.ls[l]._src}/* stacks (v212): now and then a second instrument doubles the top line, or puts a shimmer over the chords */
   if(P.ls&&P.lay){const R=Math.random,pk=x=>x[Math.floor(R()*x.length)];if(P.ls.klo)delete P.ls.klo.st;if(P.ls.ack)delete P.ls.ack.st;
-    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk([0,1,1,-1]),lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
+    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk(window.__ideaFam&&['club','vibe'].includes(__ideaFam())?[0,0,-1]:[0,1,1,-1]),   /* (v475) no doubling an octave up in club / vibe: too thin and shrill on top */lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
     if(P.lay.ack&&P.ls.ack&&R()<(core?.15:.3)){const o=['korn','vibrafon','dx-klocka'].filter(x=>x!==P.ls.ack.snd);P.ls.ack.st={snd:pk(o),oct:1,lv:+(.22+R()*.15).toFixed(2),pan:0,tw:Math.floor(R()*1e6)}}}
 if(P.k){if(Math.random()<(core?.45:.3)){P.k.atm=+(.2+Math.random()*.25).toFixed(2);P.atmK=Math.random()<.8?'vinyl':'rum'}else P.k.atm=0}
   const fw={allt:2,levande:3,'fråga-svar':2,gles:2,andning:1};if(!(R0&&Math.random()<(core?.6:.4))){let tt=0;for(const k in fw)tt+=fw[k];let x=Math.random()*tt;for(const k in fw){x-=fw[k];if(x<=0){P.form=k;break}}}
@@ -158,7 +165,7 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
       const p={};RK.DEFS.butter.ps.forEach(q=>p[q.k]=q.def);Object.assign(p,B);if(id!=='kick'){p.boom=+(p.boom*.35).toFixed(2);p.shack=+Math.min(1,p.shack*1.4).toFixed(2)}
       if(!e){if(A.length>=8)return;e={id:Math.random().toString(36).slice(2,9),t:'butter',on:1,p,auto:1};A.push(e)}else{e.p=p;e.on=1}
       RK.changed(e,true,tg)})}catch(err){globalThis.__el&&globalThis.__el(err)}};
-  const f=act.idea;act.idea=function(){let m=f.apply(this,arguments);butterOn();const w=typeof waveLayers==='function'?waveLayers(stx(),.4):[];if(w.length)m+=' · wave: '+w.join(' + ');return m}}
+  const f=act.idea;act.idea=function(){let m=f.apply(this,arguments);butterOn();const w=typeof waveLayers==='function'?waveLayers(stx(),.5):[];if(w.length)m+=' · wave: '+w.join(' + ');return m}}
 ['idea','ch'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);let w=[];
   try{const lk=TRACKS.filter(t=>t.mel&&S.lock&&S.lock[t.id]).map(t=>t.name.toLowerCase());if(lk.length)w.push('locked, not changed: '+lk.join(', '))}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{if(typeof ARR!=='undefined'&&ARR.active)w.push('song mode is on – it plays the song, turn it off to hear the idea')}catch(e){globalThis.__el&&globalThis.__el(e)}

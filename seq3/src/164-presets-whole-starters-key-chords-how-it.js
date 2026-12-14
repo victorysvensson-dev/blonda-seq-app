@@ -26,7 +26,7 @@ const STX_PRE=[
     lay:{ack:1,klo:0,sub:0,luft:1},ls:{ack:L_('moln',{lv:1,oct:1,arp:{on:1,rate:'1/16',mode:'upp-ner',oct:2,gate:.5,fill:0}}),klo:L_('klocka'),sub:L_('sinus'),luft:L_('moln',{lv:.75,oct:1})},
     k:{tail:0.6,ton:.97,len:.45,drv:0,tejp:.25,eko:.32,rum:.3,br:.95,pump:.15,vol:.72},fx:{3:1,6:1,9:1}},
   {nm:'spring',bpm:100,root:10,mode:'moll',ch:[[0,'m9'],[0,'m9'],[10,'7'],[8,'maj9']],rh:['..xxxxxx.xx.x.x.','x.x.xxxxx.x.x.x.','x..xx.x..xx.x.x.','x..xxxx.xxx.xxx.'],
-    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.6,oct:-1}),klo:L_('röst',{lv:.8}),sub:L_('808',{lv:.75}),luft:L_('mjuk')},mel:{dens:.7,reg:1},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.6,oct:-1}),klo:L_('kalimba',{lv:.72}),sub:L_('808',{lv:.75}),luft:L_('mjuk')},mel:{dens:.7,reg:1},
     k:{tail:0.4,ton:.36,len:.35,drv:.15,tejp:.45,eko:.15,rum:.12,br:.6,pump:.3,vol:.72},fx:{1:1,6:1}},
   {nm:'lämna',bpm:138,root:5,mode:'moll',subLo:28,ch:[[3,'maj7'],[8,'maj7'],[0,'m9'],[7,'sus2']],
     pat:{ack:['x-----..........','......x-----....','x-----........x-','..x---..x---....'],sub:['x-----..........','......x-----....','x-----........x-','..x---..x---....'],klo:{4:7,22:3,40:10,46:7,58:5}},
@@ -99,7 +99,7 @@ const STX_PRE=[
   {nm:'tvåsteg',bpm:132,root:6,mode:'moll',ch:[[0,'m9'],[3,'maj9'],[8,'maj7'],[7,'m7']],ep:{bris:'Epiano bris',grime:'reese'},
     pat:{ack:['x..x..x...x..x..','x..x..x...x..x..','x..x..x...x..x..','x..x..x...x.xx..'],sub:['x-----..x.x-----','x-----....x---x-','x-----..x.x-----','x-----..x-x-^---'],
       klo:{2:7,5:10,8:12,11:10,14:7,22:3,26:5,29:7,34:7,37:10,40:12,43:14,46:12,54:10,58:7,61:5},kl:{14:4,46:4}},
-    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.66,len:.35}),klo:L_('röst',{lv:.95}),sub:L_('e:grime',{lv:.72}),luft:L_('mjuk')},mel:{dens:.45,reg:1},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('e:bris',{lv:.66,len:.35}),klo:L_('dx-mallet',{lv:.8}),sub:L_('e:grime',{lv:.72}),luft:L_('mjuk')},mel:{dens:.45,reg:1},
     k:{tail:.3,ton:.5,len:.4,drv:.15,tejp:.2,eko:.14,rum:.1,br:.55,pump:.3,vol:.72},fx:{1:1,5:1}},
   /* Solnedgång (122, G minor): afro house — Bris keys, a funky Moog bass, marimba-ish top, Super Pad */
   {nm:'solnedgång',bpm:122,root:7,mode:'moll',ch:[[0,'m7'],[5,'m7'],[0,'m7'],[3,'maj7']],ep:{bris:'Poly keys',mini:'Funk bas'},
@@ -207,7 +207,7 @@ const STX_PRE=[
     k:{tail:.6,ton:.36,len:.7,drv:.16,tejp:.5,eko:.18,rum:.2,br:.6,pump:.1,vol:.72},fx:{}},
   {nm:'varm kram',bpm:92,root:9,mode:'dur',ch:[[0,'maj9'],[4,'m7'],[2,'m9'],[7,'7sus4']],
     rh:['x-----..x-----..','x---------......','x-----..x-----..','x-------x---x---'],
-    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('juno',{lv:.68,len:.6,ton:.45}),klo:L_('röst',{lv:.4,len:.4}),sub:L_('808',{lv:.66}),luft:L_('mjuk',{lv:.3})},mel:{dens:.2,reg:1},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('juno',{lv:.68,len:.6,ton:.45}),klo:L_('vibrafon',{lv:.4,len:.4}),sub:L_('808',{lv:.66}),luft:L_('mjuk',{lv:.3})},mel:{dens:.2,reg:1},
     k:{tail:.5,ton:.4,len:.6,drv:.2,tejp:.55,eko:.16,rum:.16,br:.6,pump:.12,vol:.72},fx:{}},
   {nm:'tuggummi',bpm:87,root:4,mode:'dur',ch:[[0,'maj7'],[9,'m7'],[5,'maj9'],[11,'7']],
     rh:['x-------........','........x-------','x-------........','x-------x-------'],
@@ -277,7 +277,7 @@ function stxDiceAll(P){const R=Math.random,ri=n=>Math.floor(R()*n),pick=a=>a[ri(
   P.vc=R()<.5?'vid':'tät';P.subLo=pick([28,30,31,33,35,36]);
   /* sounds */
   const L=P.ls;L.ack.snd=wp({'dx-piano':5,rhodes:4,flygel:3,gitarr:2,juno:2,keys:1,plock:1,mjuk:1,stack:1,vibrafon:1,moln:1,korn:1});
-  L.klo.snd=wp({'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1,sinus:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
+  L.klo.snd=wp({'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
   for(const l in L){L[l].tw=ri(1e6);L[l].len=rng(.3,.72);L[l].ton=rng(.42,.72);L[l].lv=l==='klo'?rng(.62,.82):rng(.66,.82)}
   L.ack.oct=+wp({'-1':1,'0':6,'1':1});L.klo.oct=+wp({'0':3,'1':1});L.luft.oct=+wp({'0':3,'-1':1});L.sub.oct=0;
   /* which layers; never fewer than two */
