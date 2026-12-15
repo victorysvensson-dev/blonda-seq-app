@@ -14,6 +14,7 @@
    - downstream: the native engine gets the change through save() as with any edit; saved projects keep only the result (the
      chat itself is not saved in the project); iPad and Mac: the panel is a popup sized to the screen; the ask button sits in
      the top bar next to studio where there is room (wide screens), and always in the menu ("ask claude", next to midi).
+   - (v477) audio_to_midi hears the notes on the device by default (256zp, Basic Pitch: free, polyphonic, chords and parts).
    - (v430) it can listen: analyze_audio (free, on the device, 256zc), split_stems and audio_to_midi (Suno, the user's credits;
      a yes / no card in the chat before anything is spent), set_instrument (e.g. Sub 808 on the bass). Listening changes nothing in
      the project, so it is not an undo step; stems land in the library.
@@ -147,8 +148,10 @@ track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop 
   should fit a loop, and trust it over the loop's name. Chord detection is approximate: prefer chords from the detected key.
 - analyze_audio works for every loop and sample (Suno, the library, older loops, the user's own). For "listen to loop 4 and match a
   bass and chords", analyze_audio is enough – do not split or transcribe unless the user asks for stems or exact notes.
-- split_stems and audio_to_midi use the user's Suno credits; a sound not from Suno (from_suno false) is uploaded to their Suno
-  library first. The app asks the user before it spends or uploads; say what it costs first.
+- For exact notes or chords ("read the chords", "audio to midi", "copy the bass line"): audio_to_midi on the device (free). Its
+  chords come from the notes and are more exact than analyze_audio's.
+- split_stems with engine suno and audio_to_midi with engine suno use the user's Suno credits; a sound not from Suno (from_suno
+  false) is uploaded to their Suno library first. The app asks the user before it spends or uploads; say what it costs first.
 - An 808 bass that fits a loop: analyze_audio → the key and bass roots per bar → set_instrument(bass, sub) → set_notes(bass) with
   long notes on the roots (octave 1–2, e.g. A1), starting on the low-end hits or step 0 of each bar, slides by overlapping notes.
 - Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
@@ -437,7 +440,7 @@ pattern is enough. Say what you did with the patterns.
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
     {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
     {name:'split_stems',description:'Split a song, loop or sound into stems. Default engine "device": free, on this device (HTDemucs): drums, bass, other, vocals, each a library sample the same length as the sound (the first time it downloads the model, 174 MB, and a song takes a while). engine "suno": have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{engine:{type:'string',enum:['device','suno']},slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
-    {name:'audio_to_midi',description:'Have Suno transcribe any loop, sound or stem into MIDI notes – one not from Suno is uploaded first (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
+    {name:'audio_to_midi',description:'Transcribe a loop slot, sound or stem into notes. Default engine "device": free, on this device (Basic Pitch), polyphonic: the key, the chords it hears (any kind, per beat, merged into changes) and the notes split into bass, chords and top line, per bar in 16th steps at the sound\'s tempo – write them with set_notes. engine "suno": Suno transcribes per instrument (10 credits, free for a stem from split_stems; needs a Suno plan with Studio; the app asks the user to confirm when it costs).',input_schema:{type:'object',properties:{engine:{type:'string',enum:['device','suno']},slot:{type:'number'},sample:{type:'string'}}}},
     {name:'check_fit',description:'Check whether a synth track\'s notes fit a loop (free, on the device): per loop bar, the notes the loop plays and the notes of the track that clash (a half step from a strong loop note). patterns: which patterns play over the loop bars in order, e.g. "ABCD" (default: the song chain when song is on, else the current pattern over every bar).',input_schema:{type:'object',properties:{track:{type:'string'},slot:{type:'number'},sample:{type:'string'},patterns:{type:'string'}},required:['track']}},
     {name:'copy_pattern',description:'Copy a whole pattern (drums and notes) to other patterns, e.g. from "A" to ["B","C","D"].',input_schema:{type:'object',properties:{from:{type:'string'},to:{type:'array',items:{type:'string'}}},required:['from','to']}},
     {name:'set_song',description:'Set the song chain: up to 8 patterns that play one after the other (one bar each), e.g. ["A","B","C","D"], and turn song mode on or off.',input_schema:{type:'object',properties:{chain:{type:'array',items:{type:'string'}},on:{type:'boolean'}}}},
@@ -532,7 +535,13 @@ pattern is enough. Say what you did with the patterns.
       const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50,up=upNote(sm);
       if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? '+up+'It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
       const got=await window.__ear.stems(sm,mode,say);return JSON.stringify({stems:got,note:'stems are in the library; analyze or transcribe them by sample id'})},
-    audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm),up=upNote(sm);
+    audio_to_midi:async a=>{const sm=smpOf(a);
+      if(a.engine!=='suno'){if(!(window.__pitch&&__pitch.read))throw new Error('hearing notes on the device is missing');const buf=await ensureBuf(sm);if(!buf)throw new Error('the sound could not be read');
+        const bars=Math.max(1,sm.bars||Math.round(buf.duration*(S.bpm||120)/240)||1),bpm=sm.kind==='loop'&&sm.bpm>30?sm.bpm:240*bars/buf.duration;say('hearing the notes of "'+sm.name+'" on the device');
+        const R=await __pitch.read(sm,{bpm},say),part=N=>{const st=__pitch.toSteps(N,{bpm});const by={};st.slice(0,192).forEach(x=>{(by[x.bar+1]=by[x.bar+1]||[]).push({step:x.s,len:x.l,note:noteName(x.n),vel:x.v})});return by};
+        return JSON.stringify({sound:sm.name,bpm:Math.round(bpm*100)/100,bars,key:R.key.name,chords:R.chords.slice(0,48).map(c=>({bar:c.bar,beat:c.beat,beats:c.beats,chord:c.name})),
+          bass:part(R.parts.bass),chords_notes:part(R.parts.chords),top:part(R.parts.top),note:'notes per bar (1 = A …); write them with set_notes'})}
+      const free=window.__ear.isStem(sm),up=upNote(sm);
       if((!free||up)&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? '+up+(free?'':'It costs 10 of your Suno credits (needs a Suno plan with Studio).')))return 'the user said no – nothing was spent';
       const tr=await window.__ear.midi(sm,say);return JSON.stringify(tr.map(t=>({name:t.name,notes:t.notes.slice(0,64).map(n=>({bar:Math.floor(n.s/16)+1,step:Math.round((n.s%16)*4)/4,len:Math.round(n.l*4)/4,note:noteName(n.n)}))})))},
     check_fit:async a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const id=TRACKS[i].id,sm=smpOf(a.slot==null&&!a.sample?{slot:(S.loops||[]).findIndex(L=>L&&L.sid)+1}:a);

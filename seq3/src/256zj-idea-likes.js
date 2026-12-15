@@ -36,10 +36,12 @@
   window.__likes={rate,all:load,scores,summary};
 
   /* the style dice leans on the ratings (only the groups "all" and "all lo-fi"; a locked style stays locked) */
-  try{const orig=pickStyle;pickStyle=function(){let i=orig.apply(this,arguments);try{if(typeof DUO==='undefined'||(DUO.pre!=='all'&&!(typeof PGRP!=='undefined'&&PGRP[DUO.pre]))||typeof i!=='number')return i;
+  /* (v477) through __ideaPick (199): pickStyle, DUO, PGRP and PDR live inside the idea screen, so the wrap here never took
+     before (pickStyle was not defined out here) */
+  try{if(!window.__ideaPick)throw new Error('the idea screen has no style hook');__ideaPick.wrap((orig,X)=>function(){let i=orig.apply(this,arguments);try{const DUO=X.DUO,PGRP=X.PGRP,PDR=X.PDR;if(!DUO||(DUO.pre!=='all'&&!(PGRP&&PGRP[DUO.pre]))||typeof i!=='number')return i;
       const sc=scores(),nm=k=>STX_PRE[k]&&STX_PRE[k].nm;if((sc[nm(i)]||0)<=-3){const j=orig.apply(this,arguments);if(typeof j==='number')i=j}
       const pool=STX_PRE.map((r,k)=>k).filter(k=>(sc[nm(k)]||0)>0&&(DUO.pre==='all'||PDR[nm(k)]===PGRP[DUO.pre][0])&&k!==(S.dice&&S.dice.si));
-      if(pool.length&&Math.random()<.35){let t=0;pool.forEach(k=>t+=1+sc[nm(k)]);let x=Math.random()*t;for(const k of pool){x-=1+sc[nm(k)];if(x<=0){i=k;break}}}}catch(e){globalThis.__el&&globalThis.__el(e)}return i}}
+      if(pool.length&&Math.random()<.35){let t=0;pool.forEach(k=>t+=1+sc[nm(k)]);let x=Math.random()*t;for(const k of pool){x-=1+sc[nm(k)];if(x<=0){i=k;break}}}}catch(e){globalThis.__el&&globalThis.__el(e)}return i})}
   catch(e){globalThis.__el&&globalThis.__el(e)}
 
   /* the buttons */

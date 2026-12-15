@@ -268,3 +268,5 @@ function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,
   const bars=g>=0?(((g%64)+64)%64)>>4:-1;for(let b=0;b<4;b++){c.beginPath();c.arc(o-R*.09+b*R*.06,o-R*.15,R*.014,0,Math.PI*2);c.fillStyle=b===bars?'#E9C54A':'rgba(236,232,220,.25)';c.fill()}
   c.textAlign='start'}
 cv.addEventListener('click',e=>{const q=cv.getBoundingClientRect(),x=e.clientX-q.left-q.width/2,y=e.clientY-q.top-q.height/2;if(Math.hypot(x,y)<q.width*.2){initAudio();ctx.resume();play();paint()}});
+/* (v477) the style dice can be leaned on from outside the idea screen (256zj, likes): pickStyle, DUO, PGRP and PDR live in here */
+window.__ideaPick={wrap:f=>{pickStyle=f(pickStyle,{DUO,PGRP,PDR})}};

@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v476</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v477</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11866,7 +11866,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v476</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v477</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12313,6 +12313,8 @@ function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,
   const bars=g>=0?(((g%64)+64)%64)>>4:-1;for(let b=0;b<4;b++){c.beginPath();c.arc(o-R*.09+b*R*.06,o-R*.15,R*.014,0,Math.PI*2);c.fillStyle=b===bars?'#E9C54A':'rgba(236,232,220,.25)';c.fill()}
   c.textAlign='start'}
 cv.addEventListener('click',e=>{const q=cv.getBoundingClientRect(),x=e.clientX-q.left-q.width/2,y=e.clientY-q.top-q.height/2;if(Math.hypot(x,y)<q.width*.2){initAudio();ctx.resume();play();paint()}});
+/* (v477) the style dice can be leaned on from outside the idea screen (256zj, likes): pickStyle, DUO, PGRP and PDR live in here */
+window.__ideaPick={wrap:f=>{pickStyle=f(pickStyle,{DUO,PGRP,PDR})}};
 /* ---------- compact tracker (computer) ---------- */
 const TRK={on:(()=>{try{return localStorage.getItem('blonda.duo.trk')!=='0'}catch(e){return true}})(),bar:0,fol:true,key:'',row:-1};
 const trkBox=$d('.d-tr'),trkHead=$d('.d-tc');
@@ -17622,7 +17624,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       const c=document.createElement('button');c.className='sn-bt sm';c.textContent='chop';c.title='Chop it into parts on a free drum track';c.onclick=()=>chopIt(r);to.appendChild(c);
       /* (v376) key: the Starter (and the synths that follow it) take key and chords from this sound */
       const kb=document.createElement('button');kb.className='sn-bt sm';kb.textContent='key';kb.title='Key and chords from this sound to the Starter, so the synths play in the same key';
-      kb.onclick=async()=>{const sm=SMP.get(r.sid);if(!sm)return;initAudio();await ensureBuf(sm);if(!sm.buf)return;const A=window.__keyFromLoop&&window.__keyFromLoop.apply(sm,(S.loops||[]).find(l=>l&&l.sid===sm.id));if(A)say(`${STX_NN[A.root]} ${A.mode==='moll'?'minor':'major'} · ${A.names.join(' ')} → Starter`)};to.appendChild(kb);
+      kb.onclick=async()=>{const sm=SMP.get(r.sid);if(!sm)return;initAudio();await ensureBuf(sm);if(!sm.buf)return;const A=window.__keyFromLoop&&await window.__keyFromLoop.apply(sm,(S.loops||[]).find(l=>l&&l.sid===sm.id));if(A)say(`${STX_NN[A.root]} ${A.mode==='moll'?'minor':'major'} · ${A.names.join(' ')} → Starter`)};to.appendChild(kb);
       box.appendChild(it)});
     bind()}
   function bind(){B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.v))}
@@ -17855,7 +17857,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
    against Krumhansl's key profiles), and one per bar (4 or 8 parts) gives the chord, picked from the key's own chords
    (minor: i m7 · III maj7 · iv m7 · v m7 · VI maj7 · VII 7; major: I maj7 · ii m7 · iii m7 · IV maj7 · V 7 · vi m7), the
    low notes counting extra for the root. The Starter gets the key, the scale and the chords as its own progression, so the
-   synths that follow it ("patterns follow") play in the same key and on the same chords. Undo in the Starter brings back the old. ================= */
+   synths that follow it ("patterns follow") play in the same key and on the same chords. Undo in the Starter brings back the old.
+   (v477) The notes are heard first (256zp): the chords are then any kind on any root, as played; the chroma is the fallback. ================= */
 (()=>{
   const NN=typeof STX_NN!=='undefined'?STX_NN:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   /* radix-2 FFT, in place */
@@ -17900,9 +17903,15 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   /* into the Starter */
   /* L = the loop slot it plays in: its transpose (tr) and, when the pitch is not locked to the tempo, the tempo change move the key that is heard */
   function shiftOf(L,sm){if(!L)return 0;let st=L.tr||0;if(typeof loopLocked==='function'&&!loopLocked(L)&&sm.bpm)st+=12*Math.log2((S.bpm||120)/sm.bpm);return Math.round(st)}
-  function apply(sm,L){const A0=analyze(sm);if(!A0){toast('The loop could not be read');return null}
+  /* (v477) first by the notes themselves (256zp, Basic Pitch on the device): any chord kind on any root, as heard; the chroma
+     below is the fallback when the note model cannot run. One chord per part (4 or 8, as before): the one that sounds longest. */
+  async function fromNotes(sm){if(!(window.__pitch&&__pitch.read)||!sm.buf)return null;const b=sm.buf,dur=b.duration,bars=Math.max(1,sm.bars||Math.round(dur*(S.bpm||120)/240)||1),bpm=sm.bpm>30?sm.bpm:240*bars/dur;
+    const R=await __pitch.read(sm,{bpm});if(!R||R.notes.length<4||!R.chords.length)return null;const use=Math.min(bars,8)*(dur/bars),n=bars>=8?8:4,seg=use/n;
+    const ch=[];for(let i=0;i<n;i++){const a=i*seg,e=(i+1)*seg;let best=null,bv=0;R.chords.forEach(c=>{const o=Math.min(e,c.t+c.d)-Math.max(a,c.t);if(o>bv){bv=o;best=c}});ch.push(best?[((best.r-R.key.root)%12+12)%12,best.q]:(ch[ch.length-1]||[0,R.key.mode==='moll'?'m':'']).slice())}
+    return {root:R.key.root,mode:R.key.mode,ch,names:ch.map(([d,q])=>NN[(R.key.root+d)%12]+((typeof STX_QN!=='undefined'?STX_QN[q]:null)??q)),conf:R.key.conf,clear:true,by:'notes'}}
+  async function apply(sm,L){let A0=null;try{A0=await fromNotes(sm)}catch(e){globalThis.__el&&globalThis.__el(e)}if(!A0)A0=analyze(sm);if(!A0){toast('The loop could not be read');return null}
     if(!A0.clear){toast('No clear key in '+sm.name+' · sounds like drums · the Starter is unchanged');return null}
-    const sh=((shiftOf(L,sm)%12)+12)%12,A=Object.assign({},A0,{root:(A0.root+sh)%12});A.names=A.ch.map(([d,q])=>NN[(A.root+d)%12]+q);
+    const sh=((shiftOf(L,sm)%12)+12)%12,A=Object.assign({},A0,{root:(A0.root+sh)%12});A.names=A.ch.map(([d,q])=>NN[(A.root+d)%12]+((typeof STX_QN!=='undefined'?STX_QN[q]:null)??q));
     const P=stx();try{if(typeof stxHistPush==='function')stxHistPush()}catch(e){globalThis.__el&&globalThis.__el(e)}
     P.root=A.root;P.mode=A.mode;P.prog=0;P.src='starter';P.custom={mode:A.mode,ch:A.ch.map(e=>e.slice()),nm:'from loop'};
     if(window.__stxCommit)window.__stxCommit(true);else{save();if(STX.E)STX.E.apply(P)}
@@ -19033,6 +19042,7 @@ window.__mt=(()=>{
    - downstream: the native engine gets the change through save() as with any edit; saved projects keep only the result (the
      chat itself is not saved in the project); iPad and Mac: the panel is a popup sized to the screen; the ask button sits in
      the top bar next to studio where there is room (wide screens), and always in the menu ("ask claude", next to midi).
+   - (v477) audio_to_midi hears the notes on the device by default (256zp, Basic Pitch: free, polyphonic, chords and parts).
    - (v430) it can listen: analyze_audio (free, on the device, 256zc), split_stems and audio_to_midi (Suno, the user's credits;
      a yes / no card in the chat before anything is spent), set_instrument (e.g. Sub 808 on the bass). Listening changes nothing in
      the project, so it is not an undo step; stems land in the library.
@@ -19166,8 +19176,10 @@ track (its id), on "loops" (all loops together), on "loop1"–"loop4" (one loop 
   should fit a loop, and trust it over the loop's name. Chord detection is approximate: prefer chords from the detected key.
 - analyze_audio works for every loop and sample (Suno, the library, older loops, the user's own). For "listen to loop 4 and match a
   bass and chords", analyze_audio is enough – do not split or transcribe unless the user asks for stems or exact notes.
-- split_stems and audio_to_midi use the user's Suno credits; a sound not from Suno (from_suno false) is uploaded to their Suno
-  library first. The app asks the user before it spends or uploads; say what it costs first.
+- For exact notes or chords ("read the chords", "audio to midi", "copy the bass line"): audio_to_midi on the device (free). Its
+  chords come from the notes and are more exact than analyze_audio's.
+- split_stems with engine suno and audio_to_midi with engine suno use the user's Suno credits; a sound not from Suno (from_suno
+  false) is uploaded to their Suno library first. The app asks the user before it spends or uploads; say what it costs first.
 - An 808 bass that fits a loop: analyze_audio → the key and bass roots per bar → set_instrument(bass, sub) → set_notes(bass) with
   long notes on the roots (octave 1–2, e.g. A1), starting on the low-end hits or step 0 of each bar, slides by overlapping notes.
 - Chord hits (stabs): short chords (len 1–2 steps) on keys or lead on the offbeats or a rhythm that answers the loop, using the
@@ -19456,7 +19468,7 @@ pattern is enough. Say what you did with the patterns.
     {name:'set_instrument',description:'Choose the sound engine of a synth track (engines are listed in the project, e.g. sub = Sub 808 for an 808 bass).',input_schema:{type:'object',properties:{track:{type:'string'},engine:{type:'string'}},required:['track','engine']}},
     {name:'analyze_audio',description:'Listen to a loop slot (1–4) or a library sample (id or name, e.g. a stem) on the device, free: key, a chord per bar, the bass note per beat, the low-end hits on 16 steps, and with melody=true the notes (pitch per 16th). Use it before writing parts that should fit a loop.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'},melody:{type:'boolean'}}}},
     {name:'split_stems',description:'Split a song, loop or sound into stems. Default engine "device": free, on this device (HTDemucs): drums, bass, other, vocals, each a library sample the same length as the sound (the first time it downloads the model, 174 MB, and a song takes a while). engine "suno": have Suno split a loop or sound into stems – any sound: one not from Suno is uploaded to the user\'s Suno library first (mode two = vocals + instrumental, 10 credits; twelve = drums, bass, keys, synth … 50 credits). Each stem becomes a library sample. Costs the user\'s Suno credits: the app asks the user to confirm.',input_schema:{type:'object',properties:{engine:{type:'string',enum:['device','suno']},slot:{type:'number'},sample:{type:'string'},mode:{type:'string',enum:['two','twelve']}},required:['mode']}},
-    {name:'audio_to_midi',description:'Have Suno transcribe any loop, sound or stem into MIDI notes – one not from Suno is uploaded first (10 credits, free for a stem from split_stems; needs a Suno plan with Studio). The app asks the user to confirm when it costs. Returns notes per instrument in 16th steps.',input_schema:{type:'object',properties:{slot:{type:'number'},sample:{type:'string'}}}},
+    {name:'audio_to_midi',description:'Transcribe a loop slot, sound or stem into notes. Default engine "device": free, on this device (Basic Pitch), polyphonic: the key, the chords it hears (any kind, per beat, merged into changes) and the notes split into bass, chords and top line, per bar in 16th steps at the sound\'s tempo – write them with set_notes. engine "suno": Suno transcribes per instrument (10 credits, free for a stem from split_stems; needs a Suno plan with Studio; the app asks the user to confirm when it costs).',input_schema:{type:'object',properties:{engine:{type:'string',enum:['device','suno']},slot:{type:'number'},sample:{type:'string'}}}},
     {name:'check_fit',description:'Check whether a synth track\'s notes fit a loop (free, on the device): per loop bar, the notes the loop plays and the notes of the track that clash (a half step from a strong loop note). patterns: which patterns play over the loop bars in order, e.g. "ABCD" (default: the song chain when song is on, else the current pattern over every bar).',input_schema:{type:'object',properties:{track:{type:'string'},slot:{type:'number'},sample:{type:'string'},patterns:{type:'string'}},required:['track']}},
     {name:'copy_pattern',description:'Copy a whole pattern (drums and notes) to other patterns, e.g. from "A" to ["B","C","D"].',input_schema:{type:'object',properties:{from:{type:'string'},to:{type:'array',items:{type:'string'}}},required:['from','to']}},
     {name:'set_song',description:'Set the song chain: up to 8 patterns that play one after the other (one bar each), e.g. ["A","B","C","D"], and turn song mode on or off.',input_schema:{type:'object',properties:{chain:{type:'array',items:{type:'string'}},on:{type:'boolean'}}}},
@@ -19551,7 +19563,13 @@ pattern is enough. Say what you did with the patterns.
       const sm=smpOf(a),mode=a.mode==='twelve'?'twelve':'two',cr=mode==='two'?10:50,up=upNote(sm);
       if(!await confirmCost('Split "'+sm.name+'" into stems ('+(mode==='two'?'vocals + instrumental':'12 parts')+')? '+up+'It costs '+cr+' of your Suno credits.'))return 'the user said no – nothing was spent';
       const got=await window.__ear.stems(sm,mode,say);return JSON.stringify({stems:got,note:'stems are in the library; analyze or transcribe them by sample id'})},
-    audio_to_midi:async a=>{const sm=smpOf(a),free=window.__ear.isStem(sm),up=upNote(sm);
+    audio_to_midi:async a=>{const sm=smpOf(a);
+      if(a.engine!=='suno'){if(!(window.__pitch&&__pitch.read))throw new Error('hearing notes on the device is missing');const buf=await ensureBuf(sm);if(!buf)throw new Error('the sound could not be read');
+        const bars=Math.max(1,sm.bars||Math.round(buf.duration*(S.bpm||120)/240)||1),bpm=sm.kind==='loop'&&sm.bpm>30?sm.bpm:240*bars/buf.duration;say('hearing the notes of "'+sm.name+'" on the device');
+        const R=await __pitch.read(sm,{bpm},say),part=N=>{const st=__pitch.toSteps(N,{bpm});const by={};st.slice(0,192).forEach(x=>{(by[x.bar+1]=by[x.bar+1]||[]).push({step:x.s,len:x.l,note:noteName(x.n),vel:x.v})});return by};
+        return JSON.stringify({sound:sm.name,bpm:Math.round(bpm*100)/100,bars,key:R.key.name,chords:R.chords.slice(0,48).map(c=>({bar:c.bar,beat:c.beat,beats:c.beats,chord:c.name})),
+          bass:part(R.parts.bass),chords_notes:part(R.parts.chords),top:part(R.parts.top),note:'notes per bar (1 = A …); write them with set_notes'})}
+      const free=window.__ear.isStem(sm),up=upNote(sm);
       if((!free||up)&&!await confirmCost('Transcribe "'+sm.name+'" to MIDI with Suno? '+up+(free?'':'It costs 10 of your Suno credits (needs a Suno plan with Studio).')))return 'the user said no – nothing was spent';
       const tr=await window.__ear.midi(sm,say);return JSON.stringify(tr.map(t=>({name:t.name,notes:t.notes.slice(0,64).map(n=>({bar:Math.floor(n.s/16)+1,step:Math.round((n.s%16)*4)/4,len:Math.round(n.l*4)/4,note:noteName(n.n)}))})))},
     check_fit:async a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const id=TRACKS[i].id,sm=smpOf(a.slot==null&&!a.sample?{slot:(S.loops||[]).findIndex(L=>L&&L.sid)+1}:a);
@@ -20871,10 +20889,12 @@ pattern is enough. Say what you did with the patterns.
   window.__likes={rate,all:load,scores,summary};
 
   /* the style dice leans on the ratings (only the groups "all" and "all lo-fi"; a locked style stays locked) */
-  try{const orig=pickStyle;pickStyle=function(){let i=orig.apply(this,arguments);try{if(typeof DUO==='undefined'||(DUO.pre!=='all'&&!(typeof PGRP!=='undefined'&&PGRP[DUO.pre]))||typeof i!=='number')return i;
+  /* (v477) through __ideaPick (199): pickStyle, DUO, PGRP and PDR live inside the idea screen, so the wrap here never took
+     before (pickStyle was not defined out here) */
+  try{if(!window.__ideaPick)throw new Error('the idea screen has no style hook');__ideaPick.wrap((orig,X)=>function(){let i=orig.apply(this,arguments);try{const DUO=X.DUO,PGRP=X.PGRP,PDR=X.PDR;if(!DUO||(DUO.pre!=='all'&&!(PGRP&&PGRP[DUO.pre]))||typeof i!=='number')return i;
       const sc=scores(),nm=k=>STX_PRE[k]&&STX_PRE[k].nm;if((sc[nm(i)]||0)<=-3){const j=orig.apply(this,arguments);if(typeof j==='number')i=j}
       const pool=STX_PRE.map((r,k)=>k).filter(k=>(sc[nm(k)]||0)>0&&(DUO.pre==='all'||PDR[nm(k)]===PGRP[DUO.pre][0])&&k!==(S.dice&&S.dice.si));
-      if(pool.length&&Math.random()<.35){let t=0;pool.forEach(k=>t+=1+sc[nm(k)]);let x=Math.random()*t;for(const k of pool){x-=1+sc[nm(k)];if(x<=0){i=k;break}}}}catch(e){globalThis.__el&&globalThis.__el(e)}return i}}
+      if(pool.length&&Math.random()<.35){let t=0;pool.forEach(k=>t+=1+sc[nm(k)]);let x=Math.random()*t;for(const k of pool){x-=1+sc[nm(k)];if(x<=0){i=k;break}}}}catch(e){globalThis.__el&&globalThis.__el(e)}return i})}
   catch(e){globalThis.__el&&globalThis.__el(e)}
 
   /* the buttons */
@@ -20970,7 +20990,12 @@ pattern is enough. Say what you did with the patterns.
    Thought through: nothing changes until save, and save only adds a library sample (wav, as an import: saved on the device,
    in the cloud library when it is on, sent to the native engine like any sample), so projects, undo and both engines need
    nothing new. Playback in the app goes through the engine's preview (__natPrev), on the web through the page. iPad, Mac and
-   phone: the sheet fills the screen; buttons wrap. ================= */
+   phone: the sheet fills the screen; buttons wrap.
+   (v477) MIDI: "hear notes" listens to the selection (or all) on the device (256zp, Basic Pitch) and shows the notes under the
+   wave, coloured by part (bass, chords, top line), with the chords it hears over them and the key. "write to A–D" puts the
+   chosen part on a synth track, bar 1 → A … bar 4 → D (a shorter loop repeats), on the loop's own 16th grid; it is one undo step
+   (225) and the track is locked when the Starter writes it (as set_notes, 256zb). "save .mid" gives the parts as a MIDI file.
+   An edit of the sound makes the heard notes stale: they are cleared and heard again on request. ================= */
 (()=>{if(typeof SMP==='undefined')return;
   const st=document.createElement('style');st.textContent=`
 #loopEd{position:fixed;inset:0;z-index:120;background:rgba(10,10,10,.72);display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
@@ -20990,6 +21015,11 @@ pattern is enough. Say what you did with the patterns.
 #loopEd button.go{background:#E9C54A;color:#17181A;border-color:#E9C54A}
 #loopEd button:disabled{opacity:.35;cursor:default}
 #loopEd .le-msg{color:#8A8A86;font-size:11px;min-height:14px}
+#loopEd .le-nv{position:relative;height:clamp(110px,20vh,200px);background:#0E0F10;border-radius:12px;overflow:hidden}
+#loopEd .le-nv[hidden],#loopEd .mp[hidden]{display:none}
+#loopEd .le-key{color:#E9C54A;font-size:11px}
+#loopEd .mp{display:contents}
+#loopEd select{width:auto;max-width:22ch;flex:none;font:500 11px var(--f-mono,ui-monospace,monospace);height:32px;padding:0 8px;border-radius:9px;border:1px solid #2C2D2F;background:#1F2022;color:#E8E6DC}
 .lp .ed{height:22px;padding:0 8px;border-radius:99px;font:500 10px var(--f-mono);background:rgba(255,255,255,.07);opacity:.8}
 .lp.empty .ed{display:none}`;document.head.appendChild(st);
   const box=document.createElement('div');box.id='loopEd';box.hidden=true;box.innerHTML=`<div class="le" role="dialog" aria-label="Loop editor">
@@ -21000,9 +21030,13 @@ pattern is enough. Say what you did with the patterns.
   <div class="le-row"><button data-a="play" class="go">play</button><button data-a="keep">keep</button><button data-a="cut">cut</button><button data-a="silence">silence</button><button data-a="rev">reverse</button>
     <button data-a="fin">fade in</button><button data-a="fout">fade out</button><button data-a="down">−1 dB</button><button data-a="up">+1 dB</button>
     <button data-a="undo">undo</button><button data-a="redo">redo</button><button data-a="save" class="go" style="margin-left:auto">save</button></div>
+  <div class="le-row"><span class="lb">MIDI</span><button data-a="hear">hear notes</button><span class="le-key"></span>
+    <span class="mp" hidden><span class="lb" style="margin-left:10px">PART</span><button data-part="all">all</button><button data-part="bass">bass</button><button data-part="chords">chords</button><button data-part="top">top</button>
+    <span class="lb" style="margin-left:10px">TO</span><select class="le-trk" aria-label="Synth track"></select><button data-a="write" class="go">write to A–D</button><button data-a="mid">save .mid</button></span></div>
+  <div class="le-nv" hidden><canvas></canvas></div>
   <div class="le-msg"></div></div>`;document.body.appendChild(box);
   const $q=s=>box.querySelector(s),cv=$q('canvas'),wv=$q('.le-wv');
-  const E={sm:null,slot:-1,ch:null,sr:48000,bpm:120,sel:null,snap:'beat',undo:[],redo:[],ver:0,play:null,drag:null};
+  const E={sm:null,slot:-1,ch:null,sr:48000,bpm:120,sel:null,snap:'beat',undo:[],redo:[],ver:0,play:null,drag:null,H:null,part:'all'};
   const len=()=>E.ch?E.ch[0].length:0,dur=()=>len()/E.sr,beatS=()=>60/E.bpm;
   const say=(m)=>{$q('.le-msg').textContent=m||''};
   const info=()=>{const d=dur(),bars=d/(4*beatS());$q('.inf').textContent=`${(+E.bpm.toFixed(2))} bpm · ${+bars.toFixed(2)} bars · ${d.toFixed(2)} s`+(E.sel?` · selected ${((E.sel[1]-E.sel[0])/beatS()).toFixed(2)} beats`:'')};
@@ -21024,7 +21058,7 @@ pattern is enough. Say what you did with the patterns.
   const up=()=>{if(!E.drag)return;E.drag=null;if(E.sel&&E.sel[1]-E.sel[0]<.005)E.sel=null;draw();info();paintBtns();if(E.play)playStart()};wv.addEventListener('pointerup',up);wv.addEventListener('pointercancel',up);
   /* editing: every change keeps the state before it (undo, at most 8 steps: a long loop is many MB) */
   const copy=()=>({ch:E.ch.map(a=>a.slice()),sel:E.sel&&E.sel.slice()});
-  function change(fn,msg){E.undo.push(copy());if(E.undo.length>8)E.undo.shift();E.redo.length=0;fn();E.ver++;PK=null;draw();info();paintBtns();say(msg||'');if(E.play)playStart()}
+  function change(fn,msg){E.undo.push(copy());if(E.undo.length>8)E.undo.shift();E.redo.length=0;fn();E.ver++;stale();PK=null;draw();info();paintBtns();say(msg||'');if(E.play)playStart()}
   const range=()=>{const n=len();if(!E.sel)return [0,n];return [Math.max(0,Math.round(E.sel[0]*E.sr)),Math.min(n,Math.round(E.sel[1]*E.sr))]};
   const zero=(d,i)=>{const w=Math.round(E.sr*.003);let best=i,bd=1e9;for(let k=Math.max(1,i-w);k<Math.min(d.length-1,i+w);k++)if((d[k-1]<=0&&d[k]>0)||(d[k-1]>=0&&d[k]<0)){const dd=Math.abs(k-i);if(dd<bd){bd=dd;best=k}}return best};
   const fadeEdges=(arr,f)=>{const n=arr.length,k=Math.min(n>>1,Math.round(E.sr*f));for(let i=0;i<k;i++){const g=i/k;arr[i]*=g;arr[n-1-i]*=g}};
@@ -21039,13 +21073,14 @@ pattern is enough. Say what you did with the patterns.
     fout:()=>{const [a,b]=range();change(()=>{E.ch.forEach(d=>{for(let i=a;i<b;i++)d[i]*=(b-i)/Math.max(1,b-a)})},'faded out')},
     up:()=>{const [a,b]=range(),g=Math.pow(10,1/20);change(()=>{E.ch.forEach(d=>{for(let i=a;i<b;i++)d[i]=Math.max(-1,Math.min(1,d[i]*g))})},'+1 dB')},
     down:()=>{const [a,b]=range(),g=Math.pow(10,-1/20);change(()=>{E.ch.forEach(d=>{for(let i=a;i<b;i++)d[i]*=g})},'−1 dB')},
-    undo:()=>{if(!E.undo.length)return;E.redo.push(copy());const s=E.undo.pop();E.ch=s.ch;E.sel=s.sel;E.ver++;PK=null;draw();info();paintBtns();if(E.play)playStart()},
-    redo:()=>{if(!E.redo.length)return;E.undo.push(copy());const s=E.redo.pop();E.ch=s.ch;E.sel=s.sel;E.ver++;PK=null;draw();info();paintBtns();if(E.play)playStart()},
+    undo:()=>{if(!E.undo.length)return;E.redo.push(copy());const s=E.undo.pop();E.ch=s.ch;E.sel=s.sel;E.ver++;stale();PK=null;draw();info();paintBtns();if(E.play)playStart()},
+    redo:()=>{if(!E.redo.length)return;E.undo.push(copy());const s=E.redo.pop();E.ch=s.ch;E.sel=s.sel;E.ver++;stale();PK=null;draw();info();paintBtns();if(E.play)playStart()},
     find:async()=>{if(!(window.__song&&__song.findLoop))return say('loop finding is not available');say('listening…');try{const F=await __song.findLoop(toBuf(),E.bpm);
       if(!F||!(F.bpm>30))return say('no loop found');E.bpm=F.bpm;const end=Math.min(dur(),F.start_s+F.bars*240/F.bpm);E.sel=[F.start_s,end];draw();info();paintBtns();say(`found ${F.bars} bar${F.bars>1?'s':''} at ${+F.bpm.toFixed(2)} bpm · press keep, then save`)}catch(e){say('could not listen: '+(e.message||e))}},
     play:()=>{if(E.play){playStop();paintBtns();return}playStart();paintBtns()},
-    save:()=>save(),close:()=>close()};
-  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!box.contains(b))return;if(b.dataset.snap){E.snap=b.dataset.snap;paintBtns();return}const f=ACT[b.dataset.a];if(f)f()});
+    hear:()=>hear(),write:()=>write(),mid:()=>midFile(),
+    save:()=>saveLoop(),close:()=>close()};
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!box.contains(b))return;if(b.dataset.snap){E.snap=b.dataset.snap;paintBtns();return}if(b.dataset.part){setPart(b.dataset.part);return}const f=ACT[b.dataset.a];if(f)f()});
   function paintBtns(){box.querySelectorAll('[data-snap]').forEach(b=>b.classList.toggle('on',b.dataset.snap===E.snap));const has=!!E.sel;['keep','cut','silence'].forEach(k=>{const b=$q(`[data-a="${k}"]`);if(b)b.disabled=!has});
     $q('[data-a="undo"]').disabled=!E.undo.length;$q('[data-a="redo"]').disabled=!E.redo.length;$q('[data-a="play"]').textContent=E.play?'stop':'play';$q('[data-a="play"]').classList.toggle('on',!!E.play)}
   /* a buffer of the current state (for playing and listening) */
@@ -21064,7 +21099,7 @@ pattern is enough. Say what you did with the patterns.
   function wav16(chs,sr){const n=chs[0].length,c=chs.length,b=new ArrayBuffer(44+n*c*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
     w(0,'RIFF');v.setUint32(4,36+n*c*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,sr,true);v.setUint32(28,sr*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*c*2,true);
     let o=44;for(let i=0;i<n;i++)for(let k=0;k<c;k++){const s=Math.max(-1,Math.min(1,chs[k][i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}return b}
-  async function save(){if(!E.ch)return;playStop();const barN=Math.round(4*beatS()*E.sr),n=len();let bars=n/barN,padded=false,chs=E.ch;
+  async function saveLoop(){if(!E.ch)return;playStop();const barN=Math.round(4*beatS()*E.sr),n=len();let bars=n/barN,padded=false,chs=E.ch;
     if(Math.abs(bars-Math.round(bars))>.01||bars<.99){bars=Math.max(1,Math.ceil(bars-.01));padded=true}else bars=Math.max(1,Math.round(bars));
     const N=bars*barN;chs=E.ch.map(d=>{const o=new Float32Array(N);o.set(d.subarray(0,Math.min(N,d.length)));return o});
     const base=String(E.sm.name||'loop').replace(/ · edit( \d+)?$/,'').replace(/\s+\d{2,3}(\.\d+)?\s*bpm/i,'').replace(/[\/\\:*?"<>|]+/g,' ').trim();
@@ -21077,17 +21112,171 @@ pattern is enough. Say what you did with the patterns.
     say(`saved · ${bars} bar${bars>1?'s':''} at ${Math.round(sm.bpm)} bpm`+(padded?' · filled with silence to whole bars':'')+(E.slot>=0?' · in loop '+(E.slot+1):' · in the library'));toast('saved: '+sm.name)}
   async function open(sm,o){o=o||{};try{initAudio()}catch(e){}const buf=await ensureBuf(sm);if(!buf){toast('the sound is not downloaded yet');return}
     playStop();E.sm=sm;E.slot=o.slot!=null?o.slot:-1;E.sr=buf.sampleRate;E.ch=[...Array(Math.min(2,buf.numberOfChannels)).keys()].map(c=>buf.getChannelData(c).slice());
-    E.bpm=sm.kind==='loop'&&sm.bpm>30?sm.bpm:(typeof S!=='undefined'&&S.bpm)||120;E.sel=null;E.undo=[];E.redo=[];E.ver++;PK=null;
+    E.bpm=sm.kind==='loop'&&sm.bpm>30?sm.bpm:(typeof S!=='undefined'&&S.bpm)||120;E.sel=null;E.undo=[];E.redo=[];E.ver++;PK=null;stale();
     $q('.nm').textContent=sm.name;box.hidden=false;say('drag on the wave to select · snap '+E.snap);requestAnimationFrame(()=>{draw();info();paintBtns()})}
   function close(){playStop();box.hidden=true;E.ch=null;E.undo=[];E.redo=[]}
   box.addEventListener('pointerdown',e=>{if(e.target===box)close()});
   addEventListener('keydown',e=>{if(box.hidden)return;if(e.key==='Escape'){close();e.preventDefault()}else if(e.key===' '&&!(e.target&&/input|textarea/i.test(e.target.tagName))){ACT.play();e.preventDefault();e.stopPropagation()}},true);
   addEventListener('resize',()=>{if(!box.hidden){PK=null;draw()}});
+  /* ---- (v477) MIDI: hear the notes, show them, write them to a synth track or a .mid file ---- */
+  const nv=$q('.le-nv'),nc=nv.querySelector('canvas'),PCOL={bass:'#5FD0C8',chords:'#E9C54A',top:'#F5F5F2'};
+  const PTRK={all:'keys',bass:'bass',chords:'keys',top:'lead'};
+  function stale(){if(!E.H)return;E.H=null;nv.hidden=true;$q('.mp').hidden=true;$q('.le-key').textContent='';$q('[data-a="hear"]').textContent='hear notes'}
+  const partNotes=()=>{const H=E.H;if(!H)return [];return E.part==='all'?H.notes:H.parts[E.part]||[]};
+  function fillTrk(){const sel=$q('.le-trk'),on=typeof trkSyns==='function'?trkSyns():TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel);
+    const want=PTRK[E.part],cur=sel.value;sel.innerHTML=on.map(i=>`<option value="${TRACKS[i].id}">${TRACKS[i].id} · ${TRACKS[i].name}</option>`).join('');
+    sel.value=on.some(i=>TRACKS[i].id===want)?want:on.some(i=>TRACKS[i].id===cur)?cur:(on[0]!=null?TRACKS[on[0]].id:'')}
+  function setPart(p){E.part=p;box.querySelectorAll('[data-part]').forEach(b=>b.classList.toggle('on',b.dataset.part===p));fillTrk();drawNotes();
+    const n=partNotes().length;say(n?`${n} note${n>1?'s':''} in ${p==='all'?'all parts':'the '+p} · write them to a synth track or save a .mid`:'no notes in this part')}
+  function drawNotes(){const H=E.H;if(!H||nv.hidden)return;const r=nv.getBoundingClientRect(),dpr=devicePixelRatio||1,W=Math.max(1,Math.round(r.width*dpr)),Hh=Math.max(1,Math.round(r.height*dpr));
+    if(nc.width!==W||nc.height!==Hh){nc.width=W;nc.height=Hh}const c=nc.getContext('2d');c.clearRect(0,0,W,Hh);const d=dur();if(!d)return;
+    const N=H.notes;if(!N.length)return;let lo=Math.min(...N.map(n=>n.p))-1,hi=Math.max(...N.map(n=>n.p))+1;if(hi-lo<24){const m=(hi+lo)/2;lo=Math.floor(m-12);hi=Math.ceil(m+12)}
+    const top=16*dpr,ph=(Hh-top-4*dpr)/(hi-lo+1),X=t=>(t+H.t0)/d*W,bs=beatS();
+    for(let k=0;k*bs<d;k++){const x=Math.round(k*bs/d*W)+.5;c.fillStyle=k%4===0?'rgba(232,230,220,.16)':'rgba(232,230,220,.05)';c.fillRect(x,0,dpr,Hh)}
+    const inP=new Set(partNotes()),of=n=>H.parts.bass.includes(n)?'bass':H.parts.top.includes(n)?'top':'chords';
+    N.forEach(n=>{const y=top+(hi-n.p)*ph,x0=X(n.s),x1=Math.max(x0+2*dpr,X(n.e));c.globalAlpha=inP.has(n)?.35+.65*Math.min(1,n.v*1.3):.12;c.fillStyle=PCOL[of(n)];c.fillRect(x0,y,x1-x0-dpr,Math.max(dpr,ph-dpr))});
+    c.globalAlpha=1;c.font=`${10*dpr}px ${getComputedStyle(box).getPropertyValue('--f-mono')||'monospace'}`;c.textBaseline='top';
+    let free=-1e9;H.chords.forEach(ch=>{const x=X(ch.t);c.fillStyle='rgba(233,197,74,.5)';c.fillRect(x,0,dpr,top-3*dpr);if(x+3*dpr<free)return;   /* a name that would run into the last one is left out (its line stays) */
+      c.fillStyle='#E9C54A';c.fillText(ch.name,x+3*dpr,2*dpr);free=x+3*dpr+c.measureText(ch.name).width+6*dpr})}
+  async function hear(){if(!E.ch)return;if(!(window.__pitch&&__pitch.read))return say('hearing notes is not available');const b=$q('[data-a="hear"]');b.disabled=true;
+    const [a0,b0]=range(),t0=a0/E.sr,t1=b0/E.sr;try{const R=await __pitch.read(toBuf(),{a:t0,b:t1,bpm:E.bpm,t0:0,end:t1-t0},m=>say(m));
+      E.H=Object.assign(R,{t0,t1,ver:E.ver});nv.hidden=false;$q('.mp').hidden=false;b.textContent='hear again';
+      $q('.le-key').textContent=R.notes.length?`${R.key.name} · ${R.chords.slice(0,8).map(c=>c.name).join(' ')}${R.chords.length>8?' …':''}`:'no notes heard';
+      fillTrk();setPart(E.part);requestAnimationFrame(drawNotes)}catch(e){say('could not hear the notes: '+(e.message||e))}b.disabled=false}
+  /* bar 1 → A … bar 4 → D; a loop of 1 or 2 bars repeats over the four */
+  function write(){const H=E.H;if(!H)return;const id=$q('.le-trk').value,ti=TRACKS.findIndex(t=>t.id===id);if(ti<0||!TRACKS[ti].mel)return say('pick a synth track');
+    const st=__pitch.toSteps(partNotes(),{bpm:E.bpm,t0:0});if(!st.length)return say('no notes to write');
+    const nBars=Math.max(1,Math.min(4,Math.ceil((H.t1-H.t0)/(4*beatS())-.02)));
+    try{window.__undoTouch&&window.__undoTouch()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    if(!S.roll)S.roll=[{},{},{},{}];
+    for(let pi=0;pi<4;pi++){const src=pi%nBars;if(!S.roll[pi])S.roll[pi]={};
+      S.roll[pi][id]=st.filter(x=>x.bar===src).slice(0,128).map(x=>({s:x.s,l:Math.max(.25,Math.min(x.l,16-x.s)),n:Math.max(12,Math.min(108,x.n)),v:x.v}));try{syncCells(pi,ti)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    /* the Starter writes keys / lead / bass / pad (181): lock the track so it leaves these notes alone */
+    let lk='';try{const P=stx(),ly=Object.keys(STX_LTRK).find(k=>STX_LTRK[k]===id);if(P.on&&ly&&P.lay&&P.lay[ly]&&!(S.lock&&S.lock[id])){if(!S.lock)S.lock={};S.lock[id]=1;lk=' · locked so the Starter leaves it'}}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    const more=Math.ceil((H.t1-H.t0)/(4*beatS())-.02)>4;
+    say(`written to ${id} · A–D${nBars<4?' (the '+nBars+'-bar loop repeats)':''}${more?' · the first 4 bars':''}${lk}`+(Math.abs((S.bpm||120)-E.bpm)>.5?` · the project plays at ${Math.round(S.bpm)} bpm, the loop is ${Math.round(E.bpm)}`:''));toast('notes → '+id)}
+  async function midFile(){const H=E.H;if(!H)return;const parts=E.part==='all'?H.parts:{[E.part]:H.parts[E.part]||[]};const nmB=String(E.sm&&E.sm.name||'loop').replace(/[\/\\:*?"<>|]+/g,' ').trim();
+    const data=__pitch.midiFile(parts,E.bpm,nmB);if(!data)return say('MIDI export is missing');await saveBlob(new Blob([data],{type:'audio/midi'}),`${nmB} · ${E.part} · ${Math.round(E.bpm)}bpm.mid`)}
+  addEventListener('resize',()=>{if(!box.hidden&&E.H)drawNotes()});
   window.openLoopEditor=open;
   /* the loop slots: an edit button on each row that holds a sound */
   const addEd=()=>{document.querySelectorAll('.lp').forEach((row,k)=>{if(row.querySelector('.ed'))return;const x=row.querySelector('.x');if(!x)return;const b=document.createElement('button');b.className='ed';b.textContent='edit';b.title='Open the loop in the loop editor';
     b.onclick=ev=>{ev.stopPropagation();const L=S.loops[k],sm=L&&L.sid&&SMP.get(L.sid);if(sm)open(sm,{slot:k})};x.before(b)})};
   try{const _b=buildLoops;buildLoops=function(){_b.apply(this,arguments);addEd()}}catch(e){globalThis.__el&&globalThis.__el(e)}addEd()})();
+/* ================= (v477) hear notes: audio to MIDI and chords, free and on the device =================
+   A sound (a loop, a stem, a song, a selection in the loop editor) is played into Spotify's Basic Pitch (stems/seqpitch.js, a
+   small worker: the 230 kB model ships with the app, the runtime is the one the stems already use) and comes back as the notes
+   it hears, polyphonic, with start, end, pitch and strength. From the notes:
+   - chords: per beat the notes that sound (time × strength), matched against 16 chord kinds on all 12 roots, the lowest note
+     for the root (or a slash chord), extensions only when they are really there; Viterbi so a chord does not flicker, then
+     merged into chord changes. Much sharper than the chroma (256j / 256zc) on pads, pianos and stacks.
+   - the key: Krumhansl's profiles on the notes (time-weighted), the bass counting extra.
+   - parts: the bass (the lowest notes, under E3), the top line (the highest note over the chord notes with it, or a lone high
+     note) and the chords.
+   - steps: notes on the 16th grid of the sound's tempo, bar by bar (what S.roll holds), for writing into a synth track.
+   Thought through before building:
+   - only reads audio (ensureBuf); nothing in the project changes here. Writing notes is the loop editor's "midi" panel and the
+     assistant (both go through pushHist / undo and syncCells as any note edit); the Starter gets chords through
+     __keyFromLoop (its own undo, stxHistPush). Saved projects hold the result as ordinary notes and chords, nothing new.
+   - native engine: nothing to port, the result is notes the engine already plays (NATIVE.md notes it).
+   - the model is Apache-2.0 (Spotify), bundled with its LICENSE; no network, no credits. The first use loads the runtime
+     (the same 24 MB wasm as stems, from the app itself), then it stays loaded.
+   - one sound at a time; results are kept per sound (id) for the session, so the editor, the Starter and the assistant share them.
+   ================= */
+(()=>{
+  const NN=typeof STX_NN!=='undefined'?STX_NN:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const nm=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1);
+  let W=null,wReady=null,wId=0;const wait=new Map();
+  function worker(onInfo){if(wReady)return wReady;
+    wReady=new Promise((res,rej)=>{let w;try{w=new Worker('stems/seqpitch.js')}catch(e){wReady=null;rej(new Error('hearing notes is not available here'));return}W=w;
+      w.onmessage=e=>{const m=e.data;if(m.type==='ready')res(true);else if(m.type==='error'&&m.cmd==='init'){wReady=null;try{w.terminate()}catch(x){}W=null;rej(new Error(m.message))}
+        else{const h=wait.get(m.id);if(h)h(m)}};
+      w.onerror=e=>{wReady=null;W=null;rej(new Error('the note worker stopped'+(e&&e.message?': '+e.message:'')))};
+      onInfo&&onInfo('loading the note model');w.postMessage({cmd:'init',base:String(location.href).replace(/[^/]*$/,'')+'stems/'})});return wReady}
+  /* mono at 22050 Hz (the model's rate), a .. b seconds of the buffer, through the browser's own resampler */
+  async function mono22(buf,a,b){a=Math.max(0,a||0);b=Math.min(buf.duration,b==null?buf.duration:b);const n=Math.max(1,Math.ceil((b-a)*22050));
+    const oc=new OfflineAudioContext(1,n,22050),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0,a,b-a);const r=await oc.startRendering();return r.getChannelData(0).slice()}
+  const cache=new Map();
+  /* the notes of a sound: [{s,e,p,v}] in seconds from the start of the sound (or of a .. b) */
+  async function notes(src,o,onInfo){o=o||{};const sm=src&&src.getChannelData?null:src,buf=sm?await ensureBuf(sm):src;if(!buf)throw new Error('the sound could not be read');
+    const key=sm&&o.a==null&&o.b==null?sm.id+'|'+(o.clean===false?0:1):null;if(key&&cache.has(key))return cache.get(key);
+    await worker(onInfo);const x=await mono22(buf,o.a,o.b);
+    const r=await new Promise((res,rej)=>{const id=++wId;wait.set(id,m=>{if(m.type==='prog')onInfo&&onInfo('hearing notes '+Math.round(m.p*100)+' %');else{wait.delete(id);m.type==='done'?res(m.notes):rej(new Error(m.message))}});
+      W.postMessage({cmd:'notes',id,x,o:{clean:o.clean!==false}},[x.buffer])});
+    if(key){cache.set(key,r);if(cache.size>12)cache.delete(cache.keys().next().value)}return r}
+
+  /* ---- chords from notes ---- */
+  const Q=typeof STX_Q!=='undefined'?STX_Q:{'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],sus2:[0,2,7],sus4:[0,5,7]};
+  const QN=typeof STX_QN!=='undefined'?STX_QN:{};
+  /* the kinds it may hear, with what each extra note costs (a plain triad wins unless the extra notes really sound) */
+  const KINDS=[['',0],['m',0],['7',.05],['maj7',.05],['m7',.05],['sus2',.09],['sus4',.09],['dim',.1],['m7b5',.1],['6',.1],['m6',.1],['add9',.08],['madd9',.08],['9',.1],['m9',.1],['maj9',.1]].filter(([q])=>Q[q]);
+  const PCS=KINDS.map(([q,c])=>({q,c,pc:[...new Set(Q[q].map(i=>i%12))]}));
+  /* time × strength per pitch class in [a, b), and the lowest note there */
+  function weights(N,a,b){const w=new Float64Array(12),lo=new Float64Array(12);const on=N.filter(n=>n.e>a&&n.s<b);
+    on.forEach(n=>{const d=Math.min(b,n.e)-Math.max(a,n.s);if(d<=0)return;w[n.p%12]+=d*n.v});
+    /* the bass: at a few points in the stretch, the lowest note that sounds */
+    for(let k=0;k<4;k++){const t=a+(k+.5)*(b-a)/4;let L=null;on.forEach(n=>{if(n.s<=t&&n.e>t&&(!L||n.p<L.p))L=n});if(L)lo[L.p%12]+=(L.p<55?1:.5)*L.v}
+    return {w,lo}}
+  function score(W,r,K){const {w,lo}=W;let tot=0,mx=0;for(let i=0;i<12;i++){tot+=w[i];if(w[i]>mx)mx=w[i]}if(tot<=0)return -9;
+    const inC=new Set(K.pc.map(i=>(r+i)%12));let v=0;
+    K.pc.forEach((i,j)=>{const x=w[(r+i)%12];v+=x*(j<3?1:.85);if(x<.2*mx)v-=.22*tot*(i===0?1.4:1)});
+    for(let pc=0;pc<12;pc++)if(!inC.has(pc))v-=1.1*w[pc];
+    let lt=0;for(let i=0;i<12;i++)lt+=lo[i];if(lt>0){v+=.35*tot*lo[r]/lt;let other=0;for(let i=0;i<12;i++)if(!inC.has(i))other+=lo[i];v-=.25*tot*other/lt}
+    return v/tot-K.c}
+  /* chords over a beat grid (bpm, t0 = the first downbeat); returns the changes: [{t, d, r, q, bass, name, bar, beat}] */
+  function chords(N,o){o=o||{};const bpm=o.bpm||120,bs=60/bpm,t0=o.t0||0,end=o.end!=null?o.end:Math.max(0,...N.map(n=>n.e));
+    /* the top line (the melody) says less about the chord than the notes under it */
+    const P=split(N),top=new Set(P.top),NW=N.map(n=>top.has(n)?Object.assign({},n,{v:n.v*.35}):n);
+    const nB=Math.max(1,Math.ceil((end-t0)/bs-.01)),seg=[];for(let k=0;k<nB;k++)seg.push(weights(NW,t0+k*bs,t0+(k+1)*bs));
+    const C=[];for(let r=0;r<12;r++)PCS.forEach(K=>C.push({r,K}));const nc=C.length,SW=.32;
+    /* Viterbi: the score of each chord per beat, a cost for changing; a beat with nothing in it keeps what was there */
+    let prev=new Float64Array(nc),back=[];
+    for(let k=0;k<nB;k++){const sc=C.map(c=>score(seg[k],c.r,c.K)),empty=sc[0]===-9,cur=new Float64Array(nc),bk=new Int32Array(nc);
+      let bi=0;for(let j=1;j<nc;j++)if(prev[j]>prev[bi])bi=j;
+      /* chords change most often on the bar, then on its middle, seldom on beats 2 and 4 */const sk=SW*(k%4===0?.55:k%4===2?.85:1.5);
+      for(let j=0;j<nc;j++){const stay=prev[j],sw=prev[bi]-sk;if(stay>=sw){cur[j]=stay;bk[j]=j}else{cur[j]=sw;bk[j]=bi}cur[j]+=empty?0:sc[j]}
+      back.push(bk);prev=cur}
+    let j=0;for(let i=1;i<nc;i++)if(prev[i]>prev[j])j=i;const path=new Array(nB);for(let k=nB-1;k>=0;k--){path[k]=j;j=back[k][j]}
+    const out=[];path.forEach((ci,k)=>{const last=out[out.length-1];if(last&&last.ci===ci){last.d+=bs;last.n++}else out.push({ci,t:t0+k*bs,d:bs,k,n:1})});
+    /* G then Gmaj9 is one G chord heard twice: neighbours on the same root and of the same family join (the longer names it) */
+    const fam=q=>/^m(?!aj)/.test(q)?'m':q==='dim'||q==='m7b5'?'d':/sus/.test(q)?'s':'M';
+    for(let i=out.length-1;i>0;i--){const a=out[i-1],b=out[i],A=C[a.ci],B=C[b.ci];if(A.r===B.r&&fam(A.K.q)===fam(B.K.q)){if(b.n>a.n)a.ci=b.ci;a.d+=b.d;a.n+=b.n;out.splice(i,1)}}
+    return out.map(x=>{const {r,K}=C[x.ci];let lo=new Float64Array(12);for(let k=x.k;k<x.k+x.n;k++)for(let i=0;i<12;i++)lo[i]+=seg[k].lo[i];
+      let b=r,bv=-1;for(let i=0;i<12;i++)if(lo[i]>bv){bv=lo[i];b=i}const inC=K.pc.some(i=>(r+i)%12===b),slash=inC&&b!==r&&lo[b]>1.5*lo[r];
+      return {t:+x.t.toFixed(4),d:+x.d.toFixed(4),bar:Math.floor(x.k/4)+1,beat:x.k%4+1,beats:x.n,r,q:K.q,bass:slash?b:r,name:NN[r]+(QN[K.q]??K.q)+(slash?'/'+NN[b]:'')}})}
+  /* the key: Krumhansl–Kessler on the time-weighted notes, the bass counting extra */
+  const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  function corr(c,P,r){let sa=0,sb=0;for(let i=0;i<12;i++){sa+=c[(i+r)%12];sb+=P[i]}sa/=12;sb/=12;let n=0,da=0,db=0;for(let i=0;i<12;i++){const x=c[(i+r)%12]-sa,y=P[i]-sb;n+=x*y;da+=x*x;db+=y*y}return n/Math.sqrt(da*db||1)}
+  function key(N,ch){const c=new Float64Array(12);N.forEach(n=>{c[n.p%12]+=(n.e-n.s)*n.v*(n.p<55?1.5:1)});let best={root:0,mode:'moll',v:-9};
+    for(let r=0;r<12;r++){const a=corr(c,KMAJ,r),m=corr(c,KMIN,r);if(a>best.v)best={root:r,mode:'dur',v:a};if(m>best.v)best={root:r,mode:'moll',v:m}}
+    /* major and its relative minor share their notes: the first chord says which is home */
+    if(ch&&ch.length){const f=ch[0];if(best.mode==='dur'&&f.r===(best.root+9)%12&&/^m/.test(f.q))best={root:f.r,mode:'moll',v:best.v};
+      else if(best.mode==='moll'&&f.r===(best.root+3)%12&&!/^m/.test(f.q)&&f.q!=='dim')best={root:f.r,mode:'dur',v:best.v}}
+    return {root:best.root,mode:best.mode,name:NN[best.root]+(best.mode==='moll'?' minor':' major'),conf:+best.v.toFixed(3)}}
+  /* parts: bass (the lowest notes under E3), top (from C4: 3+ semitones over the chord notes with it, or alone and 5+ over their middle), chords (the rest) */
+  function split(N){const bass=[],top=[],rest=[];const up=N.filter(n=>n.p>=52).map(n=>n.p).sort((a,b)=>a-b),M=up.length?up[up.length>>1]:64;
+    N.forEach(n=>{const at=N.filter(m=>m!==n&&m.s<=n.s+.03&&m.e>n.s+.03),mid=at.filter(m=>m.p>=52);
+      if(n.p<52&&!at.some(m=>m.p<n.p))bass.push(n);
+      /* the top line: over the chord notes that sound with it, or alone and high (a broken chord in the middle stays chords) */
+      else if(n.p>=60&&mid.length&&mid.every(m=>m.p<=n.p-3))top.push(n);
+      else if(n.p>=60&&!mid.length&&n.p>=M+5)top.push(n);
+      else rest.push(n)});
+    return {bass,chords:rest,top}}
+  /* steps: bar by bar on the 16th grid (q '16' snaps starts and lengths to 16ths, 'off' keeps 1/64 steps) */
+  function toSteps(N,o){o=o||{};const st=60/(o.bpm||120)/4,t0=o.t0||0,q=o.q==='off'?.25:1,out=[];
+    N.forEach(n=>{let s=Math.round((n.s-t0)/st/q)*q;if(s<0)return;let l=Math.max(q,Math.round((n.e-n.s)/st/q)*q);if(q===1&&l<1)l=1;
+      const bar=Math.floor(s/16);out.push({bar,s:+(s-bar*16).toFixed(2),l:Math.min(16,+l.toFixed(2)),n:n.p,v:Math.max(.3,Math.min(1,+(.35+n.v*.9).toFixed(2)))})});
+    /* the same pitch twice on one step (a note heard as two) is one note */
+    const seen=new Set();return out.filter(x=>{const k=x.bar+'|'+x.s+'|'+x.n;if(seen.has(k))return false;seen.add(k);return true})}
+  /* everything about a sound at once (the editor, the Starter and the assistant use this) */
+  async function read(src,o,onInfo){o=o||{};const N=await notes(src,o,onInfo);const ch=chords(N,{bpm:o.bpm,t0:o.t0||0,end:o.end});
+    return {notes:N,chords:ch,key:key(N,ch),parts:split(N)}}
+  /* a standard MIDI file of notes (in seconds), one track per part */
+  function midiFile(parts,bpm,name){if(typeof midiSMF!=='function')return null;const st=60/bpm/4;
+    return midiSMF(Object.entries(parts).filter(([,N])=>N.length).map(([k,N],i)=>({name:k,ch:i,notes:N.map(n=>({t:n.s/st,d:(n.e-n.s)/st,n:n.p,v:n.v}))})),bpm,name)}
+  window.__pitch={notes,chords,key,split,toSteps,read,midiFile,nm};
+})();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
 (()=>{const mk=()=>{if(!mxEl||mxEl.querySelector('.ms.bus'))return;const master=mxEl.querySelector('.ms.master');if(!master)return;

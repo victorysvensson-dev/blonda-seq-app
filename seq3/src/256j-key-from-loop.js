@@ -3,7 +3,8 @@
    against Krumhansl's key profiles), and one per bar (4 or 8 parts) gives the chord, picked from the key's own chords
    (minor: i m7 · III maj7 · iv m7 · v m7 · VI maj7 · VII 7; major: I maj7 · ii m7 · iii m7 · IV maj7 · V 7 · vi m7), the
    low notes counting extra for the root. The Starter gets the key, the scale and the chords as its own progression, so the
-   synths that follow it ("patterns follow") play in the same key and on the same chords. Undo in the Starter brings back the old. ================= */
+   synths that follow it ("patterns follow") play in the same key and on the same chords. Undo in the Starter brings back the old.
+   (v477) The notes are heard first (256zp): the chords are then any kind on any root, as played; the chroma is the fallback. ================= */
 (()=>{
   const NN=typeof STX_NN!=='undefined'?STX_NN:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   /* radix-2 FFT, in place */
@@ -48,9 +49,15 @@
   /* into the Starter */
   /* L = the loop slot it plays in: its transpose (tr) and, when the pitch is not locked to the tempo, the tempo change move the key that is heard */
   function shiftOf(L,sm){if(!L)return 0;let st=L.tr||0;if(typeof loopLocked==='function'&&!loopLocked(L)&&sm.bpm)st+=12*Math.log2((S.bpm||120)/sm.bpm);return Math.round(st)}
-  function apply(sm,L){const A0=analyze(sm);if(!A0){toast('The loop could not be read');return null}
+  /* (v477) first by the notes themselves (256zp, Basic Pitch on the device): any chord kind on any root, as heard; the chroma
+     below is the fallback when the note model cannot run. One chord per part (4 or 8, as before): the one that sounds longest. */
+  async function fromNotes(sm){if(!(window.__pitch&&__pitch.read)||!sm.buf)return null;const b=sm.buf,dur=b.duration,bars=Math.max(1,sm.bars||Math.round(dur*(S.bpm||120)/240)||1),bpm=sm.bpm>30?sm.bpm:240*bars/dur;
+    const R=await __pitch.read(sm,{bpm});if(!R||R.notes.length<4||!R.chords.length)return null;const use=Math.min(bars,8)*(dur/bars),n=bars>=8?8:4,seg=use/n;
+    const ch=[];for(let i=0;i<n;i++){const a=i*seg,e=(i+1)*seg;let best=null,bv=0;R.chords.forEach(c=>{const o=Math.min(e,c.t+c.d)-Math.max(a,c.t);if(o>bv){bv=o;best=c}});ch.push(best?[((best.r-R.key.root)%12+12)%12,best.q]:(ch[ch.length-1]||[0,R.key.mode==='moll'?'m':'']).slice())}
+    return {root:R.key.root,mode:R.key.mode,ch,names:ch.map(([d,q])=>NN[(R.key.root+d)%12]+((typeof STX_QN!=='undefined'?STX_QN[q]:null)??q)),conf:R.key.conf,clear:true,by:'notes'}}
+  async function apply(sm,L){let A0=null;try{A0=await fromNotes(sm)}catch(e){globalThis.__el&&globalThis.__el(e)}if(!A0)A0=analyze(sm);if(!A0){toast('The loop could not be read');return null}
     if(!A0.clear){toast('No clear key in '+sm.name+' · sounds like drums · the Starter is unchanged');return null}
-    const sh=((shiftOf(L,sm)%12)+12)%12,A=Object.assign({},A0,{root:(A0.root+sh)%12});A.names=A.ch.map(([d,q])=>NN[(A.root+d)%12]+q);
+    const sh=((shiftOf(L,sm)%12)+12)%12,A=Object.assign({},A0,{root:(A0.root+sh)%12});A.names=A.ch.map(([d,q])=>NN[(A.root+d)%12]+((typeof STX_QN!=='undefined'?STX_QN[q]:null)??q));
     const P=stx();try{if(typeof stxHistPush==='function')stxHistPush()}catch(e){globalThis.__el&&globalThis.__el(e)}
     P.root=A.root;P.mode=A.mode;P.prog=0;P.src='starter';P.custom={mode:A.mode,ch:A.ch.map(e=>e.slice()),nm:'from loop'};
     if(window.__stxCommit)window.__stxCommit(true);else{save();if(STX.E)STX.E.apply(P)}
