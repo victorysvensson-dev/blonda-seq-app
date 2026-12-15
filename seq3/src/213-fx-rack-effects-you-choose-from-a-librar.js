@@ -28,9 +28,15 @@
 (()=>{const fxBox=document.querySelector('.card.master .m2-fx'),grid=fxBox&&fxBox.querySelector('.ptiles');if(!fxBox||!grid)return;
   const SYNC_LFO=['off','1/4','1/8','1/8t','1/16'],SYNC_DLY=['off','1/16','1/8t','1/8','1/8d','1/4t','1/4','1/4d','1/2'];
   const P=(k,l,min,max,def,o)=>Object.assign({k,l,min,max,def},o||{});
-  const CAT={mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},chr:{n:'character',c:'#E88FB8'},flt:{n:'filter',c:'#EED27A'},mst:{n:'mastering',c:'#F2C318'}};
+  const CAT={eq:{n:'eq · filter',c:'#8FD3E8'},mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},chr:{n:'character',c:'#E88FB8'},flt:{n:'filter',c:'#EED27A'},mst:{n:'mastering',c:'#F2C318'}};
   const MIX=(d)=>P('mix','mix',0,1,d,{u:'%'});
   const DEFS={
+    /* (v476) the plain tools, always in the list (worklet 212, C++ bfx.cpp) */
+    eq:{n:'EQ',cat:'eq',ps:[P('lf','low',30,500,100,{log:1,u:'Hz'}),P('lg','low gain',-15,15,0,{u:'dB'}),P('lmf','low mid',100,2000,400,{log:1,u:'Hz'}),P('lmg','low mid gain',-15,15,0,{u:'dB'}),
+      P('hmf','high mid',800,8000,2500,{log:1,u:'Hz'}),P('hmg','high mid gain',-15,15,0,{u:'dB'}),P('q','width (Q)',.3,4,.9,{log:1}),P('hf','high',2000,16000,8000,{log:1,u:'Hz'}),P('hg','high gain',-15,15,0,{u:'dB'}),P('out','output',-12,12,0,{u:'dB'})]},
+    djeq:{n:'DJ EQ',cat:'eq',ps:[P('low','low',-1,1,0,{u:'dj'}),P('mid','mid',-1,1,0,{u:'dj'}),P('high','high',-1,1,0,{u:'dj'})]},   /* as a DJ mixer: the middle is 0 dB, left down to kill, right +6 dB */
+    hpf:{n:'High pass',cat:'eq',ps:[P('freq','cutoff',20,2000,120,{log:1,u:'Hz'}),P('reso','resonance',0,1,0,{u:'%'}),P('slope','slope',0,1,1,{opts:['12 dB','24 dB']})]},
+    lpf:{n:'Low pass',cat:'eq',ps:[P('freq','cutoff',200,20000,6000,{log:1,u:'Hz'}),P('reso','resonance',0,1,0,{u:'%'}),P('slope','slope',0,1,1,{opts:['12 dB','24 dB']})]},
     chorus:{n:'Chorus',cat:'mod',ps:[P('rate','rate',.05,5,.6,{log:1,u:'Hz'}),P('depth','depth',0,1,.4,{u:'%'}),P('delay','delay',5,30,12,{u:'ms'}),P('voices','voices',1,4,3,{int:1}),P('width','width',0,1,.8,{u:'%'}),MIX(.5)]},
     flanger:{n:'Flanger',cat:'mod',ps:[P('rate','rate',.02,4,.25,{log:1,u:'Hz'}),P('depth','depth',0,1,.7,{u:'%'}),P('manual','manual',.1,5,1,{log:1,u:'ms'}),P('feedback','feedback',-.95,.95,.55,{u:'%'}),P('stereo','stereo',0,180,90,{u:'°',int:1}),MIX(.5)]},
     phaser:{n:'Phaser',cat:'mod',ps:[P('rate','rate',.03,5,.35,{log:1,u:'Hz'}),P('depth','depth',0,1,.7,{u:'%'}),P('center','center',100,4000,700,{log:1,u:'Hz'}),P('feedback','feedback',0,.9,.45,{u:'%'}),P('stages','stages',4,12,6,{int:1,step:2}),P('stereo','stereo',0,180,90,{u:'°',int:1}),MIX(.5)]},
@@ -64,7 +70,7 @@
       P('f3','high',2000,16000,4500,{log:1,u:'Hz'}),P('g3','high range',-12,12,-4,{u:'dB'}),P('thresh','threshold',-60,0,-30,{u:'dB'}),P('speed','speed',0,1,.5,{u:'%'}),MIX(1)]},
     deess:{n:'De-esser',cat:'mst',ps:[P('freq','freq',3000,12000,6500,{log:1,u:'Hz'}),P('thresh','threshold',-60,0,-32,{u:'dB'}),P('range','range',0,18,8,{u:'dB'}),P('delta','listen',0,1,0,{opts:['off','on']}),MIX(1)]},
     clipper:{n:'Clipper',cat:'mst',ps:[P('drive','drive',0,18,3,{u:'dB'}),P('ceiling','ceiling',-6,0,-1,{u:'dB'}),P('soft','soft',0,1,.5,{u:'%'}),MIX(1)]}};
-  const ORDER=['chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','butter','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
+  const ORDER=['eq','djeq','hpf','lpf','chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','butter','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
   const MAX=8;
   const R=()=>{if(!Array.isArray(S.master.rack))S.master.rack=[];return S.master.rack};
   const defP=t=>{const o={};DEFS[t].ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,DEFS[t].init||{})};   /* (v426) init: where a new one starts, when that differs from the knob's default (which old saved effects keep) */
@@ -119,7 +125,7 @@
   window.__mrack={DEFS,list:()=>R(),sendP,meter:id=>{const n=NODES.get(id);return n&&n.m||null},send:(e,p)=>{const n=NODES.get(e.id);if(!n)return;if(n.nat){natSet(n,Object.assign({},e,{p}));return}n.w.port.postMessage({p})}};
   const changed=(e,struct,tg)=>{tg=tg||'m';if(struct||sk(tg)!==lastS[tg])rebuild(tg);else if(e)sendP(e);save();paint()};
   /* ---------- value formatting / mapping ---------- */
-  const fmt=(q,v)=>{if(q.opts)return {n:q.opts[Math.round(v)]||'–',u:''};if(q.u==='%')return {n:String(Math.round(v*100)),u:'%'};
+  const fmt=(q,v)=>{if(q.opts)return {n:q.opts[Math.round(v)]||'–',u:''};if(q.u==='dj'){if(v<=-.99)return {n:'kill',u:''};const d=v<0?-40*v*v:6*v;return {n:(Math.abs(d)<.05?0:d).toFixed(1),u:'dB'}}if(q.u==='%')return {n:String(Math.round(v*100)),u:'%'};
     if(q.u==='s'&&v<1)return {n:String(Math.round(v*1000)),u:'ms'};if(q.u==='Hz'&&v>=1000)return {n:(v/1000).toFixed(v>=10000?1:2).replace(/\.?0+$/,''),u:'kHz'};
     if(q.int)return {n:String(Math.round(v)),u:q.u||''};return {n:v<10?v.toFixed(2).replace(/0$/,''):v<100?v.toFixed(1):String(Math.round(v)),u:q.u||''}};
   const toN=(q,v)=>q.log?Math.log(v/q.min)/Math.log(q.max/q.min):(v-q.min)/(q.max-q.min);

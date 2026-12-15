@@ -13,11 +13,11 @@ constexpr double kPi = 3.14159265358979323846, TAU = 2 * kPi;
 
 const char* kTypeNames[FxTypes] = {"chorus", "flanger", "phaser", "tremolo", "autopan", "vibrato", "rotary", "plate", "hall", "room", "spring", "shimmer",
                                    "pingpong", "tapeecho", "overdrive", "distortion", "fuzz", "autowah", "autofilter", "ringmod",
-                                   "calm", "dyneq", "deess", "clipper", "tape", "crush", "lofi", "punch", "drumbus", "grain", "butter"};
+                                   "calm", "dyneq", "deess", "clipper", "tape", "crush", "lofi", "punch", "drumbus", "grain", "butter", "eq", "djeq", "hpf", "lpf"};
 const char* kKeyNames[FkKeys] = {"rate", "depth", "delay", "voices", "width", "mix", "manual", "feedback", "stereo", "center", "stages", "sync", "shape", "speed",
                                  "drive", "decay", "predelay", "size", "damp", "tone", "mod", "lowcut", "early", "tension", "drip", "shimmer", "time", "wow",
                                  "level", "sens", "freq", "range", "reso", "mode", "type", "drift",
-                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze", "age", "bump", "amount", "shack"};
+                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze", "age", "bump", "amount", "shack", "lf", "lg", "lmf", "lmg", "hmf", "hmg", "q", "hf", "hg", "out", "low", "mid", "high", "slope"};
 // the page's DEFS: knob, default, discrete (opts / int)
 struct KD { int k; float d; bool disc; };
 struct TD { int n; KD ps[12]; };
@@ -53,6 +53,10 @@ const TD kDefs[FxTypes] = {
     {6, {{FkBoom, .3f, 0}, {FkPunch, .4f, 0}, {FkCrunch, .2f, 0}, {FkAir, .25f, 0}, {FkGlue, .3f, 0}, {FkMix, 1, 0}}},                  // (v425) drum bus
     {7, {{FkSize, 120, 0}, {FkDensity, 15, 0}, {FkSpread, .4f, 0}, {FkPitch, 0, 1}, {FkDrift, .1f, 0}, {FkFreeze, 0, 1}, {FkMix, .5f, 0}}},   // (v425) grain
     {9, {{FkAmount, .5f, 0}, {FkBoom, .4f, 0}, {FkShack, .25f, 0}, {FkPunch, .45f, 0}, {FkSustain, .2f, 0}, {FkDrive, .3f, 0}, {FkGlue, .4f, 0}, {FkAir, .3f, 0}, {FkMix, 1, 0}}},   // (v464) butter
+    {10, {{FkLf, 100, 0}, {FkLg, 0, 0}, {FkLmf, 400, 0}, {FkLmg, 0, 0}, {FkHmf, 2500, 0}, {FkHmg, 0, 0}, {FkQ, .9f, 0}, {FkHf, 8000, 0}, {FkHg, 0, 0}, {FkOut, 0, 0}}},   // (v476) eq
+    {3, {{FkLow, 0, 0}, {FkMid, 0, 0}, {FkHigh, 0, 0}}},                                                                                // (v476) dj eq
+    {3, {{FkFreq, 120, 0}, {FkReso, 0, 0}, {FkSlope, 1, 1}}},                                                                          // (v476) high pass
+    {3, {{FkFreq, 6000, 0}, {FkReso, 0, 0}, {FkSlope, 1, 1}}},                                                                         // (v476) low pass
 };
 const KD* kdOf(int t, int k) { if (t < 0 || t >= FxTypes) return nullptr; for (int i = 0; i < kDefs[t].n; ++i) if (kDefs[t].ps[i].k == k) return &kDefs[t].ps[i]; return nullptr; }
 
@@ -158,6 +162,7 @@ struct Fx::Impl {
     double q1 = 0, q2 = 0; uint32_t rs = 0; double hp1[2] = {}, ck = 0, ckl = 0;
     double ef = 0, es = 0, lo[2] = {}, lf = 0, lsv = 0, sp = 0; int arm = 1; SVF slx[2], shx[2]; double dcb[2] = {}, ce = 0;
     SVF snx[2], sdx; double he = 0, ei = 0, eo = 0, mg = 1;   // (v464) butter: the shack noise filters, its detector, the level match
+    SVF eqf[2][9];   // (v476) eq / dj eq / high and low pass: up to nine filters per side (dj eq)
     struct Gr { int on = 0; double pos = 0, r = 1; int N = 1, k = 0; double gl = 1, gr = 1; } gv[24]; double W = 0, cd = 0;
     inline double rng() { uint32_t r = rs; r ^= r << 13; r ^= r >> 17; r ^= r << 5; rs = r; return r / 4294967296.0; }
     // (v426) tape: head bump, drift (a slow random wander) and dropouts, with their own random numbers (the page's this.r2)
@@ -170,7 +175,7 @@ struct Fx::Impl {
         for (auto& d : dl) d.clear(); ph = ph2 = 0; f2[0] = f2[1] = 0; lp2[0] = lp2[1] = hp2[0] = hp2[1] = 0; std::memset(xp, 0, sizeof xp); std::memset(yp, 0, sizeof yp); fb2[0] = fb2[1] = 0;
         for (int b = 0; b < 16; ++b) { dv[b] = bL[b] = bR[b] = SVF{}; de[b] = 0; dg[b] = 1; dG[b] = (float)svfG(300 * std::pow(40.0, b / 15.0), SR); }
         sv[0] = sv[1] = SVF{}; ts[0] = ts[1] = ts[2] = ts[3] = 0; cn = 0; hl = hr = 0;
-        q1 = q2 = 0; rs = type == FxTape ? 22222 : type == FxLofi ? 33333 : type == FxButter ? 66666 : 44444; hp1[0] = hp1[1] = 0; ck = ckl = 0; ef = es = 0; lo[0] = lo[1] = 0; lf = lsv = sp = 0; arm = 1;
+        for (auto& side : eqf) for (auto& f : side) f = SVF{}; q1 = q2 = 0; rs = type == FxTape ? 22222 : type == FxLofi ? 33333 : type == FxButter ? 66666 : 44444; hp1[0] = hp1[1] = 0; ck = ckl = 0; ef = es = 0; lo[0] = lo[1] = 0; lf = lsv = sp = 0; arm = 1;
         slx[0] = slx[1] = shx[0] = shx[1] = SVF{}; dcb[0] = dcb[1] = 0; ce = 0; snx[0] = snx[1] = sdx = SVF{}; he = ei = eo = 0; mg = 1; for (auto& g : gv) g = Gr{}; W = 0; cd = 0;
         tb[0] = tb[1] = tb[2] = tb[3] = 0; rs2 = 55555; tdc = tdn = 0; tdt = td1 = td2 = 0; tdg_t = tdg = 1; env = 0; lp = 0; fh = .8; fd = .7; dh.clear(); dd.clear(); w1 = w2 = 0; hi2[0] = hi2[1] = 0;
         switch (type) {
@@ -325,6 +330,31 @@ struct Fx::Impl {
                 shx[0].run(xl, gh, 1.4); shx[1].run(xr, gh, 1.4); xl += ai * shx[0].hp; xr += ai * shx[1].hp;
                 const double v = std::max(std::fabs(xl), std::fabs(xr)); ce += (v > ce ? ca : cr) * (v - ce); const double gr = ce > th ? std::pow(th / ce, ex) : 1;
                 oL[i] = (float)(xl * gr * mk); oR[i] = (float)(xr * gr * mk); } break; }
+        case FxEq: {   // (v476) as the page's FX.eq: low shelf, two bells, high shelf (Cytomic SVF forms), output
+            auto F = [&](double f) { return std::tan(kPi * std::min(f, SR * .45) / SR); }; auto DBA = [](double d) { return std::pow(10.0, d / 40); };
+            const double A1 = DBA(c[FkLg]), A2 = DBA(c[FkLmg]), A3 = DBA(c[FkHmg]), A4 = DBA(c[FkHg]), Q = std::max(.1, (double)c[FkQ]);
+            const double g1 = F(c[FkLf]) / std::sqrt(A1), k1 = std::sqrt(2.0), g2 = F(c[FkLmf]), k2 = 1 / (Q * A2), g3 = F(c[FkHmf]), k3 = 1 / (Q * A3), g4 = F(c[FkHf]) * std::sqrt(A4), k4 = std::sqrt(2.0), og = std::pow(10.0, c[FkOut] / 20);
+            for (int ch = 0; ch < 2; ++ch) { const float* I = ch ? iR : iL; float* O = ch ? oR : oL; SVF* E = eqf[ch];
+                for (int i = 0; i < n; ++i) { double x = I[i];
+                    E[0].run(x, g1, k1); x = x + k1 * (A1 - 1) * E[0].bp + (A1 * A1 - 1) * E[0].lp;
+                    E[1].run(x, g2, k2); x = x + k2 * (A2 * A2 - 1) * E[1].bp;
+                    E[2].run(x, g3, k3); x = x + k3 * (A3 * A3 - 1) * E[2].bp;
+                    E[3].run(x, g4, k4); x = A4 * A4 * x + k4 * (1 - A4) * A4 * E[3].bp + (1 - A4 * A4) * E[3].lp;
+                    O[i] = (float)(x * og); } } break; }
+        case FxDjeq: {   // (v476) as the page's FX.djeq: Linkwitz-Riley 4 crossovers at 300 Hz / 3 kHz, the low band through the second's allpass; -40 dB = off
+            auto G = [](double v) { return v <= -.99 ? 0.0 : std::pow(10.0, (v < 0 ? -40 * v * v : 6 * v) / 20); };   /* -1 kill, 0 = 0 dB, +1 = +6 dB */ const double gl = G(c[FkLow]), gm = G(c[FkMid]), gh = G(c[FkHigh]);
+            const double a = std::tan(kPi * std::min(300.0, SR * .45) / SR), b = std::tan(kPi * std::min(3000.0, SR * .45) / SR), K = std::sqrt(2.0);
+            for (int ch = 0; ch < 2; ++ch) { const float* I = ch ? iR : iL; float* O = ch ? oR : oL; SVF* F = eqf[ch];
+                for (int i = 0; i < n; ++i) { const double x = I[i];
+                    F[0].run(x, a, K); F[1].run(F[0].lp, a, K); const double lo0 = F[1].lp; F[2].run(x, a, K); F[3].run(F[2].hp, a, K); const double up = F[3].hp;
+                    F[4].run(up, b, K); F[5].run(F[4].lp, b, K); const double mi = F[5].lp; F[6].run(up, b, K); F[7].run(F[6].hp, b, K); const double hi = F[7].hp;
+                    F[8].run(lo0, b, K); const double lo = lo0 - 2 * K * F[8].bp;
+                    O[i] = (float)(lo * gl + mi * gm + hi * gh); } } break; }
+        case FxHpf: case FxLpf: {   // (v476) as the page's FX.hpf / FX.lpf: 12 dB (one stage) or 24 dB (two, Butterworth), resonance on the last
+            const bool hp = type == FxHpf, two = c[FkSlope] >= .5; const double g = std::tan(kPi * std::min(std::max(10.0, (double)c[FkFreq]), SR * .45) / SR), r = std::max(0.0, std::min(1.0, (double)c[FkReso]));
+            const double kA = two ? 1.8478 : 1.4142 * (1 - r) + .1 * r, kB = .7654 * (1 - r) + .1 * r;
+            for (int ch = 0; ch < 2; ++ch) { const float* I = ch ? iR : iL; float* O = ch ? oR : oL; SVF* E = eqf[ch];
+                for (int i = 0; i < n; ++i) { E[0].run(I[i], g, kA); double y = hp ? E[0].hp : E[0].lp; if (two) { E[1].run(y, g, kB); y = hp ? E[1].hp : E[1].lp; } O[i] = (float)y; } } break; }
         case FxButter: {   // (v464) as the page's FX.butter
             const double A = c[FkAmount], gl = std::tan(kPi * 70 / SR), gh = std::tan(kPi * std::min(7500.0, SR * .45) / SR), gd = std::tan(kPi * std::min(5000.0, SR * .45) / SR), gz = std::tan(kPi * std::min(6000.0, SR * .45) / SR);
             const double af = 1 - std::exp(-1 / (SR * .0008)), rf = 1 - std::exp(-1 / (SR * .03)), as = 1 - std::exp(-1 / (SR * .02)), rs_ = 1 - std::exp(-1 / (SR * .15)), ha = 1 - std::exp(-1 / (SR * .0005)), hr = 1 - std::exp(-1 / (SR * .06));

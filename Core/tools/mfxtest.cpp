@@ -144,6 +144,19 @@ int main(int argc, char** argv) {
         expect(diff(y0, yB) < e * .02, "butter at amount 0 leaves the sound as it was");
         expect(blonda::fxTypeOf("butter") == blonda::FxButter && blonda::fxKeyOf("shack") == blonda::FkShack && blonda::fxKeyOf("amount") == blonda::FkAmount, "butter and its knobs are known by name");
     }
+    {   // (v476) eq, dj eq, high pass, low pass: flat at their neutral settings, change the sound when turned, no NaN, known by name
+        const auto yB = render(base, secs); double e = 0; for (float v : yB) e += (double)v * v; e = std::sqrt(e / yB.size());
+        const auto fx = [&](const std::string& t, const std::string& p) { return render(with(R"({"rows":[]})", R"([{"id":"q","t":")" + t + R"(","on":1,"p":{)" + p + "}}]"), secs); };
+        const auto eq0 = fx("eq", R"("lf":100,"lg":0,"lmf":400,"lmg":0,"hmf":2500,"hmg":0,"q":0.9,"hf":8000,"hg":0,"out":0)"), eq1 = fx("eq", R"("lf":100,"lg":6,"lmf":400,"lmg":-6,"hmf":2500,"hmg":4,"q":0.9,"hf":8000,"hg":-6,"out":0)");
+        const auto dj0 = fx("djeq", R"("low":0,"mid":0,"high":0)"), dj1 = fx("djeq", R"("low":-1,"mid":0,"high":0)");
+        const auto hp = fx("hpf", R"("freq":600,"reso":0.3,"slope":1)"), lp = fx("lpf", R"("freq":800,"reso":0.3,"slope":0)");
+        bool fin = true; for (const auto* y : {&eq1, &dj1, &hp, &lp}) for (float v : *y) if (!std::isfinite(v)) fin = false;
+        std::printf("     eq flat %.2g · eq turned %.3f · dj eq flat (allpass) %.3f · low killed %.3f · high pass %.3f · low pass %.3f (of %.3f)\n", diff(eq0, yB), diff(eq1, yB), diff(dj0, yB), diff(dj1, yB), diff(hp, yB), diff(lp, yB), e);
+        expect(fin && diff(eq0, yB) < 1e-6 && diff(eq1, yB) > e * .05, "eq: flat at 0 dB, changes the sound when turned, no NaN");
+        expect(diff(dj1, yB) > e * .2 && diff(hp, yB) > e * .1 && diff(lp, yB) > e * .1, "dj eq kills a band, high and low pass cut");
+        expect(blonda::fxTypeOf("eq") == blonda::FxEq && blonda::fxTypeOf("djeq") == blonda::FxDjeq && blonda::fxTypeOf("hpf") == blonda::FxHpf && blonda::fxTypeOf("lpf") == blonda::FxLpf
+               && blonda::fxKeyOf("hmg") == blonda::FkHmg && blonda::fxKeyOf("slope") == blonda::FkSlope, "eq, dj eq, high and low pass are known by name");
+    }
     std::puts(fails ? "MFXTEST FAIL" : "MFXTEST OK");
     return fails ? 1 : 0;
 }
