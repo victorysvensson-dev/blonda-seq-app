@@ -4,7 +4,9 @@ function drawDie(n){const d=$('#dieFace');if(!d)return;if(!d.children.length)for
 const rnd=Math.random,chance=p=>rnd()<p,pickA=a=>a[Math.floor(rnd()*a.length)];
 const ROOTS=SCALE.filter(n=>n%12===9);
 function scaleNear(n,k){let i=SCALE.indexOf(n);if(i<0)i=SCALE.findIndex(x=>x>=n);return SCALE[clamp(i+k,0,SCALE.length-1)]}
-function cellsClear(row){row.forEach(c=>{c.v=0;delete c.r;delete c.p;delete c.vel;delete c.so;delete c.rv;delete c.pt;delete c.gl})}
+/* (v481) also the step's chop part (c) and its offset (o): a cleared step kept them, so a new pattern on that track still
+   pointed at the old chop's parts */
+function cellsClear(row){row.forEach(c=>{c.v=0;delete c.r;delete c.p;delete c.vel;delete c.so;delete c.rv;delete c.pt;delete c.gl;delete c.c;delete c.o})}
 /* --- musical dice: every throw picks a coherent style + a chord progression in A minor, and every part follows it --- */
 const DG={g:.32,o:.58};
 function put(row,str){if(!str)return;for(let s=0;s<16;s++){const ch=str[s];if(!ch||ch==='.')continue;row[s].v=ch==='X'?2:1;if(DG[ch])row[s].vel=DG[ch]}}

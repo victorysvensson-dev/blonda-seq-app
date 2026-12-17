@@ -1,6 +1,15 @@
 /* ================= Clips: an Ableton-style session grid inside the DAW mode. A column per track (and the Starter and the loops),
    a row per scene. A clip is one of the track's own patterns A–D, so every track can play its own pattern. Clips and scenes start on
-   the next bar. State: S.clips (in the project). While it plays, the arrangement and the 8-slot song mode are not used. ================= */
+   the next bar. State: S.clips (in the project). While it plays, the arrangement and the 8-slot song mode are not used.
+   (v481) The grid shows what the project has, not every track:
+   - a track with nothing in any pattern A–D has no column (an idea without toms, rim or bell does not show them); "+ empty"
+     in the tool row shows them all again, to start a clip on an empty track.
+   - the drums are one column, "drums": a block per scene with all the drums' hits, ▶ starts the scene's drum clips together (and
+     stops the drums that have none there), ■ stops the drums. A tap on its header, or "group" in the tool row, gives every drum its own
+     column again. Clearing / copying the block down does it for all the drums of that scene.
+   - the scenes column stays at the right edge while the grid scrolls sideways (on the iPhone Duo it was out of sight).
+   Both choices are how the grid is shown (kept on the device, localStorage), nothing in the project changes; the tracker,
+   the engine and saved projects read S.clips as before. ================= */
 var CLX={play:TRACKS.map(()=>-1),stx:0,lp:0,q:null,last:0,vq:[],vis:null,sel:{r:0,c:0},clip:null};
 window.CLIPP=null;window.clPaint=()=>{};
 const CL_N=8,CL_SX=TRACKS.length,CL_LP=TRACKS.length+1;
@@ -85,6 +94,12 @@ function clGo(){const C=clp();if(!C.on){C.on=1;try{arr().on=0}catch(e){globalThi
 .xc-st:hover{color:rgb(var(--dk-ink))!important;background:var(--dk-p4)!important}
 .xc-st.live{color:rgb(var(--dk-ink))!important}
 .xc-st.all{margin-left:6px;letter-spacing:.08em}
+.xc-grid>.xc-h.mst,.xc-grid>.xc-sc,.xc-grid>.xc-st.all{position:sticky;right:0;z-index:3}
+.xc-grid>.xc-h.mst{background:var(--dk-p1)!important;margin-left:6px}
+.xc-grid>.xc-sc,.xc-grid>.xc-st.all{box-shadow:inset 0 0 0 1px rgba(var(--dk-ink),.1),-9px 0 0 0 var(--dk-p1)}
+.xc-h.grp{cursor:pointer}.xc-h.grp i{font-style:normal;margin-left:auto;font-size:8.5px;color:rgba(var(--dk-ink),.45)}
+.xc-c.grp .xc-bd b{width:auto;min-width:16px;padding:0 3px}
+.xc-view{margin-left:auto;display:flex;gap:6px}.xc-view button.on{box-shadow:inset 0 0 0 1px var(--dk-acc)!important;color:var(--dk-acc)!important}
 @media (max-width:760px){.dw-view button{padding:0 9px}}
 @media (max-height:860px){.xc-c,.xc-sc{height:28px}.xc-h{height:22px}.xc-st{height:22px}.dw-clp{max-height:50vh}}
 @media (max-width:1250px){.xc-hint{display:none}}
@@ -99,7 +114,8 @@ function clGo(){const C=clp();if(!C.on){C.on=1;try{arr().on=0}catch(e){globalThi
       <button data-k="go">▶ starta</button><span class="dw-lab">mönster</span>${[0,1,2,3].map(p=>`<button class="xc-p" data-p="${p}" style="--c:${ARR_COL[p]}">${'ABCD'[p]}</button>`).join('')}
       <button data-k="var" title="Kopiera mönstret till ett ledigt mönster (A–D) och lägg det i nästa tomma ruta under – en variant att jobba vidare på">variant ↓</button>
       <button data-k="dn" title="Samma clip (eller hela scenen) i nästa tomma ruta under">kopiera ↓</button><button data-k="clr">töm</button>
-      <span class="xc-hint">▶ = starta vid nästa takt · tryck i rutan = välj och redigera nedan · ■ = stoppa spåret</span></div>
+      <span class="xc-hint">▶ = starta vid nästa takt · tryck i rutan = välj och redigera nedan · ■ = stoppa spåret</span>
+      <span class="xc-view"><button data-vw="grp" title="The drums as one column, or one column per drum" aria-label="Group the drums"></button><button data-vw="all" title="Also show the tracks that have nothing in any pattern" aria-label="Show empty tracks"></button></span></div>
     <div class="xc-wrap"><div class="xc-grid"></div></div>`;
   D.querySelector('.dw-arr').after(sec);
   const grid=sec.querySelector('.xc-grid'),tools=sec.querySelector('.xc-tools');
@@ -109,7 +125,22 @@ function clGo(){const C=clp();if(!C.on){C.on=1;try{arr().on=0}catch(e){globalThi
   /* turning the arrangement on hands playback back to it */
   top.addEventListener('click',e=>{const b=e.target.closest('[data-a="on"]');if(b&&!arr().on&&clp().on){clp().on=0;setTimeout(()=>clPaint(true),0)}},true);
 
-  const COLS=()=>[...(window.trkList?trkList():TRACKS.map((t,i)=>i)).map(i=>{const t=TRACKS[i];return {c:i,nm:(t.name||'').toLowerCase(),hex:t.hex}}),{c:CL_LP,nm:'loopar',hex:'#6FD0C5'}];
+  /* (v481) what the grid shows: tracks with something in a pattern (or all), the drums as one column (or each) */
+  const CL_DG=TRACKS.length+2,lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  let showAll=lsG('blonda.clips.all','0')==='1',grouped=lsG('blonda.clips.grp','1')==='1';
+  const PNn=()=>(S.pats||[]).length||4,usedTrk=i=>{for(let p=0;p<PNn();p++)if(clHas(p,i))return true;return false};
+  window.__clipsVis=i=>showAll||usedTrk(i);   /* the tracker (185) shows the same tracks */
+  const DRUMS=()=>window.trkDrums?trkDrums():TRACKS.map((t,i)=>i).filter(i=>!TRACKS[i].mel);
+  const COLS=()=>{const L=(window.trkList?trkList():TRACKS.map((t,i)=>i)).filter(i=>showAll||usedTrk(i)),col=i=>{const t=TRACKS[i];return {c:i,nm:(t.name||'').toLowerCase(),hex:t.hex}},out=[];
+    const dr=L.filter(i=>!TRACKS[i].mel);if(grouped&&dr.length>1)out.push({c:CL_DG,nm:'drums',hex:TRACKS[dr[0]].hex,grp:dr.length});else dr.forEach(i=>out.push(col(i)));
+    L.filter(i=>TRACKS[i].mel).forEach(i=>out.push(col(i)));
+    if(showAll||(Array.isArray(S.loops)&&S.loops.some(l=>l&&l.sid)))out.push({c:CL_LP,nm:'loopar',hex:'#6FD0C5'});return out};
+  /* the drum block's picture: every drum's hits in its own pattern of that scene, one thin row per drum */
+  const picG=r=>{const s=clp().sc[r],D=DRUMS().filter(i=>s.c[i]>=0&&clHas(s.c[i],i)),n=D.length;if(!n)return '';const hh=Math.max(1.6,Math.min(4,19/n-.6));let o='';
+    D.forEach((i,k)=>{const P=(S.pats[s.c[i]]&&S.pats[s.c[i]][i])||[],y=1+k*(19/n);P.forEach((c,x)=>{if(c&&c.v>0)o+=`<rect x="${(x/16*100+.6).toFixed(1)}" y="${y.toFixed(1)}" width="4.6" height="${hh.toFixed(1)}" rx=".8" fill="${TRACKS[i].hex}" opacity="${c.v>=2?1:.75}"/>`})});
+    return `<svg viewBox="0 0 100 21" preserveAspectRatio="none">${o}</svg>`};
+  const grpLetter=r=>{const s=clp().sc[r],V=[...new Set(DRUMS().map(i=>s.c[i]).filter(v=>v>=0))];return V.length===1?V[0]:-1};
+  const grpPart=(r,stop)=>{const s=clp().sc[r],part={c:TRACKS.map(()=>undefined)};DRUMS().forEach(i=>{part.c[i]=stop?-1:s.c[i]});return part};
   /* a small picture of what is in the clip: hits for drums, a tiny piano roll for melodic tracks */
   const pic=(p,i)=>{const tr=TRACKS[i];let s='';
     if(tr.mel){const R=(S.roll[p]&&S.roll[p][tr.id])||[];if(!R.length)return '';let lo=127,hi=0;R.forEach(n=>{lo=Math.min(lo,n.n);hi=Math.max(hi,n.n)});const sp=Math.max(6,hi-lo);
@@ -117,18 +148,20 @@ function clGo(){const C=clp();if(!C.on){C.on=1;try{arr().on=0}catch(e){globalThi
     else{const P=(S.pats[p]&&S.pats[p][i])||[];P.forEach((c,k)=>{if(!c||!(c.v>0))return;const h=c.v>=2?18:c.vel!=null?6+12*c.vel:12;s+=`<rect x="${(k/16*100+.6).toFixed(1)}" y="${(20-h).toFixed(1)}" width="4.6" height="${h.toFixed(1)}" rx="1" opacity="${c.v>=2?1:.7}"/>`})}
     return `<svg viewBox="0 0 100 21" preserveAspectRatio="none" fill="#EFEDE4" fill-opacity=".85">${s}</svg>`};
   const freeBelow=(r,c)=>{for(let k=r+1;k<CL_N;k++){if(c<0?clIsEmptyScene(k):cellVal(k,c)<0)return k}return -1};
-  const cellVal=(r,c)=>{const s=clp().sc[r];return c===CL_SX?(s.stx?1:-1):c===CL_LP?(s.lp?1:-1):s.c[c]};
+  const cellVal=(r,c)=>{const s=clp().sc[r];return c===CL_SX?(s.stx?1:-1):c===CL_LP?(s.lp?1:-1):c===CL_DG?(DRUMS().some(i=>s.c[i]>=0)?1:-1):s.c[c]};
   function build(){if(!ARR.open||view!=='clips')return;const C=clp(),cols=COLS();let h='';
-    cols.forEach(o=>{h+=`<div class="xc-h${o.sx?' sx':''}" style="--h:${o.hex}">${o.nm}</div>`});h+='<div class="xc-h mst">scener</div>';
+    cols.forEach(o=>{h+=o.grp?`<div class="xc-h grp" data-grp title="Show every drum in its own column" style="--h:${o.hex}">${o.nm}<i>${o.grp} ▸</i></div>`:`<div class="xc-h${o.sx?' sx':''}" style="--h:${o.hex}">${o.nm}</div>`});h+='<div class="xc-h mst">scener</div>';
     /* (v355) the loops column shows a block only when there is a loop to play (a new project has four empty loop slots) */
     const lpAny=Array.isArray(S.loops)&&S.loops.some(l=>l&&l.sid);
     for(let r=0;r<CL_N;r++){cols.forEach(o=>{const v=cellVal(r,o.c),has=v>=0&&(o.c!==CL_LP||lpAny),sel=CLX.sel.r===r&&CLX.sel.c===o.c;
-        let inner='';if(has){if(o.c===CL_SX)inner='<span class="xc-txt">ackord</span>';else if(o.c===CL_LP)inner='<span class="xc-txt">loopar</span>';else inner=`<b style="--h:${ARR_COL[v]}">${'ABCD'[v]}</b>${pic(v,o.c)}`}
-        h+=`<div class="xc-c${has?' has':''}${sel?' sel':''}${o.sx?' sx':''}" data-r="${r}" data-c="${o.c}" style="--h:${o.hex}"><button class="xc-go" data-go aria-label="${has?'Starta':'Stoppa spåret'}"></button><button class="xc-bd" data-bd>${inner}</button></div>`});
+        let inner='';if(has){if(o.c===CL_SX)inner='<span class="xc-txt">ackord</span>';else if(o.c===CL_LP)inner='<span class="xc-txt">loopar</span>';else if(o.c===CL_DG){const g=grpLetter(r);inner=`<b style="--h:${g>=0?ARR_COL[g]:'#8A8B8D'}">${g>=0?'ABCD'[g]:'mix'}</b>${picG(r)}`}else inner=`<b style="--h:${ARR_COL[v]}">${'ABCD'[v]}</b>${pic(v,o.c)}`}
+        h+=`<div class="xc-c${has?' has':''}${sel?' sel':''}${o.sx?' sx':''}${o.grp?' grp':''}" data-r="${r}" data-c="${o.c}" style="--h:${o.hex}"><button class="xc-go" data-go aria-label="${has?'Starta':'Stoppa spåret'}"></button><button class="xc-bd" data-bd>${inner}</button></div>`});
       h+=`<button class="xc-sc${CLX.sel.r===r&&CLX.sel.c<0?' selr':''}" data-sc="${r}" title="Starta hela raden vid nästa takt"><span>▶</span>scen ${r+1}<i>${clIsEmptyScene(r)?(window.BLONDA_LANG==='en'?'–':'tom'):''}</i></button>`}
     cols.forEach(o=>{h+=`<button class="xc-st${o.sx?' sx':''}" data-st="${o.c}" title="Stoppa ${o.nm} vid nästa takt">■</button>`});h+='<button class="xc-st all" data-st="all">■ stoppa alla</button>';
     /* as many columns as there are tracks in use */grid.style.gridTemplateColumns=`repeat(${cols.length},minmax(60px,1fr)) 96px`;grid.style.minWidth=(cols.length*63+116)+'px';
-    grid.innerHTML=h;paintTools();live()}
+    grid.innerHTML=h;lastKey='';
+    {const g=tools.querySelector('[data-vw="grp"]'),a=tools.querySelector('[data-vw="all"]');if(g){g.textContent='group';g.classList.toggle('on',grouped);g.setAttribute('aria-pressed',grouped?'true':'false')}if(a){a.textContent='+ empty';a.classList.toggle('on',showAll);a.setAttribute('aria-pressed',showAll?'true':'false')}}
+    paintTools();live()}
   function paintTools(){const {r,c}=CLX.sel,cols=COLS(),o=cols.find(x=>x.c===c),what=tools.querySelector('.xc-what');
     if(c<0||!o){what.innerHTML=`<i style="--h:#E9C54A"></i>scen ${r+1}<small>${clIsEmptyScene(r)?'tom':''}</small>`}
     else{const v=cellVal(r,c);what.innerHTML=`<i style="--h:${o.hex}"></i>${o.nm}<small>scen ${r+1}${v<0?' · tom':''}</small>`}
@@ -146,13 +179,16 @@ function clGo(){const C=clp();if(!C.on){C.on=1;try{arr().on=0}catch(e){globalThi
     const key=JSON.stringify([V&&[V.play,V.stx,V.lp],Q&&[Q.c,Q.stx,Q.lp,Q.scene],V&&V.scene,clp().on]);
     grid.style.setProperty('--pr',pr);
     if(key!==lastKey){lastKey=key;
-      grid.querySelectorAll('.xc-c').forEach(el=>{const r=+el.dataset.r,c=+el.dataset.c,v=cellVal(r,c),n=nowOf(c),q=qOf(c);
+      grid.querySelectorAll('.xc-c').forEach(el=>{const r=+el.dataset.r,c=+el.dataset.c;
+        if(c===CL_DG){const s=clp().sc[r],D=DRUMS().filter(i=>s.c[i]>=0),pl=!!V&&D.some(i=>V.play[i]===s.c[i]&&clRowFor(i,s.c[i],V)===r),wq=!!Q&&D.some(i=>Q.c[i]===s.c[i])&&(Q.scene===undefined||Q.scene===r||CLX.pick&&D.some(i=>CLX.pick[i]===r));
+          el.classList.toggle('now',pl);el.classList.toggle('wait',wq&&!pl);el.classList.toggle('stopq',pl&&!!Q&&D.some(i=>Q.c[i]!==undefined&&Q.c[i]!==s.c[i]));return}
+        const v=cellVal(r,c),n=nowOf(c),q=qOf(c);
         /* a clip plays when its column plays the same thing as this cell and the row is the one it came from, or the only match */
         const plays=v>=0&&n===v&&(c>=CL_SX?(V&&V.scene>=0?V.scene===r:clFirst(c,v)===r):clRowFor(c,v,V)===r);
         el.classList.toggle('now',!!plays);el.classList.toggle('wait',v>=0&&q!==undefined&&q===v&&!plays&&(Q.scene===undefined||Q.scene===r||clFirst(c,v)===r));
         el.classList.toggle('stopq',!!plays&&q!==undefined&&q!==v)});
       grid.querySelectorAll('.xc-sc').forEach(b=>{const r=+b.dataset.sc;b.classList.toggle('now',!!V&&clp().on&&CLX.last===r&&clSceneLive(r,V));b.classList.toggle('wait',!!Q&&Q.scene===r)});
-      grid.querySelectorAll('.xc-st').forEach(b=>{const c=b.dataset.st;if(c==='all')return;b.classList.toggle('live',nowOf(+c)>=0)})}}
+      grid.querySelectorAll('.xc-st').forEach(b=>{const c=b.dataset.st;if(c==='all')return;b.classList.toggle('live',+c===CL_DG?!!V&&DRUMS().some(i=>V.play[i]>=0):nowOf(+c)>=0)})}}
   /* which row a playing pattern belongs to: the last launched scene if it holds it, otherwise the first row that does */
   const clFirst=(c,v)=>{for(let r=0;r<CL_N;r++)if(cellVal(r,c)===v)return r;return -1};
   const clRowFor=(c,v,V)=>{if(V&&CLX.last>=0&&cellVal(CLX.last,c)===v)return CLX.last;const pick=CLX.pick&&CLX.pick[c];if(pick!=null&&cellVal(pick,c)===v)return pick;return clFirst(c,v)};
@@ -160,28 +196,34 @@ function clGo(){const C=clp();if(!C.on){C.on=1;try{arr().on=0}catch(e){globalThi
   window.clPaint=force=>{if(force)lastKey='';if(ARR.open&&view==='clips'){if(force===true)build();else live()}};
 
   const launchCell=(r,c)=>{const v=cellVal(r,c);CLX.pick=CLX.pick||{};
+    if(c===CL_DG){const s=clp().sc[r];clQueue(grpPart(r,v<0));DRUMS().forEach(i=>{if(s.c[i]>=0)CLX.pick[i]=r});clGo();return}
     if(c===CL_SX)clQueue({stx:v>=0?1:0});else if(c===CL_LP)clQueue({lp:v>=0?1:0});else{const part={c:TRACKS.map(()=>undefined)};part.c[c]=v;clQueue(part)}
     if(v>=0)CLX.pick[c]=r;clGo()};
   const launchScene=r=>{CLX.last=r;CLX.pick={};clQueue(clSceneQ(r));clGo()};
   const selCell=(r,c)=>{CLX.sel={r,c};const v=cellVal(r,c);
+    if(c===CL_DG){const s=clp().sc[r],i=DRUMS().find(k=>s.c[k]>=0);if(i!=null){S.pat=s.c[i];try{select(i)}catch(e){try{renderAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}build();return}
     if(c>=0&&c<CL_SX){if(v>=0){S.pat=v}try{select(c)}catch(e){try{renderAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}
     else if(c===CL_SX){const b=D.querySelector('.dw-tabs [data-tab="starter"]');if(b)b.click()}
     else if(c===CL_LP){const b=D.querySelector('.dw-tabs [data-tab="loops"]');if(b)b.click()}
     build()};
-  grid.addEventListener('click',e=>{const sc=e.target.closest('[data-sc]');if(sc){const r=+sc.dataset.sc;CLX.sel={r,c:-1};if(!clIsEmptyScene(r))launchScene(r);else build();return}
+  grid.addEventListener('click',e=>{if(e.target.closest('[data-grp]')){grouped=false;lsS('blonda.clips.grp','0');if(CLX.sel.c===CL_DG)CLX.sel={r:CLX.sel.r,c:DRUMS()[0]};build();return}
+    const sc=e.target.closest('[data-sc]');if(sc){const r=+sc.dataset.sc;CLX.sel={r,c:-1};if(!clIsEmptyScene(r))launchScene(r);else build();return}
     const st=e.target.closest('[data-st]');if(st){const c=st.dataset.st;
       if(c==='all'){clQueue({c:TRACKS.map(()=>-1),stx:0,lp:0});if(playing)clGo()}
-      else{const k=+c;if(k===CL_SX)clQueue({stx:0});else if(k===CL_LP)clQueue({lp:0});else{const part={c:TRACKS.map(()=>undefined)};part.c[k]=-1;clQueue(part)}if(playing)clGo()}
+      else{const k=+c;if(k===CL_SX)clQueue({stx:0});else if(k===CL_LP)clQueue({lp:0});else if(k===CL_DG)clQueue(grpPart(0,true));else{const part={c:TRACKS.map(()=>undefined)};part.c[k]=-1;clQueue(part)}if(playing)clGo()}
       clPaint(true);return}
     const cell=e.target.closest('.xc-c');if(!cell)return;const r=+cell.dataset.r,c=+cell.dataset.c;
-    if(e.target.closest('[data-go]')){if(cellVal(r,c)>=0)launchCell(r,c);else{if(c===CL_SX)clQueue({stx:0});else if(c===CL_LP)clQueue({lp:0});else{const part={c:TRACKS.map(()=>undefined)};part.c[c]=-1;clQueue(part)}if(playing)clGo();clPaint(true)}CLX.sel={r,c};build();return}
+    if(e.target.closest('[data-go]')){if(cellVal(r,c)>=0)launchCell(r,c);else{if(c===CL_SX)clQueue({stx:0});else if(c===CL_LP)clQueue({lp:0});else if(c===CL_DG)clQueue(grpPart(r,true));else{const part={c:TRACKS.map(()=>undefined)};part.c[c]=-1;clQueue(part)}if(playing)clGo();clPaint(true)}CLX.sel={r,c};build();return}
     selCell(r,c)});
   grid.addEventListener('dblclick',e=>{const cell=e.target.closest('.xc-c');if(!cell||e.target.closest('[data-go]'))return;const r=+cell.dataset.r,c=+cell.dataset.c;if(cellVal(r,c)>=0)launchCell(r,c)});
-  tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const C=clp(),{r,c}=CLX.sel,s=C.sc[r],trk=c>=0&&c<CL_SX;
+  tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(b.dataset.vw){if(b.dataset.vw==='grp'){grouped=!grouped;lsS('blonda.clips.grp',grouped?'1':'0');if(grouped&&CLX.sel.c>=0&&CLX.sel.c<CL_SX&&!TRACKS[CLX.sel.c].mel)CLX.sel={r:CLX.sel.r,c:CL_DG};else if(!grouped&&CLX.sel.c===CL_DG)CLX.sel={r:CLX.sel.r,c:DRUMS()[0]}}
+      else{showAll=!showAll;lsS('blonda.clips.all',showAll?'1':'0');try{renderAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}build();return}
+    const C=clp(),{r,c}=CLX.sel,s=C.sc[r],trk=c>=0&&c<CL_SX;
     if(b.dataset.p!=null&&trk){try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}s.c[c]=+b.dataset.p;S.pat=s.c[c];try{select(c)}catch(_){globalThis.__el&&globalThis.__el(_)}}
     else if(b.dataset.k==='go'){if(c<0)launchScene(r);else launchCell(r,c)}
-    else if(b.dataset.k==='clr'){try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}if(c<0){s.c=s.c.map(()=>-1);s.stx=0;s.lp=0;s.gx={p:-1,len:16}}else if(c===CL_SX)s.stx=0;else if(c===CL_LP)s.lp=0;else s.c[c]=-1}
-    else if(b.dataset.k==='dn'){const t=freeBelow(r,c);if(t<0){toast(c<0?'Ingen tom scen under':'Ingen tom ruta under');return}try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}const d=C.sc[t];if(c<0){d.c=s.c.slice();d.stx=s.stx;d.lp=s.lp;if(s.gx)d.gx=JSON.parse(JSON.stringify(s.gx))}else if(c===CL_SX)d.stx=s.stx;else if(c===CL_LP)d.lp=s.lp;else d.c[c]=s.c[c];CLX.sel={r:t,c}}
+    else if(b.dataset.k==='clr'){try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}if(c<0){s.c=s.c.map(()=>-1);s.stx=0;s.lp=0;s.gx={p:-1,len:16}}else if(c===CL_SX)s.stx=0;else if(c===CL_LP)s.lp=0;else if(c===CL_DG)DRUMS().forEach(i=>{s.c[i]=-1});else s.c[c]=-1}
+    else if(b.dataset.k==='dn'){const t=freeBelow(r,c);if(t<0){toast(c<0?'Ingen tom scen under':'Ingen tom ruta under');return}try{pushHist()}catch(_){globalThis.__el&&globalThis.__el(_)}const d=C.sc[t];if(c<0){d.c=s.c.slice();d.stx=s.stx;d.lp=s.lp;if(s.gx)d.gx=JSON.parse(JSON.stringify(s.gx))}else if(c===CL_SX)d.stx=s.stx;else if(c===CL_LP)d.lp=s.lp;else if(c===CL_DG)DRUMS().forEach(i=>{d.c[i]=s.c[i]});else d.c[c]=s.c[c];CLX.sel={r:t,c}}
     else if(b.dataset.k==='var'&&trk){const t=freeBelow(r,c);if(t<0){toast('Ingen tom ruta under');return}const v=s.c[c],PN=(S.pats||[]).length||4,used=new Set(C.sc.map(x=>x.c[c]).filter(x=>x>=0));
       let np=-1;for(let k=1;k<PN;k++){const p=(v+k)%PN;if(!used.has(p)&&!clHas(p,c)){np=p;break}}
       if(np<0)for(let k=1;k<PN;k++){const p=(v+k)%PN;if(!used.has(p)){np=p;break}}

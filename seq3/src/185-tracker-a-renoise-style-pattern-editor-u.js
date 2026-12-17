@@ -175,10 +175,11 @@ body.look-dots .daw .tq-r.pl.hit span:not(.e):not(.tie){color:#111211!important;
   function render(){if(!ARR.open||!D.classList.contains('clipv')||mode!=='tracker')return;
     const sn=scene();T.querySelector('.tq-ttl').textContent='scen '+((CLX.sel.r|0)+1);T.querySelector('.tq-oct').textContent=oct;T.querySelector('.tq-st').textContent=estep;T.querySelectorAll('.tq-seg button').forEach(b=>b.classList.toggle('on',+b.dataset.b===bars));T.querySelector('.tq-fol').classList.toggle('on',!!follow);T.querySelector('.tq-fol').style.display=bars>1?'':'none';
     rb=bars>1&&playing?Math.max(0,gstep-(((gstep%64)+64)%64)):0;cur.r=Math.min(cur.r,NR()-1);const N=NR(),cs=sr();
-    /* the tracks in use, drums then synths */NAV.length=0;NAV.push(...(window.trkList?trkList():TRACKS.map((_,i)=>i)),GXT);
+    /* the tracks in use, drums then synths *//* (v481) as the clip grid: a track with nothing in any pattern is left out unless "+ empty" is on (184); the one the cursor is in stays */
+    const TL=(window.trkList?trkList():TRACKS.map((_,i)=>i)).filter(i=>!window.__clipsVis||__clipsVis(i)||i===cur.t);NAV.length=0;NAV.push(...TL,GXT);
     if(!NAV.includes(cur.t))cur.t=0;const cc=COLS(cur.t);cur.c=Math.max(0,Math.min(cc.length-1,cur.c));
     let h='<div class="tq-col tq-num"><div class="tq-hd"></div>';for(let r=0;r<N;r++)h+=`<div class="tq-r${r%4===0?' b4':''}${r%16===0&&r?' bar':''}${r===cur.r?' cl':''}" data-r="${r}">${r.toString(16).toUpperCase().padStart(2,'0')}</div>`;h+='</div>';
-    (window.trkList?trkList():TRACKS.map((_,i)=>i)).forEach(i=>{const tr=TRACKS[i],p=sn.c[i],L=trkLen(i),isCur=i===cur.t,cols=COLS(i),FO=p>=0?folOf(i):null,g0=barNow();
+    TL.forEach(i=>{const tr=TRACKS[i],p=sn.c[i],L=trkLen(i),isCur=i===cur.t,cols=COLS(i),FO=p>=0?folOf(i):null,g0=barNow();
       h+=`<div class="tq-col${isCur?' cur':''}${p<0?' tq-empty':''}${isMuted(i)?' mute':''}" data-t="${i}" style="--h:${tr.hex}"><div class="tq-hd" data-hd="${i}"><b>${p>=0?`<i style="--c:${ARR_COL[p]}">${'ABCD'[p]}</i>`:''}${(tr.name||'').toLowerCase()}</b><small>${p<0?'tomt – skriv för att skapa':FO?'följer starter · '+(FOLN[FO.m]||FO.m)+(bars>1?'':' · takt '+((((barNow()>>4)%4)+4)%4+1)):bars>1?(L<16?L:16)+' steg ↻':L<16?L+' steg':''}</small></div>`;
       const M=tr.mel&&p>=0?melRows(p,i):null;
       for(let r=0;r<N;r++){const q=stepOf(i,r);let cells='';const cu=k=>isCur&&r===cur.r&&cols[cur.c]===k?' cu':'';

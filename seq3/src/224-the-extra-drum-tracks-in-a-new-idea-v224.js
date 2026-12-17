@@ -29,7 +29,11 @@
       conga:[.3,['...o..o.....o...']],snare2:[.3,['.......g.g......']],snap:[.25,['....o.......o...']],clave:[.2,['..o..o....o.....']],
       bell:[.15,['..o.......o.....']],kick2:[.1,['X.........x.....']]}};
   const EXTRA=TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].x&&!TRACKS[i].mel);
-  window.extraDrums=(pat,sty)=>{const T=XD[sty]||XD.house,act=EXTRA.filter(i=>(!window.trkOn||trkOn(i))&&!(S.lock&&S.lock[TRACKS[i].id]));if(!act.length)return [];
+  window.extraDrums=(pat,sty)=>{const T=XD[sty]||XD.house,own=i=>{const id=TRACKS[i].id;return /^smp:/.test(String(S.dk&&S.dk[id]||''))||!!(S.chop&&S.chop[id])},
+      /* (v481) a track that holds your own sample or a chop is not the style's percussion: a new groove leaves it as it is (it
+         used to get a shaker or tick pattern, and a chop then rattled through its parts). A new idea has put such a track
+         back to its own drum before this runs (256zn), so there it joins as usual. */
+      act=EXTRA.filter(i=>(!window.trkOn||trkOn(i))&&!(S.lock&&S.lock[TRACKS[i].id])&&!own(i));if(!act.length)return [];
     /* who joins: each by its odds, in a shuffled order, at most three */
     const ord=act.slice().sort(()=>Math.random()-.5),on=[];ord.forEach(i=>{const e=T[TRACKS[i].id];if(e&&on.length<3&&Math.random()<e[0])on.push(i)});
     act.forEach(i=>{const row=pat[i];if(!row)return;cellsClear(row);if(on.includes(i))put(row,pickA(T[TRACKS[i].id][1]))});

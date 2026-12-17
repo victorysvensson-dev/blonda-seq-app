@@ -13,6 +13,8 @@
    Thought through before building:
    - they are ordinary rack effects on the tracks (213; worklet 212, native bfx.cpp – every type used exists in both), so they
      are seen, changed, turned off or removed on the track's fx, and are saved, undone and played by the native engine like any.
+   - (v481) a new idea empties the racks of every track that is not locked first (256zn: a new idea starts clean), so what
+     follows about effects you changed or added holds for "new sounds"; lock a track to keep its effects through a new idea.
    - marked auto:'idea': a new idea (or "new sounds") replaces them; one the user changed by hand loses the mark (213) and
      stays; an effect the user added is never touched; a locked or muted-off layer's track is left alone (locked) or cleared.
    - the idea screen's own undo and its memories keep the chains with the idea (197 snapI / loadI: fxa), so going back to an
