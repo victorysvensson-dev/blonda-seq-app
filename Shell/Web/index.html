@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v477</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v478</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3623,7 +3623,11 @@ function stateHeal(){const fixed=[],fin=v=>typeof v==='number'&&isFinite(v),obj=
   if(obj(S.enk))for(const k in S.enk)if(typeof S.enk[k]!=='string')delete S.enk[k];
   if(obj(S.len))for(const k in S.len){const v=S.len[k];if(!fin(v)||v<1||v>64){delete S.len[k];fixed.push('längd '+k)}else S.len[k]=Math.round(v)}
   if(obj(S.chord))for(const k in S.chord)if(!fin(S.chord[k]))delete S.chord[k];
-  if(obj(S.tfx))for(const k in S.tfx){const F=S.tfx[k];if(!obj(F)){delete S.tfx[k];continue}for(const f of ['drive','filt','reso','crush','comp','pump'])if(!fin(F[f]))F[f]=0;for(const f in F)if(!fin(F[f]))F[f]=0}
+  if(obj(S.tfx))for(const k in S.tfx){const F=S.tfx[k];if(!obj(F)){delete S.tfx[k];continue}for(const f of ['drive','filt','reso','crush','comp','pump'])if(!fin(F[f]))F[f]=0;/* (v478) the channel's fx rack (213, since v424) is a list, not a number: this line used to set it to 0, so every effect on a
+       track, on the loops and on Orbit was lost each time the app started, a project was opened or an idea was undone (only the
+       master's rack, kept elsewhere, survived). The rack is now healed as what it is: a list of effects with a type and numbers. */
+    if(F.rack!=null){if(!Array.isArray(F.rack))delete F.rack;else{const n=F.rack.length;F.rack=F.rack.filter(e=>obj(e)&&typeof e.t==='string'&&obj(e.p)&&Object.values(e.p).every(fin)).slice(0,8);if(F.rack.length!==n)fixed.push('fx '+k)}}
+    for(const f in F)if(f!=='rack'&&!fin(F[f]))F[f]=0}
   if(S.glideT!=null&&!fin(S.glideT))S.glideT=.07;
   if(S.mixV!=null&&!fin(S.mixV))S.mixV=2;
   const M0={filter:0,echo:.38,space:.4,drive:.12,pump:.4,swing:.12,vol:.75};
@@ -11866,7 +11870,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v477</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v478</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11902,8 +11906,8 @@ const sndSnap=()=>{const inst={},eng={},used=new Set();MELT.forEach(i=>{const id
 function sndLoad(o){if(!o)return;MELT.forEach(i=>{const id=TRACKS[i].id;if(o.inst&&o.inst[id])S.inst[id]=o.inst[id]});
   for(const e in (o.eng||{})){S.eng[e]=JSON.parse(JSON.stringify(o.eng[e]))}if(o.pre)S.rsPre={...(S.rsPre||{}),...o.pre};engRefresh()}
 function engRefresh(){try{brisApplyAll()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.__mini)__mini.paintAll()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.__sh101)__sh101.paintAll()}catch(e){globalThis.__el&&globalThis.__el(e)}try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}}
-const snapI=()=>JSON.stringify({pats:S.pats,roll:S.roll,dk:S.dk,stx:S.stx,bpm:S.bpm,dice:S.dice||null,sw:S.master.swing,snd:sndSnap(),stm:S.stm||null,mx:{bus:S.bus||null,m:{pump:S.master.pump,glue:S.master.glue,width:S.master.width,eqL:S.master.eqL,eqM:S.master.eqM,eqH:S.master.eqH}},pp:Object.fromEntries(DR.map(i=>[TRACKS[i].id,S.params[TRACKS[i].id]]))});
-function loadI(js){const o=JSON.parse(js);if(o.mx){if(o.mx.bus)S.bus=o.mx.bus;if(o.mx.m)for(const k in o.mx.m)if(o.mx.m[k]!=null)S.master[k]=o.mx.m[k];try{applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}try{applyMastering()}catch(e){globalThis.__el&&globalThis.__el(e)}}if(o.stm)S.stm=o.stm;if(o.pp)for(const id in o.pp)if(o.pp[id])S.params[id]=o.pp[id];S.pats=o.pats;if(o.roll)S.roll=o.roll;S.dk=o.dk||{};S.stx=o.stx;S.bpm=o.bpm;S.dice=o.dice;S.master.swing=o.sw;try{stx()}catch(e){globalThis.__el&&globalThis.__el(e)}if(o.snd)sndLoad(o.snd);try{stateHeal();stateHealEng();if(window.trkFix)trkFix()}catch(e){console.error('heal',e)}try{DR.forEach(k=>applyTrack(k))}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.__stm)__stm.refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}commit(true)}
+const snapI=()=>JSON.stringify({fxa:window.__ideaFx?__ideaFx.snap():null,pats:S.pats,roll:S.roll,dk:S.dk,stx:S.stx,bpm:S.bpm,dice:S.dice||null,sw:S.master.swing,snd:sndSnap(),stm:S.stm||null,mx:{bus:S.bus||null,m:{pump:S.master.pump,glue:S.master.glue,width:S.master.width,eqL:S.master.eqL,eqM:S.master.eqM,eqH:S.master.eqH}},pp:Object.fromEntries(DR.map(i=>[TRACKS[i].id,S.params[TRACKS[i].id]]))});
+function loadI(js){const o=JSON.parse(js);try{if(o.fxa&&window.__ideaFx)__ideaFx.load(o.fxa)}catch(e){globalThis.__el&&globalThis.__el(e)}if(o.mx){if(o.mx.bus)S.bus=o.mx.bus;if(o.mx.m)for(const k in o.mx.m)if(o.mx.m[k]!=null)S.master[k]=o.mx.m[k];try{applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}try{applyMastering()}catch(e){globalThis.__el&&globalThis.__el(e)}}if(o.stm)S.stm=o.stm;if(o.pp)for(const id in o.pp)if(o.pp[id])S.params[id]=o.pp[id];S.pats=o.pats;if(o.roll)S.roll=o.roll;S.dk=o.dk||{};S.stx=o.stx;S.bpm=o.bpm;S.dice=o.dice;S.master.swing=o.sw;try{stx()}catch(e){globalThis.__el&&globalThis.__el(e)}if(o.snd)sndLoad(o.snd);try{stateHeal();stateHealEng();if(window.trkFix)trkFix()}catch(e){console.error('heal',e)}try{DR.forEach(k=>applyTrack(k))}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.__stm)__stm.refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}commit(true)}
 function commit(all){save();try{if(STX.E)STX.E.apply(stx())}catch(e){globalThis.__el&&globalThis.__el(e)}try{applyMaster()}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.stxPaint)stxPaint(true)}catch(e){globalThis.__el&&globalThis.__el(e)}paint()}
 function push(){DUO.hist.push(snapI());if(DUO.hist.length>40)DUO.hist.shift();DUO.redo.length=0}
 /* idea makers */
@@ -13198,7 +13202,17 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
     lofi:{pump:.18,dGlue:.5,dDrive:.14,dFilt:-.12,syGlue:.2,st:{eko:.14,rum:.18,tejp:.45,drv:.1,br:.7},hatTone:.42,late:.08,mst:{glue:.5,width:1,eqL:.6,eqH:-1.2}},
     hiphop:{pump:.15,dGlue:.55,dDrive:.12,dFilt:-.06,syGlue:.2,st:{eko:.14,rum:.14,tejp:.35,drv:.1,br:.7},hatTone:.45,late:.06,mst:{glue:.55,width:1.02,eqL:.8,eqH:-.6}},
     trap:{pump:.2,dGlue:.4,dDrive:.06,dFilt:0,syGlue:.2,st:{eko:.22,rum:.18,tejp:.2,drv:.06,br:.8},hatTone:.5,mst:{glue:.5,width:1.1,eqL:.8,eqH:.4}},
+    /* (v478) the two families made from Victory's own music had no mix of their own and were mixed as house: that put the hats
+       back at full level and brightness (undoing v475's darker hats) and a bright tilt on the master. Lushi: the melody close
+       to the drums, a dark warm top, long room; BLONDA club: a dark top, a strong pump. hatLv scales the hats' level; wide puts
+       the hat, open hat and percussion further out (in the songs the top is spread, in the ideas it sat near the middle). */
+    vibe:{pump:.15,dGlue:.5,dDrive:.1,dFilt:-.16,syGlue:.2,st:{eko:.16,rum:.2,tejp:.4,drv:.1,br:.68},hatTone:.34,hatLv:.5,wide:1,late:.06,mst:{glue:.5,width:1.08,eqL:.6,eqH:-1.5}},
+    techhouse:{pump:.5,dGlue:.5,dDrive:.06,dFilt:0,syGlue:.24,st:{eko:.18,rum:.12,tejp:.2,drv:.1,br:.68},hatTone:.42,hatLv:.75,wide:1,mst:{glue:.58,width:1.1,eqL:.7,eqH:-.6}},
     drill:{pump:.2,dGlue:.4,dDrive:.08,dFilt:0,syGlue:.2,st:{eko:.2,rum:.16,tejp:.2,drv:.08,br:.75},hatTone:.5,mst:{glue:.5,width:1.08,eqL:.8,eqH:.3}}};
+  /* the hat models are not equally loud on top at the same level (measured 5–14 kHz, level and tone alike: tick −42.5 dB,
+     909 −41.8, metal −38.9, silk −37.0, shaker −35.4): in the dark families they are brought to the quietest one's level */
+  const HATM={'':.67,'909':.92,silk:.53,shaker:.45,tick:1};
+  const WIDE={hat:.4,ohat:-.36,perc:-.5,clap:.08};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function grooveDrums(g){const pat=S.pats[S.pat],H=TRACKS.findIndex(t=>t.id==='hat'),SN=TRACKS.findIndex(t=>t.id==='snare'),CL=TRACKS.findIndex(t=>t.id==='clap'),PC=TRACKS.findIndex(t=>t.id==='perc'),R=Math.random;
     if(H>=0&&pat[H])pat[H].forEach((c,s)=>{if(!c||!c.v)return;if(S.lock&&S.lock.hat)return;const base=s%4===0?.85:s%2===0?.62:.42;c.vel=clamp(base+(R()-.5)*.1,.2,1);c.o=g.late?clamp((R()-.5)*.04,-.03,.03):0});
@@ -13206,7 +13220,7 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
     if(PC>=0&&pat[PC])pat[PC].forEach(c=>{if(c&&c.v&&!(S.lock&&S.lock.perc))c.vel=clamp(.62+(R()-.5)*.25,.3,1)})}
   function mixFor(genre){const g=G[genre]||G.house;
     /* drums: levels, pan, sends, the hats a little darker in the dusty styles */
-    for(const id in BASE){const i=TRACKS.findIndex(t=>t.id===id);if(i<0||(S.lock&&S.lock[id]))continue;const p=S.params[id];if(!p)continue;Object.assign(p,BASE[id]);if(id==='hat'||id==='ohat')p.tone=g.hatTone}
+    for(const id in BASE){const i=TRACKS.findIndex(t=>t.id===id);if(i<0||(S.lock&&S.lock[id]))continue;const p=S.params[id];if(!p)continue;Object.assign(p,BASE[id]);if(id==='hat'||id==='ohat'){p.tone=g.hatTone;if(g.hatLv){const dk=String(S.dk[id==='ohat'&&S.dk.ohat==null?'hat':id]||'');p.level=+(p.level*g.hatLv*(HATM[dk]??1)).toFixed(3)}}if(g.wide&&WIDE[id]!=null)p.pan=WIDE[id]}
     try{grooveDrums(g)}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* buses: glue (compression) on the drums, a light one on the synths, drive/filter for the dusty styles */
     try{const dr=busOf('dr');dr.glue=g.dGlue;dr.drive=g.dDrive;dr.filter=g.dFilt;const sy=busOf('sy');sy.glue=g.syGlue;sy.drive=0;sy.filter=0;sy.lv=1;dr.lv=1}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -13234,7 +13248,7 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
      genre wants it (a few dB under the drums in house/techno, close to them in lofi). Measured twice, a few seconds each. */
   /* targets from the mix as it sounds (the synth bus sits about 6 dB under the drum bus on average); only ideas that are more than
      2.5 dB off are corrected, toward the target – it evens out the extremes without changing the character */
-  const TD={house:-7,techno:-7.5,disco:-6,garage:-6.5,afro:-6,synthwave:-5,electro:-6.5,brk:-6,dnb:-6.5,lofi:-4,hiphop:-4.5,trap:-6.5,drill:-6.5};
+  const TD={house:-7,techno:-7.5,disco:-6,garage:-6.5,afro:-6,synthwave:-5,electro:-6.5,brk:-6,dnb:-6.5,lofi:-4,hiphop:-4.5,trap:-6.5,drill:-6.5,vibe:-3.5,techhouse:-5.5};
   let LV=null,taps=null,tapE=null;
   function tapsNow(){if(typeof A==='undefined'||!A||!A.buses)return null;if(taps)return taps;const c=A.buses.dr.pg.context,a1=c.createAnalyser(),a2=c.createAnalyser();a1.fftSize=a2.fftSize=2048;A.buses.dr.pg.connect(a1);A.buses.sy.pg.connect(a2);taps={dr:a1,st:a2,b:new Float32Array(2048)};return taps}
   function level(genre){LV={genre,pass:0,e:{dr:0,st:0},n:0,t0:0}}
@@ -13734,7 +13748,8 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
   {const _m=applyMastering;applyMastering=function(){const r=_m.apply(this,arguments);try{if(ctx&&A.mst&&A.mst.fxIn){if(!NODES.size&&TG().some(t=>arrOf(t).length))rebuild();if(S.bpm!==lastBpm){lastBpm=S.bpm;NODES.forEach(n=>{if(n.w)n.w.port.postMessage({bpm:S.bpm})})}}}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
   /* (v349) for the master fx modulation (256d): the master rack, its definitions, and sending knob values without saving them */
   window.__mrack={DEFS,list:()=>R(),sendP,meter:id=>{const n=NODES.get(id);return n&&n.m||null},send:(e,p)=>{const n=NODES.get(e.id);if(!n)return;if(n.nat){natSet(n,Object.assign({},e,{p}));return}n.w.port.postMessage({p})}};
-  const changed=(e,struct,tg)=>{tg=tg||'m';if(struct||sk(tg)!==lastS[tg])rebuild(tg);else if(e)sendP(e);save();paint()};
+  /* (v478) an effect an idea put there (auto: butter on the drums 199, the layers' chains 256zm) that is changed by hand is the user's from then on */
+  const changed=(e,struct,tg)=>{tg=tg||'m';if(e&&!struct&&e.auto)delete e.auto;if(struct||sk(tg)!==lastS[tg])rebuild(tg);else if(e)sendP(e);save();paint()};
   /* ---------- value formatting / mapping ---------- */
   const fmt=(q,v)=>{if(q.opts)return {n:q.opts[Math.round(v)]||'–',u:''};if(q.u==='dj'){if(v<=-.99)return {n:'kill',u:''};const d=v<0?-40*v*v:6*v;return {n:(Math.abs(d)<.05?0:d).toFixed(1),u:'dB'}}if(q.u==='%')return {n:String(Math.round(v*100)),u:'%'};
     if(q.u==='s'&&v<1)return {n:String(Math.round(v*1000)),u:'ms'};if(q.u==='Hz'&&v>=1000)return {n:(v/1000).toFixed(v>=10000?1:2).replace(/\.?0+$/,''),u:'kHz'};
@@ -17963,6 +17978,10 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       big:null,bigP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';
   const CHANGE={ack:.6,sub:.5,luft:.55};
+  /* (v478) these three lines were lost in v475, so vary() stopped at its first line ever since ("trkFree is not defined" in the
+     error log) and no idea got the style's palette or a changed sound */
+  const recent={klo:[],ack:[],sub:[],luft:[]},remember=(l,s)=>{const r=recent[l];r.push(s);if(r.length>3)r.shift()};
+  const trkFree=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* after "new idea" and "new sounds" have made their choice (whatever path made it: a style, the dice, a fatter idea) */
   function vary(P){try{const L=P&&P.ls;if(!L||!P.lay)return;
       const used=new Set(['ack','klo','sub','luft'].filter(l=>P.lay[l]&&String(L[l]&&L[l].snd).startsWith('e:')).map(l=>L[l].snd.slice(2)));
@@ -21164,6 +21183,88 @@ pattern is enough. Say what you did with the patterns.
   const addEd=()=>{document.querySelectorAll('.lp').forEach((row,k)=>{if(row.querySelector('.ed'))return;const x=row.querySelector('.x');if(!x)return;const b=document.createElement('button');b.className='ed';b.textContent='edit';b.title='Open the loop in the loop editor';
     b.onclick=ev=>{ev.stopPropagation();const L=S.loops[k],sm=L&&L.sid&&SMP.get(L.sid);if(sm)open(sm,{slot:k})};x.before(b)})};
   try{const _b=buildLoops;buildLoops=function(){_b.apply(this,arguments);addEd()}}catch(e){globalThis.__el&&globalThis.__el(e)}addEd()})();
+/* ================= (v478) IDEA SOUND DESIGN: every new idea gets its sounds treated, not just chosen.
+   Measured against Victory's own songs (BLONDA demos 001–006, 16 excerpts; Lushi, 16 excerpts) the ideas were: almost mono
+   above 400 Hz (side 10–12 dB under the songs), still (the sounds did not move over the bars), emptier between the hits and
+   too bright on top. So each layer the Starter plays now gets a small effect chain on its synth track, chosen for the style's
+   family (club / vibe / synth / any, 256k) from a few variants with their settings drawn inside a range, so two ideas in
+   one style are treated differently:
+   - chords: movement and width (a slow filter that opens and closes over the bars, chorus or phaser, a dub echo or a small
+     plate; in vibe: tape wobble, a slow pan as on a Rhodes, a room)
+   - top line: an echo in time (ping pong or tape echo, dotted 8ths or quarters) and a plate
+   - air: chorus into a long hall, moving slowly
+   - sub: only a little tape weight, never anything that widens it (the bass stays in the middle)
+   - hats and percussion: a small room (or an echo in time) so the top is spread out as in the songs
+   Thought through before building:
+   - they are ordinary rack effects on the tracks (213; worklet 212, native bfx.cpp – every type used exists in both), so they
+     are seen, changed, turned off or removed on the track's fx, and are saved, undone and played by the native engine like any.
+   - marked auto:'idea': a new idea (or "new sounds") replaces them; one the user changed by hand loses the mark (213) and
+     stays; an effect the user added is never touched; a locked or muted-off layer's track is left alone (locked) or cleared.
+   - the idea screen's own undo and its memories keep the chains with the idea (197 snapI / loadI: fxa), so going back to an
+     older idea brings its treatment back; an idea saved before v478 has none and keeps what is there.
+   - at most 3 per layer and never past the rack's 8; the sub's chain adds no stereo.
+   ================= */
+(()=>{
+  const act=window.__duoActs,RK=window.__rk;if(!act||typeof act.idea!=='function'||!RK||!RK.DEFS)return;
+  const R=Math.random,r=(a,b)=>+(a+R()*(b-a)).toFixed(3),pk=a=>a[Math.floor(R()*a.length)],E=(t,p)=>({t,p});
+  const LTRK=typeof STX_LTRK!=='undefined'?STX_LTRK:{ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
+  /* delay times (213 SYNC_DLY): 3 = 1/8, 4 = dotted 1/8, 6 = 1/4 */
+  const sweep=(lo,hi,d)=>E('autofilter',{rate:r(.05,.11),sync:0,freq:r(lo,hi),depth:d||r(.22,.38),reso:r(.8,1.3),type:0,stereo:r(.15,.4),mix:1});
+  const chorus=(m)=>E('chorus',{rate:r(.25,.7),depth:r(.3,.5),delay:r(9,15),voices:3,width:1,mix:m||r(.28,.4)});
+  const plate=(m,dk)=>E('plate',{decay:dk||r(.4,.6),predelay:Math.round(r(8,24)),size:1,damp:r(.35,.6),tone:r(.45,.65),mod:.4,lowcut:r(220,320),mix:m});
+  const hall=(m,dk)=>E('hall',{decay:dk||r(3,5),predelay:Math.round(r(18,40)),size:1.2,damp:r(.5,.7),mod:.5,lowcut:r(180,260),mix:m});
+  const room=(m)=>E('room',{decay:r(.5,.9),predelay:Math.round(r(2,8)),size:1,damp:.45,early:.7,mod:.25,lowcut:200,mix:m});
+  const ping=(sy,m,tone)=>E('pingpong',{sync:sy,feedback:r(.32,.48),tone:tone||r(2400,3600),width:1,mix:m});
+  const techo=(sy,m)=>E('tapeecho',{sync:sy,feedback:r(.3,.42),wow:r(.25,.45),tone:r(2000,2800),drive:.25,mix:m});
+  const phaser=()=>E('phaser',{rate:r(.05,.12),depth:r(.4,.6),center:r(700,1100),feedback:r(.2,.4),stages:6,stereo:120,mix:r(.3,.42)});
+  const tapeW=(w)=>E('tape',{drive:r(.22,.35),tone:r(.5,.62),wow:w,flutter:w*.45,hiss:.04,rate:r(.4,.7),drift:w*.8,age:r(.2,.35),bump:.3,mix:1});
+  const weight=()=>E('tape',{drive:r(.28,.4),tone:.6,wow:0,flutter:0,hiss:0,rate:.55,drift:0,age:.15,bump:r(.3,.45),mix:1});
+  const pan=()=>E('autopan',{rate:.5,sync:1,depth:r(.22,.36),shape:0,stereo:1});
+  const CH={
+    club:{ack:[()=>[sweep(900,1500),chorus(r(.4,.5)),plate(r(.12,.18))],()=>[sweep(1100,1900),ping(4,r(.16,.22),r(2200,3000)),chorus(r(.35,.45))],()=>[phaser(),chorus(.35),room(r(.14,.2))]],
+      klo:[()=>[ping(4,r(.18,.26)),plate(r(.12,.18))],()=>[techo(3,r(.16,.22)),chorus(.25)],()=>[ping(6,r(.14,.2)),plate(r(.14,.2))]],
+      luft:[()=>[chorus(.5),hall(r(.26,.36))],()=>[phaser(),hall(r(.24,.32))]],sub:[()=>[weight()]]},
+    vibe:{ack:[()=>[tapeW(r(.28,.42)),chorus(.3),room(r(.14,.2))],()=>[chorus(.38),pan(),plate(r(.16,.22),r(.45,.6))],()=>[tapeW(r(.2,.32)),plate(r(.18,.24))]],
+      klo:[()=>[techo(pk([4,6]),r(.18,.25)),plate(r(.16,.22))],()=>[chorus(.25),hall(r(.2,.28),r(2.2,3.2))]],
+      luft:[()=>[chorus(.5),hall(r(.3,.4))],()=>[tapeW(r(.3,.45)),hall(r(.28,.36))]],sub:[()=>[weight()]]},
+    synth:{ack:[()=>[chorus(.42),plate(r(.16,.22))],()=>[sweep(1300,2200),chorus(.35),ping(4,r(.12,.18))]],
+      klo:[()=>[ping(4,r(.22,.3),r(3000,4500)),hall(r(.18,.26),r(2.5,3.5))],()=>[chorus(.3),ping(6,r(.18,.24))]],
+      luft:[()=>[chorus(.55),hall(r(.3,.4))]],sub:[()=>[weight()]]},
+    any:{ack:[()=>[chorus(),plate(r(.12,.18))],()=>[sweep(1100,1800),chorus(.3),room(.14)]],klo:[()=>[ping(pk([3,4]),r(.16,.24)),plate(r(.12,.18))]],
+      luft:[()=>[chorus(.5),hall(r(.26,.34))]],sub:[()=>[weight()]]}};
+  /* the drums' top: in the songs the hats and percussion are spread out (side 4–6 dB under the middle above 2.5 kHz), in the
+     ideas they sat in one point. A small room spreads the hats, the percussion gets an echo in time (club) or a room (vibe).
+     The kick, snare and clap keep their butter (199) and stay in the middle. */
+  const air=(m)=>E('room',{decay:r(.32,.5),predelay:Math.round(r(1,5)),size:1,damp:r(.06,.14),early:.8,mod:.25,lowcut:300,mix:m});   /* a bright short room: it spreads the top too */
+  const DR={club:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.26,.34))],perc:()=>[ping(pk([3,4]),r(.14,.2),r(2500,3500))]},
+    vibe:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.28,.36))],perc:()=>[room(r(.18,.26))]},
+    any:{hat:()=>[air(r(.2,.28))],ohat:()=>[air(r(.2,.28))],perc:()=>[room(r(.14,.2))]}};
+  /* and the small percussion (shaker, ride, tambourine, the extra drum tracks) is placed left and right of the hat, which sits
+     right of the middle (210): each one that plays gets its own side, further out the more of them there are */
+  const SIDE=['shaker','ride','tamb','tick','clave','conga','bell','snap','rim','tom'];
+  const DARK={shaker:.36,ride:.5,tamb:.5};
+  function spread(){let k=0;SIDE.forEach(id=>{const i=TRACKS.findIndex(t=>t.id===id),p=S.params&&S.params[id];if(i<0||!p||(S.lock&&S.lock[id])||!plays(id))return;
+      p.pan=+((k%2?1:-1)*Math.min(.6,.36+.08*Math.floor(k/2))).toFixed(2);k++;
+      /* the bright ones as dark and as far back as the hats (210): from the track's own default every time, never from the last idea */
+      if(DARK[id]){const D=(typeof DEF_P!=='undefined'&&DEF_P[id])||{};p.tone=Math.min(p.tone??.5,.36);if(D.level!=null)p.level=+(D.level*DARK[id]).toFixed(3)}try{applyTrack(i)}catch(e){globalThis.__el&&globalThis.__el(e)}})}
+  const plays=id=>{const i=TRACKS.findIndex(t=>t.id===id),pt=S.pats&&S.pats[S.pat];return i>=0&&pt&&pt[i]&&pt[i].some(c=>c&&c.v>0)};
+  const uid=()=>Math.random().toString(36).slice(2,9);
+  const full=(t,p)=>{const d=RK.DEFS[t];if(!d)return null;const o={};d.ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,p)};
+  const put=(id,list)=>{const tg='c:'+id,A=RK.arrOf(tg);let ch=false;for(let i=A.length-1;i>=0;i--)if(A[i].auto==='idea'){A.splice(i,1);ch=true}
+    (list||[]).forEach(e=>{if(A.length>=8||A.some(x=>x.auto!=='idea'&&x.t===e.t))return;   /* the user's own effect of that kind is there already: no second one */
+      const p=full(e.t,e.p);if(!p)return;A.push({id:uid(),t:e.t,on:e.on===0?0:1,p,auto:'idea'});ch=true});
+    if(ch)RK.changed(null,true,tg)};
+  function apply(){try{const P=stx();if(!P||!P.ls)return;const fam=(window.__ideaFam&&__ideaFam())||'any',C=CH[fam]||CH.any;
+      for(const l in LTRK){const id=LTRK[l];if(S.lock&&S.lock[id])continue;put(id,P.on&&P.lay&&P.lay[l]&&P.ls[l]?pk(C[l])():[])}
+      const D=DR[fam]||DR.any;for(const id in D){if(S.lock&&S.lock[id])continue;put(id,plays(id)?D[id]():[])}
+      if(fam==='club'||fam==='vibe')spread()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  ['idea','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);apply();return m}});
+  /* with the idea in the idea screen's undo and memories (197) */
+  const IDS=()=>[...Object.values(LTRK),'hat','ohat','perc'];
+  const snap=()=>{const o={};IDS().forEach(id=>{o[id]=RK.arrOf('c:'+id).filter(e=>e.auto==='idea').map(e=>({t:e.t,on:e.on,p:e.p}))});return o};
+  const load=o=>{try{if(!o)return;IDS().forEach(id=>{if(S.lock&&S.lock[id])return;if(Array.isArray(o[id]))put(id,o[id])})}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  window.__ideaFx={apply,snap,load,CH};
+})();
 /* ================= (v477) hear notes: audio to MIDI and chords, free and on the device =================
    A sound (a loop, a stem, a song, a selection in the loop editor) is played into Spotify's Basic Pitch (stems/seqpitch.js, a
    small worker: the 230 kB model ships with the app, the runtime is the one the stems already use) and comes back as the notes

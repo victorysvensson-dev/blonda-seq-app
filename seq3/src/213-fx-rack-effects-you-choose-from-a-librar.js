@@ -123,7 +123,8 @@
   {const _m=applyMastering;applyMastering=function(){const r=_m.apply(this,arguments);try{if(ctx&&A.mst&&A.mst.fxIn){if(!NODES.size&&TG().some(t=>arrOf(t).length))rebuild();if(S.bpm!==lastBpm){lastBpm=S.bpm;NODES.forEach(n=>{if(n.w)n.w.port.postMessage({bpm:S.bpm})})}}}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
   /* (v349) for the master fx modulation (256d): the master rack, its definitions, and sending knob values without saving them */
   window.__mrack={DEFS,list:()=>R(),sendP,meter:id=>{const n=NODES.get(id);return n&&n.m||null},send:(e,p)=>{const n=NODES.get(e.id);if(!n)return;if(n.nat){natSet(n,Object.assign({},e,{p}));return}n.w.port.postMessage({p})}};
-  const changed=(e,struct,tg)=>{tg=tg||'m';if(struct||sk(tg)!==lastS[tg])rebuild(tg);else if(e)sendP(e);save();paint()};
+  /* (v478) an effect an idea put there (auto: butter on the drums 199, the layers' chains 256zm) that is changed by hand is the user's from then on */
+  const changed=(e,struct,tg)=>{tg=tg||'m';if(e&&!struct&&e.auto)delete e.auto;if(struct||sk(tg)!==lastS[tg])rebuild(tg);else if(e)sendP(e);save();paint()};
   /* ---------- value formatting / mapping ---------- */
   const fmt=(q,v)=>{if(q.opts)return {n:q.opts[Math.round(v)]||'–',u:''};if(q.u==='dj'){if(v<=-.99)return {n:'kill',u:''};const d=v<0?-40*v*v:6*v;return {n:(Math.abs(d)<.05?0:d).toFixed(1),u:'dB'}}if(q.u==='%')return {n:String(Math.round(v*100)),u:'%'};
     if(q.u==='s'&&v<1)return {n:String(Math.round(v*1000)),u:'ms'};if(q.u==='Hz'&&v>=1000)return {n:(v/1000).toFixed(v>=10000?1:2).replace(/\.?0+$/,''),u:'kHz'};

@@ -24,6 +24,10 @@
       big:null,bigP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';
   const CHANGE={ack:.6,sub:.5,luft:.55};
+  /* (v478) these three lines were lost in v475, so vary() stopped at its first line ever since ("trkFree is not defined" in the
+     error log) and no idea got the style's palette or a changed sound */
+  const recent={klo:[],ack:[],sub:[],luft:[]},remember=(l,s)=>{const r=recent[l];r.push(s);if(r.length>3)r.shift()};
+  const trkFree=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* after "new idea" and "new sounds" have made their choice (whatever path made it: a style, the dice, a fatter idea) */
   function vary(P){try{const L=P&&P.ls;if(!L||!P.lay)return;
       const used=new Set(['ack','klo','sub','luft'].filter(l=>P.lay[l]&&String(L[l]&&L[l].snd).startsWith('e:')).map(l=>L[l].snd.slice(2)));

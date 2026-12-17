@@ -22,7 +22,17 @@
     lofi:{pump:.18,dGlue:.5,dDrive:.14,dFilt:-.12,syGlue:.2,st:{eko:.14,rum:.18,tejp:.45,drv:.1,br:.7},hatTone:.42,late:.08,mst:{glue:.5,width:1,eqL:.6,eqH:-1.2}},
     hiphop:{pump:.15,dGlue:.55,dDrive:.12,dFilt:-.06,syGlue:.2,st:{eko:.14,rum:.14,tejp:.35,drv:.1,br:.7},hatTone:.45,late:.06,mst:{glue:.55,width:1.02,eqL:.8,eqH:-.6}},
     trap:{pump:.2,dGlue:.4,dDrive:.06,dFilt:0,syGlue:.2,st:{eko:.22,rum:.18,tejp:.2,drv:.06,br:.8},hatTone:.5,mst:{glue:.5,width:1.1,eqL:.8,eqH:.4}},
+    /* (v478) the two families made from Victory's own music had no mix of their own and were mixed as house: that put the hats
+       back at full level and brightness (undoing v475's darker hats) and a bright tilt on the master. Lushi: the melody close
+       to the drums, a dark warm top, long room; BLONDA club: a dark top, a strong pump. hatLv scales the hats' level; wide puts
+       the hat, open hat and percussion further out (in the songs the top is spread, in the ideas it sat near the middle). */
+    vibe:{pump:.15,dGlue:.5,dDrive:.1,dFilt:-.16,syGlue:.2,st:{eko:.16,rum:.2,tejp:.4,drv:.1,br:.68},hatTone:.34,hatLv:.5,wide:1,late:.06,mst:{glue:.5,width:1.08,eqL:.6,eqH:-1.5}},
+    techhouse:{pump:.5,dGlue:.5,dDrive:.06,dFilt:0,syGlue:.24,st:{eko:.18,rum:.12,tejp:.2,drv:.1,br:.68},hatTone:.42,hatLv:.75,wide:1,mst:{glue:.58,width:1.1,eqL:.7,eqH:-.6}},
     drill:{pump:.2,dGlue:.4,dDrive:.08,dFilt:0,syGlue:.2,st:{eko:.2,rum:.16,tejp:.2,drv:.08,br:.75},hatTone:.5,mst:{glue:.5,width:1.08,eqL:.8,eqH:.3}}};
+  /* the hat models are not equally loud on top at the same level (measured 5–14 kHz, level and tone alike: tick −42.5 dB,
+     909 −41.8, metal −38.9, silk −37.0, shaker −35.4): in the dark families they are brought to the quietest one's level */
+  const HATM={'':.67,'909':.92,silk:.53,shaker:.45,tick:1};
+  const WIDE={hat:.4,ohat:-.36,perc:-.5,clap:.08};
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function grooveDrums(g){const pat=S.pats[S.pat],H=TRACKS.findIndex(t=>t.id==='hat'),SN=TRACKS.findIndex(t=>t.id==='snare'),CL=TRACKS.findIndex(t=>t.id==='clap'),PC=TRACKS.findIndex(t=>t.id==='perc'),R=Math.random;
     if(H>=0&&pat[H])pat[H].forEach((c,s)=>{if(!c||!c.v)return;if(S.lock&&S.lock.hat)return;const base=s%4===0?.85:s%2===0?.62:.42;c.vel=clamp(base+(R()-.5)*.1,.2,1);c.o=g.late?clamp((R()-.5)*.04,-.03,.03):0});
@@ -30,7 +40,7 @@
     if(PC>=0&&pat[PC])pat[PC].forEach(c=>{if(c&&c.v&&!(S.lock&&S.lock.perc))c.vel=clamp(.62+(R()-.5)*.25,.3,1)})}
   function mixFor(genre){const g=G[genre]||G.house;
     /* drums: levels, pan, sends, the hats a little darker in the dusty styles */
-    for(const id in BASE){const i=TRACKS.findIndex(t=>t.id===id);if(i<0||(S.lock&&S.lock[id]))continue;const p=S.params[id];if(!p)continue;Object.assign(p,BASE[id]);if(id==='hat'||id==='ohat')p.tone=g.hatTone}
+    for(const id in BASE){const i=TRACKS.findIndex(t=>t.id===id);if(i<0||(S.lock&&S.lock[id]))continue;const p=S.params[id];if(!p)continue;Object.assign(p,BASE[id]);if(id==='hat'||id==='ohat'){p.tone=g.hatTone;if(g.hatLv){const dk=String(S.dk[id==='ohat'&&S.dk.ohat==null?'hat':id]||'');p.level=+(p.level*g.hatLv*(HATM[dk]??1)).toFixed(3)}}if(g.wide&&WIDE[id]!=null)p.pan=WIDE[id]}
     try{grooveDrums(g)}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* buses: glue (compression) on the drums, a light one on the synths, drive/filter for the dusty styles */
     try{const dr=busOf('dr');dr.glue=g.dGlue;dr.drive=g.dDrive;dr.filter=g.dFilt;const sy=busOf('sy');sy.glue=g.syGlue;sy.drive=0;sy.filter=0;sy.lv=1;dr.lv=1}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -58,7 +68,7 @@
      genre wants it (a few dB under the drums in house/techno, close to them in lofi). Measured twice, a few seconds each. */
   /* targets from the mix as it sounds (the synth bus sits about 6 dB under the drum bus on average); only ideas that are more than
      2.5 dB off are corrected, toward the target – it evens out the extremes without changing the character */
-  const TD={house:-7,techno:-7.5,disco:-6,garage:-6.5,afro:-6,synthwave:-5,electro:-6.5,brk:-6,dnb:-6.5,lofi:-4,hiphop:-4.5,trap:-6.5,drill:-6.5};
+  const TD={house:-7,techno:-7.5,disco:-6,garage:-6.5,afro:-6,synthwave:-5,electro:-6.5,brk:-6,dnb:-6.5,lofi:-4,hiphop:-4.5,trap:-6.5,drill:-6.5,vibe:-3.5,techhouse:-5.5};
   let LV=null,taps=null,tapE=null;
   function tapsNow(){if(typeof A==='undefined'||!A||!A.buses)return null;if(taps)return taps;const c=A.buses.dr.pg.context,a1=c.createAnalyser(),a2=c.createAnalyser();a1.fftSize=a2.fftSize=2048;A.buses.dr.pg.connect(a1);A.buses.sy.pg.connect(a2);taps={dr:a1,st:a2,b:new Float32Array(2048)};return taps}
   function level(genre){LV={genre,pass:0,e:{dr:0,st:0},n:0,t0:0}}

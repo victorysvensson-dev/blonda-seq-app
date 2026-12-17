@@ -28,7 +28,11 @@ function stateHeal(){const fixed=[],fin=v=>typeof v==='number'&&isFinite(v),obj=
   if(obj(S.enk))for(const k in S.enk)if(typeof S.enk[k]!=='string')delete S.enk[k];
   if(obj(S.len))for(const k in S.len){const v=S.len[k];if(!fin(v)||v<1||v>64){delete S.len[k];fixed.push('längd '+k)}else S.len[k]=Math.round(v)}
   if(obj(S.chord))for(const k in S.chord)if(!fin(S.chord[k]))delete S.chord[k];
-  if(obj(S.tfx))for(const k in S.tfx){const F=S.tfx[k];if(!obj(F)){delete S.tfx[k];continue}for(const f of ['drive','filt','reso','crush','comp','pump'])if(!fin(F[f]))F[f]=0;for(const f in F)if(!fin(F[f]))F[f]=0}
+  if(obj(S.tfx))for(const k in S.tfx){const F=S.tfx[k];if(!obj(F)){delete S.tfx[k];continue}for(const f of ['drive','filt','reso','crush','comp','pump'])if(!fin(F[f]))F[f]=0;/* (v478) the channel's fx rack (213, since v424) is a list, not a number: this line used to set it to 0, so every effect on a
+       track, on the loops and on Orbit was lost each time the app started, a project was opened or an idea was undone (only the
+       master's rack, kept elsewhere, survived). The rack is now healed as what it is: a list of effects with a type and numbers. */
+    if(F.rack!=null){if(!Array.isArray(F.rack))delete F.rack;else{const n=F.rack.length;F.rack=F.rack.filter(e=>obj(e)&&typeof e.t==='string'&&obj(e.p)&&Object.values(e.p).every(fin)).slice(0,8);if(F.rack.length!==n)fixed.push('fx '+k)}}
+    for(const f in F)if(f!=='rack'&&!fin(F[f]))F[f]=0}
   if(S.glideT!=null&&!fin(S.glideT))S.glideT=.07;
   if(S.mixV!=null&&!fin(S.mixV))S.mixV=2;
   const M0={filter:0,echo:.38,space:.4,drive:.12,pump:.4,swing:.12,vol:.75};

@@ -298,6 +298,7 @@
 256zj-idea-likes.js
 256zk-orbit-channels.js
 256zl-loop-editor.js
+256zm-idea-design.js
 256zp-hear-notes.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
