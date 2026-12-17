@@ -22,6 +22,7 @@
     sh101:{o:()=>engE('sh101'),A:['A',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['D',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['S',P,nrm],R:['R',v=>TS(shT(v,10)),nrm,v=>shT(v,10)]},
     mini:{o:()=>engE('mini'),A:['aA',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['aD',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['aS',P,nrm],R:null},
     super:{o:()=>engE('super'),A:['attack',v=>TS(.01+v*1.5),nrm,v=>.01+v*1.5],D:null,S:null,R:['release',v=>TS(.1+v*3),nrm,v=>.1+v*3]},
+    strak:{o:()=>engE('strak'),A:['attack',v=>TS(.04+v*v*2.5),nrm,v=>.04+v*v*2.5],D:null,S:null,R:['release',v=>TS(.15+v*v*5),nrm,v=>.15+v*v*5]},
     fm:{o:()=>engE('fm'),A:null,D:['decay',v=>TS(.2+v*2.5),nrm,v=>.2+v*2.5],S:null,R:['rel',v=>TS(.05+v*1.5),nrm,v=>.05+v*1.5]},
     pluck:{o:()=>engE('pluck'),A:null,D:['len',v=>TS(.4+v*2.6),nrm,v=>.4+v*2.6],S:null,R:null},
     acid:{o:()=>engE('acid'),A:null,D:['dec',v=>TS(.06+v*.9),nrm,v=>.06+v*.9,'filter decay (the 303 decay shapes the filter, the volume stays)'],S:null,R:null,held:1},

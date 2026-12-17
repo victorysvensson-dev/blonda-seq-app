@@ -104,6 +104,7 @@
 103-v223-a-saved-project-can-never-stop-the-.js
 104-audio.js
 105-instrument-engines.js
+105s-strak.js
 106-sh-101-clone-modulator-tri-sq-rand-noise.js
 107-minimoog-model-d-clone-3-vcos-range-lo-2.js
 108-chip-nes-game-boy-pulse-triangle-fast-ar.js

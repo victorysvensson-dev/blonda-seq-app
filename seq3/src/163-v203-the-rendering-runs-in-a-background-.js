@@ -23,8 +23,8 @@ setInterval(()=>{try{if(typeof playing!=='undefined'&&!playing&&typeof STX!=='un
    played with that channel's engine and settings, so its sound is edited in the synth card */
 const STX_POLY=['juno','keys','plock','orgel','mjuk','glas','klocka','kör','sinus','mallet','stack','röst','moln'],STX_SUBS=['sinus','808','moog','kort'],STX_TRK=['t:bass','t:keys','t:lead','t:pad'];
 /* the app's synth engines: picking one puts that engine on the layer's channel (ackord → keys, topp → lead, sub → bass, luft → pad) */
-const STX_ENG=['grime','mini','sh101','acid','analog','fm','pluck','super','chip','bris'],STX_LTRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
-const STX_ENGN={grime:'grime',mini:'moog',sh101:'sh-101',acid:'acid',analog:'analog',fm:'fm',pluck:'pluck',super:'super',chip:'chip',bris:'bris'};
+const STX_ENG=['grime','mini','sh101','acid','analog','fm','pluck','super','chip','bris','strak'],STX_LTRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
+const STX_ENGN={grime:'grime',mini:'moog',sh101:'sh-101',acid:'acid',analog:'analog',fm:'fm',pluck:'pluck',super:'super',chip:'chip',bris:'bris',strak:'stråk'};
 const STX_SND=STX_POLY,STX_ARP=['melodi','upp','ner','studs'];
 const STX_LAY=[['ack','ackord','#F07AB0'],['klo','topp','#6FD0C5'],['sub','sub','#B9A6FF'],['luft','luft','#8A93A6']];
 const STX_LDEF={ack:{snd:'juno',oct:0,lv:.75,len:.5,ton:.5},klo:{snd:'glas',oct:0,lv:.75,len:.5,ton:.5},sub:{snd:'sinus',oct:0,lv:.75,len:.5,ton:.5},luft:{snd:'mjuk',oct:0,lv:.75,len:.5,ton:.5}};

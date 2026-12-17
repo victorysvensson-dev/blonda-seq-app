@@ -60,6 +60,7 @@
       if(e==='analog'){const sy=S.synth&&S.synth[id];if(sy&&sy.r!=null)return Math.min(4,Math.max(.02,sy.r*.75))}
       if(e==='fm'){const E=engE('fm');return Math.min(4,(.05+E.rel*1.5)*.75)}
       if(e==='super'){const E=engE('super');return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
+      if(e==='strak'){const E=engE('strak');return Math.min(6,(.15+E.release*E.release*5)*.86)}   /* (v479) its release is rel/3.5 */
       if(e==='sh101'){const E=engE('sh101');return Math.min(6,Math.max(.012,shT(E.R,10)))}
       if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
     return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}

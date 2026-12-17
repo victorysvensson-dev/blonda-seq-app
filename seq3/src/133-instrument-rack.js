@@ -67,6 +67,13 @@ function drawEng(now){const id=TRACKS[synT].id,e=S.inst[id];if(e==='analog')retu
     const a=el>=0?Math.max(.18,Math.exp(-el/(.1+brT(E.aR,10)*.6))):.18;for(let k=0;k<3;k++){c.beginPath();for(let i=0;i<=N;i++){const x=i/N*w,u=(x/w*3+T*(.25+k*.03)+k*.13)%1,saw=E.wave?(u<.08+E.pw*.84?1:-1):1-2*u;
       const y=mid-saw*h*.22*a*(1-k*.18)+Math.sin(T*1.3+k*2+x*.01)*h*.02*E.choMix*E.cho;i?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle=k?rgba(ac,.35):rgba(fg,.9);c.lineWidth=k?1.2:1.8;c.stroke()}
     c.fillStyle=ac;c.font='500 9px "BLONDA Mono",monospace';c.fillText(['poly 6','mono','unison'][E.vmode]+' · '+(S.brisP?S.brisP.name:'Bris'),8,h-8);return}
+  /* (v479) Stråk: three strings (the ensemble's left · middle · right), standing waves that swell with the attack and sway with the vibrato */
+  if(e==='strak'){const att=.04+E.attack*E.attack*2.5,rel=.15+E.release*E.release*5,gate=stepDur()*4;let a=.15;
+    if(el>=0&&el<att)a=.15+.85*el/att;else if(el>=att&&el<gate)a=1;else if(el>=gate&&el<gate+rel*1.5)a=.15+.85*Math.exp(-(el-gate)/(rel/3.5));
+    for(let k=0;k<3;k++){const y0=h*(.28+k*.22),sw=Math.sin(T*(.53+k*.09)*6.283)*E.ens*h*.012,vb=1+Math.sin(T*5.3*6.283+k)*E.vib*.12;c.beginPath();
+      for(let x=0;x<=w;x+=3){const u=x/w,y=y0+sw+Math.sin(u*Math.PI)*Math.sin(u*Math.PI*(2+k)+T*(2.2+k*.4))*h*.085*a*vb*(.6+E.bright*.5)+(E.oct>.02?Math.sin(u*Math.PI)*Math.sin(u*Math.PI*(4+2*k)+T*4.1)*h*.03*a*E.oct:0);x?c.lineTo(x,y):c.moveTo(x,y)}
+      c.strokeStyle=k===1?rgba(fg,.95):rgba(ac,.55);c.lineWidth=k===1?1.8:1.3;c.stroke()}
+    c.fillStyle=ac;c.font='500 9px "BLONDA Mono",monospace';c.fillText('ensemble '+Math.round(E.ens*100)+' · '+((S.rsPre&&S.rsPre.strak)||'Stråk'),8,h-8);return}
   if(e==='super'){const att=.01+E.attack*1.5,rel=.1+E.release*3,gate=stepDur()*(1+p.decay*10);let a=.2;
     if(el>=0&&el<att)a=.2+.8*el/att;else if(el>=att&&el<gate)a=1;else if(el>=gate&&el<gate+rel*1.5)a=.2+.8*Math.exp(-(el-gate)/(rel/3));
     for(let k=0;k<7;k++){const d=(k-3)/3,off=d*E.detune*h*.3*(.4+E.width);c.beginPath();for(let x=0;x<=w;x+=4){const u=x/w;

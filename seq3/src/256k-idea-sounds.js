@@ -15,13 +15,13 @@
     vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
   const PAL={
     club:{klo:['glas','dx-mallet','plock','klocka','dx-klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
-      big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25},
+      big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25,strak:['Dark ensemble','Solina','Ensemble'],strakP:.3},
     vibe:{klo:['rhodes','dx-mallet','vibrafon','kalimba','marimba','gitarr','flygel','mallet','glas'],ack:['rhodes','dx-piano','flygel','gitarr','juno','keys','mjuk','korn'],sub:['808','sinus','fingerbas','kort'],luft:['mjuk','moln','korn','kör'],
-      big:{bris:['Glaspluck']},bigP:.12},
+      big:{bris:['Glaspluck']},bigP:.12,strak:['Ensemble','Dark ensemble','Chamber','Solina'],strakP:.35},
     synth:{klo:['glas','plock','klocka','dx-klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
-      big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4},
+      big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4,strak:['Solina','Glass strings','Ensemble'],strakP:.35},
     any:{klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
-      big:null,bigP:.3}};
+      big:null,bigP:.3,strak:['Ensemble','Solina','Dark ensemble','Glass strings'],strakP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';
   const CHANGE={ack:.6,sub:.5,luft:.55};
   /* (v478) these three lines were lost in v475, so vary() stopped at its first line ever since ("trkFree is not defined" in the
@@ -42,6 +42,9 @@
         else if(engs.length&&R()<F.bigP){const e=pk(engs),pn=pk(BK[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=Math.min(0,octOf(e,'klo',pn));engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
         else{const opts=F.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:F.klo);
           L.klo.snd=s;delete L.klo.ch;if(S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel';L.klo.oct=0;L.klo.lv=+(.66+R()*.14).toFixed(2);remember('klo',s)}}
+      /* (v479) the air now and then on Stråk (the string ensemble, 105s), with a preset that suits the family */
+      if(P.lay.luft&&L.luft&&trkFree('luft')&&!String(L.luft.snd||'').startsWith('e:')&&!used.has('strak')&&typeof STRAK_PRE!=='undefined'){const F=famOf();
+        if(R()<(F.strakP||0)){const pn=pk(F.strak);L.luft.snd='e:strak';L.luft.ch=ROLE_TRK.luft;S.inst[ROLE_TRK.luft]='strak';L.luft.lv=BIG_LV.strak||.7;L.luft.oct=octOf('strak','luft',pn);engLoad('strak',pn);used.add('strak');remember('luft','e:strak:'+pn)}}
       /* the chords, the sub and the air: their own sounds change more often (a big synth chosen by the style stays) */
       ['ack','sub','luft'].forEach(l=>{const c=L[l];if(!P.lay[l]||!c||!trkFree(l))return;const sn=String(c.snd||'');if(sn.startsWith('e:'))return;
         const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number');

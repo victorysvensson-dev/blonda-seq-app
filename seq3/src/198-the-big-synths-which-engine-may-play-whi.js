@@ -7,13 +7,13 @@ const BIG={
   ack:{bris:['Poly keys','Epiano bris','Clav-ish','Brass 6','Stab 90','House-ackord'],super:null,fm:null},
   /* (v475) no whistle, chip or untuned FM on the top line of an idea any more: high and thin, they came out shrill ("like a cat") */
   klo:{sh101:['Lead 101','Arp-bubbla','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead','Glaspluck','Arp-klocka']},
-  luft:{super:null,bris:['Bris','Molnbank','Juno dröm','Varmt glas','Nattsjö','Strings 77']}};
+  luft:{super:null,bris:['Bris','Molnbank','Juno dröm','Varmt glas','Nattsjö','Strings 77'],strak:['Ensemble','Solina','Dark ensemble','Glass strings']}};   /* (v479) Stråk */
 const ROLE_TRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
 /* how loud each engine sits as a Starter layer (measured against the Starter's own sounds), and its octave for the role */
-const BIG_LV={mini:.75,sh101:.75,bris:.72,grime:.75,acid:.72,super:.75,fm:.6,pluck:.75,chip:.7};
+const BIG_LV={mini:.75,sh101:.75,bris:.72,grime:.75,acid:.72,super:.75,fm:.6,pluck:.75,chip:.7,strak:.26};
 /* octave per engine (or engine:preset) in a role: the Moog and SH-101 bass presets sit an octave under the Starter's sub,
    the SH-101 lead two over its top line */
-const BIG_OCT={'mini:sub':1,'sh101:sub':1,'bris:sub:Sub moog':1,'bris:sub:Plockbas':1,'sh101:klo:Lead 101':-1,'super:luft':1};
+const BIG_OCT={'mini:sub':1,'sh101:sub':1,'bris:sub:Sub moog':1,'bris:sub:Plockbas':1,'sh101:klo:Lead 101':-1,'super:luft':1,'strak:luft':1};
 const octOf=(e,l,pr)=>BIG_OCT[e+':'+l+':'+pr]??BIG_OCT[e+':'+l]??0;
 /* (v466) your favourite presets (the pin in the preset browser, 256zi FAV, per engine "eng:<engine>") are picked more often:
    when the engine plays a layer, 6 times in 10 the preset is one of your favourites that fits the layer – one of the role's
@@ -27,6 +27,7 @@ function favPick(e,l,list){try{const F=(window.FAV&&FAV.list('eng:'+e))||[];if(!
 function engLoad(e,name){try{if(!name)return;
   if(e==='bris'&&typeof BR_PRE!=='undefined'){const p=BR_PRE.find(x=>x[1]===name);if(!p)return;Object.assign(engE('bris'),JSON.parse(JSON.stringify(BR_DEF)),p[2])}
   else if(e==='mini'||e==='sh101'){const C=e==='mini'?window.__mini:window.__sh101,p=C&&C.pre&&C.pre.find(x=>x[0]===name);if(!p)return;Object.assign(engE(e),ENG_DEF_OF(e),p[1]);if(!S.clP)S.clP={};S.clP[e]={...(S.clP[e]||{}),n:p[0]}}
+  else if(e==='strak'&&typeof STRAK_PRE!=='undefined'){const p=STRAK_PRE.find(x=>x[0]===name);if(!p)return;Object.assign(engE('strak'),JSON.parse(JSON.stringify(DEFS.eng.strak)),p[2])}
   else if(e==='grime'&&typeof GR_PRE!=='undefined'){const i=GR_PRE.findIndex(x=>x[0]===name);if(i<0)return;grimeLoadPre(i)}
   if(!S.rsPre)S.rsPre={};S.rsPre[e]=name}catch(err){globalThis.__el&&globalThis.__el(err)}}
 /* pick sounds for the Starter's layers: the big synths with a preset now and then (p = how often), the Starter's own otherwise */
@@ -35,7 +36,7 @@ function bigSounds(P,sty,p){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
   const wp=o=>{let t=0;for(const k in o)t+=o[k];let x=R()*t;for(const k in o){x-=o[k];if(x<=0)return k}return Object.keys(o)[0]};
   const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* the big ones are picked more often; the style's own favourites count double */
-  const BW={bris:3,mini:3,sh101:2.5,grime:2,acid:2,super:2,fm:1,chip:.7};
+  const BW={bris:3,mini:3,sh101:2.5,grime:2,acid:2,super:2,strak:3,fm:1,chip:.7};
   const wpick=(L,fav)=>{const o={};L.forEach(e=>{o[e]=(BW[e]||1)*(fav.includes(e)?2:1)});return L.length?wp(o):null};
   const order=['sub','ack','luft','klo'].sort(()=>R()-.5);
   order.forEach(l=>{L[l].snd=wp(own[l]);L[l].tw=Math.floor(R()*1e6);delete L[l].ch;L[l].oct=l==='sub'?0:L[l].oct;

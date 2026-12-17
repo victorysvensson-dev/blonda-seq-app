@@ -59,7 +59,7 @@ const float* noiseBuffer(int& length, float sampleRate);
 
 // ---------------------------------------------------------------- graph
 enum NodeType : uint8_t { N_OSC, N_GAIN, N_BIQUAD, N_SHAPER, N_DELAY, N_CONST, N_NOISE, N_PAN, N_KS, N_SH, N_CURVE };
-enum BqType : uint8_t { BQ_LP, BQ_HP, BQ_BP, BQ_HS };
+enum BqType : uint8_t { BQ_LP, BQ_HP, BQ_BP, BQ_HS, BQ_PK };   // BQ_PK: peaking (Stråk's body formants, v479)
 enum CurveType : uint8_t { C_DIST, C_DRIVE, C_CRUSH, C_FOLD };   // C_FOLD: grime's wavefolder sin(x·g·π/2)
 enum ParamId : uint8_t { P0 = 0, P1 = 1, P2 = 2, P3 = 3 };
 // param slots per node type: OSC {freq, detune}; GAIN {gain}; BIQUAD {freq, Q, detune, gain}; DELAY {time};

@@ -7,7 +7,7 @@
 
 namespace blonda {
 
-enum class Eng : uint8_t { Analog, Acid, Sub, FM, Pluck, Chip, Super, SH101, Mini, Grime };   // Grime has no S.mods slot here (its modulation is not ported)
+enum class Eng : uint8_t { Analog, Acid, Sub, FM, Pluck, Chip, Super, SH101, Mini, Grime, Strak };   // Grime has no S.mods slot here (its modulation is not ported)
 
 struct TrackSound { float tone = 0.5f, tune = 0.f, decay = 0.4f; };
 
@@ -17,6 +17,7 @@ struct SubP { float decay = .5f, punch = .45f, drive = .3f, tone = .5f, glide = 
 struct FMP { float ratio = 3, index = .42f, decay = .4f, bell = .3f, rel = .25f, bright = .6f; };
 struct PluckP { float damp = .55f, bright = .6f, body = .35f, len = .45f, width = .5f, drive = .2f; };
 struct SuperP { float detune = .45f, attack = .3f, release = .5f, bright = .5f, width = .75f, air = .4f; };
+struct StrakP { float attack = .5f, release = .55f, bright = .5f, ens = .7f, vib = .3f, oct = .25f, body = .5f; };   // Stråk (v479, web 105s): the string ensemble from SOLAR
 struct ChipP { int duty = 1; float dec = .4f, vib = .25f, arp = .55f, crush = .5f; int oct = 0, arpm = 0; };
 struct SH101P { float lfoR = .45f; int lfoW = 0; float vcoMod = 0; int range = 1; float pw = .35f; int pwmSrc = 0; float pulse = .55f, saw = .7f, sub = .45f; int subMode = 0;
                 float noise = 0, cut = .35f, res = .45f, env = .5f, vcfMod = 0, kybd = .5f; int vcaMode = 0; float A = .02f, D = .35f, S = .3f, R = .18f, porta = .2f; int portaMode = 2; float vol = .8f; };
@@ -31,7 +32,7 @@ struct GrimeP { int wave = 0; float cut = .15f, res = .25f, wob = .78f; int rate
 
 // Sequencer glide chain (the web's GL): note slides to later notes; `at` in steps from the note start.
 
-struct EngineParams { AnalogP analog; AcidP acid; SubP sub; FMP fm; PluckP pluck; SuperP super_; ChipP chip; SH101P sh101; MiniP mini; GrimeP grime; };
+struct EngineParams { AnalogP analog; AcidP acid; SubP sub; FMP fm; PluckP pluck; SuperP super_; ChipP chip; SH101P sh101; MiniP mini; GrimeP grime; StrakP strak; };
 
 // Modulation for one engine, as the web's S.mods[engine] (piece 187): two LFOs, a mod envelope, a 16-step "steg",
 // a random value per note and the velocity; rows link a source to a target with an amount (-1..1 of the target's range).

@@ -83,7 +83,7 @@ struct Project {
     std::array<std::string, kMel> inst{"analog", "analog", "pluck", "pad", "bris", "fm", "sh101", "acid"};
     std::array<int, kMel> vmM{}; std::array<float, kMel> vmGl{};   // (v451) S.vm: the synth screen's voice (0 poly, 1 mono, 2 legato) and glide (0..1), per melodic track
     EngineParams eng; BrisParams bris; std::array<AnalogP, kMel> synth;
-    std::array<ModSet, 15> mods;   // + enkel (10), msx (11), grime (12), mfx (13: the master fx, v349), wave (14: v451)
+    std::array<ModSet, 16> mods;   /* 15: strak (v479) */   // + enkel (10), msx (11), grime (12), mfx (13: the master fx, v349), wave (14: v451)
     // the Starter's engine for Simple / Sampler tracks: S.eng.enkel, S.enkT[id] over it, S.enk[id] (sound), S.smpk[id] (slot), S.stx (+ _stxSmp from the page)
     StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<uint16_t, kMel> enkMask{}; /* which knobs the track sets itself */ std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx; StmState stm;
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
@@ -165,9 +165,9 @@ inline float pumpCurve(const Project& P, int b, float u) { const float a = std::
 // engine names as stored in projects (S.inst); index = id used by the real-time instrument switch
 constexpr int kNumKits = 15;
 static const char* const kKitNames[kNumKits] = {"", "808", "909", "thump", "dist", "rim", "lofi", "snap", "stack", "shaker", "tick", "conga", "cowbell", "clave", "tom"};
-constexpr int kNumEngines = 12;
+constexpr int kNumEngines = 13;
 // "bris6" = BLONDA BRIS from the shared BLONDA motor library (Bree6 clone, same code as the Max for Live plugin)
-static const char* const kEngineNames[kNumEngines] = {"analog", "acid", "sub", "fm", "pluck", "super", "chip", "sh101", "mini", "bris", "bris6", "wave"};   // "wave" = BLONDA WAVE (v440): plays a Serum 2 preset the host loaded (setWave)
+static const char* const kEngineNames[kNumEngines] = {"analog", "acid", "sub", "fm", "pluck", "super", "chip", "sh101", "mini", "bris", "bris6", "wave", "strak"};   // "wave" = BLONDA WAVE (v440): plays a Serum 2 preset the host loaded (setWave)
 inline int engineIndex(const std::string& n) { for (int i = 0; i < kNumEngines; ++i) if (n == kEngineNames[i]) return i; return 0; }
 
 // ---- engine parameters by (engine, field index): the sliders of the synth module (ENG[e].ps in the web version)

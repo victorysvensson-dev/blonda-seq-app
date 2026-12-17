@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v478</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v479</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3427,7 +3427,7 @@ const TRACKS=[
  {id:'syn8', name:'Acid', sub:'303',    hex:'#C6E85A', mel:true, x:1},
 ];
 /* melodic channels are named after what is actually loaded on them */
-const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
+const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',strak:'Strings',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
 let _mnKey='',_mn={};
 function melNames(){let inst;try{inst=S.inst}catch(e){return null}if(!inst)return null;const k=JSON.stringify(inst);if(k===_mnKey)return _mn;_mnKey=k;_mn={};const used={};
   TRACKS.forEach(t=>{if(!t.mel)used[t.base.toLowerCase()]=1});
@@ -3578,6 +3578,7 @@ const DEFS={
  eng:{msx:{att:.03,dec:.5,sus:1,rel:.25},acid:{cut:.32,res:.72,env:.6,dec:.3,acc:.6,drive:.35,dtone:.5,st:.2,wave:'sawtooth',slide:0},fm:{ratio:3,index:.42,decay:.4,bell:.3,rel:.25,bright:.6},
       sub:{decay:.5,punch:.45,drive:.3,tone:.5,glide:.2,click:.4},pluck:{damp:.55,bright:.6,body:.35,len:.45,width:.5,drive:.2},
       super:{detune:.45,attack:.3,release:.5,bright:.5,width:.75,air:.4},
+      strak:{attack:.5,release:.55,bright:.5,ens:.7,vib:.3,oct:.25,body:.5},   /* (v479) Stråk, as in SOLAR */
       sh101:{lfoR:.45,lfoW:0,vcoMod:0,range:1,pw:.35,pwmSrc:0,pulse:.55,saw:.7,sub:.45,subMode:0,noise:0,cut:.35,res:.45,env:.5,vcfMod:0,kybd:.5,vcaMode:0,A:.02,D:.35,S:.3,R:.18,porta:.2,portaMode:2,vol:.8},
       mini:{o1r:3,o1w:2,o2r:3,o2w:2,o2f:.08,o3r:2,o3w:3,o3f:-.05,o3lfo:0,m1:.85,m1on:1,m2:.7,m2on:1,m3:.5,m3on:1,mn:.3,mnon:0,ncol:0,cut:.4,emph:.35,contour:.5,fA:.02,fD:.42,fS:.45,aA:.01,aD:.45,aS:.85,decSw:1,kt1:1,kt2:0,glide:.15,glideOn:0,modmix:0,oscMod:0,filtMod:0,modAmt:.3,vol:.8},
       grime:{pre:0,oct:1,wave:0,cut:.15,res:.25,wob:.78,rate:1,shape:0,amp:.6,env:.12,dec:.3,dive:0,dt:.2,glide:.3,sub:.55,drive:.5,growl:.06,vol:.8},
@@ -3894,13 +3895,17 @@ const ENG={
  super:{name:'Super Pad',tag:'7 sågtänder · luft',dot:'#B9A6FF',ps:[
    {k:'detune',l:'detune',f:v=>[String(Math.round(v*40)),'ct']},{k:'attack',l:'attack',f:v=>msF(.01+v*1.5)},{k:'release',l:'release',f:v=>msF(.1+v*3)},
    {k:'bright',l:'ljus',f:pc},{k:'width',l:'bredd',f:pc},{k:'air',l:'luft',f:pc}]},
+ /* (v479) Stråk: the string ensemble from SOLAR (105s) */
+ strak:{name:'Stråk',tag:'string ensemble · saws · bbd',dot:'#E9B7A0',ps:[
+   {k:'attack',l:'attack',f:v=>msF(.04+v*v*2.5)},{k:'release',l:'release',f:v=>msF(.15+v*v*5)},{k:'bright',l:'bright',f:pc},
+   {k:'ens',l:'ensemble',f:pc},{k:'vib',l:'vibrato',f:pc},{k:'oct',l:'octave',f:pc},{k:'body',l:'body',f:pc}]},
 };
 /* (v440) BLONDA WAVE: Serum 2 presets, played only by the app's C++ engine (piece 256zf); not in the browser version */
 if(window.BLONDA_NATIVE){ENG.wave={name:'Wave',tag:'serum 2 presets · app engine',dot:'#7FE3D0',ps:[],opts:[]};DEFS.eng.wave={}}
 function engOvf(){const e=document.getElementById('engs');if(e)e.classList.toggle('ovf',e.scrollWidth>e.clientWidth+2)}
 addEventListener('resize',()=>{engOvf();requestAnimationFrame(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}})});
 try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();
-const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx'];if(ENG.wave)ENG_ORDER.splice(1,0,'wave');
+const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','strak','msx'];if(ENG.wave)ENG_ORDER.splice(1,0,'wave');
 let GL=null;
 /* (v272) VGL: the glide from the track's last note (voice mode), on top of any glide drawn in the notes */
 let VGL=null,VMONO=false;const VMS={};
@@ -3920,7 +3925,7 @@ function melVoice(id,t,v,p,out,note,len){const M=(S.vm||{})[id],m=M?M.m|0:0,gl=M
   try{melVoice0(id,t,v,p,o,note,len)}finally{VGL=null;VMONO=false}}
 function melVoice0(id,t,v,p,out,note,len){const e=S.inst[id]||'analog',vc=(VOIC1||VMONO||(S.chord&&S.chord[id]===0))?[0]:id==='pad'?scaleChord(note):VOIC[id];
   switch(e){case 'acid':acidVoice(id,t,v,p,out,note,len);break;case 'sub':subVoice(id,t,v,p,out,note,len);break;case 'fm':fmVoice(t,v,p,out,note,len,vc);break;
-    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
+    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'strak':strakVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
     default:synthVoice(t,v,p,out,note,len,S.synth[id],vc,id==='bass')}}
 function acidVoice(id,t,v,p,out,note,len){const E=S.eng.acid,fr=hz(note+p.tune),acc=v>=.95,last=acidLast[id],o=ctx.createOscillator();o.type=E.wave;
   if(E.slide&&last&&t>last.t&&t-last.t<len*1.6){o.frequency.setValueAtTime(last.f,t);o.frequency.exponentialRampToValueAtTime(fr,t+.02+E.st*.28)}else o.frequency.setValueAtTime(fr,t);acidLast[id]={t,f:fr};glideOsc(o.frequency,fr,t);
@@ -3982,6 +3987,44 @@ function superVoice(t,v,p,out,note,len,vc){const E=S.eng.super,att=.01+E.attack*
 const RINGV=new Set();
 function killLive(){if(!ctx)return;const n=ctx.currentTime;RINGV.forEach(v=>{try{v.g.gain.cancelAndHoldAtTime(n);v.g.gain.setValueAtTime(v.g.gain.value,n);v.g.gain.setTargetAtTime(.0001,n,.05);v.os.forEach(o=>{try{o.stop(n+.4)}catch(e){globalThis.__el&&globalThis.__el(e)}})}catch(e){globalThis.__el&&globalThis.__el(e)}});RINGV.clear()}
 
+/* ================= (v479) STRÅK: a string ensemble (a new synth engine) =================
+   From BLONDA SOLAR (blonda-motor webb/atmosphere, strakVoice): per chord note two detuned saws and one an octave up, body
+   formants (peaks at 520 Hz and 2.3 kHz), a lowpass that opens with the attack, a vibrato that comes in after the attack, and a
+   BBD-style ensemble: three short delays, each moved by a slow and a fast LFO, spread left · middle · right. Same parameters and
+   ranges as in SOLAR (attack, release, bright, ens, vib, oct, body), so a sound can be moved between the two.
+   One difference, on purpose: in SOLAR the ensemble is shared by everything on the output; here every chord has its own (its
+   LFOs start with the chord). That makes the web voice and the app's C++ voice (Core engines.cpp, Eng::Strak) the same graph,
+   node for node, so they can be measured against each other.
+   Thought through before building:
+   - a normal engine: ENG / ENG_ORDER / melVoice (105), defaults in DEFS.eng (102), the full synth's sections (188), presets in
+     the preset browser (189, STRAK_PRE below), the keyboard's release and ADSR strip (140, 235), modulation per engine (187,
+     the app: S.mods slot 15) – so saving, undo, MIDI, automation and the mixer need nothing new.
+   - ideas: it can play the air layer (198 BIG.luft, with these presets), an octave over the Starter's pad like Super Pad.
+   - an older app build that meets 'strak' in a project plays that track with Analog (its engine list ends before it); the
+     project is not harmed and plays right again in a build that has it.
+   ================= */
+const STRAK_PRE=[
+  ['Ensemble','pad',{}],
+  ['Solina','pad',{attack:.25,release:.45,bright:.62,ens:1,vib:.1,oct:.45,body:.35}],
+  ['Chamber','strings',{attack:.4,release:.4,bright:.45,ens:.3,vib:.55,oct:.1,body:.8}],
+  ['Dark ensemble','pad',{attack:.6,release:.7,bright:.25,ens:.8,vib:.2,oct:0,body:.6}],
+  ['Slow swell','pad',{attack:.9,release:.85,bright:.4,ens:.75,vib:.25,oct:.2,body:.5}],
+  ['Glass strings','pad',{attack:.3,release:.6,bright:.8,ens:.9,vib:.15,oct:.7,body:.2}],
+  ['String stab','keys',{attack:.05,release:.25,bright:.6,ens:.6,vib:0,oct:.3,body:.5}]];
+function strakVoice(t,v,p,out,note,len,vc){const E=engE('strak'),att=.04+E.attack*E.attack*2.5,rel=.15+E.release*E.release*5,te=t+Math.max(att,len),end=te+rel*1.6+.2;
+  /* the ensemble (this chord's own): dry + three modulated delays, panned */
+  const inp=ctx.createGain(),dry=ctx.createGain(),sum=ctx.createGain();dry.gain.value=1-E.ens*.4;inp.connect(dry);dry.connect(sum);sum.connect(out);
+  [0,1,2].forEach(i=>{const d=ctx.createDelay(.05),g=ctx.createGain(),pn=ctx.createStereoPanner(),l1=ctx.createOscillator(),g1=ctx.createGain(),l2=ctx.createOscillator(),g2=ctx.createGain();
+    d.delayTime.value=.0062+i*.0011;g.gain.value=E.ens*.55;pn.pan.value=[-.85,0,.85][i];l1.frequency.value=.53+i*.09;g1.gain.value=.0017;l2.frequency.value=5.7+i*.47;g2.gain.value=.00021;
+    l1.connect(g1);g1.connect(d.delayTime);l2.connect(g2);g2.connect(d.delayTime);l1.start(t);l2.start(t);l1.stop(end);l2.stop(end);inp.connect(d);d.connect(g);g.connect(pn);pn.connect(sum)});
+  const lo=hz(note+Math.min(...vc)+p.tune),mix=ctx.createGain(),hp=bq('highpass',Math.min(130,lo*.7),.6),b1=bq('peaking',520,.9),b2=bq('peaking',2300,1.1),lp=ctx.createBiquadFilter(),g=ctx.createGain();
+  b1.gain.value=2+E.body*4;b2.gain.value=1+E.body*3;lp.type='lowpass';lp.Q.value=.6;const fc=Math.min(17000,(700+E.bright*E.bright*8000)*(.6+p.tone*.8));
+  lp.frequency.setValueAtTime(fc*.45,t);lp.frequency.linearRampToValueAtTime(fc,t+att*1.2);lp.frequency.setTargetAtTime(fc*.5,Math.max(te,t+att*1.2),rel/3);
+  const lvl=v*.36/Math.sqrt(vc.length);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+att);g.gain.setTargetAtTime(0,te,rel/3.5);
+  const vl=ctx.createOscillator(),vg=ctx.createGain();vl.frequency.value=5.1+Math.random()*.5;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(E.vib*14,t+att+.6);vl.connect(vg);vl.start(t);vl.stop(end);
+  vc.forEach(iv=>{const fr=hz(note+iv+p.tune);[[-1,1],[1,1],[0,2]].forEach(([dd,mult])=>{if(mult===2&&E.oct<.02)return;const o=ctx.createOscillator(),og=ctx.createGain();o.type='sawtooth';o.frequency.value=fr*mult;
+    o.detune.value=dd*(5+Math.random()*4);og.gain.value=mult===2?E.oct*.3:.5;vg.connect(o.detune);o.connect(og);og.connect(mix);o.start(t);o.stop(end)})});
+  chain(mix,hp,b1,b2,lp,g);g.connect(inp)}
 /* ---------- SH-101 clone: modulator (tri/sq/rand/noise), VCO (range, PW + PWM source), source mixer (pulse, saw, sub 3 modes, noise),
    24 dB VCF (freq, res, env, mod, kybd), VCA env/gate, ADSR, portamento off/on/auto ---------- */
 const shLast={},mgLast={};
@@ -5368,6 +5411,13 @@ function drawEng(now){const id=TRACKS[synT].id,e=S.inst[id];if(e==='analog')retu
     const a=el>=0?Math.max(.18,Math.exp(-el/(.1+brT(E.aR,10)*.6))):.18;for(let k=0;k<3;k++){c.beginPath();for(let i=0;i<=N;i++){const x=i/N*w,u=(x/w*3+T*(.25+k*.03)+k*.13)%1,saw=E.wave?(u<.08+E.pw*.84?1:-1):1-2*u;
       const y=mid-saw*h*.22*a*(1-k*.18)+Math.sin(T*1.3+k*2+x*.01)*h*.02*E.choMix*E.cho;i?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle=k?rgba(ac,.35):rgba(fg,.9);c.lineWidth=k?1.2:1.8;c.stroke()}
     c.fillStyle=ac;c.font='500 9px "BLONDA Mono",monospace';c.fillText(['poly 6','mono','unison'][E.vmode]+' · '+(S.brisP?S.brisP.name:'Bris'),8,h-8);return}
+  /* (v479) Stråk: three strings (the ensemble's left · middle · right), standing waves that swell with the attack and sway with the vibrato */
+  if(e==='strak'){const att=.04+E.attack*E.attack*2.5,rel=.15+E.release*E.release*5,gate=stepDur()*4;let a=.15;
+    if(el>=0&&el<att)a=.15+.85*el/att;else if(el>=att&&el<gate)a=1;else if(el>=gate&&el<gate+rel*1.5)a=.15+.85*Math.exp(-(el-gate)/(rel/3.5));
+    for(let k=0;k<3;k++){const y0=h*(.28+k*.22),sw=Math.sin(T*(.53+k*.09)*6.283)*E.ens*h*.012,vb=1+Math.sin(T*5.3*6.283+k)*E.vib*.12;c.beginPath();
+      for(let x=0;x<=w;x+=3){const u=x/w,y=y0+sw+Math.sin(u*Math.PI)*Math.sin(u*Math.PI*(2+k)+T*(2.2+k*.4))*h*.085*a*vb*(.6+E.bright*.5)+(E.oct>.02?Math.sin(u*Math.PI)*Math.sin(u*Math.PI*(4+2*k)+T*4.1)*h*.03*a*E.oct:0);x?c.lineTo(x,y):c.moveTo(x,y)}
+      c.strokeStyle=k===1?rgba(fg,.95):rgba(ac,.55);c.lineWidth=k===1?1.8:1.3;c.stroke()}
+    c.fillStyle=ac;c.font='500 9px "BLONDA Mono",monospace';c.fillText('ensemble '+Math.round(E.ens*100)+' · '+((S.rsPre&&S.rsPre.strak)||'Stråk'),8,h-8);return}
   if(e==='super'){const att=.01+E.attack*1.5,rel=.1+E.release*3,gate=stepDur()*(1+p.decay*10);let a=.2;
     if(el>=0&&el<att)a=.2+.8*el/att;else if(el>=att&&el<gate)a=1;else if(el>=gate&&el<gate+rel*1.5)a=.2+.8*Math.exp(-(el-gate)/(rel/3));
     for(let k=0;k<7;k++){const d=(k-3)/3,off=d*E.detune*h*.3*(.4+E.width);c.beginPath();for(let x=0;x<=w;x+=4){const u=x/w;
@@ -6156,6 +6206,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
       if(e==='analog'){const sy=S.synth&&S.synth[id];if(sy&&sy.r!=null)return Math.min(4,Math.max(.02,sy.r*.75))}
       if(e==='fm'){const E=engE('fm');return Math.min(4,(.05+E.rel*1.5)*.75)}
       if(e==='super'){const E=engE('super');return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
+      if(e==='strak'){const E=engE('strak');return Math.min(6,(.15+E.release*E.release*5)*.86)}   /* (v479) its release is rel/3.5 */
       if(e==='sh101'){const E=engE('sh101');return Math.min(6,Math.max(.012,shT(E.R,10)))}
       if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
     return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
@@ -8025,8 +8076,8 @@ setInterval(()=>{try{if(typeof playing!=='undefined'&&!playing&&typeof STX!=='un
    played with that channel's engine and settings, so its sound is edited in the synth card */
 const STX_POLY=['juno','keys','plock','orgel','mjuk','glas','klocka','kör','sinus','mallet','stack','röst','moln'],STX_SUBS=['sinus','808','moog','kort'],STX_TRK=['t:bass','t:keys','t:lead','t:pad'];
 /* the app's synth engines: picking one puts that engine on the layer's channel (ackord → keys, topp → lead, sub → bass, luft → pad) */
-const STX_ENG=['grime','mini','sh101','acid','analog','fm','pluck','super','chip','bris'],STX_LTRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
-const STX_ENGN={grime:'grime',mini:'moog',sh101:'sh-101',acid:'acid',analog:'analog',fm:'fm',pluck:'pluck',super:'super',chip:'chip',bris:'bris'};
+const STX_ENG=['grime','mini','sh101','acid','analog','fm','pluck','super','chip','bris','strak'],STX_LTRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
+const STX_ENGN={grime:'grime',mini:'moog',sh101:'sh-101',acid:'acid',analog:'analog',fm:'fm',pluck:'pluck',super:'super',chip:'chip',bris:'bris',strak:'stråk'};
 const STX_SND=STX_POLY,STX_ARP=['melodi','upp','ner','studs'];
 const STX_LAY=[['ack','ackord','#F07AB0'],['klo','topp','#6FD0C5'],['sub','sub','#B9A6FF'],['luft','luft','#8A93A6']];
 const STX_LDEF={ack:{snd:'juno',oct:0,lv:.75,len:.5,ton:.5},klo:{snd:'glas',oct:0,lv:.75,len:.5,ton:.5},sub:{snd:'sinus',oct:0,lv:.75,len:.5,ton:.5},luft:{snd:'mjuk',oct:0,lv:.75,len:.5,ton:.5}};
@@ -10779,6 +10830,7 @@ const RS_SEC={
   pluck:[['sträng',['damp','bright','body']],['kropp',['len','width','drive']]],
   chip:[['puls',['@duty','@oct','crush']],['rörelse',['@arpm','arp','vib','dec']]],
   super:[['oscillatorer',['detune','bright','air']],['form',['attack','release','width']]],
+  strak:[['strings',['bright','body','oct']],['ensemble',['ens','vib']],['shape',['attack','release']]],
   msx:[['envelope',['att','dec','sus','rel']]],
   grime:[['oscillator',['@wave','@oct','uni','ratio','growl','sub']],['växt',['grow','grT','fold']],['filter',['cut','res','env','dec','drive']],['wob',['@shape','wob','rate','amp']],['formant',['form','vowel','talk','trate']],['tonhöjd',['dive','dt','glide']]]};
 const RS_CLONE={mini:'mini',sh101:'sh101',bris:'bris'};
@@ -11141,6 +11193,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     if(e==='mini'&&window.__mini)__mini.pre.forEach(p=>L.push({l:p[0],g:'moog',f:()=>__mini.load(p)}));if(e==='sh101'&&window.__sh101&&__sh101.pre)__sh101.pre.forEach(p=>L.push({l:p[0],g:'sh-101',f:()=>__sh101.load(p)}));
     if(e==='bris'&&typeof BR_PRE!=='undefined')BR_PRE.forEach(p=>L.push({l:p[1],g:'bris · '+p[0].toLowerCase(),f:()=>{if(window.__bris&&__bris.load)__bris.load(p);else{Object.assign(engE('bris'),BR_DEF,p[2]);try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}}));
     if(e==='acid')ACID_PRE.forEach(p=>L.push({l:p[0],g:'acid · '+p[1],f:()=>{Object.assign(engE('acid'),JSON.parse(JSON.stringify(DEFS.eng.acid)),p[2])}}));
+    if(e==='strak'&&typeof STRAK_PRE!=='undefined')STRAK_PRE.forEach(p=>L.push({l:p[0],g:'stråk · '+p[1],f:()=>{Object.assign(engE('strak'),JSON.parse(JSON.stringify(DEFS.eng.strak)),p[2])}}));
     if(e==='analog')ANA_PRE.forEach(p=>L.push({l:p[0],g:'analog · '+p[1],f:()=>{const o=S.synth[RS.id];if(o)Object.assign(o,JSON.parse(JSON.stringify(DEFS.synth[RS.id]||DEFS.synth.bass)),p[2])}}));
     if(e==='enkel'&&window.ENK_PRE){ENK_PRE.forEach(p=>L.push({l:p[0],g:'simple · '+p[1],f:()=>SIMPLE.quiet(()=>{const o=rsObj('enkel'),D=DEFS.eng.enkel;ENK_PT.forEach(k=>o[k]=D[k]);Object.assign(o,p[3]);if(!S.mods)S.mods={};S.mods.enkel=p[4]?JSON.parse(JSON.stringify(p[4])):null;modOf('enkel');try{SIMPLE.pick(RS.id,p[2]);refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}})}));
       L.push({l:'starter decides',g:'simple',f:()=>{try{SIMPLE.free()}catch(_){globalThis.__el&&globalThis.__el(_)}}})}
@@ -11870,7 +11923,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v478</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v479</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -11927,13 +11980,13 @@ const BIG={
   ack:{bris:['Poly keys','Epiano bris','Clav-ish','Brass 6','Stab 90','House-ackord'],super:null,fm:null},
   /* (v475) no whistle, chip or untuned FM on the top line of an idea any more: high and thin, they came out shrill ("like a cat") */
   klo:{sh101:['Lead 101','Arp-bubbla','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead','Glaspluck','Arp-klocka']},
-  luft:{super:null,bris:['Bris','Molnbank','Juno dröm','Varmt glas','Nattsjö','Strings 77']}};
+  luft:{super:null,bris:['Bris','Molnbank','Juno dröm','Varmt glas','Nattsjö','Strings 77'],strak:['Ensemble','Solina','Dark ensemble','Glass strings']}};   /* (v479) Stråk */
 const ROLE_TRK={ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
 /* how loud each engine sits as a Starter layer (measured against the Starter's own sounds), and its octave for the role */
-const BIG_LV={mini:.75,sh101:.75,bris:.72,grime:.75,acid:.72,super:.75,fm:.6,pluck:.75,chip:.7};
+const BIG_LV={mini:.75,sh101:.75,bris:.72,grime:.75,acid:.72,super:.75,fm:.6,pluck:.75,chip:.7,strak:.26};
 /* octave per engine (or engine:preset) in a role: the Moog and SH-101 bass presets sit an octave under the Starter's sub,
    the SH-101 lead two over its top line */
-const BIG_OCT={'mini:sub':1,'sh101:sub':1,'bris:sub:Sub moog':1,'bris:sub:Plockbas':1,'sh101:klo:Lead 101':-1,'super:luft':1};
+const BIG_OCT={'mini:sub':1,'sh101:sub':1,'bris:sub:Sub moog':1,'bris:sub:Plockbas':1,'sh101:klo:Lead 101':-1,'super:luft':1,'strak:luft':1};
 const octOf=(e,l,pr)=>BIG_OCT[e+':'+l+':'+pr]??BIG_OCT[e+':'+l]??0;
 /* (v466) your favourite presets (the pin in the preset browser, 256zi FAV, per engine "eng:<engine>") are picked more often:
    when the engine plays a layer, 6 times in 10 the preset is one of your favourites that fits the layer – one of the role's
@@ -11947,6 +12000,7 @@ function favPick(e,l,list){try{const F=(window.FAV&&FAV.list('eng:'+e))||[];if(!
 function engLoad(e,name){try{if(!name)return;
   if(e==='bris'&&typeof BR_PRE!=='undefined'){const p=BR_PRE.find(x=>x[1]===name);if(!p)return;Object.assign(engE('bris'),JSON.parse(JSON.stringify(BR_DEF)),p[2])}
   else if(e==='mini'||e==='sh101'){const C=e==='mini'?window.__mini:window.__sh101,p=C&&C.pre&&C.pre.find(x=>x[0]===name);if(!p)return;Object.assign(engE(e),ENG_DEF_OF(e),p[1]);if(!S.clP)S.clP={};S.clP[e]={...(S.clP[e]||{}),n:p[0]}}
+  else if(e==='strak'&&typeof STRAK_PRE!=='undefined'){const p=STRAK_PRE.find(x=>x[0]===name);if(!p)return;Object.assign(engE('strak'),JSON.parse(JSON.stringify(DEFS.eng.strak)),p[2])}
   else if(e==='grime'&&typeof GR_PRE!=='undefined'){const i=GR_PRE.findIndex(x=>x[0]===name);if(i<0)return;grimeLoadPre(i)}
   if(!S.rsPre)S.rsPre={};S.rsPre[e]=name}catch(err){globalThis.__el&&globalThis.__el(err)}}
 /* pick sounds for the Starter's layers: the big synths with a preset now and then (p = how often), the Starter's own otherwise */
@@ -11955,7 +12009,7 @@ function bigSounds(P,sty,p){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
   const wp=o=>{let t=0;for(const k in o)t+=o[k];let x=R()*t;for(const k in o){x-=o[k];if(x<=0)return k}return Object.keys(o)[0]};
   const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* the big ones are picked more often; the style's own favourites count double */
-  const BW={bris:3,mini:3,sh101:2.5,grime:2,acid:2,super:2,fm:1,chip:.7};
+  const BW={bris:3,mini:3,sh101:2.5,grime:2,acid:2,super:2,strak:3,fm:1,chip:.7};
   const wpick=(L,fav)=>{const o={};L.forEach(e=>{o[e]=(BW[e]||1)*(fav.includes(e)?2:1)});return L.length?wp(o):null};
   const order=['sub','ack','luft','klo'].sort(()=>R()-.5);
   order.forEach(l=>{L[l].snd=wp(own[l]);L[l].tw=Math.floor(R()*1e6);delete L[l].ch;L[l].oct=l==='sub'?0:L[l].oct;
@@ -16627,6 +16681,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     sh101:{o:()=>engE('sh101'),A:['A',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['D',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['S',P,nrm],R:['R',v=>TS(shT(v,10)),nrm,v=>shT(v,10)]},
     mini:{o:()=>engE('mini'),A:['aA',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['aD',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['aS',P,nrm],R:null},
     super:{o:()=>engE('super'),A:['attack',v=>TS(.01+v*1.5),nrm,v=>.01+v*1.5],D:null,S:null,R:['release',v=>TS(.1+v*3),nrm,v=>.1+v*3]},
+    strak:{o:()=>engE('strak'),A:['attack',v=>TS(.04+v*v*2.5),nrm,v=>.04+v*v*2.5],D:null,S:null,R:['release',v=>TS(.15+v*v*5),nrm,v=>.15+v*v*5]},
     fm:{o:()=>engE('fm'),A:null,D:['decay',v=>TS(.2+v*2.5),nrm,v=>.2+v*2.5],S:null,R:['rel',v=>TS(.05+v*1.5),nrm,v=>.05+v*1.5]},
     pluck:{o:()=>engE('pluck'),A:null,D:['len',v=>TS(.4+v*2.6),nrm,v=>.4+v*2.6],S:null,R:null},
     acid:{o:()=>engE('acid'),A:null,D:['dec',v=>TS(.06+v*.9),nrm,v=>.06+v*.9,'filter decay (the 303 decay shapes the filter, the volume stays)'],S:null,R:null,held:1},
@@ -17969,13 +18024,13 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
   const PAL={
     club:{klo:['glas','dx-mallet','plock','klocka','dx-klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
-      big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25},
+      big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25,strak:['Dark ensemble','Solina','Ensemble'],strakP:.3},
     vibe:{klo:['rhodes','dx-mallet','vibrafon','kalimba','marimba','gitarr','flygel','mallet','glas'],ack:['rhodes','dx-piano','flygel','gitarr','juno','keys','mjuk','korn'],sub:['808','sinus','fingerbas','kort'],luft:['mjuk','moln','korn','kör'],
-      big:{bris:['Glaspluck']},bigP:.12},
+      big:{bris:['Glaspluck']},bigP:.12,strak:['Ensemble','Dark ensemble','Chamber','Solina'],strakP:.35},
     synth:{klo:['glas','plock','klocka','dx-klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
-      big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4},
+      big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4,strak:['Solina','Glass strings','Ensemble'],strakP:.35},
     any:{klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
-      big:null,bigP:.3}};
+      big:null,bigP:.3,strak:['Ensemble','Solina','Dark ensemble','Glass strings'],strakP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';
   const CHANGE={ack:.6,sub:.5,luft:.55};
   /* (v478) these three lines were lost in v475, so vary() stopped at its first line ever since ("trkFree is not defined" in the
@@ -17996,6 +18051,9 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
         else if(engs.length&&R()<F.bigP){const e=pk(engs),pn=pk(BK[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=Math.min(0,octOf(e,'klo',pn));engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
         else{const opts=F.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:F.klo);
           L.klo.snd=s;delete L.klo.ch;if(S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel';L.klo.oct=0;L.klo.lv=+(.66+R()*.14).toFixed(2);remember('klo',s)}}
+      /* (v479) the air now and then on Stråk (the string ensemble, 105s), with a preset that suits the family */
+      if(P.lay.luft&&L.luft&&trkFree('luft')&&!String(L.luft.snd||'').startsWith('e:')&&!used.has('strak')&&typeof STRAK_PRE!=='undefined'){const F=famOf();
+        if(R()<(F.strakP||0)){const pn=pk(F.strak);L.luft.snd='e:strak';L.luft.ch=ROLE_TRK.luft;S.inst[ROLE_TRK.luft]='strak';L.luft.lv=BIG_LV.strak||.7;L.luft.oct=octOf('strak','luft',pn);engLoad('strak',pn);used.add('strak');remember('luft','e:strak:'+pn)}}
       /* the chords, the sub and the air: their own sounds change more often (a big synth chosen by the style stays) */
       ['ack','sub','luft'].forEach(l=>{const c=L[l];if(!P.lay[l]||!c||!trkFree(l))return;const sn=String(c.snd||'');if(sn.startsWith('e:'))return;
         const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number');

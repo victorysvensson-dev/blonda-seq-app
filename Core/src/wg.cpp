@@ -80,9 +80,10 @@ int Graph::shaper(CurveType c, float amount, int oversample) {
 }
 int Graph::delay(float maxSec, float time) {
     if (n_ >= kNodes) { return kNodes - 1; } Node& nd = nodes_[n_]; initNode(nd, N_DELAY); nd.p[0].reset(time);
-    const int need = std::min(8192, (int)(maxSec * sr_) + 4);
-    if (dlUsed_ + 2 * 8192 <= (int)dlPool_.size()) { nd.dl = &dlPool_[dlUsed_]; dlUsed_ += 2 * 8192; std::memset(nd.dl, 0, sizeof(float) * 2 * 8192); }
-    nd.dlSize = 8192; nd.dlW = 0; (void)need; return n_++;
+    // (v479) the line is as long as it needs to be (was always 8192, so a graph could hold one delay): Stråk's ensemble has three
+    const int need = std::max(64, std::min(8192, (int)(maxSec * sr_) + 4));
+    if (dlUsed_ + 2 * need <= (int)dlPool_.size()) { nd.dl = &dlPool_[dlUsed_]; dlUsed_ += 2 * need; std::memset(nd.dl, 0, sizeof(float) * 2 * need); }
+    nd.dlSize = need; nd.dlW = 0; return n_++;
 }
 int Graph::constant(float offset, double start, double stop) { if (n_ >= kNodes) { return kNodes - 1; } Node& nd = nodes_[n_]; initNode(nd, N_CONST); nd.p[0].reset(offset); nd.start = start; nd.stop = stop; return n_++; }
 int Graph::noise(double start, double stop, float offsetSec) {
@@ -190,6 +191,8 @@ void Graph::processNode(Node& nd, double t) {
                 const float al = sn / (2.f * std::pow(10.f, q / 20.f)); a0 = 1 + al; a1 = -2 * cs; a2 = 1 - al;
                 if (nd.sub == BQ_LP) { b0 = (1 - cs) * .5f; b1 = 1 - cs; b2 = b0; } else { b0 = (1 + cs) * .5f; b1 = -(1 + cs); b2 = b0; }
             } else if (nd.sub == BQ_BP) { const float al = sn / (2.f * std::max(q, 1e-4f)); b0 = al; b1 = 0; b2 = -al; a0 = 1 + al; a1 = -2 * cs; a2 = 1 - al; }
+            else if (nd.sub == BQ_PK) { const float A = std::pow(10.f, gdb / 40.f), al = sn / (2.f * std::max(q, 1e-4f));   // Web Audio "peaking"
+                b0 = 1 + al * A; b1 = -2 * cs; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cs; a2 = 1 - al / A; }
             else { const float A = std::pow(10.f, gdb / 40.f), al = sn / 2.f * std::sqrt(2.f), sa = 2 * std::sqrt(A) * al;
                 b0 = A * ((A + 1) + (A - 1) * cs + sa); b1 = -2 * A * ((A - 1) + (A + 1) * cs); b2 = A * ((A + 1) + (A - 1) * cs - sa);
                 a0 = (A + 1) - (A - 1) * cs + sa; a1 = 2 * ((A - 1) - (A + 1) * cs); a2 = (A + 1) - (A - 1) * cs - sa; }

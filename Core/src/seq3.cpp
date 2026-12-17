@@ -110,6 +110,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     { auto& o = eng.fm; const auto& j = E["fm"]; NF(o, j, ratio) NF(o, j, index) NF(o, j, decay) NF(o, j, bell) NF(o, j, rel) NF(o, j, bright) }
     { auto& o = eng.pluck; const auto& j = E["pluck"]; NF(o, j, damp) NF(o, j, bright) NF(o, j, body) NF(o, j, len) NF(o, j, width) NF(o, j, drive) }
     { auto& o = eng.super_; const auto& j = E["super"]; NF(o, j, detune) NF(o, j, attack) NF(o, j, release) NF(o, j, bright) NF(o, j, width) NF(o, j, air) }
+    { auto& o = eng.strak; const auto& j = E["strak"]; NF(o, j, attack) NF(o, j, release) NF(o, j, bright) NF(o, j, ens) NF(o, j, vib) NF(o, j, oct) NF(o, j, body) }
     { auto& o = eng.chip; const auto& j = E["chip"]; NI(o, j, duty) NF(o, j, dec) NF(o, j, vib) NF(o, j, arp) NF(o, j, crush) NI(o, j, oct) NI(o, j, arpm) }
     { auto& o = eng.sh101; const auto& j = E["sh101"]; NF(o, j, lfoR) NI(o, j, lfoW) NF(o, j, vcoMod) NI(o, j, range) NF(o, j, pw) NI(o, j, pwmSrc) NF(o, j, pulse) NF(o, j, saw) NF(o, j, sub) NI(o, j, subMode)
       NF(o, j, noise) NF(o, j, cut) NF(o, j, res) NF(o, j, env) NF(o, j, vcfMod) NF(o, j, kybd) NI(o, j, vcaMode) NF(o, j, A) NF(o, j, D) NF(o, j, S) NF(o, j, R) NF(o, j, porta) NI(o, j, portaMode) NF(o, j, vol) }
@@ -124,11 +125,11 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
 #undef NF
 #undef NI
     {   // S.mods (web piece 187): modulation per engine; _modMeta (sent by the page) has each target's range and step
-        static const char* kE[15] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime", "mfx", "wave"};   // enkel, msx, grime after the Eng order; mfx the master fx (v349); wave (v451)
+        static const char* kE[16] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime", "mfx", "wave", "strak"};   // enkel, msx, grime after the Eng order; mfx the master fx (v349); wave (v451)
         static const char* kX[5] = {"x.cut", "x.res", "x.drv", "x.pan", "x.amp"};
         static const char* kS[6] = {"l1", "l2", "env", "stp", "rnd", "vel"};
         const json::Value& MS = S["mods"]; const json::Value& MM = S["_modMeta"];
-        for (int e = 0; e < 15; ++e) {
+        for (int e = 0; e < 16; ++e) {
             ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type != json::Value::Object) continue;
             for (int q = 0; q < 2; ++q) { const json::Value& L = j[q ? "l2" : "l1"]; M.l[q].rate = (int)L["rate"].numOr(M.l[q].rate); M.l[q].shape = (int)L["shape"].numOr(M.l[q].shape); M.l[q].retrig = (int)L["retrig"].numOr(0); }
             const json::Value& En = j["env"]; M.ea = (float)En["a"].numOr(M.ea); M.ed = (float)En["d"].numOr(M.ed); M.es = (float)En["s"].numOr(M.es); M.er = (float)En["r"].numOr(M.er);
@@ -391,6 +392,7 @@ std::string Project::toJSON(const std::string& base) const {
     { auto& o = eng.fm; V& j = E.at("fm"); WF(o, j, ratio) WF(o, j, index) WF(o, j, decay) WF(o, j, bell) WF(o, j, rel) WF(o, j, bright) }
     { auto& o = eng.pluck; V& j = E.at("pluck"); WF(o, j, damp) WF(o, j, bright) WF(o, j, body) WF(o, j, len) WF(o, j, width) WF(o, j, drive) }
     { auto& o = eng.super_; V& j = E.at("super"); WF(o, j, detune) WF(o, j, attack) WF(o, j, release) WF(o, j, bright) WF(o, j, width) WF(o, j, air) }
+    { auto& o = eng.strak; V& j = E.at("strak"); WF(o, j, attack) WF(o, j, release) WF(o, j, bright) WF(o, j, ens) WF(o, j, vib) WF(o, j, oct) WF(o, j, body) }
     { auto& o = eng.chip; V& j = E.at("chip"); WF(o, j, duty) WF(o, j, dec) WF(o, j, vib) WF(o, j, arp) WF(o, j, crush) WF(o, j, oct) WF(o, j, arpm) }
     { auto& o = eng.sh101; V& j = E.at("sh101"); WF(o, j, lfoR) WF(o, j, lfoW) WF(o, j, vcoMod) WF(o, j, range) WF(o, j, pw) WF(o, j, pwmSrc) WF(o, j, pulse) WF(o, j, saw) WF(o, j, sub) WF(o, j, subMode)
       WF(o, j, noise) WF(o, j, cut) WF(o, j, res) WF(o, j, env) WF(o, j, vcfMod) WF(o, j, kybd) WF(o, j, vcaMode) WF(o, j, A) WF(o, j, D) WF(o, j, S) WF(o, j, R) WF(o, j, porta) WF(o, j, portaMode) WF(o, j, vol) }
@@ -579,8 +581,8 @@ void Seq3::applyParams() {
     for (int k = 0; k < kMel; ++k) {
         const std::string& in = P_.inst[k]; MelodicTrack& M = mel_[k];
         M.engine = in == "acid" ? Eng::Acid : in == "sub" ? Eng::Sub : in == "fm" ? Eng::FM : in == "pluck" ? Eng::Pluck : in == "chip" ? Eng::Chip : in == "super" ? Eng::Super :
-                   in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : in == "grime" ? Eng::Grime : Eng::Analog;
-        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.vmM = P_.vmM[k]; M.vmGl = P_.vmGl[k]; M.mod = M.engine == Eng::Grime ? &P_.mods[12] : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
+                   in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : in == "grime" ? Eng::Grime : in == "strak" ? Eng::Strak : Eng::Analog;
+        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.vmM = P_.vmM[k]; M.vmGl = P_.vmGl[k]; M.mod = M.engine == Eng::Grime ? &P_.mods[12] : M.engine == Eng::Strak ? &P_.mods[15] : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
         Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
@@ -1155,6 +1157,7 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
         if (in == "analog") rel = std::min(4.f, std::max(.02f, P_.synth[k].r * .75f));
         else if (in == "fm") rel = std::min(4.f, (.05f + P_.eng.fm.rel * 1.5f) * .75f);
         else if (in == "super") rel = std::min(6.f, (.1f + P_.eng.super_.release * 3.f) * (.45f + tp.decay * .7f) * .75f);
+        else if (in == "strak") rel = std::min(6.f, (.15f + P_.eng.strak.release * P_.eng.strak.release * 5.f) * .86f);
         else if (in == "sh101") rel = std::min(6.f, std::max(.012f, shT(P_.eng.sh101.R, 10)));
         else if (in == "mini") rel = std::max(.012f, P_.eng.mini.decSw ? shT(P_.eng.mini.aD, 10) : .012f);
         mel_[k].releaseLive(note, rel);
@@ -1272,7 +1275,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
-            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || P_.inst[melK(i)] == "wave" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
+            const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "strak" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || P_.inst[melK(i)] == "wave" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
             for (int x = 0; x < n; ++x) {
@@ -1475,8 +1478,8 @@ bool Seq3::motSet(const char* key, float v) {
             return false;
         }
         if (!std::strcmp(b, "msx")) { for (auto& I : stxSt_.msx) { if (!std::strcmp(c, "att")) I.ka = v; else if (!std::strcmp(c, "dec")) I.kd = v; else if (!std::strcmp(c, "sus")) I.ks = v; else if (!std::strcmp(c, "rel")) I.kr = v; } return false; }
-        static const char* en[10] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "grime"};
-        for (int e = 1; e < 10; ++e) if (!std::strcmp(b, en[e])) { float* f; int* ip; if (!engField(P_.eng, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
+        static const char* en[11] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "grime", "strak"};
+        for (int e = 1; e < 11; ++e) if (!std::strcmp(b, en[e])) { float* f; int* ip; if (!engField(P_.eng, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
             if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; }
         if (!std::strcmp(b, "bris")) {   // web: engE('bris')[c] = v, brisApplyAll(): sounding voices follow (applyParams copies them over)
             BrisParams& o = P_.bris;

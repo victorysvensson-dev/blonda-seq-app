@@ -44,13 +44,17 @@ const ENG={
  super:{name:'Super Pad',tag:'7 sågtänder · luft',dot:'#B9A6FF',ps:[
    {k:'detune',l:'detune',f:v=>[String(Math.round(v*40)),'ct']},{k:'attack',l:'attack',f:v=>msF(.01+v*1.5)},{k:'release',l:'release',f:v=>msF(.1+v*3)},
    {k:'bright',l:'ljus',f:pc},{k:'width',l:'bredd',f:pc},{k:'air',l:'luft',f:pc}]},
+ /* (v479) Stråk: the string ensemble from SOLAR (105s) */
+ strak:{name:'Stråk',tag:'string ensemble · saws · bbd',dot:'#E9B7A0',ps:[
+   {k:'attack',l:'attack',f:v=>msF(.04+v*v*2.5)},{k:'release',l:'release',f:v=>msF(.15+v*v*5)},{k:'bright',l:'bright',f:pc},
+   {k:'ens',l:'ensemble',f:pc},{k:'vib',l:'vibrato',f:pc},{k:'oct',l:'octave',f:pc},{k:'body',l:'body',f:pc}]},
 };
 /* (v440) BLONDA WAVE: Serum 2 presets, played only by the app's C++ engine (piece 256zf); not in the browser version */
 if(window.BLONDA_NATIVE){ENG.wave={name:'Wave',tag:'serum 2 presets · app engine',dot:'#7FE3D0',ps:[],opts:[]};DEFS.eng.wave={}}
 function engOvf(){const e=document.getElementById('engs');if(e)e.classList.toggle('ovf',e.scrollWidth>e.clientWidth+2)}
 addEventListener('resize',()=>{engOvf();requestAnimationFrame(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}})});
 try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();
-const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','msx'];if(ENG.wave)ENG_ORDER.splice(1,0,'wave');
+const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','strak','msx'];if(ENG.wave)ENG_ORDER.splice(1,0,'wave');
 let GL=null;
 /* (v272) VGL: the glide from the track's last note (voice mode), on top of any glide drawn in the notes */
 let VGL=null,VMONO=false;const VMS={};
@@ -70,7 +74,7 @@ function melVoice(id,t,v,p,out,note,len){const M=(S.vm||{})[id],m=M?M.m|0:0,gl=M
   try{melVoice0(id,t,v,p,o,note,len)}finally{VGL=null;VMONO=false}}
 function melVoice0(id,t,v,p,out,note,len){const e=S.inst[id]||'analog',vc=(VOIC1||VMONO||(S.chord&&S.chord[id]===0))?[0]:id==='pad'?scaleChord(note):VOIC[id];
   switch(e){case 'acid':acidVoice(id,t,v,p,out,note,len);break;case 'sub':subVoice(id,t,v,p,out,note,len);break;case 'fm':fmVoice(t,v,p,out,note,len,vc);break;
-    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
+    case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'strak':strakVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
     default:synthVoice(t,v,p,out,note,len,S.synth[id],vc,id==='bass')}}
 function acidVoice(id,t,v,p,out,note,len){const E=S.eng.acid,fr=hz(note+p.tune),acc=v>=.95,last=acidLast[id],o=ctx.createOscillator();o.type=E.wave;
   if(E.slide&&last&&t>last.t&&t-last.t<len*1.6){o.frequency.setValueAtTime(last.f,t);o.frequency.exponentialRampToValueAtTime(fr,t+.02+E.st*.28)}else o.frequency.setValueAtTime(fr,t);acidLast[id]={t,f:fr};glideOsc(o.frequency,fr,t);

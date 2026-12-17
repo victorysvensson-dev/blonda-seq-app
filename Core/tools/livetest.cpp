@@ -12,7 +12,7 @@ int main(int argc, char** argv) {
     std::ifstream f(argc > 1 ? argv[1] : "../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
     blonda::Project p; std::string err; if (!p.loadJSON(ss.str(), &err)) { std::puts(err.c_str()); return 2; }
     p.master.echo = 0; p.master.space = 0; p.params[7].echo = 0; p.params[7].space = 0;   // dry, so the tail is the voice itself
-    const char* engines[] = {"analog", "acid", "sub", "fm", "pluck", "super", "chip", "sh101", "mini", "bris"};
+    const char* engines[] = {"analog", "acid", "sub", "fm", "pluck", "super", "chip", "sh101", "mini", "bris", "strak"};
     bool ok = true;
     for (const char* e : engines) {
         p.inst[1] = e; auto sp = std::make_unique<blonda::Seq3>(); blonda::Seq3& s = *sp; s.prepare(48000); s.load(p);
@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
             s.render(&L[i], &R[i], 128);
         }
         auto rms = [&](double a, double b) { double q = 0; int n = 0; for (int i = (int)(a * 48000); i < (int)(b * 48000); ++i, ++n) q += (double)L[i] * L[i] + (double)R[i] * R[i]; return 10 * std::log10(q / n + 1e-20); };
-        const std::string en = e; const bool bris = en == "bris", own = en == "super" || en == "mini" || en == "sh101" || en == "fm" || en == "analog";
+        const std::string en = e; const bool bris = en == "bris", own = en == "super" || en == "strak" || en == "mini" || en == "sh101" || en == "fm" || en == "analog";
         const double held = rms(.2, .5), tail = (bris || own) ? rms(5.4, 5.9) : rms(1.4, 1.9);
         // bris uses its own amp release (aR); (v383) super, Minimoog, SH-101, FM and analog follow their own release knob too — measured later
         const bool good = held > -45 && tail < held - (bris ? 25 : own ? 40 : 50);   // bris: release up to 3 s (amp aR)

@@ -34,7 +34,7 @@ void MelodicTrack::trigger(float velocity, int note, float lenSec, const int* iv
 
 void MelodicTrack::releaseLive(int note, float relIn) {
     // web relTime(): the engine's release knob (v383), else super .35, pluck / chip .05, others .12 (setTargetAtTime(0, at, rel/3), freed after rel*4+.4)
-    const float rel = relIn > 0 ? relIn : engine == Eng::Super ? .35f : (engine == Eng::Pluck || engine == Eng::Chip) ? .05f : .12f;
+    const float rel = relIn > 0 ? relIn : (engine == Eng::Super || engine == Eng::Strak) ? .35f : (engine == Eng::Pluck || engine == Eng::Chip) ? .05f : .12f;
     const double at = now_;
     for (int i = 0; i < kGraphs; ++i)
         if (liveNote_[i] == note && g_[i].active()) { g_[i].release(at, rel / 3.f, at + rel * 4.f + .4f); liveNote_[i] = -1; }
@@ -303,6 +303,41 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         G.finalize(end + .05);
         break; }
 
+    // ------------------------------------------------------------------ Stråk (strakVoice, web 105s): the same graph, node for node
+    case Eng::Strak: {
+        const StrakP& E = EP.strak; const float att = .04f + E.attack * E.attack * 2.5f, rel = .15f + E.release * E.release * 5;
+        const double te = t + std::max(att, len), end = te + rel * 1.6 + .2;
+        const int inp = G.gain(1), dry = G.gain(1 - E.ens * .4f), sum = G.gain(1);
+        G.connect(inp, dry); G.connect(dry, sum); G.toOut(sum);
+        for (int i = 0; i < 3; ++i) {   // the ensemble: three short delays, each with a slow and a fast LFO, left · middle · right
+            const int d = G.delay(.016f, .0062f + i * .0011f), g = G.gain(E.ens * .55f), pn = G.pan(i == 0 ? -.85f : i == 1 ? 0.f : .85f);
+            const int l1 = G.osc(W_SINE, .53f + i * .09f, t, end), g1 = G.gain(.0017f), l2 = G.osc(W_SINE, 5.7f + i * .47f, t, end), g2 = G.gain(.00021f);
+            G.connect(l1, g1); G.connectParam(g1, d, P0); G.connect(l2, g2); G.connectParam(g2, d, P0);
+            G.connect(inp, d); G.connect(d, g); G.connect(g, pn); G.connect(pn, sum);
+        }
+        int lowest = vc[0]; for (int k = 1; k < nvc; ++k) lowest = std::min(lowest, vc[k]);
+        const float lo = hz(note + lowest + p.tune), fc = std::min(17000.f, (700 + E.bright * E.bright * 8000) * (.6f + p.tone * .8f));
+        const int mix = G.gain(1), hp = G.biquad(BQ_HP, std::min(130.f, lo * .7f), .6f), b1 = G.biquad(BQ_PK, 520, .9f, 2 + E.body * 4), b2 = G.biquad(BQ_PK, 2300, 1.1f, 1 + E.body * 3),
+                  lp = G.biquad(BQ_LP, fc, .6f), g = G.gain(1);
+        { Param& pf = G.param(lp, P0); pf.setValueAtTime(fc * .45f, t); pf.linearRampToValueAtTime(fc, t + att * 1.2); pf.setTargetAtTime(fc * .5f, std::max(te, t + att * 1.2), rel / 3); }
+        const float lvl = v * .36f / std::sqrt((float)nvc);
+        { Param& pg = G.param(g, P0); pg.setValueAtTime(0.f, t); pg.linearRampToValueAtTime(lvl, t + att); pg.setTargetAtTime(0.f, te, rel / 3.5f); }
+        const int vl = G.osc(W_SINE, 5.1f + rng_.uni() * .5f, t, end), vg = G.gain(0);
+        { Param& pv = G.param(vg, P0); pv.setValueAtTime(0.f, t); pv.linearRampToValueAtTime(E.vib * 14, t + att + .6); }
+        G.connect(vl, vg);
+        for (int k = 0; k < nvc; ++k) {
+            const float fr = hz(note + vc[k] + p.tune);
+            for (int j = 0; j < 3; ++j) {
+                const float dd = j == 0 ? -1.f : j == 1 ? 1.f : 0.f, mult = j == 2 ? 2.f : 1.f; if (j == 2 && E.oct < .02f) continue;
+                const int o = G.osc(W_SAW, fr * mult, t, end), og = G.gain(j == 2 ? E.oct * .3f : .5f);
+                G.param(o, P1).setDefault(dd * (5 + rng_.uni() * 4)); G.connectParam(vg, o, P1);
+                G.connect(o, og); G.connect(og, mix);
+            }
+        }
+        G.connect(mix, hp); G.connect(hp, b1); G.connect(b1, b2); G.connect(b2, lp); G.connect(lp, g); G.connect(g, inp);
+        G.finalize(end + .05);
+        break; }
+
     // ------------------------------------------------------------------ Chip (chipVoice)
     case Eng::Chip: {
         const ChipP& E = EP.chip; const float gate = std::max(.05f, len * (.55f + p.decay * 2.4f)), dec = .05f + E.dec * 1.4f; const double end = t + gate + .15;
@@ -526,6 +561,7 @@ bool engField(EngineParams& E, AnalogP& A, Eng e, const char* k, float** f, int*
     case Eng::FM: { auto& o = E.fm; F(o, ratio) F(o, index) F(o, decay) F(o, bell) F(o, rel) F(o, bright) break; }
     case Eng::Pluck: { auto& o = E.pluck; F(o, damp) F(o, bright) F(o, body) F(o, len) F(o, width) F(o, drive) break; }
     case Eng::Super: { auto& o = E.super_; F(o, detune) F(o, attack) F(o, release) F(o, bright) F(o, width) F(o, air) break; }
+    case Eng::Strak: { auto& o = E.strak; F(o, attack) F(o, release) F(o, bright) F(o, ens) F(o, vib) F(o, oct) F(o, body) break; }
     case Eng::Chip: { auto& o = E.chip; I(o, duty) F(o, dec) F(o, vib) F(o, arp) F(o, crush) I(o, oct) I(o, arpm) break; }
     case Eng::SH101: { auto& o = E.sh101; F(o, lfoR) I(o, lfoW) F(o, vcoMod) I(o, range) F(o, pw) I(o, pwmSrc) F(o, pulse) F(o, saw) F(o, sub) I(o, subMode)
         F(o, noise) F(o, cut) F(o, res) F(o, env) F(o, vcfMod) F(o, kybd) I(o, vcaMode) F(o, A) F(o, D) F(o, S) F(o, R) F(o, porta) I(o, portaMode) F(o, vol) break; }
