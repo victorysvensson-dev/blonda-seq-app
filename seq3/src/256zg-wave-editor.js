@@ -132,7 +132,7 @@
   const cur=(p,E)=>typeof E[p.k]==='number'?E[p.k]:+p.v;
   function setP(k,id,p,v){const E=edits(id);if(!E)return;const same=Math.abs(v-(+p.v))<=1e-6*Math.max(1,Math.abs(+p.hi-(+p.lo)));if(same)delete E[p.k];else E[p.k]=v;
     send(k,'p:'+p.k,v);(sent[k]||(sent[k]={}));if(same)delete sent[k][p.k];else sent[k][p.k]=v}
-  const preview=()=>{try{if(!playing&&typeof prevNote==='function')prevNote()}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const preview=()=>{try{if(!playing&&window.rsPrevNote)rsPrevNote()}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   function pKnob(k,id,p,after){const E=edits(id);return knob({mk:p.t==='f'?'w:'+p.k:null,label:p.l,tip:p.s+' · '+p.l,bi:+p.lo<0&&Math.abs(+p.lo+(+p.hi))<1e-6,get:()=>cur(p,E),norm:v=>toN(p,v),denorm:n=>fromN(p,n),text:v=>fmt(p,v),
     isSet:()=>typeof E[p.k]==='number',set:v=>{setP(k,id,p,v);after&&after()},reset:()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}setP(k,id,p,+p.v);W().save();after&&after();preview()},after:preview})}

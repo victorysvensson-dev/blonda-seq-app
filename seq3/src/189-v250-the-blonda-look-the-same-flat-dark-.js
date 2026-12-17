@@ -282,6 +282,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){if(RS.open&&id===RS.id){RS.lastT=t;RS.lastL=len;RS.lastV=v;RS.lastR=MODN&&MODN.n?MODN.n.rnd:0}return _mv.apply(this,arguments)}}
   /* (v449) the note the live dots follow: the page's own voice, or (the app's engine plays, the page builds no voice) the track's
      last hit with its real length, so an env with a long attack is drawn rising for as long as the note is held */
+  window.rsPrevNote=prevNote;   /* (v480) for the Wave editor (256zg), which asked for a prevNote it could not see */
   window.rsNoteCtx=T=>{const i=TRACKS.findIndex(t=>t.id===RS.id),h=typeof hitT!=='undefined'&&hitT.get?hitT.get(i):null;
     if(h&&(!RS.lastT||h.t>RS.lastT+.001))return {t0:h.t,len:h.len||.5,vel:h.v!=null?h.v:.8,rnd:RS.lastR||0};
     return {t0:RS.lastT||T,len:RS.lastL||.5,vel:RS.lastV!=null?RS.lastV:.8,rnd:RS.lastR||0}};

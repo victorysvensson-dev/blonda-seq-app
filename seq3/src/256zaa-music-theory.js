@@ -105,7 +105,6 @@ window.__mt=(()=>{
   const DR={
     house:{bpm:124,swing:52,b:{kick:'X...X...X...X...',clap:'....X.......X...',ohat:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.',shaker:'.x.x.x.x.x.x.x.x'},fill:{clap:'....X.......X.xx',hat:'x.x.x.x.x.xxxxxx'}},
     deep_house:{bpm:120,swing:56,b:{kick:'X...X...X...X...',clap:'....X.......X...',ohat:'..x...x...x...x.',shaker:'xxXxxxXxxxXxxxXx',rim:'.......x.....x..'},fill:{rim:'.......x..x..xx.'}},
-    tech_house:{bpm:126,swing:54,b:{kick:'X...X...X...X...',clap:'....X.......X...',hat:'xxXxxxXxxxXxxxXx',ohat:'..x...x...x...x.',perc:'...x..x....x.x..'},fill:{perc:'...x..x..x.xxxx.'}},
     techno:{bpm:132,swing:50,b:{kick:'X...X...X...X...',ohat:'..x...x...x...x.',hat:'x.xxx.xxx.xxx.xx',rim:'...x..x....x..x.',clap:'............X...'},fill:{clap:'....X.......X.xx'}},
     minimal:{bpm:126,swing:56,b:{kick:'X...X...X...X...',tick:'..x..x.x..x..x.x',rim:'.......x...x....',clap:'....x.......x...'},fill:{rim:'.......x.x.x.xx.'}},
     trap:{bpm:140,swing:50,b:{kick:'X......x..X.....',clap:'........X.......',hat:'x.x.x.x.x.x.xxxx',ohat:'..............x.'},fill:{hat:'x.x.xxx.x.xxxxxx',kick:'X......x..X..x..'}},

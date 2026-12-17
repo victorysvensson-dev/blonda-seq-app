@@ -58,7 +58,7 @@
   async function apply(sm,L){let A0=null;try{A0=await fromNotes(sm)}catch(e){globalThis.__el&&globalThis.__el(e)}if(!A0)A0=analyze(sm);if(!A0){toast('The loop could not be read');return null}
     if(!A0.clear){toast('No clear key in '+sm.name+' · sounds like drums · the Starter is unchanged');return null}
     const sh=((shiftOf(L,sm)%12)+12)%12,A=Object.assign({},A0,{root:(A0.root+sh)%12});A.names=A.ch.map(([d,q])=>NN[(A.root+d)%12]+((typeof STX_QN!=='undefined'?STX_QN[q]:null)??q));
-    const P=stx();try{if(typeof stxHistPush==='function')stxHistPush()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    const P=stx();try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v480) the undo step (stxHistPush never existed, so undo did not bring the old key back) */
     P.root=A.root;P.mode=A.mode;P.prog=0;P.src='starter';P.custom={mode:A.mode,ch:A.ch.map(e=>e.slice()),nm:'from loop'};
     if(window.__stxCommit)window.__stxCommit(true);else{save();if(STX.E)STX.E.apply(P)}
     toast(`${NN[A.root]} ${A.mode==='moll'?'minor':'major'} · ${A.names.join(' ')} → Starter`);return A}

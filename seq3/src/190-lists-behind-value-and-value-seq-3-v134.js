@@ -74,7 +74,7 @@
     if(v.classList.contains('cl-name')){const c=v.closest('[data-clone]'),o=c&&window['__'+c.dataset.clone];if(o&&o.pre)return {labels:o.pre.map(p=>p[0]),direct:i=>o.load(o.pre[i])}}
     if(v.classList.contains('dw-nm')&&typeof ARR_NM!=='undefined')return {labels:ARR_NM,cyc:1};
     if(v.classList.contains('dw-bars'))return {labels:['1','2','4','8','12','16','24','32'],cyc:0};
-    if(box.closest&&box.closest('.kc-bank')&&typeof BANKS!=='undefined')return {labels:BANKS.map((b,i)=>(i+1)+b[0]),cyc:1};
+    if(box.closest&&box.closest('.kc-bank')&&Array.isArray(window.__kbBanks))return {labels:window.__kbBanks.map((b,i)=>(i+1)+b[0]),cyc:1};
     return null}
   function openFor(v){const box=v.parentElement;if(box.dataset&&box.dataset.plist){window.pickOpen(box,v);return}
     const path=pathOf(v);let K=known(v);const cur0=txt(v);
