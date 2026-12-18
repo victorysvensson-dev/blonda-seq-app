@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v483</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v484</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11974,7 +11974,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v483</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v484</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -21818,26 +21818,32 @@ pattern is enough. Say what you did with the patterns.
     clean:()=>{const c=cst();if(c.lock)return false;empty();try{const F=S.tfx&&S.tfx['@ch'];if(F&&Array.isArray(F.rack)&&F.rack.length){F.rack.length=0;if(window.__rk)__rk.changed(null,true,'b:ch')}}catch(e){log(e)}if(Array.isArray(S.solos))S.solos[CS]=0;try{apply()}catch(e){log(e)}return true},
     paint:()=>paint(true)};
   paint(true)})();
-/* ================= (v483) IDEA: TWO WAYS TO FIND SOUNDS – fast and deep =================
-   The idea screen gets a switch: "fast" (as before: the idea and its sounds come at once, mostly the Starter's own sounds
-   from the style's short lists) and "deep". Deep makes the same idea first – you hear it at once – and then goes looking:
-   - every free layer (chords, top, sub, air) gets a wide choice: the Starter's own sounds of every family, and every preset
-     the big synths have for that role (Bris, Moog, SH-101, Stråk);
+/* ================= (v483, v484) IDEA: TWO WAYS TO FIND SOUNDS – fast and deep =================
+   The idea screen has a switch: "fast" (as before: the idea and its sounds come at once, mostly the Starter's own sounds
+   from the style's short lists) and "deep". Deep makes the same idea, holds it back, and goes looking – it plays when the
+   sounds are found (v484; in v483 it played at once and the sounds changed under it):
+   - every free layer (chords, top, sub, air) gets a wide choice: the Starter's own sounds of every family, and – for about
+     a third of the layers, and always where the idea chose one – every preset the big synths have for that role (Bris,
+     Moog, SH-101, Stråk);
    - each candidate is played by the idea's own part for two bars, off screen (an OfflineAudioContext at 24 kHz), and
      measured: where its weight sits (five bands, centre of weight), how much of it is in the harsh range (2.5–7 kHz) and
      how loud it is;
-   - the layers are then chosen together: each one must fit its role in the style's family (a sub is low, chords are not
-     heavy in the lows, a top line is not shrill), the top line and the chords must sit apart from each other, a sound you liked (256zj) counts
-     for more, one from the last three ideas for less – and a little chance so two searches differ;
-   - a chosen sound that measured far softer or louder than its kind gets its level moved towards it (at most +30 % / −20 %),
-     and one too weak to carry its layer is passed over.
-   While it looks a ring spins round the idea button and the small text says how far it is. A new idea, undo, a memory or
-   closing the screen stops the search. What a sound measured is remembered (this device, localStorage
-   'blonda.deep.v1'), so later searches are quicker and reach further.
+   - choosing (v484: together): each layer's five best on its own (fit to its role in the style's family, a liked sound
+     (256zj) for more, one from the last three searches for less, a little chance), then every combination of them – the
+     layers must sit apart (how much of their weight shares the same bands, how near their centres are) and the best whole
+     wins. A preset too weak to carry its layer is left out; a clear outlier in level is moved towards its kind;
+   - shaping (v484): where it helps, a chosen sound is played again and the change kept only if it measures better – a top
+     line within half an octave of the chords an octave up; one of the Starter's own sounds outside its role's range with
+     the layer's tone moved; and now and then a second sound under the chords, picked to fill what the first lacks.
+   While it looks, the search is drawn on the idea's big rings (a canvas of its own on top, see visDraw), a ring spins on
+   the button and the small text counts. A new idea, undo, a memory, closing the screen or switching to fast stops it.
+   What a sound measured is remembered (this device, localStorage 'blonda.deep.v1'), so later searches are quicker.
    Connections (checked before building):
-   - it only sets what an idea already sets: P.ls[layer].snd / ch / lv / oct, S.inst of the layer's track and the engine's
-     preset (engLoad) – so saved projects, undo (the idea's own step: the search ends inside it), likes and the native
-     engine need nothing new. A locked or muted synth track keeps its sound; an engine plays at most one layer.
+   - it only sets what an idea already sets: P.ls[layer].snd / ch / lv / oct / ton / st, S.inst of the layer's track and
+     the engine's preset (engLoad) – so saved projects, undo (the idea's own step: the search ends inside it), likes and
+     the native engine need nothing new. A locked or muted synth track keeps its sound; an engine plays at most one layer.
+   - playing: while a search holds the idea back, play() does nothing (a note says why); the hold is always let go – when
+     the search ends, fails or is stopped. Outside the idea screen an idea is never held.
    - the measuring borrows the engines for a moment: the engine's values are put back at once, and nothing is played or
      shown. It is skipped for Grime (its presets redraw its card) and for Wave.
    - "new sounds" searches too in deep; "new chords" and "new groove" are as before. The switch is kept on this device
@@ -21884,8 +21890,8 @@ pattern is enough. Say what you did with the patterns.
     LAYERS.forEach(l=>{let best=0,bn=-1;[0,16,32].forEach(w=>{const n=all[l].filter(x=>x[0]>=w&&x[0]<w+BARS*16).length;if(n>bn){bn=n;best=w}});
       ev[l]=all[l].filter(x=>x[0]>=best&&x[0]<best+BARS*16).map(x=>[x[1]-best*sd,x[2],x[3],x[4]]);ev[l].w=best});return ev}
   /* one of the Starter's own sounds, alone, with the idea's own part */
-  async function ownRender(P,l,snd,w){w=w|0;const sd=60/S.bpm/4,len=Math.ceil((BARS*16*sd+.6)*SR),oc=once(len),Q=JSON.parse(JSON.stringify(P));
-    LAYERS.forEach(x=>{Q.lay[x]=x===l?1:0});Q.lay.v=0;if(Q.smp)Q.smp.forEach(s=>{if(s)s.on=0});Q.on=1;Q.ls[l].snd=snd;delete Q.ls[l].ch;delete Q.ls[l].st;if(String(P.ls[l].snd||'').startsWith('e:'))Q.ls[l].oct=0;Q.ls[l].lv=.75;Q.fx={};
+  async function ownRender(P,l,snd,w,o){w=w|0;const sd=60/S.bpm/4,len=Math.ceil((BARS*16*sd+.6)*SR),oc=once(len),Q=JSON.parse(JSON.stringify(P));
+    LAYERS.forEach(x=>{Q.lay[x]=x===l?1:0});Q.lay.v=0;if(Q.smp)Q.smp.forEach(s=>{if(s)s.on=0});Q.on=1;Q.ls[l].snd=snd;delete Q.ls[l].ch;delete Q.ls[l].st;if(String(P.ls[l].snd||'').startsWith('e:'))Q.ls[l].oct=0;Q.ls[l].lv=.75;Q.fx={};if(o){if(o.oct!=null)Q.ls[l].oct=o.oct;if(o.ton!=null)Q.ls[l].ton=o.ton}
     const E=stxEngine(oc,oc.destination);E.apply(Q);const plan=stxPlan(Q);for(let g=0;g<BARS*16;g++)E.tick(.05+g*sd,w+g,sd,plan);oc.__end();
     const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1))}
   /* a big synth's preset with the same part: the engine's values are borrowed and put back before anything else runs */
@@ -21929,92 +21935,185 @@ pattern is enough. Say what you did with the patterns.
   const trkFree=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
 
   /* ---- the search ---- */
-  let GEN=0,RUN=null;
-  const ui={set(){},done(){}};
+  let GEN=0,RUN=null,HOLD=false;
+  const ui={set(){},done(){}},VIS={on:false};
+  /* (v484) in deep nothing plays until the sounds are found: the idea's own "play from the top" is held back, and let go when
+     the search is done (or given up). Before, the idea played at once with its first sounds and they changed under it. */
+  {const _play=play;play=function(){if(HOLD){try{toast('deep · finding the sounds first')}catch(_){}return}return _play.apply(this,arguments)};
+   var playNow=()=>{HOLD=false;try{if(!playing)_play()}catch(e){log(e)}}}
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
   async function search(kind){const my=++GEN,P=stx(),L=P&&P.ls;if(!L||!P.lay)return;const sig=()=>{const q=stx();return q?[q.root,q.mode,JSON.stringify(q.prog||q.ch||''),S.bpm].join('|'):''},sig0=sig();const fam=(window.__ideaFam?__ideaFam():'any'),T=taste(),t0=performance.now();
     const todo=LAYERS.filter(l=>P.lay[l]&&L[l]&&trkFree(l)&&String(L[l].snd||'')!=='e:wave'&&!String(L[l].snd||'').startsWith('t:'));if(!todo.length)return;
-    RUN={my,kind};ui.set(0,'finding sounds');let ev;try{ev=parts(P)}catch(e){log(e);RUN=null;ui.done();return}
+    RUN={my,kind};ui.set(0,'finding sounds');let ev;try{ev=parts(P)}catch(e){log(e);return}
     /* engines held by layers the search leaves alone */
     const held=new Set(LAYERS.filter(l=>!todo.includes(l)&&P.lay[l]&&String(L[l]&&L[l].snd).startsWith('e:')).map(l=>L[l].snd.slice(2)));
-    for(let i=todo.length-1;i>=0;i--)if(!ev[todo[i]]||!ev[todo[i]].length)todo.splice(i,1);if(!todo.length){RUN=null;ui.done();return}
+    for(let i=todo.length-1;i>=0;i--)if(!ev[todo[i]]||!ev[todo[i]].length)todo.splice(i,1);if(!todo.length)return;
     /* the big synths about as often as an idea uses them (a third of the layers), and always where the idea already chose one:
        with every preset in the choice they won most layers, and the idea lost the Starter's own character and its mix */
     const C={};let total=0;todo.forEach(l=>{const wasE=String(L[l].snd||'').startsWith('e:'),eng=wasE||R()<.3;C[l]=pool(l,fam,held).filter(c=>eng||!c.e);total+=C[l].length});
-    /* measure. What is remembered comes at once; new ones are played one by one for about 7 s at most (at least two per
+    Object.assign(VIS,{on:true,t0:performance.now(),todo:todo.slice(),cur:null,dots:{},pick:{},n:0,total,stage:'finding sounds',end:0});todo.forEach(l=>VIS.dots[l]=[]);visStart();
+    /* measure. What is remembered comes at once; new ones are played one by one for about 8 s at most (at least two per
        layer), and a few remembered ones are played again with this idea's part and averaged in, so the memory stays true. */
-    const BUDGET=7000;let n=0,fresh=0;const mix=(a,b)=>{const k=Math.min(6,a.n||1);return {r:+Math.exp((Math.log(a.r)*k+Math.log(b.r))/(k+1)).toFixed(5),c:Math.round(Math.exp((Math.log(a.c)*k+Math.log(b.c))/(k+1))),
+    const BUDGET=8000;let n=0,fresh=0;const mix=(a,b)=>{const k=Math.min(6,a.n||1);return {r:+Math.exp((Math.log(a.r)*k+Math.log(b.r))/(k+1)).toFixed(5),c:Math.round(Math.exp((Math.log(a.c)*k+Math.log(b.c))/(k+1))),
       b:a.b.map((x,q)=>+((x*k+b.b[q])/(k+1)).toFixed(4)),h:+((a.h*k+b.h)/(k+1)).toFixed(4),s:b.s,p:b.p,n:k+1}};
-    const play=async(l,c)=>{try{return c.e?await engRender(ev[l],l,c.e,c.pn):await ownRender(P,l,c.snd,ev[l].w)}catch(e){log(e);return null}};
+    const play1=async(l,c)=>{try{return c.e?await engRender(ev[l],l,c.e,c.pn):await ownRender(P,l,c.snd,ev[l].w)}catch(e){log(e);return null}};
+    const nameOf=c=>c.e?(c.pn||c.e):c.snd,dot=(l,c)=>{if(c.m)VIS.dots[l].push({a:hash(keyOf(c))*6.2832,f:cl(fit(l,fam,c.m),0,1),t:performance.now(),c})};
     for(let round=0;round<40;round++){let any=false;
-      for(const l of todo){const c=C[l][round];if(!c)continue;any=true;const k=l+'|'+keyOf(c),old=MEM[k]&&MEM[k].c?MEM[k]:null;
-        if(old&&!(fresh<4&&(old.n||1)<3&&performance.now()-t0<BUDGET*.6))c.m=old;
-        else if(performance.now()-t0<BUDGET||round<2){const m=await play(l,c);if(my!==GEN)return;if(old)fresh++;
+      for(const l of todo){const c=C[l][round];if(!c)continue;any=true;const k=l+'|'+keyOf(c),old=MEM[k]&&MEM[k].c?MEM[k]:null;VIS.cur={l,name:nameOf(c)};
+        if(old&&!(fresh<4&&(old.n||1)<3&&performance.now()-t0<BUDGET*.6)){c.m=old;if(round%3===0)await wait(16)}
+        else if(performance.now()-t0<BUDGET||round<2){await wait(0);const m=await play1(l,c);if(my!==GEN)return;if(old)fresh++;
           if(m){m.n=1;c.m=MEM[k]=old?mix(old,m):m;memSave()}else c.m=old}
-        n++;ui.set(n/total,'finding sounds · '+n+' / '+total)}
-      if(!any)break;if(round%2===1)await new Promise(r=>setTimeout(r,0));if(my!==GEN)return}
+        dot(l,c);n++;VIS.n=n;ui.set(n/total,'finding sounds · '+n+' / '+total)}
+      if(!any)break;if(my!==GEN)return}
     if(my!==GEN||stx()!==P||sig()!==sig0||(window.__duo&&!__duo.open))return;
-    /* choose: sub, chords, top, air – each against the ones already chosen */
-    const used=new Set(held),got={},med=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
-    for(const l of todo){const cs=C[l].filter(c=>c.m&&!(c.e&&used.has(c.e)));if(!cs.length)continue;
+    /* ---- choose (v484: together). Each layer's five best on its own, then every combination of them: the layers must sit apart
+       from each other – by how much their weight shares the same bands and how near their centres are – and the best whole wins. */
+    VIS.stage='choosing';VIS.cur=null;ui.set(1,'choosing');
+    const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[s.length>>1]:0},top={};
+    for(const l of todo){const cs=C[l].filter(c=>c.m&&!(c.e&&held.has(c.e)));if(!cs.length)continue;
       const mOwn=med(cs.filter(c=>!c.e).map(loud)),mEng=med(cs.filter(c=>c.e).map(loud)),mid=c=>(c.e?mEng:mOwn)||0;
       /* too weak to carry the layer (some presets measure 12 dB under their kind): out, when there are others */
       {const strong=cs.filter(c=>!(mid(c)>0&&loud(c)<mid(c)*.4));if(strong.length>=2){cs.length=0;strong.forEach(c=>cs.push(c))}}
       cs.forEach(c=>{let s=fit(l,fam,c.m)+(c.pri?.14:0)+cl(T[likeKey(c)]||0,-2,3)*.08+R()*.2;if(recent[l].includes(keyOf(c)))s-=.5;
-        if(l==='klo'&&got.ack){s+=Math.min(.22,Math.abs(Math.log2(c.m.c/got.ack.m.c))*.22);if(!c.e&&c.snd===got.ack.snd)s-=1}
-        if(l==='luft'&&got.ack){s+=Math.min(.1,Math.abs(Math.log2(c.m.c/got.ack.m.c))*.1);if(!c.e&&c.snd===got.ack.snd)s-=.6}
-        if(l==='ack'&&got.sub)s-=Math.max(0,c.m.b[0]-.3)*.8;   /* chords heavy in the lows fight the sub */
-        c.sc=s});
-      cs.sort((a,b)=>b.sc-a.sc);const c=cs[0];got[l]=c;if(c.e)used.add(c.e);
-      /* its level: evened against the middle of its kind (the Starter's own sounds, or that engine's presets) */
-      /* only the outliers: under 60 % of its kind it is lifted (at most +30 %), over 190 % it is taken down (at most −20 %). In between the
-         level is left alone – evening everything out made the subs thinner (measured against the fast ideas) */
-      const n2=cs.filter(x=>!!x.e===!!c.e).length,m=mid(c),q=m>0&&n2>=3?m/loud(c):1;c.k=q>1.66?cl(q*.6,1,1.3):q<.53?cl(q*1.9,.8,1):1}
+        if(l==='ack')s-=Math.max(0,c.m.b[0]-.3)*.8;   /* chords heavy in the lows fight the sub */
+        c.sc=s;
+        /* its level: only the outliers – under 60 % of its kind it is lifted (at most +30 %), over 190 % it is taken down (at most −20 %).
+           In between the level is left alone: evening everything out made the subs thinner (measured against the fast ideas) */
+        const n2=cs.filter(x=>!!x.e===!!c.e).length,m=mid(c),q=m>0&&n2>=3?m/loud(c):1;c.k=q>1.66?cl(q*.6,1,1.3):q<.53?cl(q*1.9,.8,1):1});
+      cs.sort((a,b)=>b.sc-a.sc);top[l]=cs.slice(0,5);top[l].all=cs}
+    const ls=todo.filter(l=>top[l]&&top[l].length),share=(a,b)=>{let s=0;for(let i=0;i<5;i++)s+=Math.min(a.m.b[i],b.m.b[i]);return s},near=(a,b)=>Math.max(0,1-Math.abs(Math.log2(a.m.c/b.m.c))/1.2);
+    const PAIR={'ack|klo':.34,'ack|luft':.2,'klo|luft':.2,'sub|ack':.12,'sub|klo':.04,'sub|luft':.1},pw=(a,b)=>PAIR[a+'|'+b]||PAIR[b+'|'+a]||0;
+    let best=null,bs=-1e9;const idx=ls.map(()=>0);
+    if(ls.length)for(;;){const pick=ls.map((l,i)=>top[l][idx[i]]);let s=0,ok=true;const eng=new Set();
+      pick.forEach(c=>{s+=c.sc;if(c.e){if(eng.has(c.e))ok=false;eng.add(c.e)}});
+      if(ok){for(let i=0;i<pick.length;i++)for(let j=i+1;j<pick.length;j++){const a=pick[i],b=pick[j];s-=pw(ls[i],ls[j])*(share(a,b)*.6+near(a,b)*.4);if(!a.e&&!b.e&&a.snd===b.snd)s-=1}
+        if(s>bs){bs=s;best=pick}}
+      let q=0;while(q<ls.length&&++idx[q]>=top[ls[q]].length){idx[q]=0;q++}if(q>=ls.length)break}
+    const got={};if(best)ls.forEach((l,i)=>got[l]=best[i]);
+    for(const l of ls){if(!got[l])continue;VIS.pick[l]={t:performance.now(),a:hash(keyOf(got[l]))*6.2832,name:nameOf(got[l])};await wait(170);if(my!==GEN)return}
+    /* ---- shape (v484): the chosen ones are played again where it helps, and kept only if the measure says it is better.
+       - a top line that sits within half an octave of the chords is tried an octave up;
+       - one of the Starter's own sounds whose weight is outside its role's range gets its layer's tone moved towards it. */
+    VIS.stage='shaping';ui.set(1,'shaping');const shape={};let extra=0;
+    const W=l=>WANT[l][fam]||WANT[l].any,oct0=l=>String(L[l].snd||'').startsWith('e:')?0:(L[l].oct|0);
+    try{const k=got.klo,a=got.ack;
+      if(k&&a&&!k.e&&Math.abs(Math.log2(k.m.c/a.m.c))<.5&&oct0('klo')<1&&extra<3){extra++;VIS.cur={l:'klo',name:k.snd+' +1 oct'};const m=await ownRender(P,'klo',k.snd,ev.klo.w,{oct:oct0('klo')+1});if(my!==GEN)return;
+        if(m&&m.c<=W('klo').c[1]*1.1&&m.h<=W('klo').h&&Math.abs(Math.log2(m.c/a.m.c))>Math.abs(Math.log2(k.m.c/a.m.c))+.25){shape.klo={oct:oct0('klo')+1};k.m2=m}}
+      for(const l of ls){const c=got[l];if(!c||c.e||extra>=3||shape[l])continue;const off=oct2(c.m.c,W(l).c);if(off<.15)continue;const t0n=num(L[l].ton,.5),tn=cl(t0n+(c.m.c<W(l).c[0]?.14:-.14),.2,.8);if(tn===t0n)continue;
+        extra++;VIS.cur={l,name:c.snd+(tn>t0n?' brighter':' darker')};const m=await ownRender(P,l,c.snd,ev[l].w,{ton:tn});if(my!==GEN)return;
+        if(m&&oct2(m.c,W(l).c)<off-.05&&m.h<=W(l).h+.02){shape[l]={ton:tn};c.m2=m}}}catch(e){log(e)}
+    VIS.cur=null;
+    /* a second sound under the chords, chosen to fill what the first lacks (its weight at least half an octave away, not harsh) –
+       an idea doubles its chords now and then by chance; here by measure */
+    let stack=null;if(got.ack&&!got.ack.e&&R()<(fam==='club'?.25:fam==='any'?.35:.45)){const a=got.ack,cs=(top.ack.all||[]).filter(c=>!c.e&&c.snd!==a.snd&&c.m.h<=W('ack').h+.01&&Math.abs(Math.log2(c.m.c/a.m.c))>=.5&&!(got.klo&&!got.klo.e&&got.klo.snd===c.snd));
+      if(cs.length){cs.sort((x,y)=>(y.sc+R()*.2)-(x.sc+R()*.2));stack=cs[0]}}
+    if(my!==GEN||stx()!==P||sig()!==sig0||(window.__duo&&!__duo.open))return;
     /* set them, the way an idea sets its sounds (256k vary) */
     const names=[];
-    for(const l of todo){const c=got[l];if(!c)continue;const Ly=L[l],was=String(Ly.snd||''),id=ROLE_TRK[l];
-      if(c.e){Ly.snd='e:'+c.e;Ly.ch=id;S.inst[id]=c.e;Ly.lv=+cl((BIG_LV[c.e]||.7)*c.k,.1,1).toFixed(2);Ly.oct=l==='klo'?Math.min(0,octOf(c.e,l,c.pn)):octOf(c.e,l,c.pn);engLoad(c.e,c.pn)}
+    for(const l of ls){const c=got[l];if(!c)continue;const Ly=L[l],was=String(Ly.snd||''),id=ROLE_TRK[l];
+      if(c.e){Ly.snd='e:'+c.e;Ly.ch=id;S.inst[id]=c.e;Ly.lv=+cl((BIG_LV[c.e]||.7)*c.k,.1,1).toFixed(2);Ly.oct=l==='klo'?Math.min(0,octOf(c.e,l,c.pn)):octOf(c.e,l,c.pn);engLoad(c.e,c.pn);delete Ly.st}
       else{Ly.snd=c.snd;delete Ly.ch;if(was.startsWith('e:')){Ly.oct=0;if(l==='klo'&&S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel'}
-        Ly.lv=+cl((was.startsWith('e:')||!(Ly.lv>0)?OWN_LV[l]:Ly.lv)*c.k,.15,.95).toFixed(2);if(Ly.st&&Ly.st.snd===c.snd)delete Ly.st}
-      Ly.tw=Math.floor(R()*1e6);const r=recent[l];r.push(keyOf(c));if(r.length>3)r.shift();names.push(c.e?(c.pn||c.e):c.snd)}
+        Ly.lv=+cl((was.startsWith('e:')||!(Ly.lv>0)?OWN_LV[l]:Ly.lv)*c.k,.15,.95).toFixed(2);if(Ly.st&&Ly.st.snd===c.snd)delete Ly.st;
+        if(shape[l]){if(shape[l].oct!=null)Ly.oct=shape[l].oct;if(shape[l].ton!=null)Ly.ton=+shape[l].ton.toFixed(2)}
+        if(l==='ack'){if(stack)Ly.st={snd:stack.snd,lv:+(.3+R()*.12).toFixed(2),oct:0};else delete Ly.st}}
+      Ly.tw=Math.floor(R()*1e6);const r=recent[l];r.push(keyOf(c));if(r.length>3)r.shift();names.push(nameOf(c)+(l==='ack'&&stack&&!c.e?' + '+stack.snd:''))}
     try{engRefresh()}catch(e){log(e)}
     try{if(window.__duoCommit)__duoCommit();else{save();if(STX.E)STX.E.apply(stx());renderAll()}}catch(e){log(e)}
-    window.__deepLast={ms:Math.round(performance.now()-t0),n,total,fam,got:Object.fromEntries(Object.entries(got).map(([l,c])=>[l,{key:keyOf(c),m:c.m,sc:+c.sc.toFixed(3),k:+c.k.toFixed(2)}]))};
-    if(names.length)toast('deep · '+names.join(' · '))}
-  const stop=()=>{GEN++;if(RUN){RUN=null;ui.done()}};
-  const go=kind=>{search(kind).catch(log).finally(()=>{if(RUN&&RUN.my===GEN||!RUN){RUN=null;ui.done()}})};
-  /* an idea or new sounds in deep: the search starts when the idea is in place (after the click's own commit) */
-  Object.keys(act).forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){stop();const m=f.apply(this,arguments);if(deep&&(k==='idea'||k==='snd'))setTimeout(()=>go(k),30);return m}});
+    window.__deepLast={ms:Math.round(performance.now()-t0),n,total,fam,shape,stack:stack?stack.snd:null,got:Object.fromEntries(Object.entries(got).map(([l,c])=>[l,{key:keyOf(c),m:c.m,sc:+c.sc.toFixed(3),k:+c.k.toFixed(2)}]))};
+    VIS.stage='found';VIS.end=performance.now();await wait(520);
+    if(names.length&&my===GEN)toast('deep · '+names.join(' · '))}
+  /* halt: a new idea, undo, a memory, the switch – the search is given up (what is held back stays stopped unless told to play) */
+  const halt=playIt=>{GEN++;const was=!!RUN;RUN=null;ui.done();VIS.on=false;if(HOLD){HOLD=false;if(playIt)playNow()}return was};
+  const go=kind=>{const g=GEN+1;search(kind).catch(log).finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})};
+  /* an idea or new sounds in deep: playing is held back at once, and the search starts when the idea is in place (after the
+     click's own commit) */
+  Object.keys(act).forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){halt(false);const m=f.apply(this,arguments);
+    if(deep&&(k==='idea'||k==='snd')&&window.__duo&&__duo.open){HOLD=true;try{if(playing)stop()}catch(e){log(e)}setTimeout(()=>{if(HOLD)go(k)},30)}return m}});
 
-  /* ---- the switch and the ring ---- */
+  /* ---- the switch, the small ring on the button, and the search drawn on the big rings ---- */
   const st=document.createElement('style');st.textContent=`
 .duo .d-mode{display:inline-flex;gap:0;margin-left:8px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);overflow:hidden;vertical-align:middle;flex:none}
 .duo .d-mode button{all:unset;cursor:pointer;padding:0 10px;height:24px;line-height:24px;font:500 9px/24px var(--f-mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:rgba(236,232,220,.5)}
 body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!important;box-shadow:inset 0 0 0 99px rgba(236,232,220,.9)!important;color:#17181A!important}
 .duo .d-big .idea{position:relative}
-.duo .d-big button .d-ring{position:absolute;right:10px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;box-sizing:border-box;border:2px solid rgba(23,24,26,.22);border-top-color:#17181A;display:none;pointer-events:none}
-.duo .d-big button:not(.idea) .d-ring{border-color:rgba(236,232,220,.2);border-top-color:rgba(236,232,220,.9)}
+.duo .d-big button .d-spin{position:absolute;right:10px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;box-sizing:border-box;border:2px solid rgba(23,24,26,.22);border-top-color:#17181A;display:none;pointer-events:none}
+.duo .d-big button:not(.idea) .d-spin{border-color:rgba(236,232,220,.2);border-top-color:rgba(236,232,220,.9)}
 .duo .d-big button{position:relative}
-.duo .d-big button.d-deep .d-ring{display:block;animation:dDeepSpin .55s linear infinite}
+.duo .d-big button.d-deep .d-spin{display:block;animation:dDeepSpin .55s linear infinite}
 @keyframes dDeepSpin{to{transform:rotate(360deg)}}
+.duo .d-ring .d-deepcv{position:absolute;pointer-events:none;z-index:3;display:none}
 /* a narrow screen (a phone): the top row is full, so the switch gets a line of its own under it */
 @media (max-width:520px){body .duo.duo .d-top{flex-wrap:wrap!important}body .duo.duo .d-mode{order:9;flex:0 0 auto;margin:6px 0 0 auto;width:max-content}body .duo.duo .d-top::after{content:"";order:8;flex:0 0 100%;height:0}}
-@media (prefers-reduced-motion:reduce){.duo .d-big button.d-deep .d-ring{animation-duration:1.6s}}`;document.head.appendChild(st);
+@media (prefers-reduced-motion:reduce){.duo .d-big button.d-deep .d-spin{animation-duration:1.6s}}`;document.head.appendChild(st);
   function mount(){const el=document.querySelector('.duo');if(!el||el.querySelector('.d-mode'))return!!el;const pre=el.querySelector('.d-pre');if(!pre)return false;
-    const w=document.createElement('div');w.className='d-mode';w.setAttribute('data-noi18n','');w.innerHTML='<button data-dm="0" title="Fast: the idea and its sounds at once">fast</button><button data-dm="1" title="Deep: the idea first, then a search through many more sounds, measured against the idea">deep</button>';
+    const w=document.createElement('div');w.className='d-mode';w.setAttribute('data-noi18n','');w.innerHTML='<button data-dm="0" title="Fast: the idea and its sounds at once">fast</button><button data-dm="1" title="Deep: the sounds are searched for and measured against the idea first, then it plays">deep</button>';
     pre.insertAdjacentElement('afterend',w);
     const paint=()=>w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.dm==='1')===deep));paint();
-    w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;deep=b.dataset.dm==='1';try{localStorage.setItem(LS,deep?'1':'0')}catch(_){}if(!deep)stop();paint();toast(deep?'deep · an idea goes looking for its sounds':'fast · ideas at once')});
-    el.querySelectorAll('.d-big [data-a="idea"],.d-big [data-a="snd"]').forEach(b=>{if(!b.querySelector('.d-ring')){const r=document.createElement('i');r.className='d-ring';b.appendChild(r)}});
-    /* undo, redo, a memory: the search stops */
-    const bot=el.querySelector('.d-bot');if(bot)bot.addEventListener('pointerdown',e=>{if(e.target.closest('[data-u],[data-m]'))stop()},true);
+    w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;deep=b.dataset.dm==='1';try{localStorage.setItem(LS,deep?'1':'0')}catch(_){}if(!deep)halt(true);paint();toast(deep?'deep · an idea finds its sounds first, then plays':'fast · ideas at once')});
+    el.querySelectorAll('.d-big [data-a="idea"],.d-big [data-a="snd"]').forEach(b=>{if(!b.querySelector('.d-spin')){const r=document.createElement('i');r.className='d-spin';b.appendChild(r)}});
+    /* undo, redo, a memory, closing the screen: the search stops */
+    const bot=el.querySelector('.d-bot');if(bot)bot.addEventListener('pointerdown',e=>{if(e.target.closest('[data-u],[data-m]'))halt(false)},true);
+    const x=el.querySelector('.d-x');if(x)x.addEventListener('pointerdown',()=>halt(false),true);
     return true}
   let keepSm=null;
   ui.set=(f,txt)=>{const el=document.querySelector('.duo');if(!el||!RUN)return;const b=el.querySelector('.d-big [data-a="'+(RUN.kind==='snd'?'snd':'idea')+'"]');if(!b)return;b.classList.add('d-deep');
     const sm=b.querySelector('small');if(sm){if(!keepSm)keepSm={sm,t:sm.textContent};sm.textContent=txt}};
-  ui.done=()=>{document.querySelectorAll('.duo .d-big button.d-deep').forEach(b=>b.classList.remove('d-deep'));if(keepSm){const cur=keepSm.sm.textContent;if(/^finding sounds/.test(cur))keepSm.sm.textContent=keepSm.t;keepSm=null}};
+  ui.done=()=>{document.querySelectorAll('.duo .d-big button.d-deep').forEach(b=>b.classList.remove('d-deep'));if(keepSm){const cur=keepSm.sm.textContent;if(/^(finding sounds|choosing|shaping)/.test(cur))keepSm.sm.textContent=keepSm.t;keepSm=null}};
+  /* ---- the search on the big rings. A canvas of its own over the idea's rings (nothing in the idea's own drawing is changed):
+     the rings dim; a sweep turns over the drum rings; each layer that is searched gets a comet on its own ring, in its own
+     colour, brighter while one of its sounds is played; every sound that has been measured stays as a dot on that ring (the
+     better it fits, the brighter); the middle counts and names the sound being played. When the choice is made the winners'
+     dots swell and their rings close, one after the other, and the picture fades as the idea starts to play. ---- */
+  const LCOL={ack:'#F07AB0',klo:'#6FD0C5',sub:'#B9A6FF',luft:'#A9B3C6'},RK={ack:0,klo:1,sub:2,luft:3};
+  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return ((h>>>0)%10000)/10000};
+  const num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d;
+  let vcv=null,vraf=0,vfade=0;
+  function visStart(){if(vraf)return;const tick=()=>{vraf=0;let more=false;try{more=visDraw()}catch(e){log(e)}if(more)vraf=requestAnimationFrame(tick)};vraf=requestAnimationFrame(tick)}
+  function visDraw(){const box=document.querySelector('.duo .d-ring'),base=box&&box.querySelector('canvas:not(.d-deepcv)');if(!box||!base)return false;
+    if(!vcv||!vcv.isConnected){vcv=document.createElement('canvas');vcv.className='d-deepcv';box.appendChild(vcv)}
+    const now=performance.now();if(VIS.on)vfade=Math.min(1,vfade+.08);else vfade=Math.max(0,vfade-.06);
+    if(vfade<=0){vcv.style.display='none';return false}
+    const sz=base.offsetWidth,d=Math.min(2,devicePixelRatio||1);if(sz<40)return VIS.on;
+    vcv.style.display='block';vcv.style.left=base.offsetLeft+'px';vcv.style.top=base.offsetTop+'px';vcv.style.width=vcv.style.height=sz+'px';if(vcv.width!==Math.round(sz*d)){vcv.width=vcv.height=Math.round(sz*d)}
+    const c=vcv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,sz,sz);const Rr=sz/2*.9,o=sz/2,t=(now-(VIS.t0||now))/1000,TAU=6.2832;
+    const found=VIS.stage==='found',fe=found?Math.min(1,(now-VIS.end)/500):0;
+    c.globalAlpha=vfade;
+    /* the idea's own rings dim */
+    c.fillStyle='rgba(17,18,20,'+(.74*(1-fe*.6)).toFixed(3)+')';c.beginPath();c.arc(o,o,Rr*1.02,0,TAU);c.fill();
+    /* the drum rings: their dots breathe in a wave, and a sweep turns over them */
+    const r0=Rr*.97,r1=Rr*.69,dr=(r0-r1)/6;
+    for(let k=0;k<6;k++){const r=r0-dr*(k+.5);for(let s=0;s<16;s++){const a=-Math.PI/2+s/16*TAU,w=Math.max(0,Math.sin(a*2-t*3.2+k*.7));c.globalAlpha=vfade*(.1+.5*w*w*w)*(1-fe);c.fillStyle='#ECE8DC';c.beginPath();c.arc(o+Math.cos(a)*r,o+Math.sin(a)*r,dr*(.12+.2*w*w),0,TAU);c.fill()}}
+    {const head=t*2.3,rm=(r0+r1)/2;c.lineWidth=r0-r1;for(let i=0;i<36;i++){const a=head-i*.045;c.globalAlpha=vfade*(1-fe)*.2*Math.pow(1-i/36,1.6);c.strokeStyle='#E9C54A';c.beginPath();c.arc(o,o,rm,a-.05,a);c.stroke()}
+      c.globalAlpha=vfade*(1-fe)*.7;c.strokeStyle='#E9C54A';c.lineWidth=1.5;c.beginPath();c.moveTo(o+Math.cos(head)*r1,o+Math.sin(head)*r1);c.lineTo(o+Math.cos(head)*r0,o+Math.sin(head)*r0);c.stroke()}
+    /* the layers' rings */
+    const s0=Rr*.56,s1=Rr*.34,sdr=(s0-s1)/6;
+    (VIS.todo||[]).forEach((l,qi)=>{const r=s0-sdr*(RK[l]+.5),col=LCOL[l],cur=VIS.cur&&VIS.cur.l===l,pk=VIS.pick&&VIS.pick[l];
+      c.globalAlpha=vfade*.16;c.strokeStyle=col;c.lineWidth=sdr*.55;c.beginPath();c.arc(o,o,r,0,TAU);c.stroke();
+      /* measured sounds */
+      (VIS.dots[l]||[]).forEach(dt=>{const age=Math.min(1,(now-dt.t)/260),win=pk&&dt.c===undefined;const a=dt.a-Math.PI/2;c.globalAlpha=vfade*(.25+.6*dt.f)*(pk?.35:1);c.fillStyle=col;c.beginPath();c.arc(o+Math.cos(a)*r,o+Math.sin(a)*r,sdr*(.14+.12*dt.f)*(1+(1-age)*1.4),0,TAU);c.fill()});
+      if(pk){const e=Math.min(1,(now-pk.t)/420),a=pk.a-Math.PI/2,x=o+Math.cos(a)*r,y=o+Math.sin(a)*r;
+        /* the ring closes from the winner, both ways */
+        c.globalAlpha=vfade*(.35+.55*e);c.strokeStyle=col;c.lineWidth=sdr*.5;c.lineCap='round';c.beginPath();c.arc(o,o,r,a-Math.PI*e,a+Math.PI*e);c.stroke();c.lineCap='butt';
+        c.globalAlpha=vfade*(1-e)*.5;c.fillStyle=col;c.beginPath();c.arc(x,y,sdr*(.5+2.2*e),0,TAU);c.fill();
+        c.globalAlpha=vfade;c.fillStyle='#fff';c.beginPath();c.arc(x,y,sdr*.3,0,TAU);c.fill()}
+      else{/* the comet */
+        const dir=qi%2?-1:1,head=dir*t*(2.6+qi*.55)+qi*1.7,len=cur?1.5:.9;c.lineCap='round';c.lineWidth=sdr*(cur?.6:.42);c.strokeStyle=col;
+        for(let i=0;i<22;i++){const a0=head-dir*len*(i/22),a1=head-dir*len*((i+1)/22);c.globalAlpha=vfade*(cur?.95:.5)*Math.pow(1-i/22,1.5);c.beginPath();c.arc(o,o,r,Math.min(a0,a1),Math.max(a0,a1));c.stroke()}
+        c.lineCap='butt';if(cur){c.globalAlpha=vfade*.28;c.fillStyle=col;c.beginPath();c.arc(o+Math.cos(head)*r,o+Math.sin(head)*r,sdr*(1+.35*Math.sin(t*14)),0,TAU);c.fill()}
+        c.globalAlpha=vfade;c.fillStyle='#fff';c.beginPath();c.arc(o+Math.cos(head)*r,o+Math.sin(head)*r,sdr*.22,0,TAU);c.fill()}});
+    /* the middle: what is being done, how far, and the sound being played – then the chosen sounds, each in its layer's colour */
+    c.globalAlpha=vfade;c.fillStyle='rgba(12,13,14,.94)';c.beginPath();c.arc(o,o,s1-5,0,TAU);c.fill();
+    c.textAlign='center';const pkl=(VIS.todo||[]).filter(l=>VIS.pick&&VIS.pick[l]),small=fs=>{c.font='500 '+fs+'px "BLONDA Mono",monospace'},mw=(s1-14)*1.8;
+    c.fillStyle='rgba(236,232,220,.5)';small(Math.max(8,Math.round(Rr*.05)));c.fillText(String(VIS.stage||'').toUpperCase(),o,o-Rr*.15);
+    if(pkl.length){const lh=Rr*.068,y0=o-Rr*.055+(4-pkl.length)*lh*.5;pkl.forEach((l,i)=>{let fs=Math.max(8,Math.round(Rr*.055));small(fs);const txt=VIS.pick[l].name;while(fs>7&&c.measureText(txt).width>mw){fs--;small(fs)}
+        c.globalAlpha=vfade*Math.min(1,(now-VIS.pick[l].t)/200);c.fillStyle=LCOL[l];c.fillText(txt,o,y0+i*lh)});c.globalAlpha=vfade}
+    else{c.fillStyle='#ECE8DC';c.font='400 '+Math.round(Rr*.15)+'px "BLONDA Dot","BLONDA Mono",monospace';c.fillText(VIS.n+'/'+VIS.total,o,o+Rr*.045);
+      const cu=VIS.cur;if(cu){let fs=Math.max(8,Math.round(Rr*.055));small(fs);while(fs>7&&c.measureText(cu.name).width>mw){fs--;small(fs)}c.fillStyle=LCOL[cu.l];c.fillText(cu.name,o,o+Rr*.15)}}
+    if(pkl.length&&VIS.cur){let fs=Math.max(8,Math.round(Rr*.048));small(fs);c.fillStyle='rgba(236,232,220,.6)';c.fillText(VIS.cur.name,o,o+Rr*.2)}
+    c.globalAlpha=1;return VIS.on||vfade>0}
   if(!mount()){const mo=new MutationObserver(()=>{if(mount())mo.disconnect()});mo.observe(document.body,{childList:true,subtree:true})}
   window.__ideaDeep={get on(){return deep},set:v=>{deep=!!v;try{localStorage.setItem(LS,deep?'1':'0')}catch(_){}const w=document.querySelector('.duo .d-mode');if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.dm==='1')===deep))},
-    search:k=>search(k||'idea'),stop,busy:()=>!!RUN,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w)=>ownRender(stx(),l,s,w|0),free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
+    want:WANT,search:k=>{const g=GEN+1;return search(k||'idea').finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})},stop:halt,busy:()=>!!RUN||HOLD,held:()=>HOLD,vis:VIS,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w,o)=>ownRender(stx(),l,s,w|0,o),free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
