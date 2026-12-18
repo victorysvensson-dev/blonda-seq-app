@@ -24,6 +24,7 @@
     try{o._stxE=!!(typeof STX!=='undefined'&&STX.E)}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(o._stxE&&S.stx&&S.stx.on)o._stxPl=stxNatPl()}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{if(S.stm&&window.__stmNat)o._stm=window.__stmNat()}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{if(window.__chp)o._chpOn=window.__chp.isOn()?1:0}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v482) the chop module's mute / solo */
     try{if(window.__orbClosed)o._orbMute=window.__orbClosed()?1:0;if(window.__orbx)o._orbOn=window.__orbx.onArr()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v468) + each Orbit sound's mute / solo */   /* (v338) Orbit's mute / solo, as the page works it out */
     /* the Starter's own output (its echo, room, bed) and its chord layer (the swell) are silenced by its mixer mute, or by a solo that leaves it out (piece 205) */
     try{const X=window.__mixstx,mx=(S.stx&&S.stx.mx)||{};if(X&&S.stx)o._stxMute={all:(mx.all||X.closed('all'))?1:0,ack:(mx.ack||X.closed('ack'))?1:0}}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -56,7 +57,7 @@
      float32 at the engine's rate (resampled here by the browser if the page runs at another rate). The app puts them in
      the engine's bank and the engine binds them where the project uses them. */
   function needIds(){const s=new Set();try{Object.values(S.dk||{}).forEach(k=>{if(typeof k==='string'&&k.startsWith('smp:'))s.add(k.slice(4))});
-    (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)})}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
+    (S.loops||[]).forEach(L=>{if(L&&L.sid)s.add(L.sid)});if(S.chp&&S.chp.sid)s.add(S.chp.sid)}catch(e){globalThis.__el&&globalThis.__el(e)}return [...s]}
   const SQ={have:new Set(),busy:false,want:new Set()};
   /* Simple's rendered instruments (rhodes, flygel …): the notes the C++ engine plays are rendered here at its rate and sent like
      samples ("ins:<name>:<note>", ":m" when mono). A coarse set goes first so the engine always has a note within a few
@@ -161,7 +162,7 @@
     const td=(an,arr)=>{const t=tapOf(an);if(!t)return false;wantIt(an.fftSize);if(!live())return false;const D=NM.d,N=arr.length;
       if(t==='m'||t==='L'||t==='R'){const n=Math.min(N,D.n),o=N-n;for(let i=0;i<o;i++)arr[i]=0;for(let i=0;i<n;i++){const j=D.n-n+i;arr[o+i]=t==='L'?D.L[j]:t==='R'?D.R[j]:.5*(D.L[j]+D.R[j])}return true}
       /* a track or a bus: no samples cross, its peak and rms do – written so that a peak or an rms read from them is the engine's */
-      const k=+t.slice(1),pk=(t[0]==='o'?[0,1,2,3,4,5,6,7].map(c=>D.x[88+2*c]):t[0]==='l'?[D.x[80],D.x[82],D.x[84],D.x[86]]:t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='o'?[0,1,2,3,4,5,6,7].map(c=>D.x[89+2*c]):t[0]==='l'?[D.x[81],D.x[83],D.x[85],D.x[87]]:t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,   /* (v435) 'l<k>' a loop channel */
+      const k=+t.slice(1),pk=(t[0]==='c'?[D.x[104]]:t[0]==='o'?[0,1,2,3,4,5,6,7].map(c=>D.x[88+2*c]):t[0]==='l'?[D.x[80],D.x[82],D.x[84],D.x[86]]:t[0]==='t'?D.tp:t[0]==='b'?D.bp:[D.x[0],D.x[2]])[k]||0,rm=(t[0]==='c'?[D.x[105]]:t[0]==='o'?[0,1,2,3,4,5,6,7].map(c=>D.x[89+2*c]):t[0]==='l'?[D.x[81],D.x[83],D.x[85],D.x[87]]:t[0]==='t'?D.tr:t[0]==='b'?D.br:[D.x[1],D.x[3]])[k]||0,   /* (v435) 'l<k>' a loop channel */
       v=Math.sqrt(Math.max(0,(N*rm*rm-pk*pk)/Math.max(1,N-1)));
       arr[0]=pk;for(let i=1;i<N;i++)arr[i]=i&1?-v:v;return true};
     /* the spectrum, as the Web Audio spec computes it: Blackman window, FFT, |X|/N, smoothing over time, dB */

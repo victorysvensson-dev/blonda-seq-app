@@ -302,6 +302,7 @@
 256zm-idea-design.js
 256zn-idea-clean.js
 256zp-hear-notes.js
+256zq-chop-module.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-mixer-ssl-strips.js

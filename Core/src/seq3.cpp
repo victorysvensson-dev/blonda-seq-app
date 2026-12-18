@@ -244,6 +244,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     rackOf(S["master"]["rack"], racks[0]); for (int i = 0; i < kTracks; ++i) rackOf(S["tfx"][kTrackIds[i]]["rack"], racks[1 + i]);
     rackOf(S["tfx"]["@lp"]["rack"], racks[kLoopRack]);   // (v426) the loops' rack (web 213 'b:lp')
     for (int k = 0; k < 4; ++k) rackOf(S["tfx"]["@lp" + std::to_string(k + 1)]["rack"], racks[kLoopSlotRack + k]);   // (v435) each loop slot's own rack (web 213 'l:k')
+    rackOf(S["tfx"]["@ch"]["rack"], racks[kChopRack]);   // (v482) the chop module's rack (web 213 'b:ch')
     rackOf(S["tfx"]["@or"]["rack"], racks[kOrbRack]);   // (v468) Orbit's bus rack (web 213 'b:or')
     for (int c = 0; c < 8; ++c) rackOf(S["tfx"]["@or" + std::to_string(c + 1)]["rack"], racks[kOrbSlotRack + c]);   // (v468) each Orbit sound's own rack (web 213 'o:c')
     gxEx.fill(false); gxExStx = gxExLp = false;
@@ -294,6 +295,21 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             if (F.type == json::Value::Object) { dunkFillRate = (float)F["rate"].numOr(0);
                 for (int pi = 0; pi < kPatterns; ++pi) { const json::Value& rows = F["pats"][std::to_string(pi)]; if (rows.type != json::Value::Array) continue;
                     for (int c = 0; c < 8; ++c) for (int q = 0; q < kSteps; ++q) dunkFill[pi][c][q] = rows[c][q].numOr(0) != 0; } }
+        }
+    }
+    {   // (v482) the chop module (web 256zq): S.chp = {sid, cuts, len, st: [{p, v, r, t}], lv, pan, mu, tune, gate, tone, mono}
+        const json::Value& K = S["chp"]; chp = ChopMod{};
+        if (K.type == json::Value::Object) {
+            chp.sid = K["sid"].strOr("");
+            if (K["cuts"].type == json::Value::Array) for (const auto& c : K["cuts"].arr) { if (chp.cuts.size() >= 32) break; chp.cuts.push_back((float)std::max(0.0, std::min(1.0, c.numOr(0)))); }
+            chp.len = std::max(1, std::min(64, (int)K["len"].numOr(16)));
+            for (int q = 0; q < 64; ++q) { const json::Value& E = K["st"][q]; ChopStep& s = chp.st[q]; if (E.type != json::Value::Object) continue;
+                const int p = (int)E["p"].numOr(-1); s.p = (int8_t)(p < 0 || p >= (int)chp.cuts.size() ? -1 : p); s.v = (uint8_t)(E["v"].numOr(1) >= 2 ? 2 : 1); s.r = E["r"].numOr(0) != 0;
+                s.t = (float)std::max(-24.0, std::min(24.0, E["t"].numOr(0))); if (s.p >= 0 && q < chp.len) chp.any = true; }
+            chp.lv = (float)std::max(0.0, std::min(2.0, K["lv"].numOr(1))); chp.pan = clampf((float)K["pan"].numOr(0), -1, 1); chp.tune = (float)std::max(-24.0, std::min(24.0, K["tune"].numOr(0)));
+            chp.gate = (float)std::max(0.0, std::min(1.0, K["gate"].numOr(1))); chp.tone = (float)std::max(0.0, std::min(1.0, K["tone"].numOr(.5))); chp.mono = K["mono"].numOr(1) != 0;
+            chp.on = S["_chpOn"].type == json::Value::Number ? S["_chpOn"].numOr(1) != 0 : K["mu"].numOr(0) == 0;
+            if (chp.sid.empty() || chp.cuts.empty()) chp.any = false;
         }
     }
     {   // Orbit (web 233b): S.orb = {r: [8 × {s: 16 steps, l}], lc, lv, mu}; the page works out mute + solo into _orbMute
@@ -444,6 +460,7 @@ void Seq3::prepare(float sampleRate) {
     const int maxB = 4096;
     for (int i = 0; i < kTracks; ++i) { chL_[i].assign(maxB, 0); chR_[i].assign(maxB, 0); strips_[i].comp.prepare(sr_); }
     audL_.assign(maxB, 0); audR_.assign(maxB, 0); dunkAud_.fill(0);
+    chpL_.assign(maxB, 0); chpR_.assign(maxB, 0); chpV_.setTau(.015f, sr_); chpP_.setTau(.015f, sr_); chpG_.setTau(.015f, sr_); chpV_.snap(P_.chp.lv); chpP_.snap(P_.chp.pan); chpG_.snap(P_.chp.on ? 1.f : 0.f); chpPk_ = chpMs_ = 0;
     orbL_.assign(maxB, 0); orbR_.assign(maxB, 0); for (int c = 0; c < 8; ++c) { ocL_[c].assign(maxB, 0); ocR_[c].assign(maxB, 0); ocV_[c].setTau(.015f, sr_); ocP_[c].setTau(.015f, sr_); ocG_[c].setTau(.015f, sr_);
         ocV_[c].snap(P_.orb.chV[c]); ocP_[c].snap(P_.orb.chP[c]); ocG_[c].snap(P_.orb.chOn[c] ? 1.f : 0.f); ocPk_[c] = ocMs_[c] = 0; } std::memset(orbZ_, 0, sizeof orbZ_); orbF_ = 1; orbFc_ = -1;
     orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f;
@@ -495,6 +512,7 @@ Convolver* Seq3::swapReverb(Convolver* c) {
 void Seq3::load(const Project& p) {
     for (int k = 0; k < kMel; ++k) releaseHeld(k, true);   // (v434) another project: a key still down would ring on forever (its note-off would go to the new project's engine)
     P_ = p; playing_ = false; evq_.clear(); for (auto& e : penv_) e.clear();
+    chpV_.snap(P_.chp.lv); chpP_.snap(P_.chp.pan); chpG_.snap(P_.chp.on ? 1.f : 0.f);   // (v482) the chop module
     for (int c = 0; c < 8; ++c) { ocV_[c].snap(P_.orb.chV[c]); ocP_[c].snap(P_.orb.chP[c]); ocG_[c].snap(P_.orb.chOn[c] ? 1.f : 0.f); }   // (v468) Orbit's sound channels too
     orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f; orbF_ = P_.orb.lc <= 20.5f ? 1 : P_.orb.lc; orbFc_ = -1;   // Orbit: a loaded project starts at its values (web: set when its bus is made)
     for (int i = 0; i < kTracks; ++i) reg_[i] = regionFor(P_, i);
@@ -529,6 +547,7 @@ void Seq3::adopt(Project& np) {
 // applyAll(): push parameters to the smoothers (time constants like the web's setTargetAtTime calls)
 void Seq3::applyParams() {
     for (int k = 0; k < 4; ++k) { lsPan_[k].target = P_.loops[k].pan; lsGate_[k].target = loopSlotOn(k) ? 1.f : 0.f; }
+    chpV_.target = P_.chp.lv; chpP_.target = P_.chp.pan; chpG_.target = P_.chp.on ? 1.f : 0.f;   // (v482) the chop module (web: setTargetAtTime .015)
     for (int c = 0; c < 8; ++c) { ocV_[c].target = P_.orb.chV[c]; ocP_[c].target = P_.orb.chP[c]; ocG_[c].target = P_.orb.chOn[c] ? 1.f : 0.f; }   // (v468) Orbit's sound channels (web orbApply: setTargetAtTime .015)   // (v435) the loop channels (web 118 loopChApply: setTargetAtTime .015)
     stm_.set(P_.stm, (double)frame_ / sr_);   // Stämmor's knobs, on / off, mute / solo
     for (int i = 0; i < kTracks; ++i) {
@@ -697,6 +716,7 @@ void Seq3::previewSample(const SampleData* smp, float rate, float gain, double o
 }
 void Seq3::dropSample(const SampleData* smp) {
     for (auto& v : svox_) if (v.s == smp) v.active = false;
+    if (chpSmp_ == smp) chpSmp_ = nullptr;
     for (auto& v : lvox_) if (v.s == smp) v.active = false;
     for (auto& R : loopRt_) if (R.s == smp) R.s = nullptr;
     for (int i = 0; i < kTracks; ++i) if (dsmp_[i] == smp) dsmp_[i] = nullptr;
@@ -731,12 +751,40 @@ void Seq3::startSample(int i, long long f, float vel, int slice) {
     sampleTail_[i] = true;
     if (i == T_KICK) pump((double)f / sr_);
 }
+// (v482) the chop module's voice (web 256zq chpVoice): a part of its sample, the step's pitch and direction, the module's tune, gate
+// and tone – the same laws as a drum's sample voice (startSample). mono: a new part cuts the one that sounds (8 ms, as a choke).
+void Seq3::startChop(long long f, float vel, int part, float semis, bool rev) {
+    const SampleData* s = chpSmp_; const Project::ChopMod& C = P_.chp; const int N = (int)C.cuts.size(); if (!s || s->frames < 2 || N < 1) return;
+    if (C.mono) for (auto& x : svox_) if (x.active && x.track == kChopT && !x.choked && x.start <= f) { x.choked = true; x.chokeAt = f; }
+    SampleVoice* v = nullptr; long long oldest = LLONG_MAX;
+    for (auto& x : svox_) { if (!x.active) { v = &x; break; } if (x.start < oldest) { oldest = x.start; v = &x; } }
+    *v = SampleVoice{}; v->s = s; v->track = kChopT; v->active = true; v->start = f; v->liveKey = -1;
+    const double D = s->frames; const int k = ((part % N) + N) % N; const double st = C.cuts[k] * D, en = std::max((k + 1 < N ? C.cuts[k + 1] : 1.f) * D, st + 2);
+    const double rate = std::pow(2.0, (C.tune + semis) / 12.0);
+    v->rate = rev ? -rate : rate; v->stPos = st; v->enPos = en; v->pos = rev ? en - 1 : st;
+    const double len = (en - st) / (double)sr_ / rate;
+    v->len = C.gate >= .97f ? len : std::min(len, .025 + std::pow((double)C.gate, 1.7) * 2.6);
+    v->fi = 0; v->fo = std::min(v->len, .003 / rate); v->holdEnd = std::max(v->fi, v->len * .55);
+    v->lv = vel * chpNorm_ * .95f;
+    const float tn = C.tone;
+    designBQ(0, tn >= .5f ? 20000.f : 180.f * std::pow(110.f, tn * 2), 1.f, sr_, v->lpc);
+    designBQ(1, tn <= .5f ? 18.f : 18.f * std::pow(45.f, (tn - .5f) * 2), 1.f, sr_, v->hpc);
+}
+// its channel (web CB): the voices → level → pan → mute / solo → its rack ('b:ch'); the sum goes on to the loops' bus
+void Seq3::renderChop(int n) {
+    float pk = 0, q = 0; float* l = chpL_.data(); float* r = chpR_.data();
+    for (int x = 0; x < n; ++x) { const float v = chpV_.next(), p = chpP_.next(), g = chpG_.next(); float a = l[x] * v, b = r[x] * v; panStereo(a, b, p); l[x] = a * g; r[x] = b * g; }
+    if (rack_[kChopRack] && rack_[kChopRack]->n > 0) rack_[kChopRack]->process(l, r, n);
+    for (int x = 0; x < n; ++x) { pk = std::max(pk, std::max(std::fabs(l[x]), std::fabs(r[x]))); q += .5f * (l[x] * l[x] + r[x] * r[x]); }
+    chpPk_ = std::max(chpPk_ * .9f, pk); chpMs_ += (q / std::max(1, n) - chpMs_) * (1.f - std::exp(-(float)n / (.05f * sr_)));
+}
 void Seq3::renderSamples(long long b0, int n) {
+    std::memset(chpL_.data(), 0, sizeof(float) * n); std::memset(chpR_.data(), 0, sizeof(float) * n);
     for (int i = 0; i < kTracks; ++i) { if (!isDrumT(i)) continue; bool any = false; for (const auto& v : svox_) if (v.active && v.track == i) any = true; if (!any && !dsmp_[i]) sampleTail_[i] = false; }
     const float chk = std::exp(-1.f / (.008f * sr_));
     for (auto& v : svox_) {
         if (!v.active) continue;
-        float* cl = chL_[v.track].data(); float* cr = chR_[v.track].data(); const SampleData& S = *v.s;
+        float* cl = v.track == kChopT ? chpL_.data() : chL_[v.track].data(); float* cr = v.track == kChopT ? chpR_.data() : chR_[v.track].data(); const SampleData& S = *v.s;
         const float lg = std::log(.0001f / std::max(1e-4f, v.lv));
         for (int x = 0; x < n; ++x) {
             const long long f = b0 + x; if (f < v.start) continue;
@@ -1058,6 +1106,11 @@ void Seq3::scheduleStep(long long) {
             stepPt_ = 0;
         }
     }
+    if (P_.chp.any && chpSmp_) {   // (v482) the chop module (web chpStep): step = the global 16th mod its length, swing on the odd steps
+        const double to = std::max(nowT_, nextT_ + ((gstep_ % 2) ? P_.master.swing * sd * .66 : 0.0)); const int L = P_.chp.len;
+        const Project::ChopStep& s = P_.chp.st[(int)(((gstep_ % L) + L) % L)];
+        if (s.p >= 0) startChop(std::max(frame_, (long long)std::llround(to * sr_)), s.v == 2 ? 1.f : .72f, s.p, s.t, s.r);
+    }
     if (P_.orb.any || P_.orb.fe > 0 || P_.orb.fh) {   // Orbit (web orbStep / orbHits): each ring on the 16ths, step = global step mod its length, swing on the odd global steps
         const double to = std::max(nowT_, nextT_ + ((gstep_ % 2) ? P_.master.swing * sd * .66 : 0.0)); const int dl = (int)std::max(0LL, (long long)std::llround(to * sr_) - frame_);
         const long long g = gstep_, q = ((g % 16) + 16) % 16, bar = (g - q) / 16;
@@ -1259,6 +1312,7 @@ void Seq3::render(float* L, float* R, int frames) {
         renderOrbit(n);   // Orbit's voices through its chain, added to the drum bus below
         dunk_.advance(n);
         renderSamples(b0, n);
+        renderChop(n);   // (v482) the chop module's channel
         for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n);
             bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.mods[9].xOn ? &P_.mods[9] : nullptr; bris_[k].rows = P_.mods[9].rowsAny ? &P_.mods[9] : nullptr;   // (v449) rows inside the note   // web 187: the efter chain on every Bris voice
             bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
@@ -1330,6 +1384,7 @@ void Seq3::render(float* L, float* R, int frames) {
             rack_[kLoopRack]->process(bus_[2].L.data(), bus_[2].R.data(), n);
             if (gxKeep_ && P_.gxExLp) { std::memcpy(kb_[2].L.data(), bus_[2].L.data(), sizeof(float) * n); std::memcpy(kb_[2].R.data(), bus_[2].R.data(), sizeof(float) * n); }   // the glitch's keep path taps loopPost
         }
+        for (int x = 0; x < n; ++x) { bus_[2].L[x] += chpL_[x]; bus_[2].R[x] += chpR_[x]; if (gxKeep_ && P_.gxExLp) { kb_[2].L[x] += chpL_[x]; kb_[2].R[x] += chpR_[x]; } }   // (v482) the chop module joins the loops (web: CB.post → loopPost, after the loops' own rack)
         if (stxWasOn_ && !P_.stx.on) { stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)b0 / sr_); } stxWasOn_ = P_.stx.on;   // web: turning the Starter off kills its fx
         if (P_.stx.eng) stxFx_.process(bus_[1].L.data(), bus_[1].R.data(), n, (long long)b0);   // web 181 busFx: filter → dip → the Starter's fx, at the synth bus input
         for (int b = 0; b < kBuses; ++b) processBus(b, n);

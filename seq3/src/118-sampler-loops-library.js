@@ -77,7 +77,7 @@ function loopOut(){if(!loopBus){loopBus=ctx.createGain();loopBus.connect(loopPos
    the same (seq3.cpp renderLoops, racks kLoopSlotRack + k). */
 const lpCh=[];
 function loopSoloAny(){for(let k=0;k<4;k++)if(soloOn(53+k))return true;return false}
-function loopChOn(k){const L=S.loops&&S.loops[k];return !!L&&!L.mute&&(!loopSoloAny()||soloOn(53+k))}
+function loopChOn(k){const L=S.loops&&S.loops[k];return !!L&&!L.mute&&(!loopSoloAny()||soloOn(53+k))&&!(soloOn(70)&&!loopSoloAny()&&!soloOn(52))}   /* (v482) the chop module's solo (70) keeps the loops' bus open: the loops close unless they are soloed too */
 function loopCh(k){if(!lpCh[k]){const c={in:ctx.createGain(),post:ctx.createGain(),pan:ctx.createStereoPanner(),gate:ctx.createGain(),an:ctx.createAnalyser()};c.an.fftSize=512;
     c.in.connect(c.post);c.post.connect(c.pan);c.pan.connect(c.gate);c.gate.connect(loopOut());c.gate.connect(c.an);lpCh[k]=c;
     const L=S.loops[k]||{};c.pan.pan.value=Math.max(-1,Math.min(1,+L.pan||0));c.gate.gain.value=loopChOn(k)?1:0}return lpCh[k]}
@@ -164,7 +164,7 @@ function assignHit(sm,i){
 function assignLoop(sm,k){initAudio();if(prevSrc){try{prevSrc.stop()}catch(e){globalThis.__el&&globalThis.__el(e)}prevSrc=null}S.loops[k].sid=sm.id;S.loops[k].on=1;S.loops[k].bars=0;loopKillOne(k);ensureBuf(sm).then(renderLoops);renderLoops();save();toast(sm.name+' → loop '+(k+1)+(playing?' · startar nästa varv':' · tryck play'));if(libTarget)closeLib()}
 function renderLib(){[...$('#libTabs').children].forEach(b=>b.classList.toggle('cur',b.dataset.t===libTab));
   const grid=$('#libGrid'),act=$('#libAct');grid.innerHTML='';act.innerHTML='';
-  const tg=libTarget;$('#libTarget').textContent=tg?(tg.type==='loop'?'välj en loop till plats '+(tg.k+1):'välj ett ljud till '+TRACKS[tg.i].name.toLowerCase()):'';
+  const tg=libTarget;$('#libTarget').textContent=tg?(tg.type==='chop'?'pick a sound for the chop module':tg.type==='loop'?'välj en loop till plats '+(tg.k+1):'välj ett ljud till '+TRACKS[tg.i].name.toLowerCase()):'';
   const items=[...SMP.values()].filter(x=>libTab==='fav'?favHas(x.id):x.kind===libTab&&(libSrc==='alla'||(libSrc==='blonda')===!!x.pack)&&(!libGroup||x.group===libGroup)).sort((a,b)=>(!!a.pack-!!b.pack)||(a.pack?(!!b.fav-!!a.fav):0)||(b.t-a.t)).sort((a,b)=>favHas(b.id)-favHas(a.id));$('#libCount').textContent=SMP.size+' ljud · '+PRESETS.length+' presets';
   if(libTab==='preset'){const i=S.sel,t=TRACKS[i];const b=document.createElement('button');b.textContent='+ spara '+t.name.toLowerCase()+' som preset';
     b.onclick=()=>{const pr=makePreset(i);PRESETS.unshift(pr);savePresetsLocal();cloudPushPreset(pr);renderLib();toast('Preset sparad: '+pr.name)};act.appendChild(b);
@@ -187,6 +187,7 @@ function renderLib(){[...$('#libTabs').children].forEach(b=>b.classList.toggle('
     el.innerHTML='<div class="wv"><canvas></canvas><span class="pl">▶</span></div><div class="nm"></div><div class="mt"></div><div class="ch"></div>'+(sm.pack?'<span class="pk">BLONDA</span>':sm.asset?'<span class="cloud" title="synkad">☁</span>':'');
     favStar(el,sm.id);el.querySelector('.nm').textContent=sm.name;el.querySelector('.mt').textContent=sm.kind==='loop'?sm.bars+' takt'+(sm.bars>1?'er':'')+' · '+Math.round(sm.bpm)+' bpm · '+sm.dur.toFixed(1)+' s':(sm.dur<1?Math.round(sm.dur*1000)+' ms':sm.dur.toFixed(2)+' s');
     el.querySelector('.wv').onclick=()=>previewSmp(sm,el);const ch=el.querySelector('.ch');chopBtn(sm,ch);
+    if(tg&&tg.type==='chop'&&window.__chp){const b=document.createElement('button');b.className='go';b.textContent='→ chop';b.onclick=e=>{e.stopPropagation();closeLib();__chp.load(sm)};ch.appendChild(b)}   /* (v482) the library opened from the chop module (256zq) */
     if(sm.kind==='loop'&&window.openLoopEditor){const eb=document.createElement('button');eb.textContent='edit';eb.title='Open in the loop editor: cut, trim and save a new loop';eb.onclick=()=>{const k=tg&&tg.type==='loop'?tg.k:-1;closeLib();openLoopEditor(sm,{slot:k})};ch.appendChild(eb)}   /* (v473) */
     if(sm.kind==='loop'){[1,2,4,8].forEach(n=>{const b=document.createElement('button');b.className='bars'+(sm.bars===n?' on':'');b.textContent=n+'t';b.title=n+' takter';b.onclick=()=>{sm.bars=n;sm.bpm=240*n/sm.dur;if(sm.pack){packBars[sm.id]=n;savePackBars()}idbDo('readwrite',st=>{const r=st.get(sm.id);r.onsuccess=()=>{if(r.result){r.result.bars=n;r.result.bpm=sm.bpm;st.put(r.result)}}});cloudMeta(sm);renderLib();renderLoops()};ch.appendChild(b)});
       if(tg&&tg.type==='loop'){const b=document.createElement('button');b.className='go';b.textContent='→ loop '+(tg.k+1);b.onclick=()=>assignLoop(sm,tg.k);ch.appendChild(b)}

@@ -22,7 +22,7 @@
 (()=>{
   const act=window.__duoActs;if(!act||typeof act.idea!=='function')return;
   const locked=id=>!!(S.lock&&S.lock[id]),cp=o=>o==null?o:JSON.parse(JSON.stringify(o)),log=e=>{globalThis.__el&&globalThis.__el(e)};
-  const KEYS=['chop','chopHold','chopEnv','se','ck','eu','len','trk','tfx','mot','motL','mute','solo','solos','clips'];
+  const KEYS=['chp','chop','chopHold','chopEnv','se','ck','eu','len','trk','tfx','mot','motL','mute','solo','solos','clips'];
   function clean(){
     const PN=(S.pats||[]).length;
     TRACKS.forEach((t,i)=>{const id=t.id;if(locked(id))return;
@@ -36,6 +36,8 @@
       try{const F=S.tfx&&S.tfx[id];if(F){for(const k in TFX0)F[k]=TFX0[k];if(Array.isArray(F.rack)&&F.rack.length){F.rack.length=0;if(window.__rk)__rk.changed(null,true,'c:'+id)}}}catch(e){log(e)}
       if(Array.isArray(S.mute))S.mute[i]=0;if(Array.isArray(S.solos))S.solos[i]=0});
     S.solo=-1;
+    /* (v482) the chop module (256zq) starts empty too, unless it is locked */
+    try{if(window.__chp)__chp.clean()}catch(e){log(e)}
     /* recorded knob moves: only the master's and those of locked tracks stay */
     try{const keep=k=>{const q=String(k).split('.');return q[0]==='m'||((q[0]==='p'||q[0]==='f'||q[0]==='s')&&locked(q[1]))};
       if(S.mot&&typeof S.mot==='object')for(const g in S.mot){const M=S.mot[g];if(M&&typeof M==='object'&&!Array.isArray(M)){for(const k in M)if(!keep(k))delete M[k]}else if(!keep(g))delete S.mot[g]}

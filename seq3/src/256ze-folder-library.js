@@ -58,7 +58,7 @@
   async function add(f,btn){btn.disabled=true;btn.textContent='…';try{const before=new Set(SMP.keys()),file=await fileOf(f),tg=libTarget;await importFiles([file]);
       const id=[...SMP.keys()].find(k=>!before.has(k)),sm=id&&SMP.get(id);
       if(sm&&f.bpm&&sm.kind==='loop'&&!sm.bpm)sm.bpm=f.bpm;
-      if(sm&&tg){if(tg.type==='loop')assignLoop(sm,tg.k);else if(tg.type==='drum')assignHit(sm,tg.i)}
+      if(sm&&tg){if(tg.type==='loop')assignLoop(sm,tg.k);else if(tg.type==='drum')assignHit(sm,tg.i);else if(tg.type==='chop'&&window.__chp)__chp.load(sm)}
       btn.textContent=sm?'added':'add';if(libTab==='fold')draw()}catch(e){btn.disabled=false;btn.textContent='add';toast(String(e.message||e))}}
   async function keep(f,btn){btn.disabled=true;const o=await N().call('keep',{rel:f.rel});btn.textContent=o.ok?'in core':'keep';if(!o.ok){btn.disabled=false;toast('Could not copy: '+(o.err||''))}delete IDX.core}
   const grid=()=>document.getElementById('libGrid'),act=()=>document.getElementById('libAct');
@@ -83,7 +83,7 @@
     const hits=[];for(const f of ix.files){if(match(f,words)){hits.push(f);if(hits.length>ST.lim)break}}
     const tg=libTarget;L.innerHTML='';hits.slice(0,ST.lim).forEach(f=>{const r=document.createElement('div');r.className='fl-row';
       r.innerHTML=`<div class="nm"><b>${esc(f.name)}</b><i>${esc(f.dir)}</i></div><span class="tg">${[f.cat,f.bpm?f.bpm+' bpm':'',f.key].filter(Boolean).join(' · ')}</span>`+
-        `<button class="go" data-a="add">${tg?(tg.type==='loop'?'→ loop '+(tg.k+1):'→ '+TRACKS[tg.i].name.toLowerCase()):'add'}</button>`+(ST.kind==='big'&&roots&&roots.core?'<button data-a="keep">keep</button>':'');
+        `<button class="go" data-a="add">${tg?(tg.type==='chop'?'→ chop':tg.type==='loop'?'→ loop '+(tg.k+1):'→ '+TRACKS[tg.i].name.toLowerCase()):'add'}</button>`+(ST.kind==='big'&&roots&&roots.core?'<button data-a="keep">keep</button>':'');
       r.onclick=e=>{const b=e.target.closest('button');if(!b){play(f,r);return}e.stopPropagation();if(b.dataset.a==='add')add(f,b);else keep(f,b)};L.appendChild(r)});
     if(!hits.length)L.innerHTML='<div class="fl-empty">Nothing found.</div>';
     if(hits.length>ST.lim){const m=document.createElement('button');m.className='fl-chip fl-more';m.textContent='more';m.onclick=()=>{ST.lim+=300;list()};L.appendChild(m)}}

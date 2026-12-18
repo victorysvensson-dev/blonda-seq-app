@@ -28,7 +28,8 @@
 namespace blonda {
 
 constexpr int kTracks = 24, kSteps = 16, kPatterns = 4;
-constexpr int kRacks = kTracks + 15, kLoopRack = kTracks + 1, kLoopSlotRack = kTracks + 2, kOrbRack = kTracks + 6, kOrbSlotRack = kTracks + 7;   // (v468) kOrbRack Orbit's bus rack (web 'b:or', S.tfx['@or']), kOrbSlotRack + c Orbit sound c's own channel (web 'o:c', S.tfx['@or<c+1>'])
+constexpr int kChopT = kTracks, kChopRack = kTracks + 15;   // (v482) the chop module (web 256zq): its sample voices' track number, and its fx rack (web 'b:ch', S.tfx['@ch'])
+constexpr int kRacks = kTracks + 16, kLoopRack = kTracks + 1, kLoopSlotRack = kTracks + 2, kOrbRack = kTracks + 6, kOrbSlotRack = kTracks + 7;   // (v468) kOrbRack Orbit's bus rack (web 'b:or', S.tfx['@or']), kOrbSlotRack + c Orbit sound c's own channel (web 'o:c', S.tfx['@or<c+1>'])
 //   // FX racks: 0 master, 1 + i channel i, kLoopRack the loops (v426, web 'b:lp'), kLoopSlotRack + k loop slot k's own channel (v435, web 'l:k', S.tfx['@lp<k+1>'])
 // the web layout (v213+): drums 0–5 and 10–19, synths 6–9 and 20–23. Synth arrays use the synth index k (0–7);
 // drum-side arrays are sized kTracks and indexed by the track itself.
@@ -55,7 +56,8 @@ struct MasterParams { float filter = 0, echo = .38f, space = .4f, drive = .12f, 
 struct PumpParams { int src = 0; int rate = 4; float shape = -1, rel = -1, amt = 0; };   // src 0 = follow kick, 1 = beat (every `rate` 16ths); shape/rel -1 = classic (web null); amt: loopar (synth uses master.pump)
 struct BusParams { float lv = 1, filter = 0, drive = 0, glue = 0; int mute = 0, solo = 0; PumpParams pump; };
 constexpr int kBuses = 4;
-constexpr int kExtraMeters = 12 + 4 * 17 + 8 + 16;   // (v468) + Orbit's eight sound channels' peak and rms (88 + 2c, 89 + 2c)
+constexpr int kExtraMeters = 12 + 4 * 17 + 8 + 16 + 2;   // (v482) + the chop module's peak and rms (104, 105)
+//   // (v468) + Orbit's eight sound channels' peak and rms (88 + 2c, 89 + 2c)
 //   // (v435) + the four loop channels' peak and rms (80 + 2k, 81 + 2k); Seq3::extraMeters: see there (v403: + the master rack's first four effects, type then 16 values)
 static const char* const kBusIds[kBuses] = {"dr", "sy", "lp", "or"};
 struct FxParams { bool echoOn = true; float echoFb = .38f, echoTime = .75f; bool spaceOn = true; float spaceSize = 2.6f; bool tapeOn = true; float tapeColor = .75f;
@@ -126,6 +128,10 @@ struct Project {
     struct Orbit { bool any = false; uint8_t s[8][16]{}; int l[8] = {16, 16, 16, 16, 16, 16, 16, 16}; float lc = 20, lv = 1; bool mute = false;
                    int fe = 0; bool fh = false;
                    float chV[8] = {1, 1, 1, 1, 1, 1, 1, 1}, chP[8]{}; bool chOn[8] = {true, true, true, true, true, true, true, true}; } orb;   // (v468) each sound's own channel: S.orb.ch[c] = {v, p, m}, on = the page's _orbOn (mute + solo 60–67)   // fill (v350): fe = a fill in the last beat of every fe-th bar (0 off), fh = the fill button held
+    // (v482) the chop module (web 256zq, S.chp): one sample cut in parts, its own steps (1–64, on the global 16ths like Orbit's rings).
+    // A step: p = the part (-1 none), v = 1 soft / 2 accent, r = reversed, t = semitones. on = the page's _chpOn (mute + solo).
+    struct ChopStep { int8_t p = -1; uint8_t v = 1; bool r = false; float t = 0; };
+    struct ChopMod { std::string sid; std::vector<float> cuts; int len = 16; std::array<ChopStep, 64> st{}; float lv = 1, pan = 0, tune = 0, gate = 1, tone = .5f; bool mono = true, on = true, any = false; } chp;
     int trkND = 10, trkNS = 4;   // web S.trk: how many drum / synth tracks are in use (the rest are silent)
     bool loadJSON(const std::string& text, std::string* err = nullptr);   // the web version's S object
     // writes the project back in the web format; fields the app does not model are kept from `base` (the loaded file)
@@ -270,6 +276,9 @@ public:
     void setLoop(int k, const SampleData* smp, float srcBpm, int bars, float norm);
     void setLoopOn(int k, bool on);
     void setLoopVol(int k, float v);
+    void setChopSample(const SampleData* smp, float norm) { chpSmp_ = smp; chpNorm_ = norm; }   // (v482) the chop module's sample (nullptr: none)
+    void startChop(long long f, float vel, int part, float semis, bool rev);
+    void renderChop(int n);
     void setDrumSample(int i, const SampleData* smp, float norm);   // nullptr: back to the synth kit
     void previewSample(const SampleData* smp, float rate, float gain, double off = 0, double dur = -1);   // nullptr stops; off/dur in seconds (the sample editor plays from a point)
     void dropSample(const SampleData* smp);                          // nothing may play it after this returns
@@ -312,8 +321,11 @@ public:
     // (v361) the loops bus (2) closes while any channel or module is solo and the loops are not (web busOn)
     bool soloX(int i) const { return std::find(P_.soloX.begin(), P_.soloX.end(), i) != P_.soloX.end(); }
     // (v435) a loop slot's mixer channel: S.loops[k].mute, and its solo (S.solos[53 + k]) – when any loop channel is solo only those play
-    bool loopSlotOn(int k) const { if (P_.loops[k].mute) return false; bool any = false; for (int j = 0; j < 4; ++j) any = any || soloX(53 + j); return !any || soloX(53 + k); }
-    bool busOn(int b) const { if (b == 2 && !P_.bus[2].solo && anySolo() && !soloX(52) && !soloX(53) && !soloX(54) && !soloX(55) && !soloX(56)) return false;   // 52 = the loops card's S, 53–56 the loop channels' (v435)
+    bool loopSlotOn(int k) const { if (P_.loops[k].mute) return false; bool any = false; for (int j = 0; j < 4; ++j) any = any || soloX(53 + j);
+        if (soloX(70) && !any && !soloX(52)) return false;   // (v482) the chop module's solo (70) shares the loops' bus: the loops close unless they are soloed too
+        return !any || soloX(53 + k); }
+    bool busOn(int b) const { if (b == 2 && !P_.bus[2].solo && anySolo() && !soloX(52) && !soloX(53) && !soloX(54) && !soloX(55) && !soloX(56) && !soloX(70)) return false;   // 70 = the chop module (v482)
+          // 52 = the loops card's S, 53–56 the loop channels' (v435)
         bool any = false; for (const auto& o : P_.bus) any = any || o.solo; return any ? P_.bus[b].solo != 0 : !P_.bus[b].mute; }
     float masterGR() const { return grDb_; }   // dB of gain reduction in the glue + limiter (for the meter)
     void setLen(int t, int L) { if (t >= 0 && t < kTracks) P_.len[t] = std::max(1, std::min(16, L)); }
@@ -407,6 +419,7 @@ private:
     // Orbit (web 233b): its voices (DUNK track id kOrbT) → highpass (web BiquadFilter, Q −3.0103 dB) → level → mute → the drum bus
     static constexpr int kOrbT = kTracks + 1;
     std::array<std::vector<float>, 8> ocL_, ocR_; std::array<Smoother, 8> ocV_, ocP_, ocG_; float ocPk_[8] = {}, ocMs_[8] = {};   // (v468) Orbit's sound channels (web 233b OB.ch[c]: rack → level → pan → mute / solo)
+    std::vector<float> chpL_, chpR_; const SampleData* chpSmp_ = nullptr; float chpNorm_ = 1, chpPk_ = 0, chpMs_ = 0; Smoother chpV_, chpP_, chpG_;   // (v482) the chop module: voices → level → pan → mute → rack → the loops' bus
     std::vector<float> orbL_, orbR_; double orbZ_[2][2]{}, orbF_ = 1, orbFc_ = -1, orbC_[5]{1, 0, 0, 0, 0}; float orbLv_ = 1, orbMu_ = 1;
     void renderOrbit(int n);
     std::array<Strip, kTracks> strips_;
@@ -487,7 +500,7 @@ private:
     public: void extraMeters(float* x) const { x[0] = stxPo_; x[1] = std::sqrt(std::max(0.f, stxMo_)); x[2] = stmPo_; x[3] = std::sqrt(std::max(0.f, stmMo_));
         auto db = [](float g) { return -std::fabs(20.f * std::log10(std::max(1e-6f, g))); };
         x[4] = db(comp_.reduction()); x[5] = db(lim_.reduction()); for (int b = 0; b < 3; ++b) x[6 + b] = db(mb_.cp[b].reduction());
-        const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); x[11] = orDuck_.valueAt(t) * penv_[3].at(t);
+        const double t = (double)frame_ / sr_; x[9] = duck_.valueAt(t); x[10] = lpDuck_.valueAt(t) * penv_[2].at(t); x[11] = orDuck_.valueAt(t) * penv_[3].at(t); x[104] = chpPk_; x[105] = std::sqrt(std::max(0.f, chpMs_));
         for (int k = 0; k < 4; ++k) { x[80 + 2 * k] = lsPk_[k]; x[81 + 2 * k] = std::sqrt(std::max(0.f, lsMs_[k])); }
         for (int c = 0; c < 8; ++c) { x[88 + 2 * c] = ocPk_[c]; x[89 + 2 * c] = std::sqrt(std::max(0.f, ocMs_[c])); }   // (v468) Orbit's sound channels
         for (int s = 0; s < 4; ++s) { float* o = x + 12 + s * 17; const FxRack* R = rack_[0]; if (R && s < R->n && R->fx[s]) { o[0] = (float)R->fx[s]->type(); R->fx[s]->meter(o + 1); } else { o[0] = -1; for (int i = 1; i < 17; ++i) o[i] = 0; } } }   // the pump indicators: web A.duck.gain, A.buses.lp.pg.gain, A.buses.or.pg.gain

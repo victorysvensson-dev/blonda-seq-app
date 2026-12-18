@@ -25,7 +25,7 @@ template <class T, int N> struct SPSC {   // single producer / single consumer r
 
 class Host {
 public:
-    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud, Knob, WaveSet };
+    enum Type : int { Update, PlayAt, Play, BPM, SetCell, SetRoll, Pattern, Mute, NoteOn, NoteOff, Swap, Param, Solo, Len, Inst, EngParam, EngOpt, Song, Chain, Perform, Repeat, Fx, Reverb, Loop, LoopOn, LoopVol, DrumSmp, Preview, Drop, GlideT, Chord, MotPreset, MotParam, Kit, GlitchHold, GlitchAmt, GlitchMask, GlitchSet, GlitchPads, NoteAt, Racks, ClipQueue, Region, BusFlag, BusPump, StxSt, StxLive, DunkAud, Knob, ChopSmp, WaveSet };
     struct Cmd { Type type = Play; int a = 0, b = 0, c = 0; float f = 0, g = 0; double d = 0; Cell cell; std::vector<RollNote>* roll = nullptr; Seq3* engine = nullptr; Convolver* rev = nullptr; SampleData* smp = nullptr; SampleRegion reg; Project* proj = nullptr; StxState* stx = nullptr; std::array<FxRack*, kRacks>* racks = nullptr; Seq3::ClipQ* clip = nullptr; wave::Synth* wav = nullptr; char key[48] = {}; };   // key: Knob (a knob's MIDI-learn key)
 
     ~Host() { shutdown(); }
@@ -73,6 +73,7 @@ public:
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!sid.empty()) sig += "d" + std::to_string(i) + ":" + sid + (bank_.count(sid) ? "+" : "-") + ";"; }
         for (int k = 0; k < 4; ++k) { const LoopSlot& L = ui.loops[k]; const std::string& sid = L.sid; if (!sid.empty()) sig += "l" + std::to_string(k) + ":" + sid + (bank_.count(sid) ? "+" : "-") + std::to_string(L.bars)
             + "r" + std::to_string(L.rate) + L.sb + (L.sb.empty() ? "" : (bank_.count(L.sb) ? "+" : "-")) + L.sbk + ";"; }
+        if (!ui.chp.sid.empty()) sig += "c:" + ui.chp.sid + (bank_.count(ui.chp.sid) ? "+" : "-") + ";";   // (v482) the chop module's sample
         sig += "b" + std::to_string(ui.bpm) + "g" + std::to_string(lpGen_) + ";";   // (v380) a loop's rate depends on the tempo; a replaced stretched copy must be bound again
         for (const auto& m : ui.smpMeta) sig += m.first + "=" + std::to_string(m.second.norm) + "," + std::to_string(m.second.bpm) + "," + std::to_string(m.second.bars) + ";";
         for (int q = 0; q < 2; ++q) { const auto& M = ui.stxSlots[q]; sig += "s" + std::to_string(q) + M.id + (M.valid ? "v" : "-") + std::to_string(M.sl.size()) + std::to_string(M.lv) + std::to_string(M.norm);
@@ -110,6 +111,8 @@ public:
         }
         auto meta = [&](const std::string& id) { auto it = ui.smpMeta.find(id); return it == ui.smpMeta.end() ? SampleMeta{} : it->second; };
         for (int i = 0; i < kTracks; ++i) { const std::string sid = drumSample(i); if (!isDrumT(i)) continue; bindDrum(i, sid.empty() ? 1.f : meta(sid).norm); }
+        { const std::string& sid = ui.chp.sid; auto it = sid.empty() ? bank_.end() : bank_.find(sid);   // (v482) the chop module's sample, or none
+          Cmd c; c.type = ChopSmp; c.f = sid.empty() ? 1.f : meta(sid).norm; c.smp = it == bank_.end() ? nullptr : it->second; send(c); }
         for (int k = 0; k < 4; ++k) { const std::string& sid = ui.loops[k].sid;
             if (sid.empty()) { if (loopBound_[k]) { loopBound_[k] = false; Cmd c; c.type = Loop; c.a = k; c.b = 1; c.f = 120; c.g = 1; c.smp = nullptr; send(c); } continue; }   // (v427) an empty slot (a new project) stops the loop that was there
             const SampleMeta m = meta(sid);
@@ -645,6 +648,7 @@ public:
                 case LoopOn: if (e) e->setLoopOn(c.a, c.b != 0); break;
                 case LoopVol: if (e) e->setLoopVol(c.a, c.f); break;
                 case DrumSmp: if (e) e->setDrumSample(c.a, c.smp, c.f); break;
+                case ChopSmp: if (e) e->setChopSample(c.smp, c.f); break;
                 case Preview: if (e) e->previewSample(c.smp, c.f, c.g, c.d, c.c > 0 ? c.c / 1000.0 : -1); break;
                 case Drop: { if (e) e->dropSample(c.smp); Cmd r; r.type = Drop; r.smp = c.smp; retire_.push(r); break; }
                 case Kit: if (e) e->setKit(c.a, c.b); break;
