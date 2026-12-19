@@ -305,6 +305,8 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   function open(){if(RS.open)return;RS.open=true;R.hidden=false;document.body.classList.add('rs-on');build();requestAnimationFrame(()=>R.classList.add('show'))}
   function close(){if(!RS.open)return;RS.open=false;R.classList.remove('show');undock();document.body.classList.remove('rs-on');setTimeout(()=>{if(!RS.open)R.hidden=true},230);try{refreshInst();renderAll()}catch(_){globalThis.__el&&globalThis.__el(_)}if(window.stxPaint)stxPaint(true)}
   ob.onclick=ev=>{ev.stopPropagation();open()};window.rsOpen=open;window.rsClose=close;window.rsPaint=()=>{if(RS.open)paintAll()};
+  /* (v506) the preset strip in the synth screen's top row (256zv): the same list and the same pick as the PRESET button */
+  window.rsPreList=()=>presetList(RS.e);window.rsPreDo=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[RS.e]=x.l;save();build();if(!window.__ear||__ear.on())prevNote()};
   addEventListener('keydown',ev=>{if(ev.key==='Escape'&&RS.open&&!document.querySelector('.pk-pop')){ev.preventDefault();close()}});
   /* remember the last note's start and random value, so the knobs' live dots match what you hear */
   {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){if(RS.open&&id===RS.id){RS.lastT=t;RS.lastL=len;RS.lastV=v;RS.lastR=MODN&&MODN.n?MODN.n.rnd:0}return _mv.apply(this,arguments)}}

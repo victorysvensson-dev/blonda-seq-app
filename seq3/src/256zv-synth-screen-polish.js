@@ -38,7 +38,28 @@
 /* (v502) the sections are plain blocks again: as column flex boxes (v501) the mix section collapsed to its heading in Safari on the
    iPhone Duo held upright, and the links box landed on top of its knobs. And on one column the links come first, right after
    the synth's picture (Victory: "link kanske alltid ska vara efter grafiken"), so they never sit under a long panel. */
-@media (max-width:900px){#rs .rs-main>.rs-side{order:-1}}
+/* (v506) Victory's sketch: the synth's picture smaller, the links moved up beside it and the presets between them; the panel
+   below then has the whole width. On a narrow screen the three sit under each other: picture, presets, links. */
+#rs .rs-upper{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr) minmax(0,.85fr);gap:12px;align-items:stretch;margin-bottom:12px}
+#rs .rs-upper>.rs-hero{margin:0!important;min-width:0;grid-template-columns:minmax(0,190px) minmax(0,1fr)!important}
+#rs .rs-upper>.rs-hero .rh-n{font-size:30px!important}
+#rs .rs-upper>.rs-side{min-width:0;max-height:164px;overflow:auto!important;scrollbar-width:thin}
+#rs .rs-upper>.rs-side .rs-mat{flex:1 1 auto}
+#rs .rs-main{grid-template-columns:minmax(0,1fr)!important}
+#rs .rs-pre{min-width:0;max-height:164px;display:flex;flex-direction:column;background:#191A1C;box-shadow:inset 0 0 0 1px #2E3032;font:500 10px var(--f-mono,ui-monospace,monospace)}
+#rs .rs-pre-h{display:flex;align-items:center;gap:6px;padding:8px 10px 6px;flex:none}
+#rs .rs-pre-h span{letter-spacing:.1em;color:rgba(232,230,220,.62);margin-right:auto;display:flex;align-items:center;gap:8px}
+#rs .rs-pre-h span::before{content:"";width:6px;height:6px;background:var(--ac,#E8E6DC)}
+#rs .rs-pre button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#rs .rs-pre-h button{height:24px;min-width:26px;padding:0 8px;box-shadow:inset 0 0 0 1px rgba(232,230,220,.16)}
+#rs .rs-pre-h button:hover{background:rgba(255,255,255,.06)}
+#rs .rs-pre-l{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-content:start;gap:1px;padding:2px 6px 6px}
+#rs .rs-pre-l button{height:26px;padding:0 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(232,230,220,.78)}
+#rs .rs-pre-l button:hover{background:rgba(255,255,255,.06)}
+#rs .rs-pre-l button.on{background:#ECEAE3;color:#111211}
+#rs .rs-pre-l i{grid-column:1/-1;font-style:normal;opacity:.4;letter-spacing:.08em;padding:6px 8px 2px}
+#rs .rs-pre-e{padding:6px 10px;opacity:.5;line-height:1.5}
+@media (max-width:980px){#rs .rs-upper{grid-template-columns:minmax(0,1fr)}#rs .rs-pre{max-height:150px}}
 @media (max-width:560px){#rs .rs-eng.pz .rk.pz-big{width:96px}#rs .rs-eng.pz .rk.pz-big svg{width:78px;height:78px}}`;
   document.head.appendChild(st);
   const NS='http://www.w3.org/2000/svg',A0=-135,A1=135;
@@ -82,6 +103,24 @@
           requestAnimationFrame(()=>{try{G.w=svg.getBoundingClientRect().width;graph(sec,RS.e)}catch(_){}})}
         graph(sec,e)}});
   }
-  let t=0;new MutationObserver(()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;try{decorate()}catch(e){globalThis.__el&&globalThis.__el(e)}})}).observe(box,{childList:true});
+  /* ---- (v506) the top row: picture · presets · links ----
+     The hero and the links box are the same elements as before, moved into one row (189 finds them by class inside #rs, so
+     nothing else changes); the preset strip is new: the engine's presets as buttons (the list and the pick are the PRESET
+     button's own, 189 rsPreList / rsPreDo – so undo, the ear, favorites' data and the app's engine behave the same), ‹ › steps
+     through them and "all" opens the full browser. Wave lists the first 200 of the folder. */
+  const hero=R.querySelector('.rs-hero'),side=R.querySelector('.rs-side'),pre=document.createElement('div');pre.className='rs-pre';pre.setAttribute('data-noi18n','');
+  pre.innerHTML='<div class="rs-pre-h"><span>presets</span><button type="button" data-p="-1" aria-label="Previous preset">‹</button><button type="button" data-p="1" aria-label="Next preset">›</button><button type="button" data-p="all">all</button></div><div class="rs-pre-l"></div>';
+  if(hero&&side&&!hero.parentNode.classList.contains('rs-upper')){const up=document.createElement('div');up.className='rs-upper';hero.before(up);up.appendChild(hero);up.appendChild(pre);up.appendChild(side)}
+  let PL=[],psig='';
+  function paintPre(){if(!pre.isConnected||!window.rsPreList)return;let L=[];try{L=rsPreList()||[]}catch(e){globalThis.__el&&globalThis.__el(e)}const cur=(S.rsPre||{})[RS.e],sig=RS.e+'|'+RS.id+'|'+L.length+'|'+cur+'|'+(L[0]&&L[0].l);if(sig===psig)return;psig=sig;PL=L;
+    const box2=pre.querySelector('.rs-pre-l');box2.innerHTML='';if(!L.length){const e=document.createElement('div');e.className='rs-pre-e';e.textContent='no presets for this synth yet';box2.appendChild(e);return}
+    /* no group headings here (they took a row each for one or two sounds): the kind is in the tooltip, the full browser has the groups */
+    L.slice(0,200).forEach((x,i)=>{const g={grund:'basic',sparade:'saved'}[x.g]||x.g||'';const b=document.createElement('button');b.type='button';b.textContent=x.l;b.title=x.l+(g?' · '+g:'');if(x.l===cur)b.className='on';b.onclick=()=>pickPre(i);box2.appendChild(b)});
+    const on=box2.querySelector('.on');if(on)try{box2.scrollTop=Math.max(0,on.offsetTop-box2.offsetTop-30)}catch(e){}}
+  function pickPre(i){const x=PL[i];if(!x)return;try{rsPreDo(x)}catch(e){globalThis.__el&&globalThis.__el(e)}psig='';paintPre()}
+  pre.querySelector('.rs-pre-h').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;if(p==='all'){const t=R.querySelector('.rs-top [data-a="pre"]');if(t)t.click();return}
+    if(!PL.length)return;const cur=(S.rsPre||{})[RS.e],c=PL.findIndex(x=>x.l===cur),n=Math.min(PL.length,200);pickPre(((c<0?(+p>0?-1:0):c)+(+p)+n)%n)});
+  setInterval(()=>{if(RS.open)try{paintPre()}catch(e){globalThis.__el&&globalThis.__el(e)}},700);
+  let t=0;new MutationObserver(()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;try{decorate();paintPre()}catch(e){globalThis.__el&&globalThis.__el(e)}})}).observe(box,{childList:true});
   try{decorate()}catch(e){globalThis.__el&&globalThis.__el(e)}
 })();
