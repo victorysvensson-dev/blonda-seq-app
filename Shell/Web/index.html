@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v487</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v488</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -9413,8 +9413,21 @@ const GXS_SL=[.5,1,1,1,1,1,.5],GXS_COL=['#E2F53C','#FF9A52','#7FD3E8','#B9A6FF',
    on a hit, glowing dots), the Starter "simple" (thin lines, small dots). The setting makes both follow one of them:
    'simple' | 'motion', or '' = not chosen, each module keeps its own look (as before v487). Kept on this device
    (blonda.visual), not in the project; only how things are drawn, nothing in the sound. Read by 168 (Starter) and 233b (Orbit). */
-var VISM;function visMode(){if(VISM===undefined){try{const v=localStorage.getItem('blonda.visual');VISM=v==='simple'||v==='motion'?v:''}catch(e){VISM=''}}return VISM}
-function visSet(v){VISM=v==='simple'||v==='motion'?v:'';try{if(VISM)localStorage.setItem('blonda.visual',VISM);else localStorage.removeItem('blonda.visual')}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.stxPaint)stxPaint(true)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+/* (v488) simple reaches the whole app, not only the two round modules: the body gets vis-simple (vis-motion for motion) and
+   - no canvas anywhere draws a glow: the canvases' shadowBlur is held at 0 while simple is chosen (one place instead of
+     every drawing routine: scope, synth, piano roll, glitch, idea, Starter, Orbit …);
+   - the few glows that are left in the page's styles go (the pattern marker, the playing step, the dice);
+   - Orbit is drawn as calmly as the Starter (233b): its rings never light up and the playhead does not flare.
+   Nothing but drawing: no sound, nothing saved in a project. */
+var VISM;function visMode(){if(VISM===undefined){try{const v=localStorage.getItem('blonda.visual');VISM=v==='simple'||v==='motion'?v:''}catch(e){VISM=''}visBody()}return VISM}
+function visBody(){try{document.body.classList.toggle('vis-simple',VISM==='simple');document.body.classList.toggle('vis-motion',VISM==='motion')}catch(e){globalThis.__el&&globalThis.__el(e)}}
+try{const CP=CanvasRenderingContext2D.prototype,d=Object.getOwnPropertyDescriptor(CP,'shadowBlur');
+  if(d&&d.set&&d.get&&d.configurable)Object.defineProperty(CP,'shadowBlur',{configurable:true,enumerable:d.enumerable,get(){return d.get.call(this)},set(v){d.set.call(this,VISM==='simple'?0:v)}});
+  const st=document.createElement('style');st.textContent=`
+body.vis-simple .pind{box-shadow:none!important}
+body.vis-simple .die i.p{box-shadow:none!important}
+body.vis-simple .seqlite.dotm .cells .cell.on.ph{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 70%,#fff)!important}`;document.head.appendChild(st);visMode()}catch(e){globalThis.__el&&globalThis.__el(e)}
+function visSet(v){VISM=v==='simple'||v==='motion'?v:'';visBody();try{if(VISM)localStorage.setItem('blonda.visual',VISM);else localStorage.removeItem('blonda.visual')}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.stxPaint)stxPaint(true)}catch(e){globalThis.__el&&globalThis.__el(e)}}
 function colsSet(){try{return +(localStorage.getItem('blonda.cols')||2)}catch(e){return 2}}
 const COLS={el:null,hinge:null,cur:2};
 function colsEff(){return colsSet()===3&&innerWidth>=1100?3:2}
@@ -9434,7 +9447,7 @@ setTimeout(()=>colsApply(true),50);
 (()=>{const hx=document.querySelector('header .hx');if(!hx)return;const b=document.createElement('button');b.className='hx-b';b.id='setBtn';b.title='Inställningar';
   b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="3.6" height="11" rx=".8"/><rect x="6.2" y="2.5" width="3.6" height="11" rx=".8"/><rect x="10.9" y="2.5" width="3.6" height="11" rx=".8"/></svg>';
   hx.prepend(b);let pop=null;
-  const paint=()=>{if(!pop)return;pop.querySelectorAll('[data-vis]').forEach(x=>x.classList.toggle('on',x.dataset.vis===visMode()));pop.querySelector('.set-v').textContent=visMode()==='motion'?'orbit and the starter: rings that light up, glow':visMode()==='simple'?'orbit and the starter: thin lines, no glow':'not chosen: each module has its own look';pop.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',+x.dataset.cols===colsSet()));pop.querySelector('.set-n').textContent=colsSet()===3&&innerWidth<1100?'fönstret är för smalt för tre just nu – två visas':''};
+  const paint=()=>{if(!pop)return;pop.querySelectorAll('[data-vis]').forEach(x=>x.classList.toggle('on',x.dataset.vis===visMode()));pop.querySelector('.set-v').textContent=visMode()==='motion'?'orbit and the starter: rings that light up, glow':visMode()==='simple'?'the whole app: thin lines, calm, no glow':'not chosen: each module has its own look';pop.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',+x.dataset.cols===colsSet()));pop.querySelector('.set-n').textContent=colsSet()===3&&innerWidth<1100?'fönstret är för smalt för tre just nu – två visas':''};
   b.onclick=e=>{e.stopPropagation();if(pop){pop.remove();pop=null;return}pop=document.createElement('div');pop.className='mo-pop set-pop';
     pop.innerHTML='<div class="mo-ph"><b>inställningar</b><small>sparas på den här datorn</small></div><div class="set-row"><span>kolumner</span><button data-cols="2">2</button><button data-cols="3">3</button></div><small class="set-n"></small><div class="set-row" data-noi18n><span>visual</span><button data-vis="simple" style="width:auto;padding:0 10px">simple</button><button data-vis="motion" style="width:auto;padding:0 10px">motion</button></div><small class="set-v" data-noi18n></small><small class="set-h">dra korten mellan kolumnerna med ⠿</small>';
     document.body.appendChild(pop);const r=b.getBoundingClientRect(),w=pop.offsetWidth;pop.style.top=(r.bottom+8)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';
@@ -11997,7 +12010,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v487</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v488</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16143,13 +16156,13 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     c.clearRect(0,0,W,W);const SI=typeof visMode==='function'&&visMode()==='simple';   /* (v487) the visual setting (178): 'simple' = thin lines and flat dots like the Starter, no glow */
     if(G>=0){const a=((G%16)/16)*Math.PI*2-Math.PI/2,gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*g.R1,cx+Math.sin(a)*g.R1);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.5)');
       c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*g.R0*.7,cx+Math.sin(a)*g.R0*.7);c.lineTo(cx+Math.cos(a)*(g.R1+6),cx+Math.sin(a)*(g.R1+6));c.stroke()}
-    for(let k=0;k<8;k++){const R=o.r[k],Rr=g.ringR(k),L=R.l,col=OCOL[k],isSel=k===sel,pos=G>=0?G%L:-1,dot=Math.min(g.gap*.36,5.5)*(SI?.78:1);
-      c.beginPath();c.arc(cx,cx,Rr,0,Math.PI*2);if(lit[k]&&SI){c.strokeStyle=col;c.lineWidth=1;c.globalAlpha=.5}else if(lit[k]){c.strokeStyle=col;c.lineWidth=2;c.shadowColor=col;c.shadowBlur=10}else{c.strokeStyle=isSel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1}c.stroke();c.shadowBlur=0;c.globalAlpha=1;
+    for(let k=0;k<8;k++){const R=o.r[k],Rr=g.ringR(k),L=R.l,col=OCOL[k],isSel=k===sel,pos=G>=0?G%L:-1,dot=SI?Math.min(g.gap*.3,4.2):Math.min(g.gap*.36,5.5);
+      c.beginPath();c.arc(cx,cx,Rr,0,Math.PI*2);/* (v488) simple: the rings never light up (the Starter's do not either) */if(lit[k]&&!SI){c.strokeStyle=col;c.lineWidth=2;c.shadowColor=col;c.shadowBlur=10}else{c.strokeStyle=isSel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1}c.stroke();c.shadowBlur=0;c.globalAlpha=1;
       for(let q=0;q<L;q++){const a=q/L*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*Rr,y=cx+Math.sin(a)*Rr,v=R.s[q],cur=q===pos;
-        c.beginPath();c.arc(x,y,v?dot*(cur?1.35:v===2?1.12:1):Math.max(1.2,dot*.4),0,Math.PI*2);
-        if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=SI?0:cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
+        c.beginPath();c.arc(x,y,v?dot*(cur?(SI?1.15:1.35):v===2?1.12:1):Math.max(1.2,dot*.4),0,Math.PI*2);
+        if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=SI?0:cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur&&!SI?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
-        if(v===2){c.beginPath();c.arc(x,y,dot*(cur?1.35:1.12)+2.6,0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
+        if(v===2){c.beginPath();c.arc(x,y,dot*(cur?(SI?1.15:1.35):1.12)+(SI?2:2.6),0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=SI?1:1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
   (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==orbKey())))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
   /* ---------------- (v338) Orbit: the generator ---------------- */
