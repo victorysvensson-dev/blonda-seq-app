@@ -9,7 +9,8 @@ function chipVoice(t,v,p,out,note,len,vc){const E=engE('chip'),gate=Math.max(.05
   if(ARP.length===1)glideOsc(o.frequency,hz(base),t);
   if(E.vib>0){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(E.vib*30,t+.18);l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(end)}
   q.curve=crushCurve(Math.round(8-E.crush*5));
-  const lvl=v*.42;g.gain.setValueAtTime(lvl,t);const steps=Math.max(8,Math.min(64,Math.ceil(gate/.03)));for(let i=1;i<=steps;i++)g.gain.setValueAtTime(lvl*Math.max(.25,Math.exp(-(gate*i/steps)/dec)),t+gate*i/steps);
+  /* (v502) the steps over at most max(1.92 s, 2 × decay) instead of the whole note (a held key is a long note now: the steps were stretched so far apart that the decay knob did nothing); notes up to 1.92 s are as before */
+  const lvl=v*.42;g.gain.setValueAtTime(lvl,t);const span=Math.min(gate,Math.max(1.92,dec*2)),steps=Math.max(8,Math.min(64,Math.ceil(span/.03)));for(let i=1;i<=steps;i++)g.gain.setValueAtTime(lvl*Math.max(.25,Math.exp(-(span*i/steps)/dec)),t+span*i/steps);
   g.gain.setValueAtTime(lvl*.25,t+gate);g.gain.linearRampToValueAtTime(0,t+gate+.03);
   o.connect(q);q.connect(g);g.connect(out);o.start(t);o.stop(end)}
 

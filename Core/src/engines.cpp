@@ -379,8 +379,10 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const int q = G.shaper(C_CRUSH, (float)std::lround(8 - E.crush * 5), 1), g = G.gain(1);
         // the page's envelope: a step every ~30 ms (8..64 steps) along exp(-x/dec), floored at .25, as a stepped curve into the gain; then .25 and a 30 ms fade
         const float lvl = v * .42f; Param& pg = G.param(g, P0); pg.setDefault(0.f); pg.setValueAtTime(0.f, t);
-        { const int steps = std::max(8, std::min(64, (int)std::ceil(gate / .03f))); float* pts; const int c = G.curve(steps, t, gate, t + gate, true, pts);
-          if (c >= 0) { pts[0] = lvl; for (int i = 1; i < steps; ++i) pts[i] = lvl * std::max(.25f, std::exp(-(gate * i / steps) / dec)); G.connectParam(c, g, P0); }
+        // (v502) the steps are spread over at most max(1.92 s, 2 × decay), not over the whole note: a key held for a long time (a live note is
+        // long now) stretched the 64 steps so far apart that the decay knob did nothing under the finger. Notes up to 1.92 s are as before.
+        { const float span = std::min(gate, std::max(1.92f, dec * 2)); const int steps = std::max(8, std::min(64, (int)std::ceil(span / .03f))); float* pts; const int c = G.curve(steps, t, span, t + gate, true, pts);
+          if (c >= 0) { pts[0] = lvl; for (int i = 1; i < steps; ++i) pts[i] = lvl * std::max(.25f, std::exp(-(span * i / steps) / dec)); G.connectParam(c, g, P0); }
           else pg.setValueAtTime(lvl, t); }
         pg.setValueAtTime(lvl * .25f, t + gate); pg.linearRampToValueAtTime(0, t + gate + .03);
         G.connect(o, q); G.connect(q, g); G.toOut(g); G.finalize(end + .02);
