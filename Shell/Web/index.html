@@ -3006,7 +3006,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v493</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v494</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12095,7 +12095,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v493</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v494</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -22333,13 +22333,14 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
      (APP); the idea is made with duoAct('idea'), as the synth card's dice does – so "a new idea starts clean" (256zn),
      undo, likes and the native engine behave exactly as for an idea made in the idea screen. Nothing new is saved. The
      overlay is a canvas above the page that takes the taps while it shows; it is gone when the search ends. */
-  let acv=null,araf=0,afade=0,ARECT=[];
+  let acv=null,araf=0,afade=0,alast=0,ARECT=[];
   const perim=(r,p)=>{const per=2*(r.w+r.h);p=((p%per)+per)%per;if(p<r.w)return [r.x+p,r.y];p-=r.w;if(p<r.h)return [r.x+r.w,r.y+p];p-=r.h;if(p<r.w)return [r.x+r.w-p,r.y+r.h];p-=r.w;return [r.x,r.y+r.h-p]};
   function appRects(){try{ARECT=[...document.querySelectorAll('#panes .card[data-card]')].map(c=>c.getBoundingClientRect()).filter(r=>r.width>60&&r.height>40&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth).map(r=>({x:r.left,y:r.top,w:r.width,h:r.height}))}catch(e){ARECT=[]}}
   function appStart(){if(!acv){acv=document.createElement('canvas');acv.id='deepApp';acv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9000;display:none;cursor:pointer;touch-action:none';document.body.appendChild(acv);
       acv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();halt(true)});addEventListener('resize',()=>{if(APP)appRects()})}
-    appRects();if(araf)return;const tick=()=>{araf=0;let more=false;try{more=appDraw()}catch(e){log(e)}if(more)araf=requestAnimationFrame(tick);else{APP=false;if(acv)acv.style.display='none'}};araf=requestAnimationFrame(tick)}
-  function appDraw(){const now=performance.now(),live=APP&&(VIS.on||HOLD);if(live)afade=Math.min(1,afade+.06);else afade=Math.max(0,afade-.035);
+    appRects();if(araf)return;const tick=()=>{araf=0;let more=false;try{more=appDraw()}catch(e){log(e)}if(more)araf=requestAnimationFrame(tick);else if(acv)acv.style.display='none'};araf=requestAnimationFrame(tick)}
+  function appDraw(){const now=performance.now();if(APP&&!(VIS.on||HOLD))APP=false;   /* (v494) the search is over: from here it only fades – a search started in the idea screen right after must not light it again */
+    const live=APP,dt=Math.min(100,now-(alast||now));alast=now;if(live)afade=Math.min(1,afade+dt/300);else afade=Math.max(0,afade-dt/450);   /* by the clock, so it is as quick on a slow screen */
     if(afade<=0&&!live)return false;const W=innerWidth,H=innerHeight,d=Math.min(2,devicePixelRatio||1);acv.style.display='block';acv.style.pointerEvents=live?'auto':'none';   /* while it fades out the app is already free */
     if(acv.width!==Math.round(W*d)||acv.height!==Math.round(H*d)){acv.width=Math.round(W*d);acv.height=Math.round(H*d)}
     const c=acv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);const t=(now-(VIS.t0||now))/1000,found=VIS.stage==='found';
@@ -22360,7 +22361,7 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
   function appRun(){if(RUN||HOLD)return false;try{if(window.__duo&&__duo.open)return false}catch(e){}if(typeof window.duoAct!=='function')return false;
     try{initAudio();ctx.resume()}catch(e){log(e)}
     try{window.duoAct('idea')}catch(e){log(e);return false}
-    APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;appStart();
+    APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;alast=0;appStart();
     HOLD=true;try{if(playing)stop()}catch(e){log(e)}setTimeout(()=>{if(HOLD)go('idea')},30);return true}
   /* the button: in the ☰ menu's row of settings (beside settings / preview / motions); in the top row if there is no such row */
   try{const b=document.createElement('button');b.id='deepBtn';b.setAttribute('data-noi18n','');b.title='Deep idea: a new idea whose sounds are searched for first – watch the app think';

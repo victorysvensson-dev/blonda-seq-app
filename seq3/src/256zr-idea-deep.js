@@ -303,13 +303,14 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
      (APP); the idea is made with duoAct('idea'), as the synth card's dice does – so "a new idea starts clean" (256zn),
      undo, likes and the native engine behave exactly as for an idea made in the idea screen. Nothing new is saved. The
      overlay is a canvas above the page that takes the taps while it shows; it is gone when the search ends. */
-  let acv=null,araf=0,afade=0,ARECT=[];
+  let acv=null,araf=0,afade=0,alast=0,ARECT=[];
   const perim=(r,p)=>{const per=2*(r.w+r.h);p=((p%per)+per)%per;if(p<r.w)return [r.x+p,r.y];p-=r.w;if(p<r.h)return [r.x+r.w,r.y+p];p-=r.h;if(p<r.w)return [r.x+r.w-p,r.y+r.h];p-=r.w;return [r.x,r.y+r.h-p]};
   function appRects(){try{ARECT=[...document.querySelectorAll('#panes .card[data-card]')].map(c=>c.getBoundingClientRect()).filter(r=>r.width>60&&r.height>40&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth).map(r=>({x:r.left,y:r.top,w:r.width,h:r.height}))}catch(e){ARECT=[]}}
   function appStart(){if(!acv){acv=document.createElement('canvas');acv.id='deepApp';acv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9000;display:none;cursor:pointer;touch-action:none';document.body.appendChild(acv);
       acv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();halt(true)});addEventListener('resize',()=>{if(APP)appRects()})}
-    appRects();if(araf)return;const tick=()=>{araf=0;let more=false;try{more=appDraw()}catch(e){log(e)}if(more)araf=requestAnimationFrame(tick);else{APP=false;if(acv)acv.style.display='none'}};araf=requestAnimationFrame(tick)}
-  function appDraw(){const now=performance.now(),live=APP&&(VIS.on||HOLD);if(live)afade=Math.min(1,afade+.06);else afade=Math.max(0,afade-.035);
+    appRects();if(araf)return;const tick=()=>{araf=0;let more=false;try{more=appDraw()}catch(e){log(e)}if(more)araf=requestAnimationFrame(tick);else if(acv)acv.style.display='none'};araf=requestAnimationFrame(tick)}
+  function appDraw(){const now=performance.now();if(APP&&!(VIS.on||HOLD))APP=false;   /* (v494) the search is over: from here it only fades – a search started in the idea screen right after must not light it again */
+    const live=APP,dt=Math.min(100,now-(alast||now));alast=now;if(live)afade=Math.min(1,afade+dt/300);else afade=Math.max(0,afade-dt/450);   /* by the clock, so it is as quick on a slow screen */
     if(afade<=0&&!live)return false;const W=innerWidth,H=innerHeight,d=Math.min(2,devicePixelRatio||1);acv.style.display='block';acv.style.pointerEvents=live?'auto':'none';   /* while it fades out the app is already free */
     if(acv.width!==Math.round(W*d)||acv.height!==Math.round(H*d)){acv.width=Math.round(W*d);acv.height=Math.round(H*d)}
     const c=acv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);const t=(now-(VIS.t0||now))/1000,found=VIS.stage==='found';
@@ -330,7 +331,7 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
   function appRun(){if(RUN||HOLD)return false;try{if(window.__duo&&__duo.open)return false}catch(e){}if(typeof window.duoAct!=='function')return false;
     try{initAudio();ctx.resume()}catch(e){log(e)}
     try{window.duoAct('idea')}catch(e){log(e);return false}
-    APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;appStart();
+    APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;alast=0;appStart();
     HOLD=true;try{if(playing)stop()}catch(e){log(e)}setTimeout(()=>{if(HOLD)go('idea')},30);return true}
   /* the button: in the ☰ menu's row of settings (beside settings / preview / motions); in the top row if there is no such row */
   try{const b=document.createElement('button');b.id='deepBtn';b.setAttribute('data-noi18n','');b.title='Deep idea: a new idea whose sounds are searched for first – watch the app think';
