@@ -257,7 +257,9 @@
       /* (v471) the engine is on from the start, so the self-test's recording before this has just switched the audio session back:
          wait until the engine's clock moves again (it renders), as a player would hear it a moment later */
       {const e0=+K.st.et||0;for(let k=0;k<30&&!((+K.st.et||0)>e0+.15);k++)await w(200);r.waitEt=+((+K.st.et||0)-e0).toFixed(2);await w(300)}r.st=Object.assign({},K.st);
-      const pk0=K.st.peak||0;live(0,60,.9,.2,0);await w(700);r.pad=K.st.peak||0;r.padRose=r.pad>pk0+.005||r.pad>.01;
+      /* (v499) the pad is listened for up to 4 s (struck again every second) instead of one fixed 0.7 s: on a slow first launch in the
+         simulator the engine had not answered yet (v497: pad 0, and the start took 8.3 s, while the sequencer and meters were fine) */
+      const pk0=K.st.peak||0;r.pad=0;for(let k=0;k<20;k++){if(k%5===0)live(0,60,.9,.2,0);await w(200);r.pad=Math.max(r.pad,K.st.peak||0);if(k>=3&&(r.pad>pk0+.005||r.pad>.01))break}r.padRose=r.pad>pk0+.005||r.pad>.01;
       /* (v489) wait until the engine says it plays (at most 6 s), then listen for 1.2 s: a fixed 1.8 s was too short on a slow first
          launch in the simulator (v487, v488: playing false, the meter full a moment later). playMs = how long the start took. */
       if(!playing)play();{const t0=performance.now();for(let k=0;k<30&&!K.st.playing;k++)await w(200);r.playMs=Math.round(performance.now()-t0);await w(1200)}r.play=K.st.peak||0;r.playing=!!K.st.playing;
