@@ -34,11 +34,18 @@ body .duo .d-lb{letter-spacing:.14em;font-weight:500}
 .duo .d-om{padding-left:12px}
 @media (max-width:600px){body .duo .d-chip{justify-content:center;padding:0 3px;gap:5px;letter-spacing:0}}
 @media (max-height:700px){.duo.box.boxw.boxw>.d-out{margin:20px 0 14px}.duo .d-oh .d-db{font-size:20px}}
+.duo.box.boxw.boxw>.d-out.d-tight{margin:14px 0 12px;gap:7px;justify-content:flex-end}.duo .d-out.d-tight .d-oc{display:none}
 `;document.head.appendChild(css3);
 const OUT={buf:null,lb:null,rb:null,pk:0,lv:[0,0],t:0};
-function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetParent)return;const cv=box.querySelector('canvas'),r=cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
-  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const w=r.width,h=r.height;g.clearRect(0,0,w,h);
+function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetParent)return;const cv=box.querySelector('canvas');
+  /* (v485) on a low screen (iPhone Duo, a small window) the picture's row shrank to nothing and this returned before the dB
+     and L/R read-outs, so the meter stood still; the module also grew over the "drums" label. Now the row is measured: when
+     there is no room for the picture it is taken away (d-tight) and the read-outs always run. */
+  {const now=performance.now();if(now-(OUT.mt||0)>400){OUT.mt=now;const cs=getComputedStyle(box),row=box.offsetHeight+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);box.classList.toggle('d-tight',row<134)}}
+  const r=cv.getBoundingClientRect(),SHOW=r.width>=10&&r.height>=10;
+  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(SHOW&&(cv.width!==W||cv.height!==H)){cv.width=W;cv.height=H}
+  const g=SHOW?cv.getContext('2d'):{setTransform(){},clearRect(){},fillRect(){},beginPath(){},arc(){},fill(){}};   /* no picture: nothing is drawn, the levels are still read */
+  g.setTransform(dpr,0,0,dpr,0,0);const w=r.width,h=r.height;g.clearRect(0,0,w,h);
   /* the faint dot grid behind, as in the app's cards */
   g.fillStyle='rgba(236,232,220,.07)';for(let y=8;y<h;y+=10)for(let x=8;x<w;x+=10){g.fillRect(x-.6,y-.6,1.2,1.2)}
   const an=window.A&&A.an||(typeof A!=='undefined'?A.an:null);let pk=0;
@@ -53,7 +60,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v484</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v485</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>

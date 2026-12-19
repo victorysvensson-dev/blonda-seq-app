@@ -26,7 +26,7 @@
 #libGrid>.fl-bar,#libGrid>.fl-chips,#libGrid>.fl-list,#libGrid>.fl-empty{grid-column:1/-1}
 .fl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;align-items:flex-start}.fl-list{display:flex;flex-direction:column;gap:2px}
 .fl-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(232,230,220,.03);cursor:pointer}.fl-row:hover{background:rgba(232,230,220,.07)}
-.fl-row.play{outline:1px solid var(--acc,#E9C54A)}.fl-row .nm{flex:1;min-width:0}.fl-row .nm b{display:block;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-row.fl-on{outline:1px solid var(--acc,#E9C54A)}.fl-row .nm{flex:1;min-width:0}.fl-row .nm b{display:block;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-row .nm i{display:block;font:10px var(--f-mono,monospace);font-style:normal;color:rgba(232,230,220,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-row .tg{font:10px var(--f-mono,monospace);color:rgba(232,230,220,.6)}.fl-row button{font:10px var(--f-mono,monospace);padding:4px 8px;border-radius:6px;background:rgba(232,230,220,.08);color:inherit}
 .fl-row button.go{background:var(--acc,#E9C54A);color:#151515}.fl-empty{padding:18px 4px;color:rgba(232,230,220,.6);font-size:12px;line-height:1.5}.fl-more{margin:8px auto;display:block}`;
@@ -50,11 +50,12 @@
   async function fileOf(f){const kind=ST.kind,r=await fetch(N().url(kind,f.rel));if(!r.ok)throw new Error('could not read '+f.name);const b=await r.blob();
     const ext=(f.rel.match(/\.([a-z0-9]+)$/i)||[])[1]||'wav';return new File([b],f.name+'.'+ext.toLowerCase(),{type:b.type||'audio/'+(ext.toLowerCase()==='mp3'?'mpeg':ext.toLowerCase())})}
   let playing=null;
-  async function play(f,el){try{if(playing&&playing.f===f&&playing.sm){previewSmp(playing.sm,null);el.classList.remove('play');playing=null;return}
-      grid().querySelectorAll('.fl-row.play').forEach(x=>x.classList.remove('play'));el.classList.add('play');
+  async function play(f,el){try{if(playing&&playing.f===f&&playing.sm){previewSmp(playing.sm,null);el.classList.remove('fl-on');playing=null;return}
+      grid().querySelectorAll('.fl-row.fl-on').forEach(x=>x.classList.remove('fl-on'));el.classList.add('fl-on');   /* (v485) not "play": that is the transport button's class (58 px round), which turned the row into a circle */
+      
       const file=await fileOf(f),ab=await file.arrayBuffer(),buf=await decode(ab);let mx=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4)mx=Math.max(mx,Math.abs(d[i]))}
-      const sm={id:'fl:'+ST.kind+':'+f.rel,name:f.name,kind:buf.duration>1.6?'loop':'hit',bpm:f.bpm||120,bars:0,dur:buf.duration,buf,norm:Math.min(4,.89/(mx||1))};playing={f,sm};await previewSmp(sm,null);setTimeout(()=>{if(playing&&playing.sm===sm){el.classList.remove('play');playing=null}},Math.min(30,buf.duration)*1000)}
-    catch(e){el.classList.remove('play');toast(String(e.message||e))}}
+      const sm={id:'fl:'+ST.kind+':'+f.rel,name:f.name,kind:buf.duration>1.6?'loop':'hit',bpm:f.bpm||120,bars:0,dur:buf.duration,buf,norm:Math.min(4,.89/(mx||1))};playing={f,sm};await previewSmp(sm,null);setTimeout(()=>{if(playing&&playing.sm===sm){el.classList.remove('fl-on');playing=null}},Math.min(30,buf.duration)*1000)}
+    catch(e){el.classList.remove('fl-on');toast(String(e.message||e))}}
   async function add(f,btn){btn.disabled=true;btn.textContent='…';try{const before=new Set(SMP.keys()),file=await fileOf(f),tg=libTarget;await importFiles([file]);
       const id=[...SMP.keys()].find(k=>!before.has(k)),sm=id&&SMP.get(id);
       if(sm&&f.bpm&&sm.kind==='loop'&&!sm.bpm)sm.bpm=f.bpm;

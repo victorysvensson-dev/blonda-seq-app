@@ -47,7 +47,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
 .edcard .ed-empty{font:500 10px var(--f-mono);opacity:.5;padding:4px 0}
 .fullhost .edcard .ed-full .ed-sec:first-of-type{margin-top:6px}`;document.head.appendChild(st);
   try{if(localStorage.getItem('seq3-edclassic')==='1')document.body.classList.add('ed-classic')}catch(e){globalThis.__el&&globalThis.__el(e)}
-  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span><button class="ed-lc" title="Record sounds from the microphone into a chop on this drum">● rec chop</button></div>
+  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span><button class="ed-lc" title="Record sounds from the microphone into the chop module">● rec chop</button></div>
     <div class="ed-wave"><canvas></canvas></div>
     <div class="ed-small"><div class="ed-sec">sound</div><div class="ed-k" data-set="small" style="--n:6"></div>
       <div class="ed-sec">fx</div><div class="ed-fx2"><div class="ed-k" data-set="smallfx" style="--n:2"></div><div class="ed-row" data-ins="small"></div></div></div>

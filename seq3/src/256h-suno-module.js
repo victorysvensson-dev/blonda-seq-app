@@ -204,7 +204,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     const NP=globalThis.__natPrev;if(NP&&NP.on()){NP.play(sm,b,1,(sm.norm||1)*.8,0,Math.min(8,b.duration));return}
     const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;g.gain.value=(sm.norm||1)*.8;s.connect(g);g.connect(A.dry);s.start()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* chop: the sound on the perc track, cut into parts, the sample editor open */
-  async function chopIt(r){const sm=SMP.get(r.sid);if(!sm)return;const i=chopFreeDrum();if(i<0){say('all 16 drum tracks are in use · remove one first',1);return}initAudio();await ensureBuf(sm);if(!sm.buf)return;
+  async function chopIt(r){const sm=SMP.get(r.sid);if(!sm)return;if(window.__chp){await __chp.load(sm);return}   /* (v485) into the chop module */
+    const i=chopFreeDrum();if(i<0){say('all 16 drum tracks are in use · remove one first',1);return}initAudio();await ensureBuf(sm);if(!sm.buf)return;
     assignHit(sm,i);const id=TRACKS[i].id;S.chop[id]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};Object.assign(S.params[id],{decay:1,tone:.5,tune:0});save();openSampleEditor(i)}
 
   render();N.suno.status().then(s=>{ST.suno=!!(s&&s.suno);ST.claude=!!(s&&s.claude);render()}).catch(e=>{globalThis.__el&&globalThis.__el(e)});

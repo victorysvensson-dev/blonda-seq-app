@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v484</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v485</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6991,8 +6991,9 @@ function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);
 function chopFreeDrum(){if(typeof TRK_D==='undefined'||typeof trkOn!=='function')return -1;for(const i of TRK_D)if(!trkOn(i))return i;return -1}
 function chopBtn(sm,ch){const b=document.createElement('button');b.className='chopb';b.textContent='✂ chop';b.title='Hacka upp ljudet i delar och spela dem på pads';
   b.onclick=async e=>{e.stopPropagation();let i=-1;const L=$('#lib');if(typeof libTarget!=='undefined'&&libTarget&&libTarget.type==='drum')i=libTarget.i;
-    /* (v482) a chop goes to the chop module (256zq); only a library opened for a drum track still chops on that track */
-    if(i<0&&window.__chp){const x=$('#libX');if(x)x.click();await __chp.load(sm);return}
+    /* (v482) a chop goes to the chop module (256zq); (v485) also when the library was opened for a drum track (it still landed on
+       the drum then, so a chop made from a track never reached the module) */
+    if(window.__chp){const x=$('#libX');if(x)x.click();await __chp.load(sm);return}
     if(i<0)i=chopFreeDrum();if(i<0){toast('All 16 drum tracks are in use · remove one first');return}initAudio();await ensureBuf(sm);if(!sm.buf){toast('Kunde inte läsa ljudet');return}
     const x=$('#libX');if(x)x.click();assignHit(sm,i);const id=TRACKS[i].id;S.chop[id]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};
     Object.assign(S.params[id],{decay:1,tone:.5,tune:0});save();toast(sm.name+' hackad på '+TRACKS[i].name.toLowerCase());openSampleEditor(i)};ch.appendChild(b)}
@@ -7153,7 +7154,10 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     [['level','nivå',0,1,v=>pct(v)],['tune','tune',-12,12,v=>(v>0?'+':'')+Math.round(v)],['decay','decay',0,1,v=>pct(v)],['tone','ton',0,1,v=>pct(v)],['pan','pan',-1,1,v=>Math.abs(v)<.03?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*100)],['echo','echo',0,1,v=>pct(v)],['space','space',0,1,v=>pct(v)]]
      .forEach(([k,label,min,max,fmt])=>{const kn=knob(kb,{label,min,max,def:DEF_P[t.id][k],color:t.hex,fmt,ml:'p.'+t.id+'.'+k,mll:label+' · '+t.name.toLowerCase(),get:()=>S.params[t.id][k],set:v=>{S.params[t.id][k]=v;applyTrack(i);save();renderSnd();renderDial()}});kn.style.setProperty('--kc',t.hex);
        kn.addEventListener('pointerup',()=>{if(k==='tune'||k==='decay'||k==='tone')$('#sedPlay').onclick()})})}
-  $('#sedChop').onclick=()=>{pushHist();if(chopOf(SE.tid)){delete S.chop[SE.tid];toast('chop av')}
+  $('#sedChop').onclick=()=>{
+    /* (v485) a new chop is made in the chop module (256zq), not on the drum track; a track that already has a chop (older projects, kits) can still turn it off here */
+    if(!chopOf(SE.tid)&&window.__chp&&SE.sm){const sm=SE.sm;close();__chp.load(sm);return}
+    pushHist();if(chopOf(SE.tid)){delete S.chop[SE.tid];toast('chop av')}
     else{const sm=SE.sm;S.chop[SE.tid]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};SE.v0=0;SE.v1=D();toast('chop på · '+S.chop[SE.tid].cuts.length+' delar')}save()};
   /* (v383) hold: the pads play only while held (saved with the project, per track) */
   $('#sedHold').onclick=()=>{if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const id=SE.tid;if(S.chopHold[id])delete S.chopHold[id];else S.chopHold[id]=1;save();{const hb=$('#sedHold');hb.classList.toggle('on',!!S.chopHold[id]);hb.setAttribute('aria-pressed',S.chopHold[id]?'true':'false')}toast(S.chopHold[id]?'hold · the pads play while held':'one-shot · the pads play the whole part')};
@@ -11955,11 +11959,18 @@ body .duo .d-lb{letter-spacing:.14em;font-weight:500}
 .duo .d-om{padding-left:12px}
 @media (max-width:600px){body .duo .d-chip{justify-content:center;padding:0 3px;gap:5px;letter-spacing:0}}
 @media (max-height:700px){.duo.box.boxw.boxw>.d-out{margin:20px 0 14px}.duo .d-oh .d-db{font-size:20px}}
+.duo.box.boxw.boxw>.d-out.d-tight{margin:14px 0 12px;gap:7px;justify-content:flex-end}.duo .d-out.d-tight .d-oc{display:none}
 `;document.head.appendChild(css3);
 const OUT={buf:null,lb:null,rb:null,pk:0,lv:[0,0],t:0};
-function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetParent)return;const cv=box.querySelector('canvas'),r=cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
-  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const w=r.width,h=r.height;g.clearRect(0,0,w,h);
+function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetParent)return;const cv=box.querySelector('canvas');
+  /* (v485) on a low screen (iPhone Duo, a small window) the picture's row shrank to nothing and this returned before the dB
+     and L/R read-outs, so the meter stood still; the module also grew over the "drums" label. Now the row is measured: when
+     there is no room for the picture it is taken away (d-tight) and the read-outs always run. */
+  {const now=performance.now();if(now-(OUT.mt||0)>400){OUT.mt=now;const cs=getComputedStyle(box),row=box.offsetHeight+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);box.classList.toggle('d-tight',row<134)}}
+  const r=cv.getBoundingClientRect(),SHOW=r.width>=10&&r.height>=10;
+  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(SHOW&&(cv.width!==W||cv.height!==H)){cv.width=W;cv.height=H}
+  const g=SHOW?cv.getContext('2d'):{setTransform(){},clearRect(){},fillRect(){},beginPath(){},arc(){},fill(){}};   /* no picture: nothing is drawn, the levels are still read */
+  g.setTransform(dpr,0,0,dpr,0,0);const w=r.width,h=r.height;g.clearRect(0,0,w,h);
   /* the faint dot grid behind, as in the app's cards */
   g.fillStyle='rgba(236,232,220,.07)';for(let y=8;y<h;y+=10)for(let x=8;x<w;x+=10){g.fillRect(x-.6,y-.6,1.2,1.2)}
   const an=window.A&&A.an||(typeof A!=='undefined'?A.an:null);let pk=0;
@@ -11974,7 +11985,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v484</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v485</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -17855,7 +17866,8 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     const NP=globalThis.__natPrev;if(NP&&NP.on()){NP.play(sm,b,1,(sm.norm||1)*.8,0,Math.min(8,b.duration));return}
     const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;g.gain.value=(sm.norm||1)*.8;s.connect(g);g.connect(A.dry);s.start()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* chop: the sound on the perc track, cut into parts, the sample editor open */
-  async function chopIt(r){const sm=SMP.get(r.sid);if(!sm)return;const i=chopFreeDrum();if(i<0){say('all 16 drum tracks are in use · remove one first',1);return}initAudio();await ensureBuf(sm);if(!sm.buf)return;
+  async function chopIt(r){const sm=SMP.get(r.sid);if(!sm)return;if(window.__chp){await __chp.load(sm);return}   /* (v485) into the chop module */
+    const i=chopFreeDrum();if(i<0){say('all 16 drum tracks are in use · remove one first',1);return}initAudio();await ensureBuf(sm);if(!sm.buf)return;
     assignHit(sm,i);const id=TRACKS[i].id;S.chop[id]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};Object.assign(S.params[id],{decay:1,tone:.5,tune:0});save();openSampleEditor(i)}
 
   render();N.suno.status().then(s=>{ST.suno=!!(s&&s.suno);ST.claude=!!(s&&s.claude);render()}).catch(e=>{globalThis.__el&&globalThis.__el(e)});
@@ -18358,7 +18370,7 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
 .edcard .ed-empty{font:500 10px var(--f-mono);opacity:.5;padding:4px 0}
 .fullhost .edcard .ed-full .ed-sec:first-of-type{margin-top:6px}`;document.head.appendChild(st);
   try{if(localStorage.getItem('seq3-edclassic')==='1')document.body.classList.add('ed-classic')}catch(e){globalThis.__el&&globalThis.__el(e)}
-  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span><button class="ed-lc" title="Record sounds from the microphone into a chop on this drum">● rec chop</button></div>
+  body.innerHTML=`<div class="ed-hd"><i class="ed-led"></i><span class="ed-tag"></span><span class="ed-len"></span><button class="ed-lc" title="Record sounds from the microphone into the chop module">● rec chop</button></div>
     <div class="ed-wave"><canvas></canvas></div>
     <div class="ed-small"><div class="ed-sec">sound</div><div class="ed-k" data-set="small" style="--n:6"></div>
       <div class="ed-sec">fx</div><div class="ed-fx2"><div class="ed-k" data-set="smallfx" style="--n:2"></div><div class="ed-row" data-ins="small"></div></div></div>
@@ -18869,6 +18881,8 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
       const wav=TEX._wav(buf),ab=wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength),{pk,max}=peaksOf(buf),t=TRACKS[S0.i];
       const sm={id:uidS(),name:'rec '+new Date().toTimeString().slice(0,5),kind:'hit',bars:0,bpm:0,dur:buf.duration,pk,norm:Math.min(4,.89/(max||1)),mime:'audio/wav',asset:null,t:Date.now(),buf,size:ab.byteLength};
       SMP.set(sm.id,sm);try{await idbPut(Object.assign(smpRec(sm),{data:ab}))}catch(e){globalThis.__el&&globalThis.__el(e)}try{cloudPushSample(sm,ab,true)}catch(e){globalThis.__el&&globalThis.__el(e)}
+      /* (v485) the recording goes to the chop module (256zq) with its own cuts, not onto the drum track */
+      if(window.__chp){try{renderLib()}catch(e){globalThis.__el&&globalThis.__el(e)}await __chp.load(sm,cuts);return}
       assignHit(sm,S0.i);S.chop[t.id]={sid:sm.id,cuts};save();try{renderLib()}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}
       toast(cuts.length+' parts recorded into a chop')}
     catch(e){globalThis.__el&&globalThis.__el(e);toast('Listen: could not make the sample')}}
@@ -20388,7 +20402,7 @@ pattern is enough. Say what you did with the patterns.
 #libGrid>.fl-bar,#libGrid>.fl-chips,#libGrid>.fl-list,#libGrid>.fl-empty{grid-column:1/-1}
 .fl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;align-items:flex-start}.fl-list{display:flex;flex-direction:column;gap:2px}
 .fl-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(232,230,220,.03);cursor:pointer}.fl-row:hover{background:rgba(232,230,220,.07)}
-.fl-row.play{outline:1px solid var(--acc,#E9C54A)}.fl-row .nm{flex:1;min-width:0}.fl-row .nm b{display:block;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-row.fl-on{outline:1px solid var(--acc,#E9C54A)}.fl-row .nm{flex:1;min-width:0}.fl-row .nm b{display:block;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-row .nm i{display:block;font:10px var(--f-mono,monospace);font-style:normal;color:rgba(232,230,220,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-row .tg{font:10px var(--f-mono,monospace);color:rgba(232,230,220,.6)}.fl-row button{font:10px var(--f-mono,monospace);padding:4px 8px;border-radius:6px;background:rgba(232,230,220,.08);color:inherit}
 .fl-row button.go{background:var(--acc,#E9C54A);color:#151515}.fl-empty{padding:18px 4px;color:rgba(232,230,220,.6);font-size:12px;line-height:1.5}.fl-more{margin:8px auto;display:block}`;
@@ -20412,11 +20426,12 @@ pattern is enough. Say what you did with the patterns.
   async function fileOf(f){const kind=ST.kind,r=await fetch(N().url(kind,f.rel));if(!r.ok)throw new Error('could not read '+f.name);const b=await r.blob();
     const ext=(f.rel.match(/\.([a-z0-9]+)$/i)||[])[1]||'wav';return new File([b],f.name+'.'+ext.toLowerCase(),{type:b.type||'audio/'+(ext.toLowerCase()==='mp3'?'mpeg':ext.toLowerCase())})}
   let playing=null;
-  async function play(f,el){try{if(playing&&playing.f===f&&playing.sm){previewSmp(playing.sm,null);el.classList.remove('play');playing=null;return}
-      grid().querySelectorAll('.fl-row.play').forEach(x=>x.classList.remove('play'));el.classList.add('play');
+  async function play(f,el){try{if(playing&&playing.f===f&&playing.sm){previewSmp(playing.sm,null);el.classList.remove('fl-on');playing=null;return}
+      grid().querySelectorAll('.fl-row.fl-on').forEach(x=>x.classList.remove('fl-on'));el.classList.add('fl-on');   /* (v485) not "play": that is the transport button's class (58 px round), which turned the row into a circle */
+      
       const file=await fileOf(f),ab=await file.arrayBuffer(),buf=await decode(ab);let mx=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4)mx=Math.max(mx,Math.abs(d[i]))}
-      const sm={id:'fl:'+ST.kind+':'+f.rel,name:f.name,kind:buf.duration>1.6?'loop':'hit',bpm:f.bpm||120,bars:0,dur:buf.duration,buf,norm:Math.min(4,.89/(mx||1))};playing={f,sm};await previewSmp(sm,null);setTimeout(()=>{if(playing&&playing.sm===sm){el.classList.remove('play');playing=null}},Math.min(30,buf.duration)*1000)}
-    catch(e){el.classList.remove('play');toast(String(e.message||e))}}
+      const sm={id:'fl:'+ST.kind+':'+f.rel,name:f.name,kind:buf.duration>1.6?'loop':'hit',bpm:f.bpm||120,bars:0,dur:buf.duration,buf,norm:Math.min(4,.89/(mx||1))};playing={f,sm};await previewSmp(sm,null);setTimeout(()=>{if(playing&&playing.sm===sm){el.classList.remove('fl-on');playing=null}},Math.min(30,buf.duration)*1000)}
+    catch(e){el.classList.remove('fl-on');toast(String(e.message||e))}}
   async function add(f,btn){btn.disabled=true;btn.textContent='…';try{const before=new Set(SMP.keys()),file=await fileOf(f),tg=libTarget;await importFiles([file]);
       const id=[...SMP.keys()].find(k=>!before.has(k)),sm=id&&SMP.get(id);
       if(sm&&f.bpm&&sm.kind==='loop'&&!sm.bpm)sm.bpm=f.bpm;
@@ -21577,7 +21592,8 @@ pattern is enough. Say what you did with the patterns.
    - native engine (seq3.cpp Project::ChopMod, startChop, renderChop, rack kChopRack, meters x[104..105]): plays the steps
      itself; the page sends S.chp, _chpOn (mute + solo worked out here) and the sample (234c needIds). Pads in the app play
      through the engine's preview. See seq3/NATIVE.md.
-   - library: "chop" on a sound sends it here (147 chopBtn), unless the library was opened for a drum track.
+   - library: "chop" on a sound sends it here (147 chopBtn). (v485) every way to make a chop ends here: the library also when
+     it was opened for a drum track, the sample editor's chop button, Suno's chop and rec chop (load(sm, cuts) keeps its cuts).
    - a new idea (256zn) empties the module unless it is locked; the idea screen's undo brings it back.
    - mixer: one strip "chop" (level, pan, M, S, fx), shown when the module has a sound or effects. Studio: its own tab.
    - layouts: the card is one column of rows that wrap; pads and steps are grids that fit narrow (phone) and wide. ================= */
@@ -21631,8 +21647,8 @@ pattern is enough. Say what you did with the patterns.
   function layout(){const c=cst(),sm=smp();if(!sm)return;const n=c.cuts.length,bars=sm.kind==='loop'?Math.max(1,sm.bars||1):0,tot=bars?bars*16:16;
     c.len=Math.min(64,tot);c.st=Array.from({length:64},blank);
     c.cuts.forEach((f,k)=>{const s=bars?Math.round(f*tot):Math.round(k*16/n);if(s>=0&&s<c.len&&c.st[s].p<0)c.st[s]={p:k,v:1,r:0,t:0}})}
-  async function load(sm){if(!sm)return;try{initAudio()}catch(e){log(e)}await ensureBuf(sm);if(!sm.buf){toast('Could not read the sound');return}
-    try{pushHist()}catch(e){log(e)}const c=cst();c.sid=sm.id;c.mode=sm.kind==='loop'||sm.buf.duration>1.2?'smart':'slag';c.cuts=cutsFor(sm,c.mode);c.mu=0;layout();SEL=0;EDIT=-1;
+  async function load(sm,cuts){if(!sm)return;try{initAudio()}catch(e){log(e)}await ensureBuf(sm);if(!sm.buf){toast('Could not read the sound');return}
+    try{pushHist()}catch(e){log(e)}const c=cst();c.sid=sm.id;c.mode=sm.kind==='loop'||sm.buf.duration>1.2?'smart':'slag';c.cuts=Array.isArray(cuts)&&cuts.length?cuts.slice(0,16).map(x=>+cl(x,0,1).toFixed(6)):cutsFor(sm,c.mode);c.mu=0;layout();SEL=0;EDIT=-1;
     done();toast(sm.name+' · '+c.cuts.length+' parts in the chop module');show()}
   function show(){try{if(typeof ARR!=='undefined'&&ARR.open){const b=document.querySelector('#daw .dw-tabs [data-tab="chop"]');if(b)b.click()}else if(card.offsetParent)card.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){log(e)}}
   function done(){try{bus();apply()}catch(e){log(e)}try{save()}catch(e){log(e)}paint(true)}

@@ -67,8 +67,9 @@ function chopToPattern(i){const t=TRACKS[i],C=chopOf(t.id),sm=C&&SMP.get(C.sid);
 function chopFreeDrum(){if(typeof TRK_D==='undefined'||typeof trkOn!=='function')return -1;for(const i of TRK_D)if(!trkOn(i))return i;return -1}
 function chopBtn(sm,ch){const b=document.createElement('button');b.className='chopb';b.textContent='✂ chop';b.title='Hacka upp ljudet i delar och spela dem på pads';
   b.onclick=async e=>{e.stopPropagation();let i=-1;const L=$('#lib');if(typeof libTarget!=='undefined'&&libTarget&&libTarget.type==='drum')i=libTarget.i;
-    /* (v482) a chop goes to the chop module (256zq); only a library opened for a drum track still chops on that track */
-    if(i<0&&window.__chp){const x=$('#libX');if(x)x.click();await __chp.load(sm);return}
+    /* (v482) a chop goes to the chop module (256zq); (v485) also when the library was opened for a drum track (it still landed on
+       the drum then, so a chop made from a track never reached the module) */
+    if(window.__chp){const x=$('#libX');if(x)x.click();await __chp.load(sm);return}
     if(i<0)i=chopFreeDrum();if(i<0){toast('All 16 drum tracks are in use · remove one first');return}initAudio();await ensureBuf(sm);if(!sm.buf){toast('Kunde inte läsa ljudet');return}
     const x=$('#libX');if(x)x.click();assignHit(sm,i);const id=TRACKS[i].id;S.chop[id]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};
     Object.assign(S.params[id],{decay:1,tone:.5,tune:0});save();toast(sm.name+' hackad på '+TRACKS[i].name.toLowerCase());openSampleEditor(i)};ch.appendChild(b)}
@@ -229,7 +230,10 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
     [['level','nivå',0,1,v=>pct(v)],['tune','tune',-12,12,v=>(v>0?'+':'')+Math.round(v)],['decay','decay',0,1,v=>pct(v)],['tone','ton',0,1,v=>pct(v)],['pan','pan',-1,1,v=>Math.abs(v)<.03?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*100)],['echo','echo',0,1,v=>pct(v)],['space','space',0,1,v=>pct(v)]]
      .forEach(([k,label,min,max,fmt])=>{const kn=knob(kb,{label,min,max,def:DEF_P[t.id][k],color:t.hex,fmt,ml:'p.'+t.id+'.'+k,mll:label+' · '+t.name.toLowerCase(),get:()=>S.params[t.id][k],set:v=>{S.params[t.id][k]=v;applyTrack(i);save();renderSnd();renderDial()}});kn.style.setProperty('--kc',t.hex);
        kn.addEventListener('pointerup',()=>{if(k==='tune'||k==='decay'||k==='tone')$('#sedPlay').onclick()})})}
-  $('#sedChop').onclick=()=>{pushHist();if(chopOf(SE.tid)){delete S.chop[SE.tid];toast('chop av')}
+  $('#sedChop').onclick=()=>{
+    /* (v485) a new chop is made in the chop module (256zq), not on the drum track; a track that already has a chop (older projects, kits) can still turn it off here */
+    if(!chopOf(SE.tid)&&window.__chp&&SE.sm){const sm=SE.sm;close();__chp.load(sm);return}
+    pushHist();if(chopOf(SE.tid)){delete S.chop[SE.tid];toast('chop av')}
     else{const sm=SE.sm;S.chop[SE.tid]={sid:sm.id,cuts:chopAuto(sm,sm.kind==='loop'||sm.buf.duration>1.2?16:'slag')};SE.v0=0;SE.v1=D();toast('chop på · '+S.chop[SE.tid].cuts.length+' delar')}save()};
   /* (v383) hold: the pads play only while held (saved with the project, per track) */
   $('#sedHold').onclick=()=>{if(!S.chopHold||typeof S.chopHold!=='object')S.chopHold={};const id=SE.tid;if(S.chopHold[id])delete S.chopHold[id];else S.chopHold[id]=1;save();{const hb=$('#sedHold');hb.classList.toggle('on',!!S.chopHold[id]);hb.setAttribute('aria-pressed',S.chopHold[id]?'true':'false')}toast(S.chopHold[id]?'hold · the pads play while held':'one-shot · the pads play the whole part')};

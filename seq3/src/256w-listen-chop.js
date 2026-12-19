@@ -56,6 +56,8 @@
       const wav=TEX._wav(buf),ab=wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength),{pk,max}=peaksOf(buf),t=TRACKS[S0.i];
       const sm={id:uidS(),name:'rec '+new Date().toTimeString().slice(0,5),kind:'hit',bars:0,bpm:0,dur:buf.duration,pk,norm:Math.min(4,.89/(max||1)),mime:'audio/wav',asset:null,t:Date.now(),buf,size:ab.byteLength};
       SMP.set(sm.id,sm);try{await idbPut(Object.assign(smpRec(sm),{data:ab}))}catch(e){globalThis.__el&&globalThis.__el(e)}try{cloudPushSample(sm,ab,true)}catch(e){globalThis.__el&&globalThis.__el(e)}
+      /* (v485) the recording goes to the chop module (256zq) with its own cuts, not onto the drum track */
+      if(window.__chp){try{renderLib()}catch(e){globalThis.__el&&globalThis.__el(e)}await __chp.load(sm,cuts);return}
       assignHit(sm,S0.i);S.chop[t.id]={sid:sm.id,cuts};save();try{renderLib()}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}
       toast(cuts.length+' parts recorded into a chop')}
     catch(e){globalThis.__el&&globalThis.__el(e);toast('Listen: could not make the sample')}}

@@ -15,7 +15,8 @@
    - native engine (seq3.cpp Project::ChopMod, startChop, renderChop, rack kChopRack, meters x[104..105]): plays the steps
      itself; the page sends S.chp, _chpOn (mute + solo worked out here) and the sample (234c needIds). Pads in the app play
      through the engine's preview. See seq3/NATIVE.md.
-   - library: "chop" on a sound sends it here (147 chopBtn), unless the library was opened for a drum track.
+   - library: "chop" on a sound sends it here (147 chopBtn). (v485) every way to make a chop ends here: the library also when
+     it was opened for a drum track, the sample editor's chop button, Suno's chop and rec chop (load(sm, cuts) keeps its cuts).
    - a new idea (256zn) empties the module unless it is locked; the idea screen's undo brings it back.
    - mixer: one strip "chop" (level, pan, M, S, fx), shown when the module has a sound or effects. Studio: its own tab.
    - layouts: the card is one column of rows that wrap; pads and steps are grids that fit narrow (phone) and wide. ================= */
@@ -69,8 +70,8 @@
   function layout(){const c=cst(),sm=smp();if(!sm)return;const n=c.cuts.length,bars=sm.kind==='loop'?Math.max(1,sm.bars||1):0,tot=bars?bars*16:16;
     c.len=Math.min(64,tot);c.st=Array.from({length:64},blank);
     c.cuts.forEach((f,k)=>{const s=bars?Math.round(f*tot):Math.round(k*16/n);if(s>=0&&s<c.len&&c.st[s].p<0)c.st[s]={p:k,v:1,r:0,t:0}})}
-  async function load(sm){if(!sm)return;try{initAudio()}catch(e){log(e)}await ensureBuf(sm);if(!sm.buf){toast('Could not read the sound');return}
-    try{pushHist()}catch(e){log(e)}const c=cst();c.sid=sm.id;c.mode=sm.kind==='loop'||sm.buf.duration>1.2?'smart':'slag';c.cuts=cutsFor(sm,c.mode);c.mu=0;layout();SEL=0;EDIT=-1;
+  async function load(sm,cuts){if(!sm)return;try{initAudio()}catch(e){log(e)}await ensureBuf(sm);if(!sm.buf){toast('Could not read the sound');return}
+    try{pushHist()}catch(e){log(e)}const c=cst();c.sid=sm.id;c.mode=sm.kind==='loop'||sm.buf.duration>1.2?'smart':'slag';c.cuts=Array.isArray(cuts)&&cuts.length?cuts.slice(0,16).map(x=>+cl(x,0,1).toFixed(6)):cutsFor(sm,c.mode);c.mu=0;layout();SEL=0;EDIT=-1;
     done();toast(sm.name+' · '+c.cuts.length+' parts in the chop module');show()}
   function show(){try{if(typeof ARR!=='undefined'&&ARR.open){const b=document.querySelector('#daw .dw-tabs [data-tab="chop"]');if(b)b.click()}else if(card.offsetParent)card.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){log(e)}}
   function done(){try{bus();apply()}catch(e){log(e)}try{save()}catch(e){log(e)}paint(true)}
