@@ -1,3 +1,6 @@
+/* (v498) ".sed:has(#sedPads:not([hidden]))" is now the class .sed.sed-pon (set where the pads are shown, 147). The :has() form, with
+   "> *" after it, made the browser restyle the whole page whenever any text anywhere was replaced (measured: 45–80 ms a time against
+   under 1 ms) – it was what made the yellow master view stutter. :not(#sedOff) only keeps the old rule's weight. */
 /* ===== sample editor ===== */
 .sed{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(8,8,10,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .sed[hidden]{display:none}
@@ -89,22 +92,22 @@ body.look-dots .sed-wave,body.look-dots .sed-ov{background:#17181A;box-shadow:in
 .sed .sed-in{padding-top:12px}
 /* (v377) chopped: the pads get the room. The wave is lower, the knobs are a compact row, choke and gain share one line,
    and the pads fill what is left (two rows of 8 on a wide screen, four of 4 on a phone) */
-.sed:has(#sedPads:not([hidden])) .sed-in{gap:8px}
-.sed:has(#sedPads:not([hidden])) .sed-wave{flex:0 0 auto;height:clamp(110px,19vh,190px);min-height:110px}
-.sed:has(#sedPads:not([hidden])) .sed-ov{height:30px}
-.sed:has(#sedPads:not([hidden])) .sed-k{gap:4px;padding:6px 4px 2px}
-.sed:has(#sedPads:not([hidden])) .sed-k .knob{gap:2px}
-.sed:has(#sedPads:not([hidden])) .sed-k .knob .face{width:30px}
-.sed:has(#sedPads:not([hidden])) .sed-k .kl,.sed:has(#sedPads:not([hidden])) .sed-k .kv{font-size:9px}
-.sed:has(#sedPads:not([hidden])) .sed-b{height:34px}
-.sed:has(#sedPads:not([hidden])) .sed-pads{max-width:none;width:100%;flex:1 1 auto;min-height:150px;align-content:stretch;grid-auto-rows:1fr}
-.sed:has(#sedPads:not([hidden])) .sed-pad{height:auto!important;min-height:64px;aspect-ratio:auto}
-.sed:has(#sedPads:not([hidden])) .sed-ckb,.sed:has(#sedPads:not([hidden])) .sed-sl{flex-wrap:nowrap}
-@media (min-width:900px){.sed:has(#sedPads:not([hidden])) .sed-ckb{display:inline-flex;width:auto}
-  .sed:has(#sedPads:not([hidden])) .sed-in{display:grid;grid-template-columns:auto 1fr;grid-template-rows:repeat(6,auto) minmax(150px,1fr) auto;align-content:stretch}
-  .sed:has(#sedPads:not([hidden])) .sed-in>*{grid-column:1/-1}
-  .sed:has(#sedPads:not([hidden])) .sed-pads{grid-row:auto}
-  .sed:has(#sedPads:not([hidden])) .sed-ckb{grid-column:1}.sed:has(#sedPads:not([hidden])) .sed-sl{grid-column:2;margin-left:14px}
-  .sed:has(#sedPads:not([hidden])) .sed-bar:not(.sed-ckb):not(.sed-sl){grid-column:1}
-  .sed:has(#sedPads:not([hidden])) .sed-cbar{grid-column:2;margin-left:8px;padding-top:0;padding-bottom:0;align-self:stretch}
-  .sed:has(#sedPads:not([hidden])) .sed-wave{height:clamp(110px,17vh,180px)}}
+.sed.sed-pon:not(#sedOff) .sed-in{gap:8px}
+.sed.sed-pon:not(#sedOff) .sed-wave{flex:0 0 auto;height:clamp(110px,19vh,190px);min-height:110px}
+.sed.sed-pon:not(#sedOff) .sed-ov{height:30px}
+.sed.sed-pon:not(#sedOff) .sed-k{gap:4px;padding:6px 4px 2px}
+.sed.sed-pon:not(#sedOff) .sed-k .knob{gap:2px}
+.sed.sed-pon:not(#sedOff) .sed-k .knob .face{width:30px}
+.sed.sed-pon:not(#sedOff) .sed-k .kl,.sed.sed-pon:not(#sedOff) .sed-k .kv{font-size:9px}
+.sed.sed-pon:not(#sedOff) .sed-b{height:34px}
+.sed.sed-pon:not(#sedOff) .sed-pads{max-width:none;width:100%;flex:1 1 auto;min-height:150px;align-content:stretch;grid-auto-rows:1fr}
+.sed.sed-pon:not(#sedOff) .sed-pad{height:auto!important;min-height:64px;aspect-ratio:auto}
+.sed.sed-pon:not(#sedOff) .sed-ckb,.sed.sed-pon:not(#sedOff) .sed-sl{flex-wrap:nowrap}
+@media (min-width:900px){.sed.sed-pon:not(#sedOff) .sed-ckb{display:inline-flex;width:auto}
+  .sed.sed-pon:not(#sedOff) .sed-in{display:grid;grid-template-columns:auto 1fr;grid-template-rows:repeat(6,auto) minmax(150px,1fr) auto;align-content:stretch}
+  .sed.sed-pon:not(#sedOff) .sed-in>*{grid-column:1/-1}
+  .sed.sed-pon:not(#sedOff) .sed-pads{grid-row:auto}
+  .sed.sed-pon:not(#sedOff) .sed-ckb{grid-column:1}.sed.sed-pon:not(#sedOff) .sed-sl{grid-column:2;margin-left:14px}
+  .sed.sed-pon:not(#sedOff) .sed-bar:not(.sed-ckb):not(.sed-sl){grid-column:1}
+  .sed.sed-pon:not(#sedOff) .sed-cbar{grid-column:2;margin-left:8px;padding-top:0;padding-bottom:0;align-self:stretch}
+  .sed.sed-pon:not(#sedOff) .sed-wave{height:clamp(110px,17vh,180px)}}
