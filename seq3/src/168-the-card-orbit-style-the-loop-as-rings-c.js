@@ -231,7 +231,11 @@
       rows.map(r=>`<button class="ob-lr${r.on?'':' sx-loff'}" data-ll="${r.k}" style="--tc:${r.col}" title="Turn the layer on / off"><i></i><b>${LNAME[r.k]}<small>${esc(r.snd)}</small></b><span class="ob-ls" style="--n:64">${r.cells.map(v=>`<u class="${v}"></u>`).join('')}</span><em>${r.n}</em></button>`).join('')}
   try{const st=document.createElement('style');st.textContent=`
 .sx-list{display:none}
-.card.stx.sx-wide .sx-wrap{grid-template-columns:minmax(260px,440px) minmax(0,1fr) 190px;gap:28px}
+/* (v492) the list's column is never narrower than the list itself (it used to be squeezed to what the ring left over and
+   then ran in over the controls on the right); the ring takes what is left, and the list only shows from a card width
+   where the ring still has a good size. */
+.card.stx.sx-wide .sx-wrap{grid-template-columns:minmax(260px,440px) minmax(410px,1fr) 190px;gap:28px}
+.card.stx.sx-wide .sx-list{overflow:hidden}
 .card.stx.sx-wide .sx-list{display:flex;flex-direction:column;gap:2px;order:1;min-width:0;align-self:center}
 .card.stx.sx-wide .sx-side{order:2}
 .sx-list .ob-lh,.sx-list .ob-lr{grid-template-columns:10px minmax(96px,.8fr) minmax(200px,3.2fr) 34px}
@@ -239,7 +243,7 @@
 .sx-list .ob-ls{gap:1px}.sx-list .ob-ls u:nth-child(16n+1):not(:first-child){margin-left:4px}.sx-list .ob-ls u.k{background:color-mix(in srgb,var(--tc) 34%,transparent)}
 .sx-list .sx-loff{opacity:.42}.sx-list .sx-lc{cursor:default}.sx-list .sx-lc:hover{background:none}
 .sx-lch{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px}.sx-lch u{text-decoration:none;font:500 10px var(--f-mono);color:rgba(232,230,220,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:1px;box-shadow:inset 1px 0 0 rgba(232,230,220,.18);padding:2px 0 2px 6px}`;document.head.appendChild(st);
-    if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=900&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('sx-wide')){card.classList.toggle('sx-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
+    if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=1080&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('sx-wide')){card.classList.toggle('sx-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
     box.addEventListener('click',e=>{const r=e.target.closest('.sx-list [data-ll]');if(!r)return;const b=box.querySelector('.sx-lay [data-l="'+r.dataset.ll+'"]');if(b)b.click()})}catch(e){globalThis.__el&&globalThis.__el(e)}
   function paint(re,keep){try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}const P=stx();
     smpRows.forEach(row=>{const k=+row.dataset.s,Q=P.smp[k],sm=Q.id==='kit:vox'?{name:'röster · inbyggda'}:Q.id&&typeof SMP!=='undefined'?SMP.get(Q.id):null;row.classList.toggle('on',!!(Q.on&&sm));

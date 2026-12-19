@@ -458,7 +458,7 @@
         if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=SI?0:cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur&&!SI?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?(SI?1.15:1.35):1.12)+(SI?2:2.6),0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=SI?1:1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
-  try{if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=900&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('dk-wide')){card.classList.toggle('dk-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
+  try{if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=980&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('dk-wide')){card.classList.toggle('dk-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
     card.addEventListener('click',e=>{const r=e.target.closest('.ob-lr');if(r){try{initAudio()}catch(er){globalThis.__el&&globalThis.__el(er)}selSound(+r.dataset.c);audition(+r.dataset.c)}})}catch(e){globalThis.__el&&globalThis.__el(e)}
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
   (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==orbKey())))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
@@ -587,7 +587,8 @@
 .card.dunk .dkb[data-v="c"] .ob-edit,.card.dunk .dkb[data-v="e"] .ob-circ{display:none}
 .ob-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .ob-list{display:none}
-.card.dunk.dk-wide .orb-wrap{grid-template-columns:minmax(260px,420px) minmax(0,1fr) 150px;gap:28px}
+.card.dunk.dk-wide .orb-wrap{grid-template-columns:minmax(260px,420px) minmax(360px,1fr) 150px;gap:28px}   /* (v492) the list's column keeps the list's own width, see 168 */
+.card.dunk.dk-wide .ob-list{overflow:hidden}
 .card.dunk.dk-wide .ob-list{display:flex;flex-direction:column;gap:2px;order:1;min-width:0;align-self:center}
 .card.dunk.dk-wide .orb-side{order:2}
 .ob-lh,.ob-lr{display:grid;grid-template-columns:10px minmax(70px,.9fr) minmax(120px,2.4fr) 46px 30px;align-items:center;gap:12px;padding:0 10px;font:500 10px var(--f-mono);letter-spacing:.04em;text-align:left}

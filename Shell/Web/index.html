@@ -3006,7 +3006,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v491</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v492</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -9111,7 +9111,11 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
       rows.map(r=>`<button class="ob-lr${r.on?'':' sx-loff'}" data-ll="${r.k}" style="--tc:${r.col}" title="Turn the layer on / off"><i></i><b>${LNAME[r.k]}<small>${esc(r.snd)}</small></b><span class="ob-ls" style="--n:64">${r.cells.map(v=>`<u class="${v}"></u>`).join('')}</span><em>${r.n}</em></button>`).join('')}
   try{const st=document.createElement('style');st.textContent=`
 .sx-list{display:none}
-.card.stx.sx-wide .sx-wrap{grid-template-columns:minmax(260px,440px) minmax(0,1fr) 190px;gap:28px}
+/* (v492) the list's column is never narrower than the list itself (it used to be squeezed to what the ring left over and
+   then ran in over the controls on the right); the ring takes what is left, and the list only shows from a card width
+   where the ring still has a good size. */
+.card.stx.sx-wide .sx-wrap{grid-template-columns:minmax(260px,440px) minmax(410px,1fr) 190px;gap:28px}
+.card.stx.sx-wide .sx-list{overflow:hidden}
 .card.stx.sx-wide .sx-list{display:flex;flex-direction:column;gap:2px;order:1;min-width:0;align-self:center}
 .card.stx.sx-wide .sx-side{order:2}
 .sx-list .ob-lh,.sx-list .ob-lr{grid-template-columns:10px minmax(96px,.8fr) minmax(200px,3.2fr) 34px}
@@ -9119,7 +9123,7 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
 .sx-list .ob-ls{gap:1px}.sx-list .ob-ls u:nth-child(16n+1):not(:first-child){margin-left:4px}.sx-list .ob-ls u.k{background:color-mix(in srgb,var(--tc) 34%,transparent)}
 .sx-list .sx-loff{opacity:.42}.sx-list .sx-lc{cursor:default}.sx-list .sx-lc:hover{background:none}
 .sx-lch{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px}.sx-lch u{text-decoration:none;font:500 10px var(--f-mono);color:rgba(232,230,220,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:1px;box-shadow:inset 1px 0 0 rgba(232,230,220,.18);padding:2px 0 2px 6px}`;document.head.appendChild(st);
-    if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=900&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('sx-wide')){card.classList.toggle('sx-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
+    if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=1080&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('sx-wide')){card.classList.toggle('sx-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
     box.addEventListener('click',e=>{const r=e.target.closest('.sx-list [data-ll]');if(!r)return;const b=box.querySelector('.sx-lay [data-l="'+r.dataset.ll+'"]');if(b)b.click()})}catch(e){globalThis.__el&&globalThis.__el(e)}
   function paint(re,keep){try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}const P=stx();
     smpRows.forEach(row=>{const k=+row.dataset.s,Q=P.smp[k],sm=Q.id==='kit:vox'?{name:'röster · inbyggda'}:Q.id&&typeof SMP!=='undefined'?SMP.get(Q.id):null;row.classList.toggle('on',!!(Q.on&&sm));
@@ -12091,7 +12095,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v491</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v492</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16251,7 +16255,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
         if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=SI?0:cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur&&!SI?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?(SI?1.15:1.35):1.12)+(SI?2:2.6),0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=SI?1:1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
-  try{if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=900&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('dk-wide')){card.classList.toggle('dk-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
+  try{if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=980&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('dk-wide')){card.classList.toggle('dk-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
     card.addEventListener('click',e=>{const r=e.target.closest('.ob-lr');if(r){try{initAudio()}catch(er){globalThis.__el&&globalThis.__el(er)}selSound(+r.dataset.c);audition(+r.dataset.c)}})}catch(e){globalThis.__el&&globalThis.__el(e)}
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
   (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==orbKey())))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
@@ -16380,7 +16384,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 .card.dunk .dkb[data-v="c"] .ob-edit,.card.dunk .dkb[data-v="e"] .ob-circ{display:none}
 .ob-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .ob-list{display:none}
-.card.dunk.dk-wide .orb-wrap{grid-template-columns:minmax(260px,420px) minmax(0,1fr) 150px;gap:28px}
+.card.dunk.dk-wide .orb-wrap{grid-template-columns:minmax(260px,420px) minmax(360px,1fr) 150px;gap:28px}   /* (v492) the list's column keeps the list's own width, see 168 */
+.card.dunk.dk-wide .ob-list{overflow:hidden}
 .card.dunk.dk-wide .ob-list{display:flex;flex-direction:column;gap:2px;order:1;min-width:0;align-self:center}
 .card.dunk.dk-wide .orb-side{order:2}
 .ob-lh,.ob-lr{display:grid;grid-template-columns:10px minmax(70px,.9fr) minmax(120px,2.4fr) 46px 30px;align-items:center;gap:12px;padding:0 10px;font:500 10px var(--f-mono);letter-spacing:.04em;text-align:left}
