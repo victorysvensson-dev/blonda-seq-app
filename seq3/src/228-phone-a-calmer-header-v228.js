@@ -7,13 +7,13 @@
 (()=>{
   const dd=document.getElementById('dockD'),top=document.querySelector('header.top');if(!dd||!top)return;
   const $i=id=>document.getElementById(id);
-  const ROWS=[['verktyg',()=>[top.querySelector('.ux'),$i('duoBtn'),$i('dawBtn'),$i('libBtn')]],
+  const ROWS=[['verktyg',()=>[top.querySelector('.ux'),$i('duoBtn'),$i('deepBtn')/* (v495) deep idea, made later by 256zr which then calls __hdrRefresh */,$i('dawBtn'),$i('libBtn')]],
               ['mönster',()=>[top.querySelector('.patseg'),$i('copyPat')]],
               ['mer',()=>[$i('setBtn'),$i('prevBtn'),$i('motBtn'),top.querySelector('.hx-lang')]]];
   /* (v241) phone on its side: A–D, idea, studio, swing and bpm stay in the row; undo, lib, copy and the rest go to the
      menu, so nothing in the row is cut off. A narrow tablet held upright moves only the swing (topbar.js sets .tb-s). */
-  const LAND=[()=>[top.querySelector('.ux'),$i('libBtn'),$i('copyPat')],()=>[],ROWS[2][1]];
-  const CLOSE=['duoBtn','dawBtn','libBtn','setBtn','motBtn'];
+  const LAND=[()=>[top.querySelector('.ux'),$i('deepBtn'),$i('libBtn'),$i('copyPat')],()=>[],ROWS[2][1]];
+  const CLOSE=['duoBtn','deepBtn','dawBtn','libBtn','setBtn','motBtn'];
   const box=document.createElement('div');box.className='mm-tools';box.hidden=true;
   box.innerHTML=ROWS.map(([l],k)=>`<div class="dk-lab">${l}</div><div class="dk-row" data-r="${k}"></div>`).join('')+
     '<div class="dk-lab">swing</div><div class="dk-row mm-sw"><button data-s="-1" aria-label="Mindre swing">−</button><b class="mm-swv"></b><button data-s="1" aria-label="Mer swing">+</button><button data-s="0" class="mm-swr">rak</button></div>';
@@ -43,7 +43,7 @@
     const sw=want==='p'||want==='s';box.querySelector('.mm-sw').hidden=!sw;box.querySelector('.mm-sw').previousElementSibling.hidden=!sw;
     box.hidden=!want;document.body.classList.toggle('mhdr',want==='p');paint()}
   new MutationObserver(mode).observe(document.body,{attributes:true,attributeFilter:['class']});
-  new MutationObserver(mode).observe(top,{attributes:true,attributeFilter:['class']});addEventListener('resize',mode);mode();
+  new MutationObserver(mode).observe(top,{attributes:true,attributeFilter:['class']});addEventListener('resize',mode);mode();window.__hdrRefresh=()=>{cur='~';mode()};
   const css=document.createElement('style');css.textContent=`
 /* the header: one row – logo, menu, tempo */
 body.mhdr .top.top{grid-template-areas:"brand menu bpm"!important;grid-template-rows:auto!important;row-gap:0!important}

@@ -294,7 +294,7 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
     if(pkl.length&&VIS.cur){let fs=Math.max(8,Math.round(Rr*.048));small(fs);c.fillStyle='rgba(236,232,220,.6)';c.fillText(VIS.cur.name,o,o+Rr*.2)}
     c.globalAlpha=1}
   /* ---- (v493) DEEP IDEA FROM THE MENU: the whole program thinks ----
-     A button in the ☰ menu makes a new idea and looks for its sounds the deep way without opening the idea screen. While
+     A button in the top row (v495; it was in the ☰ menu in v493–494) makes a new idea and looks for its sounds the deep way without opening the idea screen. While
      it looks, the same picture as in idea is drawn in the middle of the screen, over the whole app: the app dims, every
      card on screen gets a light running round its edge, a band sweeps down the screen, and the ring in the middle shows
      the search (the sweep, a comet per layer, a dot per measured sound, the winners' names). A tap anywhere stops the
@@ -333,13 +333,15 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
     try{window.duoAct('idea')}catch(e){log(e);return false}
     APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;alast=0;appStart();
     HOLD=true;try{if(playing)stop()}catch(e){log(e)}setTimeout(()=>{if(HOLD)go('idea')},30);return true}
-  /* the button: in the ☰ menu's row of settings (beside settings / preview / motions); in the top row if there is no such row */
+  /* the button: (v495) in the top row, right after "idea" – one press from anywhere. On a phone the calmer header (228)
+     moves it into the menu with idea, studio and lib, as it does with those. */
   try{const b=document.createElement('button');b.id='deepBtn';b.setAttribute('data-noi18n','');b.title='Deep idea: a new idea whose sounds are searched for first – watch the app think';
-    const ref=document.getElementById('setBtn');b.className=ref?ref.className:'hx-b';
-    b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="3.1"/><circle cx="12.4" cy="3.6" r="1.3" fill="currentColor" stroke="none"/></svg><span class="tb-lab">deep idea</span>';
-    b.addEventListener('click',()=>{try{const m=document.querySelector('.mmenu');if(m&&!m.hidden&&window.__menu)__menu.close()}catch(e){log(e)}setTimeout(()=>{if(!appRun())try{toast(window.__duo&&__duo.open?'deep idea · use the idea screen\'s own button here':'deep idea · already looking')}catch(e){log(e)}},60)});
-    const place=()=>{const row=document.querySelector('.mmenu .dock-set .dk-row');if(row){if(b.parentNode!==row)row.appendChild(b);return true}return false};
-    if(!place()){const hx=document.querySelector('header .hx');if(hx)hx.prepend(b);setTimeout(place,1500)}}catch(e){log(e)}
+    const duo=document.getElementById('duoBtn'),hx=document.querySelector('header .hx')||document.querySelector('.hx');b.className=duo?duo.className:'gbtn duo-btn';
+    b.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="3.1"/><circle cx="12.4" cy="3.6" r="1.3" fill="currentColor" stroke="none"/></svg><span>deep</span>';
+    b.addEventListener('click',()=>{setTimeout(()=>{if(!appRun())try{toast(window.__duo&&__duo.open?'deep idea · use the idea screen\'s own button here':'deep idea · already looking')}catch(e){log(e)}},60)});
+    if(duo&&duo.parentNode)duo.parentNode.insertBefore(b,duo.nextSibling);else if(hx)hx.prepend(b);
+    {const st=document.createElement('style');st.textContent='@media (max-width:800px){body.topbar header.top #deepBtn span{display:none}}';document.head.appendChild(st)}   /* a narrow tablet held upright: the mark alone, so the top stays two rows */
+    try{window.__hdrRefresh&&__hdrRefresh();dispatchEvent(new Event('resize'))}catch(e){log(e)}}catch(e){log(e)}
   if(!mount()){const mo=new MutationObserver(()=>{if(mount())mo.disconnect()});mo.observe(document.body,{childList:true,subtree:true})}
   window.__ideaDeep={get on(){return deep},set:v=>{deep=!!v;try{localStorage.setItem(LS,deep?'1':'0')}catch(_){}const w=document.querySelector('.duo .d-mode');if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.dm==='1')===deep))},
     app:appRun,want:WANT,search:k=>{const g=GEN+1;return search(k||'idea').finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})},stop:halt,busy:()=>!!RUN||HOLD,held:()=>HOLD,vis:VIS,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w,o)=>ownRender(stx(),l,s,w|0,o),free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
