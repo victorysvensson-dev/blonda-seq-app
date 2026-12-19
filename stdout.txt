@@ -1,0 +1,162 @@
+2026-12-19 19:23:06.265 STUDIO[7335:23705] This NSLayoutConstraint is being configured with a constant that exceeds internal limits.  A smaller value will be substituted, but this problem should be fixed. Break on BOOL _NSLayoutConstraintNumberExceedsLimit(void) to debug.  This will be logged only once.  This may break in the future.
+2026-12-19 19:23:31.627 STUDIO[7335:23705] SEQ3 MIDI: client ok after 777 ms (try 1)
+STUDIO-SELFTEST-BEGIN
+{
+  "allOK" : false,
+  "arrOK" : true,
+  "brain" : {
+    "bpm" : 117,
+    "chords" : [
+      "Em9",
+      "Dadd9",
+      "Cmaj9",
+      "B7sus4"
+    ],
+    "msg" : "new idea · style company · em · 117 bpm · orbit",
+    "notes" : [
+      26,
+      0
+    ],
+    "ok" : true
+  },
+  "brainCtl" : {
+    "ctl" : [
+      "root tone F",
+      "mode scale minor",
+      "prog chord company",
+      "rn rhythm own",
+      "snd sound rhodes",
+      "vc mode dense",
+      "arp top melody",
+      "form form alive"
+    ],
+    "fx" : 9,
+    "ok" : true,
+    "root" : [
+      4,
+      5
+    ]
+  },
+  "brainDiag" : {
+    "bpm" : 118,
+    "href" : "studioseq3:\/\/page\/index.html",
+    "kit" : "Izerak Gongonsa",
+    "ls" : 45048,
+    "mem" : true,
+    "memHas" : true
+  },
+  "brainKit" : [
+    "Izerak Gongonsa",
+    "Izerak Gongonsa"
+  ],
+  "brainKitBtn" : {
+    "changed" : true,
+    "msg" : "new kit · kick soft soft · snare blonda · clap 808 808 · tick tick …",
+    "ok" : true
+  },
+  "brainOK" : false,
+  "export" : {
+    "err" : "",
+    "stems" : 11,
+    "zipBytes" : 9506010
+  },
+  "exportOK" : true,
+  "fx" : {
+    "cats" : 7,
+    "defs" : 30
+  },
+  "fxOK" : true,
+  "gen" : {
+    "bass" : 5,
+    "genre" : "minimal",
+    "key" : "Fm",
+    "kicks" : 4,
+    "lead" : 5
+  },
+  "genOK" : true,
+  "layout" : [
+    "FlippedView {{0, 0}, {1024, 584}} hidden=false",
+    "TransportBar {{0, 584}, {1024, 64}} hidden=false",
+    "window {{0, 0}, {1024, 674}}"
+  ],
+  "layoutOK" : true,
+  "loopsOK" : true,
+  "metaOK" : true,
+  "midiBytes" : 2455,
+  "missingAfterPlay" : [
+
+  ],
+  "mixOK" : true,
+  "modOK" : true,
+  "orbit" : {
+    "hits" : 31,
+    "kit" : "Quiize Facre",
+    "styles" : 11,
+    "voices" : 8
+  },
+  "orbitOK" : true,
+  "packFound" : true,
+  "packOK" : true,
+  "packs" : {
+    "items" : 233,
+    "kickHits" : 21,
+    "scanning" : false
+  },
+  "packsOK" : true,
+  "play" : {
+    "bars" : [
+      0,
+      1
+    ],
+    "load" : 0.48560038885754991,
+    "peak" : 0.62358047336907085,
+    "steps" : 16
+  },
+  "playOK" : true,
+  "roll" : {
+    "added" : 5,
+    "before" : 4,
+    "cell3" : 1,
+    "redone" : 5,
+    "undone" : 4
+  },
+  "rollOK" : true,
+  "sampleRate" : 48000,
+  "saveOK" : true,
+  "seq3" : {
+    "native" : true,
+    "ready" : true
+  },
+  "seq3OK" : true,
+  "seq3page" : "{\"w\":1024,\"h\":645,\"body\":\"touch-off look-studio topbar\",\"cards\":2,\"start\":true,\"errs\":[],\"vis\":\"visible\",\"ver\":\"v500\"}",
+  "song" : {
+    "bars" : 64,
+    "bpm" : 126,
+    "chords" : [
+      "Fm",
+      "Fm",
+      "Fm",
+      "D#"
+    ],
+    "sections" : 8
+  },
+  "songMaker" : {
+    "bars" : 84,
+    "fills" : 3,
+    "turns" : 3
+  },
+  "songMakerOK" : true,
+  "songOK" : true,
+  "songUndoOK" : true,
+  "specs" : {
+    "engines" : 15,
+    "order" : 13
+  },
+  "specsOK" : true,
+  "stepOK" : true,
+  "tracksVisible" : 14,
+  "transportLit" : 1384,
+  "transportLitScreen" : 1140,
+  "version" : "studio · v40"
+}
+STUDIO-SELFTEST-END
