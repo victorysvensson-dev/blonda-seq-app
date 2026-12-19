@@ -1,0 +1,136 @@
+ipad run 1:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v501
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  info: the app's recorder for a second: {'err': '', 'frames': 57600, 'ok': True, 'sr': 48000}, the page's sound afterwards: running
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  ok   native audio: the C++ engine starts ({'export': True, 'exportMs': 1065, 'meterPeak': 0.7507, 'pad': 0.399688720179525, 'padRose': True, 'play': 0.5794699654032693, 'playing': True, 'playMs': 201, 'st': {'et': 4.384, 'load': 0.17144236155121234, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.26})
+  ok   native audio: a pad is heard from the C++ engine (peak 0.399688720179525)
+  ok   native audio: the sequencer plays in the C++ engine (peak 0.5794699654032693)
+  ok   native audio: the page's meters read the engine (peak 0.7507)
+  ok   native audio: export renders a zip in the engine (True, 1296562 bytes, 1065 ms)
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 16 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 1659 ms (try 1)']
+  info: ipad iPadOS 18.5 1032x1376 body='look-studio topbar' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+ipad run 2:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v501
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  info: the app's recorder for a second: {'err': '', 'frames': 52800, 'ok': True, 'sr': 48000}, the page's sound afterwards: running
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  ok   native audio: the C++ engine starts ({'export': True, 'exportMs': 1056, 'meterPeak': 0.6162, 'pad': 0.576051193539267, 'padRose': True, 'play': 0.39582002832347174, 'playing': True, 'playMs': 201, 'st': {'et': 3.424, 'load': 0.16162106341160623, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.26})
+  ok   native audio: a pad is heard from the C++ engine (peak 0.576051193539267)
+  ok   native audio: the sequencer plays in the C++ engine (peak 0.39582002832347174)
+  ok   native audio: the page's meters read the engine (peak 0.6162)
+  ok   native audio: export renders a zip in the engine (True, 1296562 bytes, 1056 ms)
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 29 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 843 ms (try 1)']
+  ok   saved data survived a restart
+  info: ipad iPadOS 18.5 1032x1376 body='look-studio topbar' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+iphone run 1:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v501
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  info: the app's recorder for a second: {'err': '', 'frames': 57600, 'ok': True, 'sr': 48000}, the page's sound afterwards: running
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  ok   native audio: the C++ engine starts ({'export': True, 'exportMs': 993, 'meterPeak': 0.7627, 'pad': 0.4247940484424753, 'padRose': True, 'play': 0.6202801553613844, 'playing': True, 'playMs': 203, 'st': {'et': 3.4133333333333336, 'load': 0.19491184010635756, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.16})
+  ok   native audio: a pad is heard from the C++ engine (peak 0.4247940484424753)
+  ok   native audio: the sequencer plays in the C++ engine (peak 0.6202801553613844)
+  ok   native audio: the page's meters read the engine (peak 0.7627)
+  ok   native audio: export renders a zip in the engine (True, 1296562 bytes, 993 ms)
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 331 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 976 ms (try 1)']
+  info: iphone iOS 18.5 402x874 body='mob look-studio mhdr' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+iphone run 2:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v501
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  info: the app's recorder for a second: {'err': '', 'frames': 57600, 'ok': True, 'sr': 48000}, the page's sound afterwards: running
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  ok   native audio: the C++ engine starts ({'export': True, 'exportMs': 932, 'meterPeak': 0.8011, 'pad': 0.7349997758865356, 'padRose': True, 'play': 0.36205786842654386, 'playing': True, 'playMs': 401, 'st': {'et': 3.648, 'load': 0.1579707666305479, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.23})
+  ok   native audio: a pad is heard from the C++ engine (peak 0.7349997758865356)
+  ok   native audio: the sequencer plays in the C++ engine (peak 0.36205786842654386)
+  ok   native audio: the page's meters read the engine (peak 0.8011)
+  ok   native audio: export renders a zip in the engine (True, 1296562 bytes, 932 ms)
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 16 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 1565 ms (try 1)']
+  ok   saved data survived a restart
+  info: iphone iOS 18.5 402x874 body='look-studio mob mhdr' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+
+ALL OK

@@ -1,0 +1,115 @@
+{
+  "audio" : {
+    "sr" : 48000,
+    "state" : "suspended",
+    "worklet" : true,
+    "workletOk" : true
+  },
+  "audioInApi" : true,
+  "body" : "mob look-studio mhdr",
+  "errors" : [
+
+  ],
+  "exportBytes" : 1296562,
+  "height" : 874,
+  "idb" : true,
+  "idbMs" : 331,
+  "importPipe" : [
+    "b-kick-context.wav:92104",
+    "b-kick-cross.wav:37576"
+  ],
+  "lang" : "en",
+  "lastStep" : "report",
+  "ls" : true,
+  "lsPrev" : null,
+  "midiApi" : true,
+  "midiIn" : [
+    144,
+    60,
+    100
+  ],
+  "midiIns" : [
+    "BLONDA SEQ3 (virtual)",
+    "BLONDA TEST"
+  ],
+  "midiMs" : 0,
+  "midiNative" : [
+    "client ok after 976 ms (try 1)"
+  ],
+  "midiOutReceived" : [
+    [
+      144,
+      64,
+      90
+    ],
+    [
+      128,
+      64,
+      0
+    ]
+  ],
+  "midiOuts" : [
+    "BLONDA SEQ3 (virtual)",
+    "BLONDA TEST"
+  ],
+  "midiOutSent" : true,
+  "nativeAudio" : {
+    "export" : true,
+    "exportMs" : 993,
+    "meterPeak" : 0.76270000000000004,
+    "pad" : 0.42479404844247531,
+    "padRose" : true,
+    "play" : 0.62028015536138437,
+    "playing" : true,
+    "playMs" : 203,
+    "st" : {
+      "et" : 3.4133333333333336,
+      "load" : 0.19491184010635756,
+      "on" : true,
+      "peak" : 0,
+      "playing" : false,
+      "restarts" : 0,
+      "sr" : 48000,
+      "stage" : "project loaded",
+      "step" : -1,
+      "want" : ""
+    },
+    "waitEt" : 0.16
+  },
+  "noZoom" : true,
+  "origin" : "blonda:\/\/seq3",
+  "packDecoded" : true,
+  "packItems" : 233,
+  "pageAudio" : {
+    "base" : 3,
+    "out" : 0,
+    "sr" : 48000,
+    "state" : "running"
+  },
+  "pageAudioAfterRec" : "running",
+  "platform" : "iphone",
+  "project" : true,
+  "recBlock" : [
+    1,
+    -0.5
+  ],
+  "recLive" : {
+    "err" : "",
+    "frames" : 57600,
+    "ok" : true,
+    "sr" : 48000
+  },
+  "save" : true,
+  "saveBytes" : 17,
+  "secure" : true,
+  "started" : true,
+  "syncPill" : "local",
+  "system" : "iOS 18.5",
+  "title" : "BLONDA SEQ.3 Glass",
+  "ver" : "v501",
+  "webCrashes" : [
+
+  ],
+  "width" : 402,
+  "wkVia" : "data"
+}
