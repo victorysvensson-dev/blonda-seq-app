@@ -2,7 +2,11 @@
 const panes=$('#panes');
 const cards=()=>[...document.querySelectorAll('.card[data-card]')];
 function rects(){const m=new Map();cards().forEach(c=>{if(c.offsetParent)m.set(c,c.getBoundingClientRect())});return m}
-function flip(before,dragEl,dragOff){cards().forEach(c=>{const a=before.get(c);if(!a||!c.offsetParent)return;const b=c.getBoundingClientRect();
+/* (v490) the card that was dragged is never skipped here. It used to be when it was "not shown" at that moment – and a card
+   dragged a long way (from the right column to the far left on a wide screen) is exactly that: it sits in its new place
+   with the drag's offset still on it, which puts it outside the screen. Skipped, its offset was never taken back, so the
+   card stayed out there for good: it looked as if it had disappeared. end() also always sets its target to its own place. */
+function flip(before,dragEl,dragOff){cards().forEach(c=>{const a=before.get(c);if(!a||(c!==dragEl&&!c.offsetParent))return;const b=c.getBoundingClientRect();
   let dx=a.left-b.left,dy=a.top-b.top;if(c===dragEl){dx+=dragOff.x;dy+=dragOff.y}if(Math.abs(dx)+Math.abs(dy)<.5&&c!==dragEl)return;
   const s=spr(c);s.x=dx;s.y=dy;if(c!==dragEl){s.vx=0;s.vy=0}s.tx=0;s.ty=0})}
 function swap(a,b){const ma=document.createComment('');a.replaceWith(ma);b.replaceWith(a);ma.replaceWith(b)}
@@ -28,7 +32,7 @@ document.querySelectorAll('.grab').forEach(g=>{
     if(drop&&drop.ref){const sib=drop.after?drop.ref.nextElementSibling:drop.ref.previousElementSibling;if(sib===card)drop=null}showDrop(drop)});
   const end=e=>{if(!card)return;const s=spr(card);s.drag=false;s.ts=1;s.tr=0;card.classList.remove('dragging');showDrop(null);
     if(drop){const before=rects(),off={x:s.x,y:s.y};if(drop.empty)drop.pane.appendChild(card);else drop.ref[drop.after?'after':'before'](card);
-      s.x=0;s.y=0;flip(before,card,off);saveLayout();toast('Kort flyttat');setTimeout(()=>dispatchEvent(new Event('resize')),60)}
+      s.x=0;s.y=0;if(!before.has(card))before.set(card,card.getBoundingClientRect());flip(before,card,off);s.tx=0;s.ty=0;saveLayout();toast('Kort flyttat');setTimeout(()=>dispatchEvent(new Event('resize')),60)}
     else{s.tx=0;s.ty=0}
     drop=null;card=null};
   g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)});

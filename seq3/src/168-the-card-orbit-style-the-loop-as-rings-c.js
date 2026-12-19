@@ -8,7 +8,7 @@
     <div class="sx-side"><div class="sx-pre"><button data-pd="-1" aria-label="Förra förvalet">‹</button><button class="sx-pn" data-pl title="Alla förval"><small>förval</small><b></b></button><button data-pd="1" aria-label="Nästa förval">›</button></div>
       <button class="sx-tempo" data-pt title="Sätt låtens tempo till förvalets">tempo <b></b></button>
       <div class="sx-plist" hidden>${STX_PRE.map((r,i)=>`<button data-pi="${i}"><b>${r.nm}</b><small>${STX_NN[r.root]} ${r.mode} · ${r.bpm}</small></button>`).join('')}</div>${[['root','ton'],['mode','skala'],['prog','ackord'],['rn','rytm'],['snd','ljud'],['vc','läge'],['arp','topp'],['form','form']].map(([k,l])=>`<div class="sx-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${l} bakåt">−</button><b></b><button data-d="1" aria-label="${l} framåt">+</button></div>`).join('')}
-      <div class="sx-dice"><button data-x="ch">nya ackord</button><button data-x="all">slumpa allt</button></div><div class="sx-snap"><button data-h="u" title="Ångra (Starter)" aria-label="Ångra">↶</button><button data-h="r" title="Gör om (Starter)" aria-label="Gör om">↷</button>${[0,1,2,3].map(i=>`<button data-sn="${i}" title="Minne ${i+1}: tryck = spara / hämta · håll = spara över"><b>${i+1}</b><small></small></button>`).join('')}</div></div></div>
+      <div class="sx-dice"><button data-x="ch">nya ackord</button><button data-x="all">slumpa allt</button></div><div class="sx-snap"><button data-h="u" title="Ångra (Starter)" aria-label="Ångra">↶</button><button data-h="r" title="Gör om (Starter)" aria-label="Gör om">↷</button>${[0,1,2,3].map(i=>`<button data-sn="${i}" title="Minne ${i+1}: tryck = spara / hämta · håll = spara över"><b>${i+1}</b><small></small></button>`).join('')}</div></div><div class="sx-list"></div></div>
     <div class="sx-lay">${STX_LAY.map(([k,l,c])=>`<button data-l="${k}" style="--c:${c}"><i></i>${l}</button>`).join('')}<span class="sx-sp"></span><button class="sx-on" data-on>av</button><button class="sx-play" data-play>▶ spela</button></div>
     <div class="sx-fol"><button data-fol title="Synth-spåren i mönstren följer Starterns ackord">mönstren följer</button><button data-src title="Var ackorden kommer ifrån">ackord från <b></b></button><span class="sx-sp"></span><button data-mid title="Exportera MIDI: topp, ackord, sub, luft och mönstren">⤓ midi</button><button data-adv>avancerat</button></div>
     <div class="sx-smp">${[0,1].map(k=>`<div class="sx-sr" data-s="${k}"><button class="sx-son" data-so title="På/av – bågen i ringarna visar var den kommer"><i style="--c:${k?'#FF8A3D':'#F3EEDD'}"></i>${k?'ljud':'röst'}</button><button class="sx-sn" data-sp title="Välj ljud från biblioteket – eller släpp en fil här"><b>välj ljud…</b><small></small></button><button class="sx-sm" data-sm title="Klipp = bitar av rösten mellan ackorden · ett = hela ljudet på ackordet">klipp</button><button class="sx-so" data-oc="-1" aria-label="Oktav ner">−</button><span class="sx-oct">0</span><button class="sx-so" data-oc="1" aria-label="Oktav upp">+</button><div class="sx-k" data-sk="amt"><span class="r"></span><b></b><em>ofta</em></div><div class="sx-k" data-sk="lv"><span class="r"></span><b></b><em>nivå</em></div><div class="sx-k" data-sk="fx"><span class="r"></span><b></b><em>fx</em></div><div class="sx-pick" hidden></div></div>`).join('')}</div>
@@ -213,7 +213,35 @@
     if(lay==='klo')E.klo(t,ns[0],.9,d,0,false);else if(lay==='sub')E.sub(t,ns[0],d);else if(lay==='luft')E.luft(t,ns,d);else E.stab(t,ns,.9,d)}catch(e){globalThis.__el&&globalThis.__el(e)}}
   const paintK=()=>{box.querySelectorAll('.sx-knobs .sx-k').forEach(w=>w._pk&&w._pk())};
   let dirty=true;
-  function paint(re,keep){const P=stx();
+  /* (v490) a wide card (three or four columns on a big screen) left the ring alone in an empty row, as Orbit's did (v489).
+     The row is filled the same way: the chords of the four bars, then the four layers – colour, name, sound, what the
+     layer plays over the 64 steps (a start = full, a held note = faint) and how many notes. A tap on a layer's row turns
+     the layer on / off (it presses the layer's own button below). It only shows the Starter's plan; nothing new is saved.
+     The rows use Orbit's list styles (233b: .ob-lh / .ob-lr / .ob-ls). */
+  const LNAME={ack:'chord',klo:'top',sub:'sub',luft:'air'};let listKey='';
+  function paintList(){const el=box.querySelector('.sx-list');if(!el||!card.classList.contains('sx-wide'))return;const P=stx();let pl=null;try{pl=stxPlanCached()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!pl)return;
+    const rows=STX_LAY.map(([k,,col])=>{const cells=new Array(64).fill('');let n=0;
+      if(pl.arp&&pl.arp[k])pl.arp[k].all.forEach(a=>{const q=Math.floor(a.t);if(q>=0&&q<64){if(!cells[q])n++;cells[q]='h'}});
+      else for(let i=0;i<64;i++){const e=pl.steps[i]&&pl.steps[i][k];if(!e)continue;n++;cells[i]='h';for(let j=1;j<(e.l||1)&&i+j<64;j++)if(!cells[i+j])cells[i+j]='k'}
+      let snd='';try{snd=stxSndName(P.ls[k].snd)||''}catch(e){snd=''}return {k,col,cells,n,snd,on:!!P.lay[k]}});
+    const key=P.on+'|'+(pl.ch||[]).map(c=>c.name).join(',')+'|'+rows.map(r=>r.on+r.snd+r.cells.join('.')).join('|');if(key===listKey&&el.firstChild)return;listKey=key;
+    const esc=s=>String(s).replace(/[<&]/g,'');
+    el.innerHTML='<div class="ob-lh"><span></span><span>layer</span><span>bar 1 – 4</span><span>notes</span></div>'+
+      `<div class="ob-lr sx-lc"><i style="background:#E9C54A"></i><b>chords</b><span class="sx-lch" style="--n:${pl.ch.length}">${pl.ch.map(c=>`<u>${esc(c.name)}</u>`).join('')}</span><em>${pl.ch.length}</em></div>`+
+      rows.map(r=>`<button class="ob-lr${r.on?'':' sx-loff'}" data-ll="${r.k}" style="--tc:${r.col}" title="Turn the layer on / off"><i></i><b>${LNAME[r.k]}<small>${esc(r.snd)}</small></b><span class="ob-ls" style="--n:64">${r.cells.map(v=>`<u class="${v}"></u>`).join('')}</span><em>${r.n}</em></button>`).join('')}
+  try{const st=document.createElement('style');st.textContent=`
+.sx-list{display:none}
+.card.stx.sx-wide .sx-wrap{grid-template-columns:minmax(260px,440px) minmax(0,1fr) 190px;gap:28px}
+.card.stx.sx-wide .sx-list{display:flex;flex-direction:column;gap:2px;order:1;min-width:0;align-self:center}
+.card.stx.sx-wide .sx-side{order:2}
+.sx-list .ob-lh,.sx-list .ob-lr{grid-template-columns:10px minmax(96px,.8fr) minmax(200px,3.2fr) 34px}
+.sx-list .ob-lr{height:36px}.sx-list .ob-lr b{display:flex;flex-direction:column;gap:3px;line-height:1}.sx-list .ob-lr b small{font:400 8.5px var(--f-mono);letter-spacing:.06em;color:rgba(232,230,220,.42);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-list .ob-ls{gap:1px}.sx-list .ob-ls u:nth-child(16n+1):not(:first-child){margin-left:4px}.sx-list .ob-ls u.k{background:color-mix(in srgb,var(--tc) 34%,transparent)}
+.sx-list .sx-loff{opacity:.42}.sx-list .sx-lc{cursor:default}.sx-list .sx-lc:hover{background:none}
+.sx-lch{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px}.sx-lch u{text-decoration:none;font:500 10px var(--f-mono);color:rgba(232,230,220,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:1px;box-shadow:inset 1px 0 0 rgba(232,230,220,.18);padding:2px 0 2px 6px}`;document.head.appendChild(st);
+    if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=900&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('sx-wide')){card.classList.toggle('sx-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
+    box.addEventListener('click',e=>{const r=e.target.closest('.sx-list [data-ll]');if(!r)return;const b=box.querySelector('.sx-lay [data-l="'+r.dataset.ll+'"]');if(b)b.click()})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  function paint(re,keep){try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}const P=stx();
     smpRows.forEach(row=>{const k=+row.dataset.s,Q=P.smp[k],sm=Q.id==='kit:vox'?{name:'röster · inbyggda'}:Q.id&&typeof SMP!=='undefined'?SMP.get(Q.id):null;row.classList.toggle('on',!!(Q.on&&sm));
       row.querySelector('.sx-sn b').textContent=sm?sm.name:(Q.id?'laddar…':'välj ljud…');const D=Q.id&&STX.sb[Q.id];row.querySelector('.sx-sn small').textContent=sm?(D&&D.sl?(Q.mode==='ett'?'one-shot':D.sl.length+' bitar'):'laddar…'):'eller släpp en fil här';
       row.querySelector('[data-sm]').textContent=Q.mode==='ett'?'ett':'klipp';row.querySelectorAll('.sx-k').forEach(w=>w._pk&&w._pk());if(Q.id&&(!sm||!(STX.sb[Q.id]&&STX.sb[Q.id].sl&&STX.sb[Q.id].sl.length))&&!smpRows._t)smpRows._t=setTimeout(()=>{smpRows._t=0;paint()},700);row.querySelector('.sx-oct').textContent=(Q.oct>0?'+':'')+(Q.oct|0);if(Q.id)stxSmpLoad(Q.id)});{const R=STX_PRE[P.pre];box.querySelector('.sx-pn b').textContent=R?R.nm:'eget';const tb=box.querySelector('[data-pt]');tb.hidden=!R;if(R){tb.querySelector('b').textContent=R.bpm;tb.classList.toggle('on',Math.round(S.bpm)===R.bpm)}
