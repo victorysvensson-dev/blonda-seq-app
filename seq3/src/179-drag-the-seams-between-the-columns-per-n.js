@@ -18,6 +18,30 @@
     const up=()=>{h.classList.remove('drag');if(rail)rail.classList.remove('on');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);if(h._g){try{localStorage.setItem(KEY(n),JSON.stringify(h._g))}catch(_){globalThis.__el&&globalThis.__el(_)}}try{renderAll()}catch(_){globalThis.__el&&globalThis.__el(_)}};
     h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
   panes.addEventListener('dblclick',e=>{const h=e.target.closest('.panes>.hinge');if(!h||!panes.classList.contains('c3'))return;const n=vis().length;try{localStorage.removeItem(KEY(n))}catch(_){globalThis.__el&&globalThis.__el(_)}apply();dispatchEvent(new Event('resize'));toast('Kolumnerna lika breda igen')});
+  /* ---- (v496) right-click between the columns: "all columns equally wide" ----
+     Right-click (or hold a finger for half a second) on a seam or on the empty space around the cards: a small menu with one
+     choice that makes every column showing exactly as wide as the others. (Double-click on a seam is still "back to the
+     standard widths", which are not quite equal: the left column is a little narrower.)
+     Connections: with 3–4 columns it stores the same per-count widths a dragged seam stores (blonda.colw.N = all 1); with 2
+     columns it sets the split of piece 146 (seq3-split) to the middle. Per device, not in the project, so no undo and nothing
+     for the native engine. The menu borrows the long-press menu's look (.lpm, 256p). Cards keep their own right-click. */
+  const even=()=>{const ps=vis(),n=ps.length;if(n<2||innerWidth<720){toast('columns · stacked on this screen');return}
+    if(panes.classList.contains('c3')){try{localStorage.setItem(KEY(n),JSON.stringify(ps.map(()=>1)))}catch(_){globalThis.__el&&globalThis.__el(_)}apply()}
+    else{const w=panes.getBoundingClientRect().width||innerWidth,hw=(panes.querySelector(':scope>.hinge')||{getBoundingClientRect:()=>({width:26})}).getBoundingClientRect().width,v=+((w-hw)/2/w).toFixed(4);
+      try{localStorage.setItem('seq3-split',v)}catch(_){globalThis.__el&&globalThis.__el(_)}try{window.__split&&__split(v)}catch(_){globalThis.__el&&globalThis.__el(_)}}
+    dispatchEvent(new Event('resize'));try{renderAll()}catch(_){globalThis.__el&&globalThis.__el(_)}toast('columns · all equally wide')};
+  window.colsEven=even;
+  let cm=null;const cmClose=()=>{if(cm){cm.remove();cm=null}};
+  const cmOpen=(x,y)=>{cmClose();cm=document.createElement('div');cm.className='lpm';cm.setAttribute('data-noi18n','');cm.innerHTML='<div class="lpm-h"><i></i><b>columns</b></div><button type="button">all columns equally wide</button>';
+    document.body.appendChild(cm);const r=cm.getBoundingClientRect();cm.style.left=Math.round(Math.max(8,Math.min(x,innerWidth-r.width-8)))+'px';cm.style.top=Math.round(Math.max(8,Math.min(y,innerHeight-r.height-8)))+'px';
+    cm.querySelector('button').onclick=()=>{cmClose();even()}};
+  const between=t=>t&&t.closest&&panes.contains(t)&&!t.closest('.card,button,input,select,textarea,.srail')&&innerWidth>=720&&vis().length>1;
+  panes.addEventListener('contextmenu',e=>{if(!between(e.target))return;e.preventDefault();cmOpen(e.clientX,e.clientY)});
+  addEventListener('pointerdown',e=>{if(cm&&!cm.contains(e.target))cmClose()},true);addEventListener('keydown',e=>{if(e.key==='Escape')cmClose()});addEventListener('resize',cmClose);
+  /* touch: hold still for half a second */
+  {let t=0,x0=0,y0=0;const off=()=>{clearTimeout(t);t=0};
+    panes.addEventListener('pointerdown',e=>{off();if(e.pointerType==='mouse'||!between(e.target))return;x0=e.clientX;y0=e.clientY;t=setTimeout(()=>{t=0;cmOpen(x0,y0-10)},520)},true);
+    addEventListener('pointermove',e=>{if(t&&(Math.abs(e.clientX-x0)>8||Math.abs(e.clientY-y0)>8))off()},true);addEventListener('pointerup',off,true);addEventListener('pointercancel',off,true)}
   setTimeout(apply,80);{let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(apply,200)})}})();
 {const _ca=colsApply;colsApply=function(){_ca.apply(this,arguments);try{colsWidths()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
 
