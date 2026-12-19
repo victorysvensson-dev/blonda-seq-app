@@ -1,0 +1,59 @@
+mac run 1:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v501
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  info: native audio (C++ engine): {'export': True, 'exportMs': 1156, 'meterPeak': 0.747, 'pad': 0.31325338028285415, 'padRose': True, 'play': 0.4099705133380267, 'playing': True, 'playMs': 233, 'st': {'et': 2.5653333333333332, 'load': 0.20488929449117757, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.21}
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 30 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 657 ms (try 1)']
+  info: mac iPadOS 18.8 1024x656 body='touch-off look-studio topbar' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+mac run 2:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v501
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  info: native audio (C++ engine): {'export': True, 'exportMs': 1054, 'meterPeak': 0.7627, 'pad': 0.399688720179525, 'padRose': True, 'play': 0.5133254037515357, 'playing': True, 'playMs': 201, 'st': {'et': 2.7893333333333334, 'load': 0.1932390308416378, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.2}
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 13 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 624 ms (try 1)']
+  ok   saved data survived a restart
+  info: mac iPadOS 18.8 1024x653 body='look-studio touch-off topbar' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+
+ALL OK
