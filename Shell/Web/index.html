@@ -3009,7 +3009,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v504</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v505</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3179,6 +3179,10 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
       <div class="card mixer in-mix" data-card="mixer">
         <div class="cap"><span class="t">Mixer · <b id="mixRead">10 kanaler</b></span><button class="grab" aria-label="Dra kortet"></button></div>
         <div class="mx-wrap"><div class="mx" id="mx"></div></div>
+      </div>
+      <div class="card plug in-seq in-live in-mix" data-card="plug">
+        <div class="cap"><span class="t">plug · <b>modules</b></span><button class="grab" aria-label="Dra kortet"></button></div>
+        <div class="plg" id="plgBody"></div>
       </div>
       <div class="card plugs in-mix" data-card="plugins">
         <div class="cap"><span class="t">plugins · <b>master</b></span><button class="grab" aria-label="Dra kortet"></button></div>
@@ -5498,7 +5502,7 @@ $('#sinsX').onclick=closeInsp;$('#sinsScrim').onclick=closeInsp;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sins)closeInsp()});
 
 /* ---------------- project library ---------------- */
-const PKEYS=['nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
+const PKEYS=['plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
 const LIBK=KEY+'-lib',CURK=KEY+'-cur';
 const pjData=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))};
 const pjId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -12226,7 +12230,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v504</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v505</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16729,7 +16733,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   function loopNat(L,k){LPS.want[k]=null;try{if(!L||!L.sid||typeof loopBuf!=='function')return null;const sm=SMP.get(L.sid);if(!sm||!sm.buf)return null;
     const lb=loopBuf(L,sm);if(!lb)return null;const [buf,rate]=lb;if(buf===sm.buf)return {_rate:rate};
     const key=L.sid+'|'+S.bpm+'|'+(L.tr||0)+'|'+K.st.sr;LPS.want[k]={key,buf};return LPS.sent[k]===key?{_rate:rate,_sb:'lpst:'+k,_sbk:key}:null}catch(e){globalThis.__el&&globalThis.__el(e);return null}}
-  const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+  const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});delete o.plug;   /* (v505) the PLUG slots are the page's own */
     try{if(window.__nfx&&__nfx.any())o.roll=__nfx.all()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v491) note tools (256zt): the engine gets the notes as they play, its own code is unchanged */
     if(Array.isArray(S.loops))o.loops=S.loops.map((L,k)=>{const x=loopNat(L,k);return x?Object.assign({},L,x):L});
     try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -22800,6 +22804,171 @@ body.ear-off .ear-b svg{opacity:.5}
   }
   let t=0;new MutationObserver(()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;try{decorate()}catch(e){globalThis.__el&&globalThis.__el(e)}})}).observe(box,{childList:true});
   try{decorate()}catch(e){globalThis.__el&&globalThis.__el(e)}
+})();
+/* ================= (v505) PLUG: a module that takes other people's modules =================
+   Victory: "en modul som kan ta emot andras moduler … ett tomt skal med kopplingar med midi och ljud in och ut … en SDK
+   nästan". Four slots; each holds one module made by someone else (or another AI): a synth, an effect or a MIDI tool.
+   A module is ONE small JavaScript file (seq3/PLUG-SDK.md): BLONDA.module({name, kind, params, create(host){ return
+   {noteOn, noteOff, cc, param, transport, process(inL, inR, outL, outR, n)} }}). It is loaded from a file or a link.
+   - Where it runs: as an AudioWorklet in the page's own audio context. That scope has no page, no network and no storage,
+     so a stranger's module can make sound and send notes but cannot read the project or reach the app's bridges; all it
+     can do to the page is post messages, which are read as plain numbers / short strings here. Its output is clamped.
+   - Looks: the module only lists its knobs (name, range, start value); the host draws them, so every module looks BLONDA.
+   - Notes in: "notes from" a track (every note the sequencer or the keys play on it – also when the track is muted, so
+     mute the track to hear only the module), or none. Notes out: host.midiOut(status, d1, d2) goes to MIDI out.
+   - Sound in: none, the device's audio input, or (in the browser version) a track's sound as a send.
+   - Sound out: straight to the output with the slot's level.
+   Thought through (connections):
+   - app engine: the C++ engine plays the song and the page's own sound is cut; a module's sound is the page's, so it goes
+     to the output beside the engine – heard, but not through the master's effects / limiter, not in the meters and not in
+     an exported file. A track's sound cannot be sent into a module there (it lives in the engine). A module that proves
+     good is ported into the engine as a real module (that is the "inbyggd" road).
+   - project: S.plug = four slots {h, name, from, inp, lv, vals} (PKEYS, so it is saved and undo covers the knobs). The code
+     itself is kept on this device by its hash (localStorage "blonda.plug.lib"), not in the project: undo copies the project
+     on every change and would copy the code each time. A song opened on another device shows "load it again".
+   - timing: notes are handed to the module with the time they should sound; it gets them at the next block (2.7 ms steps).
+   - iPad / Mac / phone: one card, the slots under each other; knobs are dragged up / down.
+   Not yet: a module's own picture, chords spread over voices (it gets the notes the track's steps hold), offline export. */
+(()=>{
+  const card=document.querySelector('.card[data-card="plug"]'),body=card&&card.querySelector('.plg');if(!body)return;
+  const NS=4,MAXB=400000,LIBK='blonda.plug.lib';
+  const st=document.createElement('style');st.textContent=`
+.plg{display:flex;flex-direction:column;gap:10px;padding:2px 0 4px;font:500 10px var(--f-mono,ui-monospace,monospace)}
+.plg-s{box-shadow:inset 0 0 0 1px rgba(232,230,220,.14);padding:10px 12px}
+.plg-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plg-h b{font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plg-h i{width:6px;height:6px;background:#3A3C3E;flex:none}.plg-s.on .plg-h i{background:#F2C318}.plg-s.bad .plg-h i{background:#F2A08A}
+.plg-h small{opacity:.5;letter-spacing:.06em}
+.plg button{height:26px;padding:0 10px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(232,230,220,.18);white-space:nowrap}
+.plg button:hover{background:rgba(255,255,255,.06)}
+.plg-r{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.plg-r>span{opacity:.5;letter-spacing:.06em}
+.plg-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px 10px;margin-top:10px}
+.plg-d{touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;min-width:0}
+.plg-d small{display:block;opacity:.5;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plg-d b{display:block;font:400 15px/1.3 var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace)}
+.plg-d u{display:block;height:2px;background:rgba(232,230,220,.14);margin-top:4px;text-decoration:none}.plg-d u s{display:block;height:100%;background:#ECEAE3}.plg-d.act u s{background:#F2C318}
+.plg-e{margin-top:8px;color:#F2A08A;line-height:1.5;word-break:break-word}
+.plg-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;opacity:.85}.plg-f small{opacity:.55;line-height:1.5;flex:1 1 180px}`;
+  document.head.appendChild(st);
+  /* ---- the code library on this device (by hash) ---- */
+  const hashOf=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return 'p'+(h>>>0).toString(36)+s.length.toString(36)};
+  const lib=()=>{try{const o=JSON.parse(localStorage.getItem(LIBK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}};
+  const libPut=(h,code)=>{try{const o=lib();delete o[h];o[h]=code;const K=Object.keys(o);while(K.length>12)delete o[K.shift()];localStorage.setItem(LIBK,JSON.stringify(o))}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const P=()=>{if(!S.plug||!Array.isArray(S.plug.slots))S.plug={slots:[]};while(S.plug.slots.length<NS)S.plug.slots.push(null);return S.plug.slots};
+  /* ---- what runs in the worklet around the module's own code ---- */
+  const wrap=(id,code)=>`(()=>{let __def=null;const BLONDA={module(d){__def=d}};
+try{(function(){"use strict";
+${code}
+})()}catch(e){__def={name:'error',create(){throw e}}}
+if(!__def)__def={name:'error',create(){throw new Error('the file never calls BLONDA.module({...})')}};
+registerProcessor(${JSON.stringify(id)},class extends AudioWorkletProcessor{
+constructor(){super();const d=__def;this.bad=0;this.q=[];this.z=new Float32Array(128);
+ this.h={sampleRate,midiOut:(a,b,c)=>this.port.postMessage({t:'midi',d:[a&255,b&127,c&127]}),log:(...a)=>this.port.postMessage({t:'log',m:a.map(String).join(' ').slice(0,300)})};
+ try{this.m=(d.create&&d.create(this.h))||{}}catch(e){this.m={};this.err(e);this.bad=99}
+ this.port.postMessage({t:'info',name:String(d.name||'module').slice(0,40),kind:String(d.kind||'synth').slice(0,12),version:String(d.version||'').slice(0,12),author:String(d.author||'').slice(0,40),
+  params:(Array.isArray(d.params)?d.params:[]).slice(0,24).map(p=>({id:String(p.id).slice(0,24),name:String(p.name||p.id).slice(0,24),min:+p.min||0,max:p.max==null?1:+p.max,def:p.def==null?0:+p.def,unit:String(p.unit||'').slice(0,6)}))});
+ this.port.onmessage=e=>{const x=e.data;if(x&&x.at!=null)this.q.push(x);else this.run(x)}}
+err(e){this.bad++;if(this.bad<6)this.port.postMessage({t:'err',m:String(e&&e.message||e).slice(0,300)})}
+run(x){const m=this.m;try{if(x.k==='on')m.noteOn&&m.noteOn(x.n,x.v);else if(x.k==='off')m.noteOff&&m.noteOff(x.n);else if(x.k==='cc')m.cc&&m.cc(x.n,x.v);else if(x.k==='param')m.param&&m.param(x.id,x.v);
+ else if(x.k==='transport')m.transport&&m.transport({playing:!!x.playing,bpm:+x.bpm,step:+x.step});else if(x.k==='alloff'){if(m.allOff)m.allOff();else if(m.noteOff)for(let n=0;n<128;n++)m.noteOff(n)}}catch(e){this.err(e)}}
+process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
+ const q=this.q;if(q.length){const t1=currentTime+n/sampleRate;let k=0;for(let i=0;i<q.length;i++){if(q[i].at<t1)this.run(q[i]);else q[k++]=q[i]}q.length=k}
+ const i=I[0],iL=(i&&i[0])||this.z,iR=(i&&(i[1]||i[0]))||this.z,oR=o[1]||o[0];
+ try{if(this.m.process)this.m.process(iL,iR,o[0],oR,n)}catch(e){this.err(e);o[0].fill(0);oR.fill(0)}
+ for(let c=0;c<o.length;c++){const b=o[c];for(let s=0;s<n;s++){const v=b[s];if(!(v>-1&&v<1))b[s]=v!==v?0:(v>0?1:-1)}}
+ return true}});})();`;
+  /* ---- the running slots ---- */
+  const RT=[];   /* per slot: {h, node, gain, info, err, src} */
+  let uid=0,micP=null,midiAcc=null;
+  const nat=()=>!!(window.NATIVE&&NATIVE.on&&NATIVE.on());
+  const post=(k,m)=>{const r=RT[k];if(r&&r.node)try{r.node.port.postMessage(m)}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  function kill(k){const r=RT[k];if(!r)return;try{post(k,{k:'alloff'});r.src&&r.src.disconnect(r.node)}catch(e){}try{r.node&&r.node.disconnect();r.gain&&r.gain.disconnect()}catch(e){}RT[k]=null}
+  function midiOut(d){try{if(!midiAcc){if(!navigator.requestMIDIAccess)return;midiAcc=navigator.requestMIDIAccess();midiAcc.then(a=>{midiAcc=a},()=>{midiAcc=null});return}if(midiAcc.outputs)midiAcc.outputs.forEach(o=>{try{o.send(d)}catch(e){}})}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  async function wireIn(k){const r=RT[k],s=P()[k];if(!r||!s||!r.node)return;try{r.src&&r.src.disconnect(r.node)}catch(e){}r.src=null;const inp=s.inp||'none';
+    if(inp==='input'){try{if(!micP)micP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const ms=await micP;if(RT[k]!==r)return;r.src=ctx.createMediaStreamSource(ms);r.src.connect(r.node)}catch(e){micP=null;r.err='audio input: '+(e&&e.message||e);paint()}}
+    else if(inp.startsWith('track:')&&!nat()){const i=TRACKS.findIndex(t=>t.id===inp.slice(6));if(i>=0&&A.ch&&A.ch[i]){r.src=A.ch[i].g;r.src.connect(r.node)}}}
+  async function start(k){kill(k);const s=P()[k];if(!s||!s.h)return;const code=lib()[s.h];const r=RT[k]={h:s.h,info:null,err:''};if(!code){r.err="this module's file is not on this device: load it again";paint();return}
+    try{initAudio();const id='blonda-plug-'+(++uid)+'-'+s.h;await wkAdd(ctx,wrap(id,code));if(RT[k]!==r)return;
+      const node=new AudioWorkletNode(ctx,id,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),g=ctx.createGain();g.gain.value=s.lv??.8;node.connect(g);g.connect(ctx.destination);r.node=node;r.gain=g;
+      node.onprocessorerror=()=>{r.err='the module stopped (an error in its code)';paint()};
+      node.port.onmessage=e=>{const x=e.data||{};if(x.t==='info'){r.info=x;s.name=x.name;s.vals=s.vals||{};(x.params||[]).forEach(p=>{const v=typeof s.vals[p.id]==='number'?s.vals[p.id]:p.def;post(k,{k:'param',id:p.id,v})});paint()}
+        else if(x.t==='err'){r.err=String(x.m||'error');paint()}else if(x.t==='midi'&&Array.isArray(x.d))midiOut(x.d.map(v=>v&255))};
+      wireIn(k)}catch(e){r.err=String(e&&e.message||e);paint()}}
+  /* a module from its text */
+  function load(k,code,src){code=String(code||'');if(!code.trim()){toast('plug · the file is empty');return}if(code.length>MAXB){toast('plug · the file is too big (max 400 kB)');return}
+    if(!/BLONDA\s*\.\s*module\s*\(/.test(code)){toast('plug · not a BLONDA module (no BLONDA.module)');return}
+    const h=hashOf(code);libPut(h,code);const old=P()[k]||{};P()[k]={h,name:'loading…',src:String(src||'').slice(0,200),from:old.from||'none',inp:old.inp||'none',lv:old.lv??.8,vals:{}};try{save()}catch(e){}start(k);paint()}
+  /* ---- notes ---- */
+  function noteTo(id,on,n,v,at){P().forEach((s,k)=>{if(s&&s.from===id&&RT[k]&&RT[k].node)post(k,on?{k:'on',n,v,at}:{k:'off',n,at})})}
+  {const _t=trigger;trigger=function(i,t,vel,note,ls){try{const tr=TRACKS[i];if(tr&&ctx&&P().some(s=>s&&s.from===tr.id)){const n=tr.mel&&note!=null?Math.round(note+((S.params[tr.id]||{}).tune||0)):36+i,len=60/S.bpm/4*(ls||1);noteTo(tr.id,true,n,vel,t);noteTo(tr.id,false,n,0,t+Math.max(.03,len*.9))}}catch(e){globalThis.__el&&globalThis.__el(e)}return _t.apply(this,arguments)}}
+  /* the keys: in the app through NATIVE.note, in the browser through the engine call (STX_LIVE = a held key) and SIMPLE.release */
+  const hookNat=()=>{const N=window.NATIVE;if(!N||!N.note||N._plg)return;const f=N.note;N._plg=1;N.note=function(i,n,v,on,t){try{const tr=TRACKS[i];if(tr&&ctx)noteTo(tr.id,!!on,n,v,t||ctx.currentTime)}catch(e){}return f.apply(this,arguments)}};hookNat();setTimeout(hookNat,1500);
+  {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){try{if(window.STX_LIVE!=null)noteTo(id,true,window.STX_LIVE,v,t)}catch(e){}return _mv.apply(this,arguments)}}
+  const hookRel=()=>{const X=window.SIMPLE;if(!X||!X.release||X._plg)return;const f=X.release;X._plg=1;X.release=function(id,kb,at){try{noteTo(id,false,kb,0,at)}catch(e){}return f.apply(this,arguments)}};hookRel();setTimeout(hookRel,1500);
+  /* the transport, four times a second, and all notes off on stop */
+  let wasP=false;setInterval(()=>{if(!ctx)return;const any=RT.some(r=>r&&r.node);if(!any){wasP=playing;return}const m={k:'transport',playing:!!playing,bpm:S.bpm,step:playing?Math.max(0,gstep):0};RT.forEach((r,k)=>{if(r&&r.node){post(k,m);if(wasP&&!playing)post(k,{k:'alloff'})}});wasP=playing},250);
+  /* the project changed under us (another song, undo): the slots follow */
+  setInterval(()=>{const L=P();for(let k=0;k<NS;k++){const s=L[k],r=RT[k];if(!s){if(r){kill(k);paint()}continue}if(!r||r.h!==s.h){start(k);paint();continue}
+      if(r.gain&&Math.abs(r.gain.gain.value-(s.lv??.8))>.004)r.gain.gain.setTargetAtTime(s.lv??.8,ctx.currentTime,.02);
+      if(r.info&&r.sent!==JSON.stringify(s.vals||{})){r.sent=JSON.stringify(s.vals||{});(r.info.params||[]).forEach(p=>post(k,{k:'param',id:p.id,v:typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def}))}
+      const want=(s.inp||'none')+'|'+nat();if(r.node&&r.inW!==want){r.inW=want;wireIn(k)}}},400);
+  /* ---- the two built-in examples (also the SDK's examples) ---- */
+  const EX={synth:`// BLONDA module · example synth (a soft saw with a lowpass). Copy it and change it.
+BLONDA.module({name:'Example synth',kind:'synth',version:'1',author:'BLONDA',
+ params:[{id:'cut',name:'cutoff',min:0,max:1,def:.55},{id:'rel',name:'release',min:0,max:1,def:.3},{id:'det',name:'detune',min:0,max:1,def:.25}],
+ create(host){const sr=host.sampleRate,V=[],P={cut:.55,rel:.3,det:.25};
+  return {param(id,v){P[id]=v},
+   noteOn(n,v){if(V.length>11)V.shift();V.push({n,f:440*Math.pow(2,(n-69)/12),p1:0,p2:.5,g:0,t:v*.25,on:true,z:0})},
+   noteOff(n){for(const o of V)if(o.n===n)o.on=false},
+   process(inL,inR,outL,outR,N){outL.fill(0);outR.fill(0);const a=Math.min(.99,(60+P.cut*P.cut*9000)*6.283/sr),rk=Math.exp(-1/((.02+P.rel*P.rel*3)*sr));
+    for(let k=V.length-1;k>=0;k--){const o=V[k],d1=o.f/sr,d2=o.f*(1+P.det*.012)/sr;
+     for(let i=0;i<N;i++){o.g=o.on?o.g+(o.t-o.g)*.002:o.g*rk;o.p1+=d1;if(o.p1>=1)o.p1-=1;o.p2+=d2;if(o.p2>=1)o.p2-=1;o.z+=((o.p1+o.p2-1)-o.z)*a;const s=o.z*o.g;outL[i]+=s;outR[i]+=s}
+     if(!o.on&&o.g<1e-4)V.splice(k,1)}}}}});`,
+   fx:`// BLONDA module · example effect (a lowpass filter with drive). Give it sound: "sound in".
+BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
+ params:[{id:'cut',name:'cutoff',min:0,max:1,def:.4},{id:'drv',name:'drive',min:0,max:1,def:.2},{id:'mix',name:'mix',min:0,max:1,def:1}],
+ create(host){const sr=host.sampleRate,P={cut:.4,drv:.2,mix:1};let zl=0,zr=0;
+  return {param(id,v){P[id]=v},
+   process(inL,inR,outL,outR,N){const a=Math.min(.99,(40+P.cut*P.cut*12000)*6.283/sr),g=1+P.drv*6;
+    for(let i=0;i<N;i++){zl+=(Math.tanh(inL[i]*g)-zl)*a;zr+=(Math.tanh(inR[i]*g)-zr)*a;outL[i]=zl*P.mix+inL[i]*(1-P.mix);outR[i]=zr*P.mix+inR[i]*(1-P.mix)}}}}});`};
+  /* ---- the card ---- */
+  const pickF=k=>{const i=document.createElement('input');i.type='file';i.accept='.js,.mjs,.txt,text/javascript,text/plain';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
+  const pickU=(k,b)=>{const go=u=>{u=String(u||'').trim();if(!u)return;if(!/^https:\/\//i.test(u)){toast('plug · the link must start with https://');return}toast('plug · fetching…');fetch(u,{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('the link answered '+r.status);return r.text()}).then(t=>load(k,t,u)).catch(e=>toast('plug · could not fetch: '+(e&&e.message||e)))};
+    if(window.pickAsk)pickAsk(b,'Link to the module (https://…)','',go);else go(prompt('Link to the module (https://…)'))};
+  const dial=(k,p)=>{const s=P()[k],el=document.createElement('div');el.className='plg-d';el.innerHTML='<small></small><b></b><u><s></s></u>';el.querySelector('small').textContent=p.name;
+    const get=()=>{const v=(s.vals||{})[p.id];return typeof v==='number'?v:p.def},rng=(p.max-p.min)||1,upd=()=>{const v=get();el.querySelector('b').textContent=(Math.abs(rng)>=20?Math.round(v):rng<=1.001&&!p.unit?Math.round((v-p.min)/rng*100)+'%':v.toFixed(2))+(p.unit?' '+p.unit:'');el.querySelector('s').style.width=((v-p.min)/rng*100)+'%'};upd();
+    let y0=0,v0=0;el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);y0=e.clientY;v0=get();el.classList.add('act')});
+    el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;const v=Math.max(p.min,Math.min(p.max,v0+(y0-e.clientY)/180*rng));s.vals=s.vals||{};s.vals[p.id]=v;post(k,{k:'param',id:p.id,v});if(RT[k])RT[k].sent=JSON.stringify(s.vals);upd()});
+    const up=()=>{if(el.classList.contains('act')){el.classList.remove('act');try{save()}catch(e){}}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    el.addEventListener('dblclick',()=>{s.vals=s.vals||{};s.vals[p.id]=p.def;post(k,{k:'param',id:p.id,v:p.def});upd();try{save()}catch(e){}});return el};
+  function paint(){const L=P();body.innerHTML='';body.setAttribute('data-noi18n','');
+    for(let k=0;k<NS;k++){const s=L[k],r=RT[k],d=document.createElement('div');d.className='plg-s'+(s&&r&&r.node&&!r.err?' on':'')+(r&&r.err?' bad':'');
+      const h=document.createElement('div');h.className='plg-h';h.innerHTML='<i></i><b></b><small></small>';h.querySelector('b').textContent=s?(s.name||'module'):'slot '+(k+1)+' · empty';h.querySelector('small').textContent=s&&r&&r.info?[r.info.kind,r.info.version&&'v'+r.info.version,r.info.author].filter(Boolean).join(' · '):'';
+      const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=e=>f(e.currentTarget);return b};
+      h.appendChild(btn('file',()=>pickF(k)));h.appendChild(btn('link',b=>pickU(k,b)));
+      if(!s)h.appendChild(btn('example',b=>{const N=['example synth','example filter (effect)'];if(window.pickShow)pickShow(b,N,-1,i=>load(k,i?EX.fx:EX.synth,'example'));else load(k,EX.synth,'example')}));
+      else h.appendChild(btn('remove',()=>{kill(k);P()[k]=null;try{save()}catch(e){}paint()}));
+      d.appendChild(h);
+      if(s){const row=document.createElement('div');row.className='plg-r';
+        const mel=TRACKS.map((t,i)=>({t,i})).filter(x=>x.t.mel),nmOf=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i<0?id:(typeof trkLabel==='function'?trkLabel(i,12):TRACKS[i].name).toLowerCase()};
+        const sp=t=>{const x=document.createElement('span');x.textContent=t;return x};
+        row.appendChild(sp('notes from'));row.appendChild(btn(s.from&&s.from!=='none'?nmOf(s.from):'none',b=>{const ids=['none'].concat(TRACKS.map(t=>t.id));if(window.pickShow)pickShow(b,['none'].concat(TRACKS.map((t,i)=>nmOf(t.id))),Math.max(0,ids.indexOf(s.from||'none')),i=>{post(k,{k:'alloff'});s.from=ids[i];try{save()}catch(e){}paint()})}));
+        row.appendChild(sp('sound in'));row.appendChild(btn(s.inp==='input'?'audio input':s.inp&&s.inp.startsWith('track:')?nmOf(s.inp.slice(6))+(nat()?' (browser only)':''):'none',b=>{const ids=['none','input'].concat(nat()?[]:TRACKS.map(t=>'track:'+t.id)),nm=['none','audio input (mic / line)'].concat(nat()?[]:TRACKS.map(t=>'track · '+nmOf(t.id)));
+          if(window.pickShow)pickShow(b,nm,Math.max(0,ids.indexOf(s.inp||'none')),i=>{s.inp=ids[i];try{save()}catch(e){}paint()})}));
+        d.appendChild(row);
+        const ks=document.createElement('div');ks.className='plg-k';
+        /* the level is the slot's own, not a module knob */
+        {const el=document.createElement('div');el.className='plg-d';el.innerHTML='<small>level</small><b></b><u><s></s></u>';const upd=()=>{const v=s.lv??.8;el.querySelector('b').textContent=Math.round(v*100)+'%';el.querySelector('s').style.width=(v*100)+'%'};upd();let y0=0,v0=0;
+          el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);y0=e.clientY;v0=s.lv??.8;el.classList.add('act')});el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;s.lv=Math.max(0,Math.min(1,v0+(y0-e.clientY)/180));if(RT[k]&&RT[k].gain)RT[k].gain.gain.setTargetAtTime(s.lv,ctx.currentTime,.02);upd()});
+          const up=()=>{if(el.classList.contains('act')){el.classList.remove('act');try{save()}catch(e){}}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);ks.appendChild(el)}
+        if(r&&r.info)(r.info.params||[]).forEach(p=>ks.appendChild(dial(k,p)));d.appendChild(ks);
+        if(r&&r.err){const e=document.createElement('div');e.className='plg-e';e.textContent=r.err;d.appendChild(e)}}
+      body.appendChild(d)}
+    const f=document.createElement('div');f.className='plg-f';const cp=document.createElement('button');cp.type='button';cp.textContent='copy a module to start from';cp.onclick=()=>{const t=EX.synth;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('plug · the example module is copied: paste it to an AI and ask for your own'),()=>toast('plug · could not copy here'))};
+    const sm=document.createElement('small');sm.textContent=nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
+  window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo};
+  paint();
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

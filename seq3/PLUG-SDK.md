@@ -1,0 +1,58 @@
+# BLONDA PLUG — module SDK (v1)
+
+A BLONDA module is **one JavaScript file**. SEQ.3's PLUG card loads it from a file or an `https://` link and runs it
+as an audio module: a synth, an effect or a MIDI tool. This page is all you (or an AI) need to write one.
+
+## The whole format
+
+```js
+BLONDA.module({
+  name: 'My synth',          // shown on the slot (max 40 characters)
+  kind: 'synth',             // 'synth' | 'fx' | 'midi' — a label only
+  version: '1',
+  author: 'you',
+  params: [                  // up to 24 knobs; the host draws them
+    { id: 'cut', name: 'cutoff', min: 0, max: 1, def: 0.5, unit: '' },
+  ],
+  create(host) {             // called once; return the module's functions (all optional)
+    // host.sampleRate            — 48000 in the app
+    // host.midiOut(status, d1, d2) — send a MIDI message to the MIDI outputs
+    // host.log('text')           — a short line for debugging
+    return {
+      noteOn(note, velocity) {},      // note 0–127, velocity 0–1
+      noteOff(note) {},
+      allOff() {},                    // stop everything (on stop)
+      cc(number, value) {},
+      param(id, value) {},            // a knob moved (also sent once at start for every knob)
+      transport({ playing, bpm, step }) {},   // four times a second; step = 16th notes since start
+      process(inL, inR, outL, outR, n) {},    // n samples (128): read inL / inR, write outL / outR
+    };
+  },
+});
+```
+
+## Rules
+
+- Plain JavaScript, no `import`, no libraries. The file runs inside an **AudioWorklet**: there is no `window`,
+  `document`, `fetch`, storage or network. Keep all state in variables inside `create`.
+- `process` runs about 375 times a second on the audio thread. **Do not create objects or arrays in it** (no `new`,
+  no `[]`, no `{}`, no string work): allocate everything in `create` and reuse it. Do not throw.
+- Write every sample of `outL` and `outR` on every call (silence = fill with 0). The host clamps the output to ±1 and
+  turns `NaN` into 0. After 20 errors the module is silenced.
+- A synth ignores `inL` / `inR`. An effect reads them; with nothing connected they are silence.
+- Notes arrive at the block they should sound in (2.7 ms steps). Chords: you get the notes the steps hold.
+- Maximum file size 400 kB.
+
+## Where it sounds (v1)
+
+- The module's sound goes straight to the output with the slot's level — beside the master: not through the master's
+  effects, not in the meters, not in an exported file.
+- In the app the song itself plays in the C++ engine; a track's sound cannot be sent into a module there. "Sound in"
+  can be the device's audio input (mic / line) everywhere, and a track's sound in the browser version.
+- A module that proves good can be ported into the app's engine as a built-in module (C++): `process` is written so
+  that this is a straight translation.
+
+## Two complete examples
+
+They are built into the PLUG card ("example"), and "copy a module to start from" puts the synth on the clipboard.
+See `EX.synth` and `EX.fx` in `seq3/src/256zw-plug-host.js`.
