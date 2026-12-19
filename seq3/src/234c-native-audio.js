@@ -16,6 +16,7 @@
     const lb=loopBuf(L,sm);if(!lb)return null;const [buf,rate]=lb;if(buf===sm.buf)return {_rate:rate};
     const key=L.sid+'|'+S.bpm+'|'+(L.tr||0)+'|'+K.st.sr;LPS.want[k]={key,buf};return LPS.sent[k]===key?{_rate:rate,_sb:'lpst:'+k,_sbk:key}:null}catch(e){globalThis.__el&&globalThis.__el(e);return null}}
   const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+    try{if(window.__nfx&&__nfx.any())o.roll=__nfx.all()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v491) note tools (256zt): the engine gets the notes as they play, its own code is unchanged */
     if(Array.isArray(S.loops))o.loops=S.loops.map((L,k)=>{const x=loopNat(L,k);return x?Object.assign({},L,x):L});
     try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}

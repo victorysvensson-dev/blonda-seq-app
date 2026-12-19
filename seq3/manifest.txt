@@ -305,6 +305,7 @@
 256zq-chop-module.js
 256zr-idea-deep.js
 256zs-tracker-simple.js
+256zt-note-tools.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-mixer-ssl-strips.js

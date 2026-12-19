@@ -14,7 +14,7 @@ function midiSMF(tracks,bpm,name){const PPQ=96,enc=new TextEncoder(),vlq=n=>{n=M
 function midiCollect(seq,withStarter){const P=stx(),pl=stxPlanCached(),fol=P.on&&P.fol.on,tracks=[];const N=seq.length*16;
   TRACKS.forEach((tr,i)=>{const notes=[],L=trkLen(i);
     for(let g=0;g<N;g++){const pi=seq[g>>4],s=g&15,q=L<16?g%L:s,cl=S.pats[pi][i][q];
-      if(tr.mel){const RR=(S.roll[pi]||{})[tr.id]||[];RR.forEach(nt=>{if(Math.floor(nt.s+1e-6)!==q)return;const rr=(cl&&cl.r)||1,len=nt.l/rr,n=fol?stxFollow(P,tr.id,nt.n,g):nt.n;
+      if(tr.mel){const RR=(window.__nfx?__nfx.roll(pi,tr.id):(S.roll[pi]||{})[tr.id])||[];/* (v491) as the note tools play them */RR.forEach(nt=>{if(Math.floor(nt.s+1e-6)!==q)return;const rr=(cl&&cl.r)||1,len=nt.l/rr,n=fol?stxFollow(P,tr.id,nt.n,g):nt.n;
           for(let k=0;k<rr;k++)notes.push({t:g+(nt.s-q)+((cl&&cl.o)||0)+k*len,d:len*.98,n,v:(nt.v||.8)*(k?.82:1)})})}
       else if(cl&&cl.v){const rr=cl.r||1,v=cl.vel??(cl.v===2?1:.72);for(let k=0;k<rr;k++)notes.push({t:g+(cl.o||0)+k/rr,d:.9/rr,n:MID_DRUM[tr.id]||37,v:v*(k?.8:1)})}}
     if(notes.length)tracks.push({name:(typeof trkLabel==='function'?trkLabel(i,24):tr.name).replace(/^✂ /,'').toLowerCase(),ch:tr.mel?MID_CH[tr.id]:9,notes})});

@@ -15,7 +15,7 @@ function schedule(){SCHED=1;try{while(nextT<ctx.currentTime+(window.__LA||.12)){
     const ps=rep?(repStart+((step-repStart+16)%16)%rep)%16:step;
     const sd=stepDur()/tapeRate,t=nextT+swOff(step)*sd,pat=S.pats[S.pat];   /* (v381) the swing follows the time (step), also inside a beat repeat */if(typeof gxAuto==='function')gxAuto(ps,sd);
     for(let i=0;i<TRACKS.length;i++){const _cp=window.CLIPP?CLIPP[i]:S.pat;if(_cp<0||(window.trkOn&&!trkOn(i))||(window.stxFormMute&&stxFormMute(i,gstep)))continue;const pat=S.pats[_cp],tr=TRACKS[i],L=trkLen(i),q=(L<16&&!rep)?gstep%L:ps;
-      if(tr.mel){const RR=S.roll[_cp][tr.id],byId=new Map(),tg=new Set();RR.forEach(m=>{if(m.id)byId.set(m.id,m)});RR.forEach(m=>{const b=m.g&&byId.get(m.g);if(b&&b.s>m.s)tg.add(b)});
+      if(tr.mel){const RR=window.__nfx?__nfx.roll(_cp,tr.id):S.roll[_cp][tr.id]/* (v491) the notes as the track's note tools make them (256zt); no tool = the roll itself */,byId=new Map(),tg=new Set();RR.forEach(m=>{if(m.id)byId.set(m.id,m)});RR.forEach(m=>{const b=m.g&&byId.get(m.g);if(b&&b.s>m.s)tg.add(b)});
         const cl=pat[i][q],pass=Math.random()<(cl.p??1),rr=cl.r||1;
         for(const nt of RR){if(!pass||Math.floor(nt.s+1e-6)!==q||tg.has(nt))continue;const f=nt.s-q,tt=Math.max(ctx.currentTime,nextT+(f+swOff(step+f)+(cl.o||0))*sd),chain=[];let cur=nt,end=nt.s+nt.l,guard=0;
           while(cur.g&&guard++<16){const nx=byId.get(cur.g);if(!nx||nx.s<=cur.s)break;chain.push({at:nx.s-nt.s,n:nx.n});end=nx.s+nx.l;cur=nx}

@@ -3006,7 +3006,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v490</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v491</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -4217,7 +4217,7 @@ function schedule(){SCHED=1;try{while(nextT<ctx.currentTime+(window.__LA||.12)){
     const ps=rep?(repStart+((step-repStart+16)%16)%rep)%16:step;
     const sd=stepDur()/tapeRate,t=nextT+swOff(step)*sd,pat=S.pats[S.pat];   /* (v381) the swing follows the time (step), also inside a beat repeat */if(typeof gxAuto==='function')gxAuto(ps,sd);
     for(let i=0;i<TRACKS.length;i++){const _cp=window.CLIPP?CLIPP[i]:S.pat;if(_cp<0||(window.trkOn&&!trkOn(i))||(window.stxFormMute&&stxFormMute(i,gstep)))continue;const pat=S.pats[_cp],tr=TRACKS[i],L=trkLen(i),q=(L<16&&!rep)?gstep%L:ps;
-      if(tr.mel){const RR=S.roll[_cp][tr.id],byId=new Map(),tg=new Set();RR.forEach(m=>{if(m.id)byId.set(m.id,m)});RR.forEach(m=>{const b=m.g&&byId.get(m.g);if(b&&b.s>m.s)tg.add(b)});
+      if(tr.mel){const RR=window.__nfx?__nfx.roll(_cp,tr.id):S.roll[_cp][tr.id]/* (v491) the notes as the track's note tools make them (256zt); no tool = the roll itself */,byId=new Map(),tg=new Set();RR.forEach(m=>{if(m.id)byId.set(m.id,m)});RR.forEach(m=>{const b=m.g&&byId.get(m.g);if(b&&b.s>m.s)tg.add(b)});
         const cl=pat[i][q],pass=Math.random()<(cl.p??1),rr=cl.r||1;
         for(const nt of RR){if(!pass||Math.floor(nt.s+1e-6)!==q||tg.has(nt))continue;const f=nt.s-q,tt=Math.max(ctx.currentTime,nextT+(f+swOff(step+f)+(cl.o||0))*sd),chain=[];let cur=nt,end=nt.s+nt.l,guard=0;
           while(cur.g&&guard++<16){const nx=byId.get(cur.g);if(!nx||nx.s<=cur.s)break;chain.push({at:nx.s-nt.s,n:nx.n});end=nx.s+nx.l;cur=nx}
@@ -5465,7 +5465,7 @@ $('#sinsX').onclick=closeInsp;$('#sinsScrim').onclick=closeInsp;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sins)closeInsp()});
 
 /* ---------------- project library ---------------- */
-const PKEYS=['chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
+const PKEYS=['nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
 const LIBK=KEY+'-lib',CURK=KEY+'-cur';
 const pjData=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))};
 const pjId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -5516,7 +5516,7 @@ function loadProject(p,data){if(playing)stop();
   try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{globalThis.__liveNat&&globalThis.__liveNat.rpt(0,0);window.__natHalf&&window.__natHalf(0);window.__natPerfReset&&window.__natPerfReset()}catch(e){globalThis.__el&&globalThis.__el(e)}
 const d=JSON.parse(JSON.stringify(data||p.data));
-  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
+  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};/* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
@@ -9339,7 +9339,7 @@ function midiSMF(tracks,bpm,name){const PPQ=96,enc=new TextEncoder(),vlq=n=>{n=M
 function midiCollect(seq,withStarter){const P=stx(),pl=stxPlanCached(),fol=P.on&&P.fol.on,tracks=[];const N=seq.length*16;
   TRACKS.forEach((tr,i)=>{const notes=[],L=trkLen(i);
     for(let g=0;g<N;g++){const pi=seq[g>>4],s=g&15,q=L<16?g%L:s,cl=S.pats[pi][i][q];
-      if(tr.mel){const RR=(S.roll[pi]||{})[tr.id]||[];RR.forEach(nt=>{if(Math.floor(nt.s+1e-6)!==q)return;const rr=(cl&&cl.r)||1,len=nt.l/rr,n=fol?stxFollow(P,tr.id,nt.n,g):nt.n;
+      if(tr.mel){const RR=(window.__nfx?__nfx.roll(pi,tr.id):(S.roll[pi]||{})[tr.id])||[];/* (v491) as the note tools play them */RR.forEach(nt=>{if(Math.floor(nt.s+1e-6)!==q)return;const rr=(cl&&cl.r)||1,len=nt.l/rr,n=fol?stxFollow(P,tr.id,nt.n,g):nt.n;
           for(let k=0;k<rr;k++)notes.push({t:g+(nt.s-q)+((cl&&cl.o)||0)+k*len,d:len*.98,n,v:(nt.v||.8)*(k?.82:1)})})}
       else if(cl&&cl.v){const rr=cl.r||1,v=cl.vel??(cl.v===2?1:.72);for(let k=0;k<rr;k++)notes.push({t:g+(cl.o||0)+k/rr,d:.9/rr,n:MID_DRUM[tr.id]||37,v:v*(k?.8:1)})}}
     if(notes.length)tracks.push({name:(typeof trkLabel==='function'?trkLabel(i,24):tr.name).replace(/^✂ /,'').toLowerCase(),ch:tr.mel?MID_CH[tr.id]:9,notes})});
@@ -12091,7 +12091,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v490</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v491</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16594,6 +16594,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const lb=loopBuf(L,sm);if(!lb)return null;const [buf,rate]=lb;if(buf===sm.buf)return {_rate:rate};
     const key=L.sid+'|'+S.bpm+'|'+(L.tr||0)+'|'+K.st.sr;LPS.want[k]={key,buf};return LPS.sent[k]===key?{_rate:rate,_sb:'lpst:'+k,_sbk:key}:null}catch(e){globalThis.__el&&globalThis.__el(e);return null}}
   const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+    try{if(window.__nfx&&__nfx.any())o.roll=__nfx.all()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v491) note tools (256zt): the engine gets the notes as they play, its own code is unchanged */
     if(Array.isArray(S.loops))o.loops=S.loops.map((L,k)=>{const x=loopNat(L,k);return x?Object.assign({},L,x):L});
     try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -21608,7 +21609,7 @@ pattern is enough. Say what you did with the patterns.
 (()=>{
   const act=window.__duoActs;if(!act||typeof act.idea!=='function')return;
   const locked=id=>!!(S.lock&&S.lock[id]),cp=o=>o==null?o:JSON.parse(JSON.stringify(o)),log=e=>{globalThis.__el&&globalThis.__el(e)};
-  const KEYS=['chp','chop','chopHold','chopEnv','se','ck','eu','len','trk','tfx','mot','motL','mute','solo','solos','clips'];
+  const KEYS=['nfx','chp','chop','chopHold','chopEnv','se','ck','eu','len','trk','tfx','mot','motL','mute','solo','solos','clips'];
   function clean(){
     const PN=(S.pats||[]).length;
     TRACKS.forEach((t,i)=>{const id=t.id;if(locked(id))return;
@@ -21619,6 +21620,7 @@ pattern is enough. Say what you did with the patterns.
         if(t.x){if(t.dm)S.dk[id]=t.dm;else if(S.dk)delete S.dk[id];if(typeof DEF_P!=='undefined'&&DEF_P[id])S.params[id]=cp(DEF_P[id])}
         else if(S.dk&&/^smp:/.test(String(S.dk[id]||'')))delete S.dk[id]}
       if(S.len&&typeof S.len==='object')delete S.len[id];
+      if(S.nfx&&typeof S.nfx==='object')delete S.nfx[id];   /* (v491) the track's note tools (256zt) start off again */
       try{const F=S.tfx&&S.tfx[id];if(F){for(const k in TFX0)F[k]=TFX0[k];if(Array.isArray(F.rack)&&F.rack.length){F.rack.length=0;if(window.__rk)__rk.changed(null,true,'c:'+id)}}}catch(e){log(e)}
       if(Array.isArray(S.mute))S.mute[i]=0;if(Array.isArray(S.solos))S.solos[i]=0});
     S.solo=-1;
@@ -22385,6 +22387,94 @@ body .daw .tq .tq-top .tq-sm button.sm-on{background:rgb(var(--dk-ink))!importan
     if(k!==lk||now-lt>300){const first=lk==='';lk=k;lt=now;try{K.paint(first)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
   set(on);requestAnimationFrame(tick);
   window.__tqSimple={set,on:()=>on};
+})();
+/* ================= NOTE TOOLS – per synth track, in front of the synth (v491) =================
+   What they are: five small tools that change the notes a synth track's pattern plays, without touching the notes you wrote:
+     scale  – every note is moved to the nearest note of the Starter's key
+     chord  – every note gets more notes above it: an octave, a fifth, or the triad / seventh that belongs to the key
+     arp    – notes that sound together are played one at a time (up, down, up-down, random; 1/8, 1/16, 1/32; 1–3 octaves)
+     strum  – the notes of a chord start a little after each other, from the lowest
+     human  – small differences in timing and strength, the same every time it plays (not random again each bar)
+   They work in that order. Off = the track plays exactly as before.
+
+   Connections (checked before building):
+   - state: S.nfx[trackId] = {sc, ch, arp, rate, oct, st, hu} (in PKEYS: saved, loaded and undone with the project). A project
+     without it, or an older version opening a newer project, simply has no tools. Nothing else in the project changes:
+     S.roll keeps the notes as written, so the piano roll, the tracker, the clips and the Starter's writing see what they
+     always saw. The tools are a view of the roll at play time (roll(pi, id)), cached until the notes or settings change.
+   - the page's sequencer (110) asks roll() for a melodic track's notes instead of reading S.roll directly; everything after
+     that is the same (swing, nudge, ratchet, probability, glide when no tool makes new notes, the Starter's follow).
+   - the app's C++ engine: the project it is sent (234c json()) carries the same worked-out notes in "roll" for the tracks
+     that have a tool on, so it plays them with its own unchanged code – a note may start between steps there as here
+     (seq3.cpp reads s as a float). Nothing to port. Export through the engine gets them the same way.
+   - MIDI export (173) writes the worked-out notes, so the file matches what is heard.
+   - not covered: notes played live on the keyboard / pads / MIDI in (they go straight to the synth), and the drum tracks.
+   - UI: a "notes" row in the synth card (256q), for the track the card shows. iPad / Mac / phone: the row wraps. */
+(()=>{const SC={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
+  const key=()=>{try{const P=stx();return {root:(((P.root|0)%12)+12)%12,sc:SC[P.mode]||SC.moll,k:(P.root|0)+':'+P.mode}}catch(e){return {root:0,sc:SC.moll,k:'0'}}};
+  const inSc=(K,n)=>K.sc.includes((((n-K.root)%12)+12)%12);
+  const snap=(K,n)=>{if(inSc(K,n))return n;for(let d=1;d<7;d++){if(inSc(K,n-d))return n-d;if(inSc(K,n+d))return n+d}return n};
+  const up=(K,n,deg)=>{let m=n;for(let k=0;k<deg;k++){do{m++}while(!inSc(K,m))}return m};
+  const hash=(a,b,c)=>{let h=2166136261^(a*374761393+b*668265263+c*2246822519);h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);return ((h^(h>>>16))>>>0)/4294967296};
+  const cfg=id=>{const o=S.nfx&&typeof S.nfx==='object'&&S.nfx[id];return o&&typeof o==='object'?o:null};
+  const active=c=>!!(c&&(c.sc||c.ch||c.arp||c.st||c.hu));
+  function work(pi,id,src,c){const K=key(),tix=Math.max(0,TRACKS.findIndex(t=>t.id===id));
+    let N=src.map((x,i)=>({s:+x.s||0,l:Math.max(.01,+x.l||1),n:x.n|0,v:x.v==null?.72:+x.v,id:x.id,g:x.g,_i:i}));
+    if(c.sc)N.forEach(x=>{x.n=snap(K,x.n)});
+    if(c.ch){const add=[];N.forEach(x=>{let ext;if(c.ch==='oct')ext=[12];else if(c.ch==='5th')ext=[7];else{const b=snap(K,x.n);ext=(c.ch==='7th'?[2,4,6]:[2,4]).map(d=>up(K,b,d)-x.n)}
+        ext.forEach(d=>{if(x.n+d<=127)add.push({s:x.s,l:x.l,n:x.n+d,v:x.v*.9,_i:x._i})})});
+      /* two written notes can ask for the same added note: it sounds once (the written note, or the first one, stays) */
+      const seen=new Set(N.map(x=>Math.round(x.s*1000)+':'+x.n));add.forEach(x=>{const k=Math.round(x.s*1000)+':'+x.n;if(!seen.has(k)){seen.add(k);N.push(x)}})}
+    if(c.arp){const r=+c.rate||1,oct=Math.max(1,Math.min(3,c.oct|0||1)),out=[];let idx=0,last='';
+      /* a note joins at the first arp step at or after its start (never before it was written) and stays for at least one step */
+      const span=N.map(x=>{const a=Math.ceil(x.s/r-1e-4)*r;return {a,b:Math.max(x.s+x.l,a+r),n:x.n,v:x.v}});
+      for(let t=0;t*r<16-1e-6;t++){const ts=t*r,held=span.filter(x=>x.a<=ts+1e-4&&ts<x.b-1e-4);if(!held.length){last='';continue}
+        const ns=[...new Set(held.map(x=>x.n))].sort((p,q)=>p-q),k=ns.join(',');if(k!==last){idx=0;last=k}
+        let seq=[];for(let o=0;o<oct;o++)ns.forEach(n=>{if(n+12*o<=127)seq.push(n+12*o)});
+        if(c.arp==='down')seq.reverse();else if(c.arp==='updown'&&seq.length>2)seq=seq.concat(seq.slice(1,-1).reverse());
+        const n=c.arp==='rand'?seq[Math.floor(hash(tix,pi,t)*seq.length)%seq.length]:seq[idx%seq.length];idx++;
+        out.push({s:ts,l:Math.max(.05,r*.8),n,v:Math.max(...held.map(x=>x.v)),_i:t})}
+      N=out}
+    else if(c.st){const by=new Map();N.forEach(x=>{const k=Math.round(x.s*1000);(by.get(k)||by.set(k,[]).get(k)).push(x)});
+      by.forEach(g=>{if(g.length<2)return;g.sort((p,q)=>p.n-q.n);g.forEach((x,k)=>{const d=k*(+c.st)/g.length;x.s+=d;x.l=Math.max(.05,x.l-d)})})}
+    if(c.hu){const a=[0,.025,.05,.09][c.hu|0]||0,vv=[0,.06,.11,.18][c.hu|0]||0;N.forEach((x,j)=>{const h1=hash(tix+11,pi,x._i*7+j),h2=hash(tix+29,pi,x._i*13+j);x.s=Math.max(0,x.s+(h1*2-1)*a);x.v=Math.max(.05,Math.min(1,x.v*(1+(h2*2-1)*vv)))})}
+    const keep=!c.arp;return N.filter(x=>x.s<16).map(x=>{const o={s:+x.s.toFixed(4),l:+x.l.toFixed(4),n:x.n,v:+x.v.toFixed(3)};if(keep&&x.id){o.id=x.id;if(x.g)o.g=x.g}return o})}
+  const cache=new Map();
+  function roll(pi,id){const src=(S.roll&&S.roll[pi]&&S.roll[pi][id])||[],c=cfg(id);if(!active(c)||!src.length)return src;
+    const k=JSON.stringify(c)+'|'+((c.sc||c.ch==='tri'||c.ch==='7th')?key().k:'')+'|'+JSON.stringify(src),ck=pi+':'+id,hit=cache.get(ck);if(hit&&hit.k===k)return hit.v;
+    let v=src;try{v=work(pi,id,src,c)}catch(e){globalThis.__el&&globalThis.__el(e);v=src}cache.set(ck,{k,v});return v}
+  const any=()=>{const o=S.nfx;if(!o||typeof o!=='object')return false;for(const id in o)if(active(o[id]))return true;return false};
+  /* the whole roll as it plays (for the engine's project and the MIDI file); the tracks without a tool keep their own array */
+  function all(){if(!any())return S.roll;return S.roll.map((p,pi)=>{const q=Object.assign({},p);for(const id in S.nfx)if(active(S.nfx[id])&&p&&p[id])q[id]=roll(pi,id);return q})}
+  window.__nfx={roll,any,all,active:id=>active(cfg(id))};
+
+  /* ---------- the row in the synth card ---------- */
+  const card=document.querySelector('.card[data-card="synth"]'),x=card&&card.querySelector('.sy-x');if(!x)return;
+  const st=document.createElement('style');st.textContent=`
+.sy-x .nfx-row{display:flex;flex-wrap:wrap;gap:5px}
+.sy-x .nfx-row button{height:30px;padding:0 10px;border:0;background:none;color:rgba(var(--dk-ink,236,234,227),.62);font:500 10px var(--f-mono);letter-spacing:.04em;box-shadow:inset 0 0 0 1px var(--dk-line,rgba(255,255,255,.14));cursor:pointer;white-space:nowrap}
+.sy-x .nfx-row button b{font-weight:500;color:rgba(var(--dk-ink,236,234,227),.9);margin-left:6px}
+.sy-x .nfx-row button.on{background:#E8E6DC;color:#17181A;box-shadow:none}.sy-x .nfx-row button.on b{color:#17181A}
+.sy-x .nfx-row button[hidden]{display:none}
+.sy-x .nfx-h{margin:6px 0 0;font:400 9px/1.4 var(--f-mono);color:rgba(var(--dk-ink,236,234,227),.4)}`;document.head.appendChild(st);
+  const sec=document.createElement('div');sec.className='ed-sec';sec.setAttribute('data-noi18n','');sec.textContent='notes';
+  const row=document.createElement('div');row.className='nfx-row';row.setAttribute('data-noi18n','');
+  const hint=document.createElement('p');hint.className='nfx-h';hint.setAttribute('data-noi18n','');hint.textContent='change what the pattern plays · the notes you wrote stay as they are';
+  x.appendChild(sec);x.appendChild(row);x.appendChild(hint);
+  const TI=()=>{const i=typeof synT==='number'?synT:S.sel;return TRACKS[i]&&TRACKS[i].mel?i:TRACKS.findIndex(t=>t.mel)};
+  const DEF=[['sc','scale',[[0,'off'],[1,'key']]],['ch','chord',[['','off'],['oct','octave'],['5th','fifth'],['tri','triad'],['7th','seventh']]],
+    ['arp','arp',[['','off'],['up','up'],['down','down'],['updown','up-down'],['rand','random']]],['rate','rate',[[2,'1/8'],[1,'1/16'],[.5,'1/32']]],['oct','octaves',[[1,'1'],[2,'2'],[3,'3']]],
+    ['st','strum',[[0,'off'],[.2,'light'],[.4,'medium'],[.7,'wide']]],['hu','human',[[0,'off'],[1,'little'],[2,'some'],[3,'loose']]]];
+  const BASE={sc:0,ch:'',arp:'',rate:1,oct:1,st:0,hu:0};
+  row.innerHTML=DEF.map(([k,l])=>`<button data-n="${k}">${l}<b></b></button>`).join('');
+  let pk='';function paint(){const t=TRACKS[TI()];if(!t)return;const c=Object.assign({},BASE,cfg(t.id)||{}),k=t.id+JSON.stringify(c);if(k===pk)return;pk=k;
+    DEF.forEach(([key,,opts])=>{const b=row.querySelector('[data-n="'+key+'"]'),o=opts.find(e=>e[0]===c[key])||opts[0];b.querySelector('b').textContent=o[1];
+      b.classList.toggle('on',key!=='rate'&&key!=='oct'&&!!c[key]);if(key==='rate'||key==='oct')b.hidden=!c.arp;if(key==='st')b.hidden=!!c.arp})}
+  row.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||typeof pickShow!=='function')return;e.stopPropagation();const t=TRACKS[TI()];if(!t)return;
+    const [key,label,opts]=DEF.find(d=>d[0]===b.dataset.n),c=Object.assign({},BASE,cfg(t.id)||{}),sel=Math.max(0,opts.findIndex(o=>o[0]===c[key]));
+    pickShow(b,opts.map(o=>o[1]),sel,i=>{if(!S.nfx||typeof S.nfx!=='object'||Array.isArray(S.nfx))S.nfx={};const n=Object.assign({},BASE,cfg(t.id)||{});n[key]=opts[i][0];
+      if(active(n))S.nfx[t.id]=n;else delete S.nfx[t.id];try{save()}catch(er){globalThis.__el&&globalThis.__el(er)}pk='';paint();toast(t.name.toLowerCase()+' · '+label+' '+opts[i][1])})});
+  setInterval(()=>{if(card.offsetParent||card.closest('.fullhost')||x.closest('#rs'))paint()},300);paint();
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

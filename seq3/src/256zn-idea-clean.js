@@ -22,7 +22,7 @@
 (()=>{
   const act=window.__duoActs;if(!act||typeof act.idea!=='function')return;
   const locked=id=>!!(S.lock&&S.lock[id]),cp=o=>o==null?o:JSON.parse(JSON.stringify(o)),log=e=>{globalThis.__el&&globalThis.__el(e)};
-  const KEYS=['chp','chop','chopHold','chopEnv','se','ck','eu','len','trk','tfx','mot','motL','mute','solo','solos','clips'];
+  const KEYS=['nfx','chp','chop','chopHold','chopEnv','se','ck','eu','len','trk','tfx','mot','motL','mute','solo','solos','clips'];
   function clean(){
     const PN=(S.pats||[]).length;
     TRACKS.forEach((t,i)=>{const id=t.id;if(locked(id))return;
@@ -33,6 +33,7 @@
         if(t.x){if(t.dm)S.dk[id]=t.dm;else if(S.dk)delete S.dk[id];if(typeof DEF_P!=='undefined'&&DEF_P[id])S.params[id]=cp(DEF_P[id])}
         else if(S.dk&&/^smp:/.test(String(S.dk[id]||'')))delete S.dk[id]}
       if(S.len&&typeof S.len==='object')delete S.len[id];
+      if(S.nfx&&typeof S.nfx==='object')delete S.nfx[id];   /* (v491) the track's note tools (256zt) start off again */
       try{const F=S.tfx&&S.tfx[id];if(F){for(const k in TFX0)F[k]=TFX0[k];if(Array.isArray(F.rack)&&F.rack.length){F.rack.length=0;if(window.__rk)__rk.changed(null,true,'c:'+id)}}}catch(e){log(e)}
       if(Array.isArray(S.mute))S.mute[i]=0;if(Array.isArray(S.solos))S.solos[i]=0});
     S.solo=-1;
