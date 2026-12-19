@@ -12,13 +12,17 @@ enum class Eng : uint8_t { Analog, Acid, Sub, FM, Pluck, Chip, Super, SH101, Min
 struct TrackSound { float tone = 0.5f, tune = 0.f, decay = 0.4f; };
 
 struct AnalogP { int wave = 2; float a = .004f, d = .22f, s = .35f, r = .12f, cut = .42f, res = .35f, env = .55f; };   // wave: 0 sine 1 square 2 saw 3 tri
-struct AcidP { float cut = .32f, res = .72f, env = .6f, dec = .3f, acc = .6f, drive = .35f, dtone = .5f, st = .2f; int wave = 2; int slide = 0; };
-struct SubP { float decay = .5f, punch = .45f, drive = .3f, tone = .5f, glide = .2f, click = .4f; };
-struct FMP { float ratio = 3, index = .42f, decay = .4f, bell = .3f, rel = .25f, bright = .6f; };
-struct PluckP { float damp = .55f, bright = .6f, body = .35f, len = .45f, width = .5f, drive = .2f; };
-struct SuperP { float detune = .45f, attack = .3f, release = .5f, bright = .5f, width = .75f, air = .4f; };
-struct StrakP { float attack = .5f, release = .55f, bright = .5f, ens = .7f, vib = .3f, oct = .25f, body = .5f; };   // Stråk (v479, web 105s): the string ensemble from SOLAR
-struct ChipP { int duty = 1; float dec = .4f, vib = .25f, arp = .55f, crush = .5f; int oct = 0, arpm = 0; };
+// (v504) every engine has a whole amp envelope: attack, decay, sustain, release. Knob 0..1 -> seconds: attack adsrA, decay / release adsrT
+// (the knobs that were there keep their own scale). Web: 105 ampEnv.
+inline float adsrA(float v) { return .001f + v * v * 2.f; }
+inline float adsrT(float v) { return .02f + v * v * 4.f; }
+struct AcidP { float cut = .32f, res = .72f, env = .6f, dec = .3f, acc = .6f, drive = .35f, dtone = .5f, st = .2f; int wave = 2; int slide = 0; float aA = .04f, aD = .3f, aS = 1, aR = .07f; };
+struct SubP { float decay = .5f, punch = .45f, drive = .3f, tone = .5f, glide = .2f, click = .4f, att = .03f, sus = 0, rel = .35f; };
+struct FMP { float ratio = 3, index = .42f, decay = .4f, bell = .3f, rel = .25f, bright = .6f, att = .03f, sus = .25f; };
+struct PluckP { float damp = .55f, bright = .6f, body = .35f, len = .45f, width = .5f, drive = .2f, att = 0, rel = 1; };
+struct SuperP { float detune = .45f, attack = .3f, release = .5f, bright = .5f, width = .75f, air = .4f, decay = .47f, sustain = .8f; };
+struct StrakP { float attack = .5f, release = .55f, bright = .5f, ens = .7f, vib = .3f, oct = .25f, body = .5f, decay = .5f, sustain = 1; };   // Stråk (v479, web 105s): the string ensemble from SOLAR
+struct ChipP { int duty = 1; float dec = .4f, vib = .25f, arp = .55f, crush = .5f; int oct = 0, arpm = 0; float att = 0, sus = .25f, rel = .05f; };
 struct SH101P { float lfoR = .45f; int lfoW = 0; float vcoMod = 0; int range = 1; float pw = .35f; int pwmSrc = 0; float pulse = .55f, saw = .7f, sub = .45f; int subMode = 0;
                 float noise = 0, cut = .35f, res = .45f, env = .5f, vcfMod = 0, kybd = .5f; int vcaMode = 0; float A = .02f, D = .35f, S = .3f, R = .18f, porta = .2f; int portaMode = 2; float vol = .8f; };
 struct MiniP { int o1r = 3, o1w = 2, o2r = 3, o2w = 2; float o2f = .08f; int o3r = 2, o3w = 3; float o3f = -.05f; int o3lfo = 0;
@@ -28,7 +32,7 @@ struct MiniP { int o1r = 3, o1w = 2, o2r = 3, o2w = 2; float o2f = .08f; int o3r
 
 // Grime (web piece 154): mono bass, wobble, dives, glides, the growl that grows, a vowel bank
 struct GrimeP { int wave = 0; float cut = .15f, res = .25f, wob = .78f; int rate = 1, shape = 0; float amp = .6f, env = .12f, dec = .3f, dive = 0, dt = .2f, glide = .3f, sub = .55f, drive = .5f, growl = .06f, vol = .8f;
-                int oct = 1; float uni = 0; int ratio = 0; float fold = 0, form = 0, vowel = .45f, talk = 0; int trate = 2; float grow = 0, grT = .45f; };
+                int oct = 1; float uni = 0; int ratio = 0; float fold = 0, form = 0, vowel = .45f, talk = 0; int trate = 2; float grow = 0, grT = .45f; float aA = .04f, aD = .3f, aS = 1, aR = .14f; };
 
 // Sequencer glide chain (the web's GL): note slides to later notes; `at` in steps from the note start.
 

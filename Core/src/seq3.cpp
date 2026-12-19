@@ -105,20 +105,20 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     const json::Value& E = S["eng"];
 #define NF(o, js, f) o.f = (float)js[#f].numOr(o.f);
 #define NI(o, js, f) o.f = (int)js[#f].numOr(o.f);
-    { auto& o = eng.acid; const auto& j = E["acid"]; NF(o, j, cut) NF(o, j, res) NF(o, j, env) NF(o, j, dec) NF(o, j, acc) NF(o, j, drive) NF(o, j, dtone) NF(o, j, st) NI(o, j, slide) o.wave = j["wave"].strOr("sawtooth") == "square" ? 1 : 2; }
-    { auto& o = eng.sub; const auto& j = E["sub"]; NF(o, j, decay) NF(o, j, punch) NF(o, j, drive) NF(o, j, tone) NF(o, j, glide) NF(o, j, click) }
-    { auto& o = eng.fm; const auto& j = E["fm"]; NF(o, j, ratio) NF(o, j, index) NF(o, j, decay) NF(o, j, bell) NF(o, j, rel) NF(o, j, bright) }
-    { auto& o = eng.pluck; const auto& j = E["pluck"]; NF(o, j, damp) NF(o, j, bright) NF(o, j, body) NF(o, j, len) NF(o, j, width) NF(o, j, drive) }
-    { auto& o = eng.super_; const auto& j = E["super"]; NF(o, j, detune) NF(o, j, attack) NF(o, j, release) NF(o, j, bright) NF(o, j, width) NF(o, j, air) }
-    { auto& o = eng.strak; const auto& j = E["strak"]; NF(o, j, attack) NF(o, j, release) NF(o, j, bright) NF(o, j, ens) NF(o, j, vib) NF(o, j, oct) NF(o, j, body) }
-    { auto& o = eng.chip; const auto& j = E["chip"]; NI(o, j, duty) NF(o, j, dec) NF(o, j, vib) NF(o, j, arp) NF(o, j, crush) NI(o, j, oct) NI(o, j, arpm) }
+    { auto& o = eng.acid; const auto& j = E["acid"]; NF(o, j, cut) NF(o, j, res) NF(o, j, env) NF(o, j, dec) NF(o, j, acc) NF(o, j, drive) NF(o, j, dtone) NF(o, j, st) NI(o, j, slide) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NF(o, j, aR) o.wave = j["wave"].strOr("sawtooth") == "square" ? 1 : 2; }
+    { auto& o = eng.sub; const auto& j = E["sub"]; NF(o, j, decay) NF(o, j, punch) NF(o, j, drive) NF(o, j, tone) NF(o, j, glide) NF(o, j, click) NF(o, j, att) NF(o, j, sus) NF(o, j, rel) }
+    { auto& o = eng.fm; const auto& j = E["fm"]; NF(o, j, ratio) NF(o, j, index) NF(o, j, decay) NF(o, j, bell) NF(o, j, rel) NF(o, j, bright) NF(o, j, att) NF(o, j, sus) }
+    { auto& o = eng.pluck; const auto& j = E["pluck"]; NF(o, j, damp) NF(o, j, bright) NF(o, j, body) NF(o, j, len) NF(o, j, width) NF(o, j, drive) NF(o, j, att) NF(o, j, rel) }
+    { auto& o = eng.super_; const auto& j = E["super"]; NF(o, j, detune) NF(o, j, attack) NF(o, j, release) NF(o, j, bright) NF(o, j, width) NF(o, j, air) NF(o, j, decay) NF(o, j, sustain) }
+    { auto& o = eng.strak; const auto& j = E["strak"]; NF(o, j, attack) NF(o, j, release) NF(o, j, bright) NF(o, j, ens) NF(o, j, vib) NF(o, j, oct) NF(o, j, body) NF(o, j, decay) NF(o, j, sustain) }
+    { auto& o = eng.chip; const auto& j = E["chip"]; NI(o, j, duty) NF(o, j, dec) NF(o, j, vib) NF(o, j, arp) NF(o, j, crush) NI(o, j, oct) NI(o, j, arpm) NF(o, j, att) NF(o, j, sus) NF(o, j, rel) }
     { auto& o = eng.sh101; const auto& j = E["sh101"]; NF(o, j, lfoR) NI(o, j, lfoW) NF(o, j, vcoMod) NI(o, j, range) NF(o, j, pw) NI(o, j, pwmSrc) NF(o, j, pulse) NF(o, j, saw) NF(o, j, sub) NI(o, j, subMode)
       NF(o, j, noise) NF(o, j, cut) NF(o, j, res) NF(o, j, env) NF(o, j, vcfMod) NF(o, j, kybd) NI(o, j, vcaMode) NF(o, j, A) NF(o, j, D) NF(o, j, S) NF(o, j, R) NF(o, j, porta) NI(o, j, portaMode) NF(o, j, vol) }
     { auto& o = eng.mini; const auto& j = E["mini"]; NI(o, j, o1r) NI(o, j, o1w) NI(o, j, o2r) NI(o, j, o2w) NF(o, j, o2f) NI(o, j, o3r) NI(o, j, o3w) NF(o, j, o3f) NI(o, j, o3lfo)
       NF(o, j, m1) NI(o, j, m1on) NF(o, j, m2) NI(o, j, m2on) NF(o, j, m3) NI(o, j, m3on) NF(o, j, mn) NI(o, j, mnon) NI(o, j, ncol) NF(o, j, cut) NF(o, j, emph) NF(o, j, contour)
       NF(o, j, fA) NF(o, j, fD) NF(o, j, fS) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NI(o, j, decSw) NI(o, j, kt1) NI(o, j, kt2) NF(o, j, glide) NI(o, j, glideOn) NF(o, j, modmix) NI(o, j, oscMod) NI(o, j, filtMod) NF(o, j, modAmt) NF(o, j, vol) }
     { auto& o = eng.grime; const auto& j = E["grime"]; NI(o, j, wave) NF(o, j, cut) NF(o, j, res) NF(o, j, wob) NI(o, j, rate) NI(o, j, shape) NF(o, j, amp) NF(o, j, env) NF(o, j, dec) NF(o, j, dive) NF(o, j, dt)
-      NF(o, j, glide) NF(o, j, sub) NF(o, j, drive) NF(o, j, growl) NF(o, j, vol) NI(o, j, oct) NF(o, j, uni) NI(o, j, ratio) NF(o, j, fold) NF(o, j, form) NF(o, j, vowel) NF(o, j, talk) NI(o, j, trate) NF(o, j, grow) NF(o, j, grT) }
+      NF(o, j, glide) NF(o, j, sub) NF(o, j, drive) NF(o, j, growl) NF(o, j, vol) NI(o, j, oct) NF(o, j, uni) NI(o, j, ratio) NF(o, j, fold) NF(o, j, form) NF(o, j, vowel) NF(o, j, talk) NI(o, j, trate) NF(o, j, grow) NF(o, j, grT) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NF(o, j, aR) }
     { auto& o = bris; const auto& j = E["bris"]; NF(o, j, wave) NF(o, j, pw) NF(o, j, det) NF(o, j, sub) NF(o, j, noise) NF(o, j, glide) NF(o, j, drift) NF(o, j, cut) NF(o, j, res) NF(o, j, fenv) NF(o, j, kt) NF(o, j, fvel)
       NF(o, j, fA) NF(o, j, fD) NF(o, j, fS) NF(o, j, fR) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NF(o, j, aR) NF(o, j, lfoW) NF(o, j, lfoR) NF(o, j, lfoSync) NF(o, j, lfoDest) NF(o, j, lfoAmt)
       NF(o, j, cho) NF(o, j, choMix) NF(o, j, dly) NF(o, j, dlyT) NF(o, j, dlyFb) NF(o, j, vmode) NF(o, j, vol) }
@@ -403,13 +403,13 @@ std::string Project::toJSON(const std::string& base) const {
     }
     V& E = S.at("eng");
 #define WF(o, js, f) js.at(#f) = V::number(o.f);
-    { auto& o = eng.acid; V& j = E.at("acid"); WF(o, j, cut) WF(o, j, res) WF(o, j, env) WF(o, j, dec) WF(o, j, acc) WF(o, j, drive) WF(o, j, dtone) WF(o, j, st) WF(o, j, slide) j.at("wave") = V::string_(o.wave == 1 ? "square" : "sawtooth"); }
-    { auto& o = eng.sub; V& j = E.at("sub"); WF(o, j, decay) WF(o, j, punch) WF(o, j, drive) WF(o, j, tone) WF(o, j, glide) WF(o, j, click) }
-    { auto& o = eng.fm; V& j = E.at("fm"); WF(o, j, ratio) WF(o, j, index) WF(o, j, decay) WF(o, j, bell) WF(o, j, rel) WF(o, j, bright) }
-    { auto& o = eng.pluck; V& j = E.at("pluck"); WF(o, j, damp) WF(o, j, bright) WF(o, j, body) WF(o, j, len) WF(o, j, width) WF(o, j, drive) }
-    { auto& o = eng.super_; V& j = E.at("super"); WF(o, j, detune) WF(o, j, attack) WF(o, j, release) WF(o, j, bright) WF(o, j, width) WF(o, j, air) }
-    { auto& o = eng.strak; V& j = E.at("strak"); WF(o, j, attack) WF(o, j, release) WF(o, j, bright) WF(o, j, ens) WF(o, j, vib) WF(o, j, oct) WF(o, j, body) }
-    { auto& o = eng.chip; V& j = E.at("chip"); WF(o, j, duty) WF(o, j, dec) WF(o, j, vib) WF(o, j, arp) WF(o, j, crush) WF(o, j, oct) WF(o, j, arpm) }
+    { auto& o = eng.acid; V& j = E.at("acid"); WF(o, j, cut) WF(o, j, res) WF(o, j, env) WF(o, j, dec) WF(o, j, acc) WF(o, j, drive) WF(o, j, dtone) WF(o, j, st) WF(o, j, slide) WF(o, j, aA) WF(o, j, aD) WF(o, j, aS) WF(o, j, aR) j.at("wave") = V::string_(o.wave == 1 ? "square" : "sawtooth"); }
+    { auto& o = eng.sub; V& j = E.at("sub"); WF(o, j, decay) WF(o, j, punch) WF(o, j, drive) WF(o, j, tone) WF(o, j, glide) WF(o, j, click) WF(o, j, att) WF(o, j, sus) WF(o, j, rel) }
+    { auto& o = eng.fm; V& j = E.at("fm"); WF(o, j, ratio) WF(o, j, index) WF(o, j, decay) WF(o, j, bell) WF(o, j, rel) WF(o, j, bright) WF(o, j, att) WF(o, j, sus) }
+    { auto& o = eng.pluck; V& j = E.at("pluck"); WF(o, j, damp) WF(o, j, bright) WF(o, j, body) WF(o, j, len) WF(o, j, width) WF(o, j, drive) WF(o, j, att) WF(o, j, rel) }
+    { auto& o = eng.super_; V& j = E.at("super"); WF(o, j, detune) WF(o, j, attack) WF(o, j, release) WF(o, j, bright) WF(o, j, width) WF(o, j, air) WF(o, j, decay) WF(o, j, sustain) }
+    { auto& o = eng.strak; V& j = E.at("strak"); WF(o, j, attack) WF(o, j, release) WF(o, j, bright) WF(o, j, ens) WF(o, j, vib) WF(o, j, oct) WF(o, j, body) WF(o, j, decay) WF(o, j, sustain) }
+    { auto& o = eng.chip; V& j = E.at("chip"); WF(o, j, duty) WF(o, j, dec) WF(o, j, vib) WF(o, j, arp) WF(o, j, crush) WF(o, j, oct) WF(o, j, arpm) WF(o, j, att) WF(o, j, sus) WF(o, j, rel) }
     { auto& o = eng.sh101; V& j = E.at("sh101"); WF(o, j, lfoR) WF(o, j, lfoW) WF(o, j, vcoMod) WF(o, j, range) WF(o, j, pw) WF(o, j, pwmSrc) WF(o, j, pulse) WF(o, j, saw) WF(o, j, sub) WF(o, j, subMode)
       WF(o, j, noise) WF(o, j, cut) WF(o, j, res) WF(o, j, env) WF(o, j, vcfMod) WF(o, j, kybd) WF(o, j, vcaMode) WF(o, j, A) WF(o, j, D) WF(o, j, S) WF(o, j, R) WF(o, j, porta) WF(o, j, portaMode) WF(o, j, vol) }
     { auto& o = eng.mini; V& j = E.at("mini"); WF(o, j, o1r) WF(o, j, o1w) WF(o, j, o2r) WF(o, j, o2w) WF(o, j, o2f) WF(o, j, o3r) WF(o, j, o3w) WF(o, j, o3f) WF(o, j, o3lfo)
@@ -1220,6 +1220,9 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
         else if (in == "super") rel = std::min(6.f, (.1f + P_.eng.super_.release * 3.f) * (.45f + tp.decay * .7f) * .75f);
         else if (in == "strak") rel = std::min(6.f, (.15f + P_.eng.strak.release * P_.eng.strak.release * 5.f) * .86f);
         else if (in == "sh101") rel = std::min(6.f, std::max(.012f, shT(P_.eng.sh101.R, 10)));
+        // (v504) the new release knobs, on a key let go (the fade is rel / 3; the envelopes use R / 4)
+        else if (in == "sub") rel = adsrT(P_.eng.sub.rel) * .75f; else if (in == "chip") rel = std::max(.03f, adsrT(P_.eng.chip.rel) * .75f); else if (in == "pluck") rel = adsrT(P_.eng.pluck.rel) * .75f;
+        else if (in == "acid") rel = adsrT(P_.eng.acid.aR) * .75f; else if (in == "grime") rel = adsrT(P_.eng.grime.aR) * .75f;
         else if (in == "mini") rel = std::max(.012f, P_.eng.mini.decSw ? shT(P_.eng.mini.aD, 10) : .012f);
         mel_[k].releaseLive(note, rel);
     }

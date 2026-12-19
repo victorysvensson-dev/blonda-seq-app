@@ -32,7 +32,7 @@ function strakVoice(t,v,p,out,note,len,vc){const E=engE('strak'),att=.04+E.attac
   b1.gain.value=2+E.body*4;b2.gain.value=1+E.body*3;lp.type='lowpass';lp.Q.value=.6;const fc=Math.min(17000,(700+E.bright*E.bright*8000)*(.6+p.tone*.8));
   liveReg({fs:[lp],cc:()=>1200*Math.log2(Math.min(17000,(700+E.bright*E.bright*8000)*(.6+p.tone*.8))),qs:[],end});   /* (v500) bright / tone bend a sounding note */
   lp.frequency.setValueAtTime(fc*.45,t);lp.frequency.linearRampToValueAtTime(fc,t+att*1.2);lp.frequency.setTargetAtTime(fc*.5,Math.max(te,t+att*1.2),rel/3);
-  const lvl=v*.36/Math.sqrt(vc.length);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+att);g.gain.setTargetAtTime(0,te,rel/3.5);
+  const lvl=v*.36/Math.sqrt(vc.length);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+att);g.gain.setTargetAtTime(lvl*(E.sustain??1),t+att,adsrT(E.decay??.5)/3);/* (v504) decay · sustain */g.gain.setTargetAtTime(0,te,rel/3.5);
   const vl=ctx.createOscillator(),vg=ctx.createGain();vl.frequency.value=5.1+Math.random()*.5;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(E.vib*14,t+att+.6);vl.connect(vg);vl.start(t);vl.stop(end);
   vc.forEach(iv=>{const fr=hz(note+iv+p.tune);[[-1,1],[1,1],[0,2]].forEach(([dd,mult])=>{if(mult===2&&E.oct<.02)return;const o=ctx.createOscillator(),og=ctx.createGain();o.type='sawtooth';o.frequency.value=fr*mult;
     o.detune.value=dd*(5+Math.random()*4);og.gain.value=mult===2?E.oct*.3:.5;vg.connect(o.detune);o.connect(og);og.connect(mix);o.start(t);o.stop(end)})});

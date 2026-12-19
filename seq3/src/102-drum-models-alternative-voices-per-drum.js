@@ -134,14 +134,14 @@ const DEFS={
         lead:{wave:'square',a:.005,d:.3,s:.5,r:.2,cut:.55,res:.25,env:.4},pad:{wave:'sawtooth',a:.6,d:1,s:.7,r:1.2,cut:.45,res:.1,env:.2},
         syn5:{wave:'sawtooth',a:.012,d:.7,s:.25,r:.35,cut:.5,res:.12,env:.35},syn6:{wave:'square',a:.005,d:.3,s:.5,r:.2,cut:.55,res:.25,env:.4},syn7:{wave:'sawtooth',a:.004,d:.22,s:.35,r:.12,cut:.42,res:.35,env:.55},syn8:{wave:'sawtooth',a:.004,d:.22,s:.35,r:.12,cut:.42,res:.35,env:.55}},
  inst:{bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'},
- eng:{msx:{att:.03,dec:.5,sus:1,rel:.25},acid:{cut:.32,res:.72,env:.6,dec:.3,acc:.6,drive:.35,dtone:.5,st:.2,wave:'sawtooth',slide:0},fm:{ratio:3,index:.42,decay:.4,bell:.3,rel:.25,bright:.6},
-      sub:{decay:.5,punch:.45,drive:.3,tone:.5,glide:.2,click:.4},pluck:{damp:.55,bright:.6,body:.35,len:.45,width:.5,drive:.2},
-      super:{detune:.45,attack:.3,release:.5,bright:.5,width:.75,air:.4},
-      strak:{attack:.5,release:.55,bright:.5,ens:.7,vib:.3,oct:.25,body:.5},   /* (v479) Stråk, as in SOLAR */
+ eng:{msx:{att:.03,dec:.5,sus:1,rel:.25},acid:{cut:.32,res:.72,env:.6,dec:.3,acc:.6,drive:.35,dtone:.5,st:.2,wave:'sawtooth',slide:0,aA:.04,aD:.3,aS:1,aR:.07},fm:{ratio:3,index:.42,decay:.4,bell:.3,rel:.25,bright:.6,att:.03,sus:.25},   /* (v504) the amp envelope's new knobs */
+      sub:{decay:.5,punch:.45,drive:.3,tone:.5,glide:.2,click:.4,att:.03,sus:0,rel:.35},pluck:{damp:.55,bright:.6,body:.35,len:.45,width:.5,drive:.2,att:0,rel:1},
+      super:{detune:.45,attack:.3,release:.5,bright:.5,width:.75,air:.4,decay:.47,sustain:.8},
+      strak:{attack:.5,release:.55,bright:.5,ens:.7,vib:.3,oct:.25,body:.5,decay:.5,sustain:1},   /* (v479) Stråk, as in SOLAR */
       sh101:{lfoR:.45,lfoW:0,vcoMod:0,range:1,pw:.35,pwmSrc:0,pulse:.55,saw:.7,sub:.45,subMode:0,noise:0,cut:.35,res:.45,env:.5,vcfMod:0,kybd:.5,vcaMode:0,A:.02,D:.35,S:.3,R:.18,porta:.2,portaMode:2,vol:.8},
       mini:{o1r:3,o1w:2,o2r:3,o2w:2,o2f:.08,o3r:2,o3w:3,o3f:-.05,o3lfo:0,m1:.85,m1on:1,m2:.7,m2on:1,m3:.5,m3on:1,mn:.3,mnon:0,ncol:0,cut:.4,emph:.35,contour:.5,fA:.02,fD:.42,fS:.45,aA:.01,aD:.45,aS:.85,decSw:1,kt1:1,kt2:0,glide:.15,glideOn:0,modmix:0,oscMod:0,filtMod:0,modAmt:.3,vol:.8},
-      grime:{pre:0,oct:1,wave:0,cut:.15,res:.25,wob:.78,rate:1,shape:0,amp:.6,env:.12,dec:.3,dive:0,dt:.2,glide:.3,sub:.55,drive:.5,growl:.06,vol:.8},
-      chip:{duty:1,dec:.4,vib:.25,arp:.55,crush:.5,oct:0,arpm:0},
+      grime:{pre:0,oct:1,wave:0,cut:.15,res:.25,wob:.78,rate:1,shape:0,amp:.6,env:.12,dec:.3,dive:0,dt:.2,glide:.3,sub:.55,drive:.5,growl:.06,vol:.8,aA:.04,aD:.3,aS:1,aR:.14},
+      chip:{duty:1,dec:.4,vib:.25,arp:.55,crush:.5,oct:0,arpm:0,att:0,sus:.25,rel:.05},
       bris:{wave:0,pw:.5,det:.42,sub:.18,noise:0,glide:0,drift:.45,cut:.46,res:.14,fenv:.22,kt:.5,fvel:.3,fA:.55,fD:.6,fS:.55,fR:.6,aA:.55,aD:.6,aS:.85,aR:.62,lfoW:0,lfoR:.18,lfoSync:0,lfoDest:1,lfoAmt:.22,cho:2,choMix:.75,dly:.24,dlyT:1,dlyFb:.38,vmode:0,vol:.8},
       enkel:{drv:.2,br:.7,tejp:.45,ton:.34,len:.5,tail:.3,vol:.72},smp:{}}};
 let S={bpm:118,pat:0,sel:0,mute:[0,0,0,0,0,0,0,0,0,0],solo:-1,pal:0,world:0,song:0,chain:[0,0,1,1,0,0,2,3],layout:null,

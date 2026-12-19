@@ -188,6 +188,14 @@ void MelodicTrack::process(float* L, float* R, int frames) {
 }
 
 // ============================================================================ voices
+// (v504) the amp envelope every engine shares (web 105 ampEnv): up to lvl in A (a line), down to lvl × S with a time constant of D / 3,
+// and from the note's end te (never before the attack is done) to silence with R / 4. Returns when it is silent enough to stop.
+static double ampEnv(Param& g, double t, double te, float lvl, float A, float D, float S, float R) {
+    const double ta = t + A, tr = std::max(te, ta);
+    g.setValueAtTime(.0001f, t); g.linearRampToValueAtTime(lvl, ta); g.setTargetAtTime(std::max(.0001f, lvl * S), ta, D / 3); g.setTargetAtTime(.0001f, tr, R / 4);
+    return tr + R * 1.6 + .05;
+}
+
 void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, double t) {
     const EngineParams& EP = *params; const TrackSound& p = sound;
     const int gi = newGraph(t); Graph& G = g_[gi]; Live& LV = live_[gi];
@@ -235,10 +243,10 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const int sh = G.shaper(C_DIST, E.drive, 4);
         const int dt = G.biquad(BQ_LP, std::min(ny, 2200.f * std::exp2(E.dtone * 3.2f) * (1 + (1 - E.drive) * 1.5f)), .5f);
         const int g = G.gain(1); const float gate = std::max(.05f, len * (.5f + p.decay * 2.2f)), lvl = v * (acc ? .75f + E.acc * .35f : .65f) / (1 + rs * 1.5f) / (1 + E.drive * .9f);
-        Param& gg = G.param(g, P0); gg.setValueAtTime(.0001f, t); gg.linearRampToValueAtTime(lvl, t + .004); gg.setValueAtTime(lvl, t + gate); gg.exponentialRampToValueAtTime(.0001f, t + gate + .06);
-        G.setStop(o, t + gate + .12);
+        const double aEnd = ampEnv(G.param(g, P0), t, t + gate, lvl, adsrA(E.aA), adsrT(E.aD), E.aS, adsrT(E.aR));   // (v504) attack · decay · sustain · release
+        G.setStop(o, aEnd);
         G.connect(o, f1); G.connect(f1, f); G.connect(f, sh); G.connect(sh, dt); G.connect(dt, dc); G.connect(dc, g); G.toOut(g);
-        G.finalize(t + gate + .12 + .02);
+        G.finalize(aEnd + .02);
         LV.kind = L_ACID; LV.acc = acc; if (open) { LV.nf = 1; LV.f[0] = (int16_t)f; } else { LV.nf = 2; LV.f[0] = (int16_t)f1; LV.f[1] = (int16_t)f; }
         LV.q = (int16_t)f; LV.c0 = liveCents(LV); LV.q0 = liveQ(LV);
         break; }
@@ -252,9 +260,10 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         of.setValueAtTime(gl ? subLast_.f : fr * std::exp2(E.punch * 2), t); of.exponentialRampToValueAtTime(fr, t + (gl ? .02 + E.glide * .25 : .03 + E.punch * .06)); glide(of, fr, t);
         const int sh = G.shaper(C_DRIVE, E.drive, 1), lp = G.biquad(BQ_LP, 150 + E.tone * E.tone * 6000, 1);
         LV.kind = L_SUB; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v500) the tone knob bends a sounding note
-        const int g = G.gain(1); const float dec = .1f + E.decay * 2.5f, lvl = v * .32f;
-        Param& gg = G.param(g, P0); gg.setValueAtTime(.0001f, t); gg.linearRampToValueAtTime(lvl, t + .003); gg.setTargetAtTime(.0001f, t + .02, dec / 3);
-        const double stop = t + dec * 1.7 + .1; G.setStop(o, stop);
+        const int g = G.gain(1); const float dec = .1f + E.decay * 2.5f, lvl = v * .32f, sA = adsrA(E.att);
+        // (v504) attack · decay · sustain · release: with sustain at 0 it is the 808 that dies away by itself, with sustain it holds under the key
+        const double eEnd = ampEnv(G.param(g, P0), t, t + std::max(.05f, len), lvl, sA, dec, E.sus, adsrT(E.rel));
+        const double stop = E.sus < .01f ? std::min(eEnd, t + sA + dec * 1.7 + .1) : eEnd; G.setStop(o, stop);
         G.connect(o, sh); G.connect(sh, lp); G.connect(lp, g); G.toOut(g);
         if (E.click > 0) {
             const int n = G.noise(t, t + .02 + .05, rng_.uni() * .4f), nf = G.biquad(BQ_HP, 1800, 1), ng = G.gain(1);
@@ -281,7 +290,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
             if (E.bell > 0) { const int b = G.osc(W_SINE, fr * 14, t, t + .4), bg = G.gain(1); Param& pb = G.param(bg, P0); pb.setValueAtTime(fr * E.bell * 6, t); pb.setTargetAtTime(0, t, .04f);
                               G.connect(b, bg); G.connectParam(bg, c, P0); }
             const float lvl = v * .4f / std::sqrt((float)nvc) * (k ? .8f : 1.f);
-            Param& pg = G.param(g, P0); pg.setValueAtTime(.0001f, t); pg.linearRampToValueAtTime(lvl, t + .003); pg.setTargetAtTime(lvl * .25f, t + .01, dec / 3); pg.setTargetAtTime(.0001f, te, rel / 4);
+            ampEnv(G.param(g, P0), t, te, lvl, adsrA(E.att), dec, E.sus, rel);   // (v504) attack and sustain are knobs now (they were 3 ms and 25 %)
             G.connect(c, g); G.connect(g, lp);
         }
         G.finalize(end + .05);
@@ -298,6 +307,9 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
             const int src = G.karplus(hz(note + vc[k] + p.tune), E.damp, E.bright, E.body, E.len, st, rng_.s ^ (uint32_t)(k * 7919 + note)); rng_.next();
             glide(G.param(src, P0), 1.f, t);
             const int g = G.gain(v * .42f / std::sqrt((float)nvc));
+            // (v504) attack (a soft start) and release (after the note's end; at full it rings out as before). A string cannot be held: no sustain.
+            { const float pl = v * .42f / std::sqrt((float)nvc), pA = adsrA(E.att); Param& pg = G.param(g, P0); if (pA > .0015f) { pg.setValueAtTime(.0001f, st); pg.linearRampToValueAtTime(pl, st + pA); }
+              pg.setTargetAtTime(.0001f, std::max(t + std::max(.05f, len), st + pA), adsrT(E.rel) / 4); }
             const float pn = nvc > 1 ? (((float)k / (nvc - 1)) * 2 - 1) * E.width * .7f : (rng_.uni() * 2 - 1) * E.width * .25f;
             const int pnode = G.pan(pn); G.connect(src, g); G.connect(g, pnode); G.connect(pnode, sh);
             end = std::max(end, st + .4 + E.len * 2.6);
@@ -312,7 +324,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const int lp = G.biquad(BQ_LP, (400 + E.bright * 7000) * (.6f + p.tone * .8f), .6f), hs = G.biquad(BQ_HS, 6000, 1, E.air * 12), g = G.gain(1);
         LV.kind = L_SUPER; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v399) as FM
         const float lvl = v * .62f / std::sqrt((float)nvc);
-        Param& pg = G.param(g, P0); pg.setValueAtTime(.0001f, t); pg.linearRampToValueAtTime(lvl, t + att); pg.setTargetAtTime(lvl * .8f, t + att, .3f); pg.setTargetAtTime(.0001f, te, rel / 4);
+        ampEnv(G.param(g, P0), t, te, lvl, att, adsrT(E.decay), E.sustain, rel);   // (v504) decay and sustain are knobs now (they were 0.9 s and 80 %)
         G.connect(lp, hs); G.connect(hs, g); G.toOut(g);
         for (int k = 0; k < nvc; ++k) {
             const float fr = hz(note + vc[k] + p.tune);
@@ -344,7 +356,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         LV.kind = L_STRAK; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v500) bright / tone bend a sounding note
         { Param& pf = G.param(lp, P0); pf.setValueAtTime(fc * .45f, t); pf.linearRampToValueAtTime(fc, t + att * 1.2); pf.setTargetAtTime(fc * .5f, std::max(te, t + att * 1.2), rel / 3); }
         const float lvl = v * .36f / std::sqrt((float)nvc);
-        { Param& pg = G.param(g, P0); pg.setValueAtTime(0.f, t); pg.linearRampToValueAtTime(lvl, t + att); pg.setTargetAtTime(0.f, te, rel / 3.5f); }
+        { Param& pg = G.param(g, P0); pg.setValueAtTime(0.f, t); pg.linearRampToValueAtTime(lvl, t + att); pg.setTargetAtTime(lvl * E.sustain, t + att, adsrT(E.decay) / 3);   /* (v504) decay · sustain */ pg.setTargetAtTime(0.f, te, rel / 3.5f); }
         const int vl = G.osc(W_SINE, 5.1f + rng_.uni() * .5f, t, end), vg = G.gain(0);
         { Param& pv = G.param(vg, P0); pv.setValueAtTime(0.f, t); pv.linearRampToValueAtTime(E.vib * 14, t + att + .6); }
         G.connect(vl, vg);
@@ -363,7 +375,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
 
     // ------------------------------------------------------------------ Chip (chipVoice)
     case Eng::Chip: {
-        const ChipP& E = EP.chip; const float gate = std::max(.05f, len * (.55f + p.decay * 2.4f)), dec = .05f + E.dec * 1.4f; const double end = t + gate + .15;
+        const ChipP& E = EP.chip; const float gate = std::max(.05f, len * (.55f + p.decay * 2.4f)), dec = .05f + E.dec * 1.4f, cA = adsrA(E.att), cR = adsrT(E.rel); const double end = t + gate + std::max(.15f, cR + .12f);
         const float base = note + 12 * E.oct + p.tune;
         float arp[6]; int na = 0;
         switch (E.arpm) { case 1: arp[0] = 0; arp[1] = 4; arp[2] = 7; na = 3; break; case 2: arp[0] = 0; arp[1] = 3; arp[2] = 7; na = 3; break; case 3: arp[0] = 0; arp[1] = 12; na = 2; break;
@@ -382,9 +394,12 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         // (v502) the steps are spread over at most max(1.92 s, 2 × decay), not over the whole note: a key held for a long time (a live note is
         // long now) stretched the 64 steps so far apart that the decay knob did nothing under the finger. Notes up to 1.92 s are as before.
         { const float span = std::min(gate, std::max(1.92f, dec * 2)); const int steps = std::max(8, std::min(64, (int)std::ceil(span / .03f))); float* pts; const int c = G.curve(steps, t, span, t + gate, true, pts);
-          if (c >= 0) { pts[0] = lvl; for (int i = 1; i < steps; ++i) pts[i] = lvl * std::max(.25f, std::exp(-(span * i / steps) / dec)); G.connectParam(c, g, P0); }
-          else pg.setValueAtTime(lvl, t); }
-        pg.setValueAtTime(lvl * .25f, t + gate); pg.linearRampToValueAtTime(0, t + gate + .03);
+          // (v504) attack · decay · sustain · release, still in steps: the floor (it was 25 %) is the sustain knob, a slow attack climbs in steps,
+          // and the note's end fades over the release (it was 30 ms)
+          auto at = [&](float x) { return lvl * std::max(E.sus, std::exp(-x / dec)) * (cA > .0015f ? std::min(1.f, x / cA) : 1.f); };
+          if (c >= 0) { for (int i = 0; i < steps; ++i) pts[i] = at(span * i / steps); G.connectParam(c, g, P0); }
+          else pg.setValueAtTime(lvl, t);
+          pg.setValueAtTime(at(std::min(gate, span)), t + gate); pg.linearRampToValueAtTime(0, t + gate + cR); }
         G.connect(o, q); G.connect(q, g); G.toOut(g); G.finalize(end + .02);
         break; }
 
@@ -491,7 +506,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const GrimeP& E = EP.grime; static const float GR_RATE[6] = {4, 2, 4.f / 3, 1, 2.f / 3, .5f}, GR_TR[5] = {16, 8, 4, 2, 1}, GR_RAT[7] = {0, .5f, 1, 1.5f, 2, 3, 4};
         static const float GR_F1[5] = {300, 430, 760, 520, 300}, GR_F2[5] = {800, 880, 1220, 1760, 2260};
         auto ri = [](float x) { return (int)std::floor(x + .5f); };   // JS Math.round
-        const float fr = hz(note + 12.f * E.oct + p.tune), sd = 60.f / bpm / 4.f, L = std::max(.05f, len); const double end = t + L + .35;
+        const float fr = hz(note + 12.f * E.oct + p.tune), sd = 60.f / bpm / 4.f, L = std::max(.05f, len), gA = adsrA(E.aA), gR = adsrT(E.aR); const double end = std::max(t + L, t + gA) + std::max(.35f, gR * 1.6f + .05f);
         Last& last = grLast_; float from = 0;
         if (last.has && t >= last.t - 1e-4) { if (last.end > t - .003 && E.glide > .01f) from = last.f;
             if (last.graph >= 0 && last.gnode >= 0 && age_[last.graph] == last.age && g_[last.graph].active()) { Param& lp = g_[last.graph].param(last.gnode, P0); lp.cancelAndHold(t); lp.setTargetAtTime(0.f, t, .006f); } }
@@ -562,7 +577,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         mod(vca, P0, "amp", .8f); mod(gs, P0, "sub", .95f);
         const int g = G.gain(0); const float pk2 = .42f * v * vol; G.connect(vca, g); G.connect(sb, gs); G.connect(gs, g);
         const int hp = G.biquad(BQ_HP, 28, .6f); G.connect(g, hp); G.toOut(hp);
-        Param& pg = G.param(g, P0); pg.setValueAtTime(0, t); pg.linearRampToValueAtTime(pk2, t + .004); pg.setValueAtTime(pk2, t + L); pg.setTargetAtTime(0, t + L, .025f);
+        ampEnv(G.param(g, P0), t, t + L, pk2, gA, adsrT(E.aD), E.aS, gR);   // (v504) attack · decay · sustain · release (it was 4 ms on, full, 25 ms off)
         G.finalize(end + .02);
         last.has = true; last.t = t; last.f = fr; last.graph = gi; last.gnode = g; last.age = age_[gi]; last.end = t + L;
         break; }
@@ -581,14 +596,14 @@ bool engField(EngineParams& E, AnalogP& A, Eng e, const char* k, float** f, int*
     switch (e) {
     case Eng::Analog: { auto& o = A; I(o, wave) F(o, a) F(o, d) F(o, s) F(o, r) F(o, cut) F(o, res) F(o, env) break; }
     case Eng::Grime: { auto& o = E.grime; I(o, wave) F(o, cut) F(o, res) F(o, wob) I(o, rate) I(o, shape) F(o, amp) F(o, env) F(o, dec) F(o, dive) F(o, dt) F(o, glide) F(o, sub) F(o, drive) F(o, growl) F(o, vol)
-        I(o, oct) F(o, uni) I(o, ratio) F(o, fold) F(o, form) F(o, vowel) F(o, talk) I(o, trate) F(o, grow) F(o, grT) break; }
-    case Eng::Acid: { auto& o = E.acid; F(o, cut) F(o, res) F(o, env) F(o, dec) F(o, acc) F(o, drive) F(o, dtone) F(o, st) I(o, slide) break; }
-    case Eng::Sub: { auto& o = E.sub; F(o, decay) F(o, punch) F(o, drive) F(o, tone) F(o, glide) F(o, click) break; }
-    case Eng::FM: { auto& o = E.fm; F(o, ratio) F(o, index) F(o, decay) F(o, bell) F(o, rel) F(o, bright) break; }
-    case Eng::Pluck: { auto& o = E.pluck; F(o, damp) F(o, bright) F(o, body) F(o, len) F(o, width) F(o, drive) break; }
-    case Eng::Super: { auto& o = E.super_; F(o, detune) F(o, attack) F(o, release) F(o, bright) F(o, width) F(o, air) break; }
-    case Eng::Strak: { auto& o = E.strak; F(o, attack) F(o, release) F(o, bright) F(o, ens) F(o, vib) F(o, oct) F(o, body) break; }
-    case Eng::Chip: { auto& o = E.chip; I(o, duty) F(o, dec) F(o, vib) F(o, arp) F(o, crush) I(o, oct) I(o, arpm) break; }
+        I(o, oct) F(o, uni) I(o, ratio) F(o, fold) F(o, form) F(o, vowel) F(o, talk) I(o, trate) F(o, grow) F(o, grT) F(o, aA) F(o, aD) F(o, aS) F(o, aR) break; }
+    case Eng::Acid: { auto& o = E.acid; F(o, cut) F(o, res) F(o, env) F(o, dec) F(o, acc) F(o, drive) F(o, dtone) F(o, st) I(o, slide) F(o, aA) F(o, aD) F(o, aS) F(o, aR) break; }
+    case Eng::Sub: { auto& o = E.sub; F(o, decay) F(o, punch) F(o, drive) F(o, tone) F(o, glide) F(o, click) F(o, att) F(o, sus) F(o, rel) break; }
+    case Eng::FM: { auto& o = E.fm; F(o, ratio) F(o, index) F(o, decay) F(o, bell) F(o, rel) F(o, bright) F(o, att) F(o, sus) break; }
+    case Eng::Pluck: { auto& o = E.pluck; F(o, damp) F(o, bright) F(o, body) F(o, len) F(o, width) F(o, drive) F(o, att) F(o, rel) break; }
+    case Eng::Super: { auto& o = E.super_; F(o, detune) F(o, attack) F(o, release) F(o, bright) F(o, width) F(o, air) F(o, decay) F(o, sustain) break; }
+    case Eng::Strak: { auto& o = E.strak; F(o, attack) F(o, release) F(o, bright) F(o, ens) F(o, vib) F(o, oct) F(o, body) F(o, decay) F(o, sustain) break; }
+    case Eng::Chip: { auto& o = E.chip; I(o, duty) F(o, dec) F(o, vib) F(o, arp) F(o, crush) I(o, oct) I(o, arpm) F(o, att) F(o, sus) F(o, rel) break; }
     case Eng::SH101: { auto& o = E.sh101; F(o, lfoR) I(o, lfoW) F(o, vcoMod) I(o, range) F(o, pw) I(o, pwmSrc) F(o, pulse) F(o, saw) F(o, sub) I(o, subMode)
         F(o, noise) F(o, cut) F(o, res) F(o, env) F(o, vcfMod) F(o, kybd) I(o, vcaMode) F(o, A) F(o, D) F(o, S) F(o, R) F(o, porta) I(o, portaMode) F(o, vol) break; }
     case Eng::Mini: { auto& o = E.mini; I(o, o1r) I(o, o1w) I(o, o2r) I(o, o2w) F(o, o2f) I(o, o3r) I(o, o3w) F(o, o3f) I(o, o3lfo) F(o, m1) I(o, m1on) F(o, m2) I(o, m2on)

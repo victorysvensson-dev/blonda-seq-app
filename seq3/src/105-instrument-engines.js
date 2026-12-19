@@ -91,17 +91,31 @@ function acidVoice(id,t,v,p,out,note,len){const E=S.eng.acid,fr=hz(note+p.tune),
   const sh=ctx.createWaveShaper();sh.curve=distCurve(E.drive);sh.oversample='4x';
   const dt=ctx.createBiquadFilter();dt.type='lowpass';dt.Q.value=.5;dt.frequency.value=Math.min(ny,2200*Math.pow(2,E.dtone*3.2)*(1+(1-E.drive)*1.5));
   const g=ctx.createGain(),gate=Math.max(.05,len*(.5+p.decay*2.2)),lvl=v*(acc?.75+E.acc*.35:.65)/(1+rs*1.5)/(1+E.drive*.9);
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+.004);g.gain.setValueAtTime(lvl,t+gate);g.gain.exponentialRampToValueAtTime(.0001,t+gate+.06);
-  o.connect(f1);f1.connect(f);f.connect(sh);sh.connect(dt);dt.connect(dc);dc.connect(g);g.connect(out);o.start(t);o.stop(t+gate+.12)}
+  const aEnd=ampEnv(g.gain,t,t+gate,lvl,adsrA(E.aA??.04),adsrT(E.aD??.3),E.aS??1,adsrT(E.aR??.07));   /* (v504) attack · decay · sustain · release */
+  o.connect(f1);f1.connect(f);f.connect(sh);sh.connect(dt);dt.connect(dc);dc.connect(g);g.connect(out);o.start(t);o.stop(aEnd)}
 function acidHz(v){return 22*Math.pow(2,v*9.6)}
+/* ================= (v504) one whole amp envelope for every engine: attack · decay · sustain · release =================
+   Victory wanted the synths more editable with a real ADSR ("they have something like it but it is not right"). Acid, Sub, FM,
+   Pluck, Chip, Super Pad, Stråk and Grime had pieces of one (an attack and a release, or only a decay); each now has all four
+   (Pluck: attack and release – a plucked string cannot be held). Analog, SH-101, Moog, Bris, Sample+ and Simple had theirs.
+   ampEnv: up to lvl in A (a line), down to lvl × S with a time constant of D / 3, and from the note's end te (never before the
+   attack is done) to silence with R / 4; it returns when the voice can stop. Knob 0..1 → seconds: adsrA for attack, adsrT for
+   decay / release (the knobs that were there keep their own scale). The same in the app's engine (Core engines.cpp ampEnv).
+   Connections: the start values give the sound each engine had (Sub still dies away by itself until you raise sustain); the
+   knobs are in the synth screen (188 RS_EXTRA / RS_SEC), saved with the project in S.eng like every engine knob, so undo,
+   presets and modulation rows work on them; a key let go uses the engine's release knob (140 relTime, Core Seq3::liveNote). */
+const adsrA=v=>.001+v*v*2,adsrT=v=>.02+v*v*4;
+function ampEnv(g,t,te,lvl,A,D,S,R){const ta=t+A,tr=Math.max(te,ta);g.setValueAtTime(.0001,t);g.linearRampToValueAtTime(lvl,ta);g.setTargetAtTime(Math.max(.0001,lvl*S),ta,D/3);g.setTargetAtTime(.0001,tr,R/4);return tr+R*1.6+.05}
 function subVoice(id,t,v,p,out,note,len){const E=S.eng.sub,fr=hz(note-12+p.tune),last=subLast[id],o=ctx.createOscillator();o.type='sine';
   const gl=E.glide>0&&last&&t>last.t&&t-last.t<len*3;
   if(last&&last.g&&t>last.t){last.g.gain.cancelAndHoldAtTime(t);last.g.gain.setTargetAtTime(.0001,t,.012)}
   o.frequency.setValueAtTime(gl?last.f:fr*Math.pow(2,E.punch*2),t);o.frequency.exponentialRampToValueAtTime(fr,t+(gl?.02+E.glide*.25:.03+E.punch*.06));glideOsc(o.frequency,fr,t);
   const sh=ctx.createWaveShaper();sh.curve=dCurve(E.drive);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=150+E.tone*E.tone*6000;
-  const g=ctx.createGain(),dec=.1+E.decay*2.5,lvl=v*.32;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(.0001,t+.02,dec/3);
-  o.connect(sh);sh.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dec*1.7+.1);subLast[id]={t,f:fr,g};
-  liveReg({fs:[lp],cc:()=>1200*Math.log2(150+E.tone*E.tone*6000),qs:[],end:t+dec*1.7+.2});   /* (v500) the tone knob bends a sounding note */
+  const g=ctx.createGain(),dec=.1+E.decay*2.5,lvl=v*.32,sA=adsrA(E.att??.03),sus=E.sus??0;
+  /* (v504) with sustain at 0 it is the 808 that dies away by itself; with sustain it holds under the key */
+  const eEnd=ampEnv(g.gain,t,t+Math.max(.05,len),lvl,sA,dec,sus,adsrT(E.rel??.35)),stop=sus<.01?Math.min(eEnd,t+sA+dec*1.7+.1):eEnd;
+  o.connect(sh);sh.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(stop);subLast[id]={t,f:fr,g};
+  liveReg({fs:[lp],cc:()=>1200*Math.log2(150+E.tone*E.tone*6000),qs:[],end:stop+.1});   /* (v500) the tone knob bends a sounding note */
   if(E.click>0){const n=noiseSrc(t,.02),nf=ctx.createBiquadFilter(),ng=ctx.createGain();nf.type='highpass';nf.frequency.value=1800;env(ng,t,.001,v*E.click*.3,.012);n.connect(nf);nf.connect(ng);ng.connect(out)}}
 function fmVoice(t,v,p,out,note,len,vc){const E=S.eng.fm,r=FM_R[Math.round(E.ratio)]||2,dec=.2+E.decay*2.5,rel=.05+E.rel*1.5,te=t+Math.max(.05,len*(.6+p.decay*4));
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=(1200+E.bright*12000)*(.6+p.tone*.8);lp.Q.value=.3;lp.connect(out);
@@ -110,7 +124,7 @@ function fmVoice(t,v,p,out,note,len,vc){const E=S.eng.fm,r=FM_R[Math.round(E.rat
     c.frequency.value=fr;m.frequency.value=fr*r;glideOsc(c.frequency,fr,t);glideOsc(m.frequency,fr*r,t);mg.gain.setValueAtTime(I,t);mg.gain.setTargetAtTime(I*.12,t,dec/2.5);m.connect(mg);mg.connect(c.frequency);
     if(E.bell>0){const b=ctx.createOscillator(),bg=ctx.createGain();b.frequency.value=fr*14;bg.gain.setValueAtTime(fr*E.bell*6,t);bg.gain.setTargetAtTime(0,t,.04);b.connect(bg);bg.connect(c.frequency);b.start(t);b.stop(t+.4)}
     const lvl=v*.4/Math.sqrt(vc.length)*(k?.8:1);
-    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(lvl*.25,t+.01,dec/3);g.gain.setTargetAtTime(.0001,te,rel/4);
+    ampEnv(g.gain,t,te,lvl,adsrA(E.att??.03),dec,E.sus??.25,rel);   /* (v504) attack and sustain are knobs now (they were 3 ms and 25 %) */
     c.connect(g);g.connect(lp);c.start(t);m.start(t);c.stop(end);m.stop(end)})}
 function ksBuf(fr,E){const key=Math.round(fr*4)+'|'+[E.damp,E.bright,E.body,E.len].map(x=>x.toFixed(2)).join('|');if(ksCache.has(key))return ksCache.get(key);
   const sr=ctx.sampleRate,N=Math.max(2,Math.round(sr/fr)),L=Math.floor(sr*(.4+E.len*2.6)),b=ctx.createBuffer(1,L,sr),d=b.getChannelData(0),ring=new Float32Array(N);
@@ -123,12 +137,14 @@ function pluckVoice(t,v,p,out,note,len,vc){const E=S.eng.pluck,sh=ctx.createWave
   /* (v500) bright / tone bend a sounding note: the string's own brightness is set when it is plucked, so on a note that sounds the knob moves the voice's lowpass instead (three octaves over the knob) */
   liveReg({fs:[lp],cc:()=>1200*Math.log2(2000+p.tone*12000)+3600*E.bright,qs:[],end:t+.5+E.len*2.6+.012*E.width*vc.length});
   vc.forEach((iv,k)=>{const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=ksBuf(hz(note+iv+p.tune),E);glideOsc(src.playbackRate,1,t);g.gain.value=v*.42/Math.sqrt(vc.length);src.connect(g);
+    /* (v504) attack (a soft start) and release (after the note's end; at full it rings out as before). A string cannot be held: no sustain. */
+    {const st=t+k*.012*E.width,pl=v*.42/Math.sqrt(vc.length),pA=adsrA(E.att??0);if(pA>.0015){g.gain.setValueAtTime(.0001,st);g.gain.linearRampToValueAtTime(pl,st+pA)}else g.gain.setValueAtTime(pl,st);g.gain.setTargetAtTime(.0001,Math.max(t+Math.max(.05,len),st+pA),adsrT(E.rel??1)/4)}
     if(ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=vc.length>1?((k/(vc.length-1))*2-1)*E.width*.7:(Math.random()*2-1)*E.width*.25;g.connect(pn);pn.connect(sh)}else g.connect(sh);
     src.start(t+k*.012*E.width)})}
 function superVoice(t,v,p,out,note,len,vc){const E=S.eng.super,att=.01+E.attack*1.5,rel=(.1+E.release*3)*(.45+p.decay*.7),te=t+Math.max(att+.05,len*(.92+p.decay*.12)),end=te+rel+.3;
   const lp=ctx.createBiquadFilter(),hs=ctx.createBiquadFilter(),g=ctx.createGain(),lvl=v*.62/Math.sqrt(vc.length);
   lp.type='lowpass';lp.Q.value=.6;lp.frequency.value=(400+E.bright*7000)*(.6+p.tone*.8);hs.type='highshelf';hs.frequency.value=6000;hs.gain.value=E.air*12;
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+att);g.gain.setTargetAtTime(lvl*.8,t+att,.3);g.gain.setTargetAtTime(.0001,te,rel/4);
+  ampEnv(g.gain,t,te,lvl,att,adsrT(E.decay??.47),E.sustain??.8,rel);   /* (v504) decay and sustain are knobs now (they were 0.9 s and 80 %) */
   liveReg({fs:[lp],cc:()=>1200*Math.log2((400+E.bright*7000)*(.6+p.tone*.8)),qs:[],end});   /* (v399) as FM */
   lp.connect(hs);hs.connect(g);g.connect(out);const LV={g,os:[]};RINGV.add(LV);setTimeout(()=>RINGV.delete(LV),Math.max(0,(end-ctx.currentTime)*1000+200));
   /* the unison saws on the same position share one level and one pan across the chord: same sound, a third of the nodes */const ogs={};

@@ -31,6 +31,9 @@
 #rs .rs-eng.pz .pz-g{display:block;width:100%;height:56px;margin:0 0 12px;background:#131415;box-shadow:inset 0 0 0 1px #26282A}
 #rs .rs-eng.pz .pz-g path.l{fill:none;stroke:var(--ac,#ECEAE3);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #rs .rs-eng.pz .pz-g path.f{fill:var(--ac,#ECEAE3);opacity:.1;stroke:none}
+#rs .rs-eng.pz .pz-g.env{height:84px;cursor:pointer;touch-action:none}
+#rs .rs-eng.pz .pz-g ellipse.h{fill:#ECEAE3;stroke:#131415;stroke-width:1;vector-effect:non-scaling-stroke}
+#rs .rs-eng.pz .pz-g.drag ellipse.h{fill:#F2C318}
 #rs .rs-eng.pz .pz-g line{stroke:rgba(232,230,220,.07);stroke-width:1;vector-effect:non-scaling-stroke}
 /* (v502) the sections are plain blocks again: as column flex boxes (v501) the mix section collapsed to its heading in Safari on the
    iPhone Duo held upright, and the links box landed on top of its knobs. And on one column the links come first, right after
@@ -40,16 +43,18 @@
   document.head.appendChild(st);
   const NS='http://www.w3.org/2000/svg',A0=-135,A1=135;
   const BIG=new Set(['cut','bright','tone','x.cut','ton']);
-  const ENVK={a:['a','attack','aA','att'],d:['d','decay','dec','D','aD'],s:['s','S','sus','aS'],r:['r','release','rel','aR']},CUTK=['cut','bright','x.cut'],RESK=['res','emph','x.res'];
+  const ENVK={a:['a','attack','aA','att'],d:['d','decay','dec','D','aD'],s:['s','S','sus','aS','sustain'],r:['r','release','rel','aR']},CUTK=['cut','bright','x.cut'],RESK=['res','emph','x.res'];
   const val=(e,k)=>{try{const q=rsQ(e,k),v=rsGet(e,k);if(typeof v!=='number'||!q)return null;return Math.max(0,Math.min(1,v/(q.max||1)))}catch(_){return null}};
   /* the dot at the value: at the end of the knob's own arc, so it is right for every knob (also those with a value of their own, as glide) */
   function thumb(el){const t=el._pzTh,vl=el.querySelector('.vl');if(!t||!vl)return;try{const L=vl.getTotalLength();if(!(L>0)){t.style.display='none';return}const p=vl.getPointAtLength(L);t.style.display='';t.setAttribute('cx',p.x.toFixed(2));t.setAttribute('cy',p.y.toFixed(2))}catch(_){t.style.display='none'}}
-  function envPath(e,K){const a=K.a?val(e,K.a):0,d=K.d?val(e,K.d):null,s=K.s?val(e,K.s):(K.d?0:1),r=K.r?val(e,K.r):null,W=200,H=56,top=7,bot=H-6;
-    const xa=6+(a||0)*52,xd=xa+(d==null?0:6+d*50),ys=bot-(bot-top)*(K.d?(s||0):1),xs=Math.max(xd+18,138),xr=xs+(r==null?10:6+r*50);
-    let p=`M2 ${bot}L${xa.toFixed(1)} ${top}`;if(K.d)p+=`Q${(xa+(xd-xa)*.25).toFixed(1)} ${ys.toFixed(1)} ${xd.toFixed(1)} ${ys.toFixed(1)}`;p+=`L${xs} ${ys.toFixed(1)}Q${(xs+(xr-xs)*.25).toFixed(1)} ${bot} ${Math.min(W-2,xr).toFixed(1)} ${bot}`;return p}
+  /* the envelope's picture and its three handles (attack, decay / sustain, release); the same numbers are used to drag them */
+  function envGeo(e,K){const a=K.a?val(e,K.a):0,d=K.d?val(e,K.d):null,s=K.s?val(e,K.s):(K.d?0:1),r=K.r?val(e,K.r):null,W=200,H=56,top=7,bot=H-6;
+    const xa=6+(a||0)*52,xd=xa+(d==null?0:6+d*50),ys=bot-(bot-top)*(K.d||K.s?(s==null?1:s):1),xs=Math.max(xd+18,138),xr=Math.min(W-2,xs+(r==null?10:6+r*50));return {xa,xd,ys,xs,xr,top,bot,W}}
+  function envPath(e,K){const g=envGeo(e,K);let p=`M2 ${g.bot}L${g.xa.toFixed(1)} ${g.top}`;if(K.d)p+=`Q${(g.xa+(g.xd-g.xa)*.25).toFixed(1)} ${g.ys.toFixed(1)} ${g.xd.toFixed(1)} ${g.ys.toFixed(1)}`;else if(K.s)p+=`L${g.xa.toFixed(1)} ${g.ys.toFixed(1)}`;
+    p+=`L${g.xs} ${g.ys.toFixed(1)}Q${(g.xs+(g.xr-g.xs)*.25).toFixed(1)} ${g.bot} ${g.xr.toFixed(1)} ${g.bot}`;return p}
   function filPath(e,K){const c=val(e,K.c)??1,q=K.q?(val(e,K.q)||0):0,W=200,H=56,base=22,bot=H-5,x=14+c*172,pk=base-q*17;
     return `M2 ${base}L${Math.max(2,x-34).toFixed(1)} ${base}Q${(x-12).toFixed(1)} ${base} ${(x-5).toFixed(1)} ${pk.toFixed(1)}Q${x.toFixed(1)} ${(pk-q*3).toFixed(1)} ${(x+5).toFixed(1)} ${(pk+6).toFixed(1)}L${Math.min(W+30,x+30).toFixed(1)} ${bot}`}
-  function graph(sec,e){const g=sec._pzG;if(!g)return;try{const p=g.kind==='env'?envPath(e,g.K):filPath(e,g.K);g.l.setAttribute('d',p);g.f.setAttribute('d',p+(g.kind==='env'?'L2 51Z':'L230 51L2 51Z'))}catch(_){globalThis.__el&&globalThis.__el(_)}}
+  function graph(sec,e){const g=sec._pzG;if(!g)return;try{const p=g.kind==='env'?envPath(e,g.K):filPath(e,g.K);g.l.setAttribute('d',p);g.f.setAttribute('d',p+(g.kind==='env'?'L2 51Z':'L230 51L2 51Z'));if(g.kind==='env'&&g.h){const q=envGeo(e,g.K),sx=200/Math.max(60,g.w||300),P=[[q.xa,q.top],[g.K.d||g.K.s?q.xd:q.xs,q.ys],[q.xr,q.bot]];g.h.forEach((c,i)=>{c.setAttribute('cx',P[i][0].toFixed(1));c.setAttribute('cy',P[i][1].toFixed(1));c.setAttribute('rx',(3.4*sx*(84/56)).toFixed(2));c.setAttribute('ry','2.3')})}}catch(_){globalThis.__el&&globalThis.__el(_)}}
   function decorate(){
     const own=box.querySelector(':scope>.card,:scope>.rs-wv');box.classList.toggle('pz',!own);if(own)return;
     const e=RS.e;
@@ -63,7 +68,19 @@
       const find=L=>L.find(k=>by[k]),K={a:find(ENVK.a),d:find(ENVK.d),s:find(ENVK.s),r:find(ENVK.r)},nEnv=['a','d','s','r'].filter(x=>K[x]).length,c=find(CUTK);
       let kind=null,KK=null;if(c&&!(nEnv>=3)){kind='fil';KK={c,q:find(RESK)}}else if(nEnv>=2){kind='env';KK=K}
       if(kind){const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','pz-g');svg.setAttribute('viewBox','0 0 200 56');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
-        svg.innerHTML='<line x1="0" y1="22" x2="200" y2="22"/><line x1="0" y1="50.5" x2="200" y2="50.5"/><path class="f"/><path class="l"/>';sec.querySelector('h5').after(svg);sec._pzG={kind,K:KK,l:svg.querySelector('.l'),f:svg.querySelector('.f')};graph(sec,e)}});
+        svg.innerHTML='<line x1="0" y1="22" x2="200" y2="22"/><line x1="0" y1="50.5" x2="200" y2="50.5"/><path class="f"/><path class="l"/>';sec.querySelector('h5').after(svg);const G=sec._pzG={kind,K:KK,l:svg.querySelector('.l'),f:svg.querySelector('.f')};
+        if(kind==='env'){/* (v504) the curve can be dragged: the three dots are attack (sideways), decay + sustain (sideways + up / down) and release (sideways); they move the same knobs */
+          svg.classList.add('env');G.h=[0,1,2].map(i=>{const c=document.createElementNS(NS,'ellipse');c.setAttribute('class','h');svg.appendChild(c);return c});
+          const setK=(k,n)=>{if(!k)return;const q=rsQ(RS.e,k);if(!q)return;let v=Math.max(0,Math.min(1,n))*(q.max||1);if(q.step)v=Math.round(v/q.step)*q.step;rsSet(RS.e,k,v);const el=by[k];if(el&&el.paint)el.paint()};
+          let drag=-1;const pos=ev=>{const r=svg.getBoundingClientRect();G.w=r.width;return [(ev.clientX-r.left)/r.width*200,(ev.clientY-r.top)/r.height*56]};
+          svg.addEventListener('pointerdown',ev=>{ev.preventDefault();const [x,y]=pos(ev),q=envGeo(RS.e,KK),P=[[q.xa,q.top],[KK.d||KK.s?q.xd:q.xs,q.ys],[q.xr,q.bot]];let bd=1e9;drag=-1;
+            P.forEach((p,i)=>{if(i===0&&!KK.a)return;if(i===1&&!KK.d&&!KK.s)return;if(i===2&&!KK.r)return;const d=Math.hypot((x-p[0])*(G.w/200),(y-p[1])*(84/56));if(d<bd){bd=d;drag=i}});
+            if(drag>=0){try{svg.setPointerCapture(ev.pointerId)}catch(_){}svg.classList.add('drag')}});
+          svg.addEventListener('pointermove',ev=>{if(drag<0)return;const [x,y]=pos(ev),q=envGeo(RS.e,KK);
+            if(drag===0)setK(KK.a,(x-6)/52);else if(drag===1){if(KK.d)setK(KK.d,(x-q.xa-6)/50);if(KK.s)setK(KK.s,(q.bot-y)/(q.bot-q.top))}else setK(KK.r,(x-q.xs-6)/50);graph(sec,RS.e)});
+          const up=()=>{drag=-1;svg.classList.remove('drag')};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+          requestAnimationFrame(()=>{try{G.w=svg.getBoundingClientRect().width;graph(sec,RS.e)}catch(_){}})}
+        graph(sec,e)}});
   }
   let t=0;new MutationObserver(()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;try{decorate()}catch(e){globalThis.__el&&globalThis.__el(e)}})}).observe(box,{childList:true});
   try{decorate()}catch(e){globalThis.__el&&globalThis.__el(e)}

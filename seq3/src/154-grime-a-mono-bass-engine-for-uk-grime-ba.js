@@ -44,7 +44,7 @@ GR_PRE.forEach(p=>{p[1]=Object.assign({},GR_NEW,p[1])});
   const pre=G.opts.find(o=>o.k==='pre');if(pre)pre.ch=GR_PRE.map((p,i)=>[i,p[0]])})();
 const grimeLast={},grFold=new Map();
 const grFoldCurve=a=>{const k=Math.round(a*20);if(grFold.has(k))return grFold.get(k);const n=1024,c=new Float32Array(n),g=1+k/20*5;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.sin(x*g*Math.PI/2)}grFold.set(k,c);return c};
-function grimeVoice(id,t,v,p,out,note,len){const E=engE('grime'),c=ctx,fr=hz(note+12*(E.oct??1)+(p&&p.tune||0)),sd=stepDur(),L=Math.max(.05,len),end=t+L+.35;
+function grimeVoice(id,t,v,p,out,note,len){const E=engE('grime'),c=ctx,fr=hz(note+12*(E.oct??1)+(p&&p.tune||0)),sd=stepDur(),L=Math.max(.05,len),gA=adsrA(E.aA??.04),gR=adsrT(E.aR??.14),end=Math.max(t+L,t+gA)+Math.max(.35,gR*1.6+.05);
   for(const k in GR_NEW)if(E[k]==null)E[k]=GR_NEW[k];
   /* the modulation system hands smooth curves for the params that live inside the note (null = not modulated) */
   const MC=typeof modCurveFor==='function'?(k,sc)=>modCurveFor('grime',k,t,end-t,sc):()=>null,mod=(prm,k,sc)=>{const cv=MC(k,sc);if(cv)modPush(prm,cv,t,end-t,end)};
@@ -94,7 +94,7 @@ function grimeVoice(id,t,v,p,out,note,len){const E=engE('grime'),c=ctx,fr=hz(not
   else f2.connect(vca);
   mod(vca.gain,'amp',.8);mod(gs.gain,'sub',.95);
   const g=G(0),pk2=.42*v*vol;vca.connect(g);sb.connect(gs);gs.connect(g);const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=28;hp.Q.value=.6;g.connect(hp);hp.connect(out);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk2,t+.004);g.gain.setValueAtTime(pk2,t+L);g.gain.setTargetAtTime(0,t+L,.025);
+  ampEnv(g.gain,t,t+L,pk2,gA,adsrT(E.aD??.3),E.aS??1,gR);   /* (v504) attack · decay · sustain · release (it was 4 ms on, full, 25 ms off) */
   [o1,o2,o3,sb,fm,lfo].forEach(o=>{if(o){o.start(t);o.stop(end)}});grimeLast[id]={t,f:fr,g,end:t+L}}
 /* its picture in the synth card: the wobble as a row of dots that rise and fall with the LFO (and grow with "växt") */
 function grimeDraw(c,w,h,el,E,fg,ac,T){const N=Math.floor(w/9),mid=h*.55,a=el>=0?Math.exp(-el/1.2):0,k=GR_RATE[Math.round(E.rate)]??2,cyc=8/k,gw=E.grow||0;

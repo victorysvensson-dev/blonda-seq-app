@@ -62,6 +62,9 @@
       if(e==='super'){const E=engE('super');return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
       if(e==='strak'){const E=engE('strak');return Math.min(6,(.15+E.release*E.release*5)*.86)}   /* (v479) its release is rel/3.5 */
       if(e==='sh101'){const E=engE('sh101');return Math.min(6,Math.max(.012,shT(E.R,10)))}
+      /* (v504) the new release knobs (the envelopes release with R / 4, the fade here is rel / 3) */
+      if(e==='sub')return adsrT(engE('sub').rel??.35)*.75;if(e==='chip')return Math.max(.03,adsrT(engE('chip').rel??.05)*.75);if(e==='pluck')return adsrT(engE('pluck').rel??1)*.75;
+      if(e==='acid')return adsrT(engE('acid').aR??.07)*.75;if(e==='grime')return adsrT(engE('grime').aR??.14)*.75;
       if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
     return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
   function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}

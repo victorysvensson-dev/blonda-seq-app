@@ -5,7 +5,14 @@
    knob shows the depth, the dot shows where it is right now. Presets: the engine's own, saved sounds and modulation sets. */
 const pcF=v=>[String(Math.round(v*100)),'%'],msX=s=>s<1?[String(Math.round(s*1000)),'ms']:[s.toFixed(2),'s'];
 /* labels and ranges for params that the small synth card doesn't show */
+/* (v504) the amp envelope's new knobs (105 ampEnv): attack in adsrA, decay / release in adsrT, sustain in percent */
+const envA={l:'attack',f:v=>msF(adsrA(v))},envT=l=>({l,f:v=>msF(adsrT(v))}),envS={l:'sustain',f:v=>[String(Math.round(v*100)),'%']};
 const RS_EXTRA={
+  acid:[{k:'aA',...envA},{k:'aD',...envT('decay')},{k:'aS',...envS},{k:'aR',...envT('release')}],
+  grime:[{k:'aA',...envA},{k:'aD',...envT('decay')},{k:'aS',...envS},{k:'aR',...envT('release')}],
+  sub:[{k:'att',...envA},{k:'sus',...envS},{k:'rel',...envT('release')}],fm:[{k:'att',...envA},{k:'sus',...envS}],
+  pluck:[{k:'att',...envA},{k:'rel',...envT('release')}],chip:[{k:'att',...envA},{k:'sus',...envS},{k:'rel',...envT('release')}],
+  super:[{k:'decay',...envT('decay')},{k:'sustain',...envS}],strak:[{k:'decay',...envT('decay')},{k:'sustain',...envS}],
   analog:[{k:'cut',l:'cutoff',f:v=>{const h=70*Math.pow(160,v);return h>=1000?[(h/1000).toFixed(1),'khz']:[String(Math.round(h)),'hz']}},{k:'res',l:'reso',f:pcF},{k:'env',l:'env',f:pcF},
     {k:'a',l:'attack',max:1,f:msX},{k:'d',l:'decay',max:2,f:msX},{k:'s',l:'sustain',f:pcF},{k:'r',l:'release',max:3,f:msX}],
   mini:[{k:'o2f',l:'osc 2 stämn.',max:1,f:pcF},{k:'mn',l:'brus',f:pcF},{k:'fA',l:'filter attack',f:pcF},{k:'fS',l:'filter sustain',f:pcF},{k:'aA',l:'attack',f:pcF},{k:'modAmt',l:'mod-hjul',f:pcF},{k:'modmix',l:'mod-mix',f:pcF},{k:'vol',l:'volym',f:pcF}],
@@ -15,15 +22,15 @@ const RS_EXTRA={
 /* how each built-here engine is laid out ('@k' = a choice) */
 const RS_SEC={
   analog:[['oscillator',['@wave']],['filter',['cut','res','env']],['envelope',['a','d','s','r']]],
-  acid:[['oscillator',['@wave','@slide','st']],['filter',['cut','res','env','dec','acc']],['dist',['drive','dtone']]],
-  sub:[['ton',['tone','click','punch']],['form',['decay','glide','drive']]],
-  fm:[['operatorer',['ratio','index','bell']],['envelope',['decay','rel','bright']]],
-  pluck:[['sträng',['damp','bright','body']],['kropp',['len','width','drive']]],
-  chip:[['puls',['@duty','@oct','crush']],['rörelse',['@arpm','arp','vib','dec']]],
-  super:[['oscillatorer',['detune','bright','air']],['form',['attack','release','width']]],
-  strak:[['strings',['bright','body','oct']],['ensemble',['ens','vib']],['shape',['attack','release']]],
+  acid:[['oscillator',['@wave','@slide','st']],['filter',['cut','res','env','dec','acc']],['dist',['drive','dtone']],['envelope',['aA','aD','aS','aR']]],
+  sub:[['ton',['tone','click','punch']],['form',['glide','drive']],['envelope',['att','decay','sus','rel']]],
+  fm:[['operatorer',['ratio','index','bell','bright']],['envelope',['att','decay','sus','rel']]],
+  pluck:[['sträng',['damp','bright','body']],['kropp',['len','width','drive']],['envelope',['att','rel']]],
+  chip:[['puls',['@duty','@oct','crush']],['rörelse',['@arpm','arp','vib']],['envelope',['att','dec','sus','rel']]],
+  super:[['oscillatorer',['detune','bright','air','width']],['envelope',['attack','decay','sustain','release']]],
+  strak:[['strings',['bright','body','oct']],['ensemble',['ens','vib']],['envelope',['attack','decay','sustain','release']]],
   msx:[['envelope',['att','dec','sus','rel']]],
-  grime:[['oscillator',['@wave','@oct','uni','ratio','growl','sub']],['växt',['grow','grT','fold']],['filter',['cut','res','env','dec','drive']],['wob',['@shape','wob','rate','amp']],['formant',['form','vowel','talk','trate']],['tonhöjd',['dive','dt','glide']]]};
+  grime:[['oscillator',['@wave','@oct','uni','ratio','growl','sub']],['växt',['grow','grT','fold']],['filter',['cut','res','env','dec','drive']],['wob',['@shape','wob','rate','amp']],['formant',['form','vowel','talk','trate']],['tonhöjd',['dive','dt','glide']],['envelope',['aA','aD','aS','aR']]]};
 const RS_CLONE={mini:'mini',sh101:'sh101',bris:'bris'};
 const RS_WAVE=[['sawtooth','såg'],['square','fyrkant'],['triangle','triangel'],['sine','sine']];
 const RS={open:false,arm:null,drag:null,id:'bass',e:'analog'};
