@@ -228,8 +228,11 @@ const RB={w:0,h:0,ro:null};function ringBox(box){if(!RB.ro&&window.ResizeObserve
   if(!RB.ro||!RB.w){RB.w=box.clientWidth;RB.h=box.clientHeight}return RB}
 function fitC(){const box=$d('.d-ring'),rb=ringBox(box),w=rb.w,h=rb.h,sz=Math.max(120,Math.min(w,h)),d=devicePixelRatio||1;cv.style.width=cv.style.height=sz+'px';if(cv.width!==Math.round(sz*d)){cv.width=cv.height=Math.round(sz*d)}
   const k=sz+'|'+w+'|'+h;if(fitC._k!==k){fitC._k=k;const R=sz/2*RING,cx0=w/2,cy0=h/2,gap=R*.985+9,Bw=Math.round(Math.min(sz/2-6,R*1.02)),Bh=Math.round(Math.min(sz/2-4,R*.95));
-    const L0=Math.max(0,cx0-sz/2),R0=Math.min(w,cx0+sz/2),B0=Math.min(h,cy0+sz/2);
-    [['l',L0,B0-Bh],['r',R0-Bw,B0-Bh]].forEach(([c,x,y])=>{const b=$d('.d-fx.'+c);b.style.left=x+'px';b.style.top=y+'px';b.style.width=Bw+'px';b.style.height=Bh+'px';const mx=cx0-x,my=cy0-y;b.style.setProperty('--m',`radial-gradient(circle at ${mx}px ${my}px,transparent ${gap}px,#000 ${gap+1}px)`)})}
+    /* (v486) half / stutter reach the corners of the ring's own box: they used to stop at the ring's square, which left
+       them floating inside the box (a strip under them on a tall box, beside them on a wide one). Towards the middle and
+       upwards they are where they were; outwards they go to the box's edges. */
+    const half=Math.max(0,sz/2-Bw),top=Math.min(h,cy0+sz/2)-Bh,Fw=Math.max(40,Math.round(cx0-half)),Fh=Math.max(30,Math.round(h-top));
+    [['l',0,top],['r',w-Fw,top]].forEach(([c,x,y])=>{const b=$d('.d-fx.'+c);b.style.left=x+'px';b.style.top=y+'px';b.style.width=Fw+'px';b.style.height=Fh+'px';const mx=cx0-x,my=cy0-y;b.style.setProperty('--m',`radial-gradient(circle at ${mx}px ${my}px,transparent ${gap}px,#000 ${gap+1}px)`)})}
   return {sz,d}}
 let lastK='';const RING=.9;
 function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,sz,sz);const R=sz/2*RING,o=sz/2,pat=S.pats[S.pat],P=stx(),g=hG(),st=g>=0?((g%16)+16)%16:-1;

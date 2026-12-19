@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v485</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v486</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11985,7 +11985,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v485</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v486</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12393,8 +12393,11 @@ const RB={w:0,h:0,ro:null};function ringBox(box){if(!RB.ro&&window.ResizeObserve
   if(!RB.ro||!RB.w){RB.w=box.clientWidth;RB.h=box.clientHeight}return RB}
 function fitC(){const box=$d('.d-ring'),rb=ringBox(box),w=rb.w,h=rb.h,sz=Math.max(120,Math.min(w,h)),d=devicePixelRatio||1;cv.style.width=cv.style.height=sz+'px';if(cv.width!==Math.round(sz*d)){cv.width=cv.height=Math.round(sz*d)}
   const k=sz+'|'+w+'|'+h;if(fitC._k!==k){fitC._k=k;const R=sz/2*RING,cx0=w/2,cy0=h/2,gap=R*.985+9,Bw=Math.round(Math.min(sz/2-6,R*1.02)),Bh=Math.round(Math.min(sz/2-4,R*.95));
-    const L0=Math.max(0,cx0-sz/2),R0=Math.min(w,cx0+sz/2),B0=Math.min(h,cy0+sz/2);
-    [['l',L0,B0-Bh],['r',R0-Bw,B0-Bh]].forEach(([c,x,y])=>{const b=$d('.d-fx.'+c);b.style.left=x+'px';b.style.top=y+'px';b.style.width=Bw+'px';b.style.height=Bh+'px';const mx=cx0-x,my=cy0-y;b.style.setProperty('--m',`radial-gradient(circle at ${mx}px ${my}px,transparent ${gap}px,#000 ${gap+1}px)`)})}
+    /* (v486) half / stutter reach the corners of the ring's own box: they used to stop at the ring's square, which left
+       them floating inside the box (a strip under them on a tall box, beside them on a wide one). Towards the middle and
+       upwards they are where they were; outwards they go to the box's edges. */
+    const half=Math.max(0,sz/2-Bw),top=Math.min(h,cy0+sz/2)-Bh,Fw=Math.max(40,Math.round(cx0-half)),Fh=Math.max(30,Math.round(h-top));
+    [['l',0,top],['r',w-Fw,top]].forEach(([c,x,y])=>{const b=$d('.d-fx.'+c);b.style.left=x+'px';b.style.top=y+'px';b.style.width=Fw+'px';b.style.height=Fh+'px';const mx=cx0-x,my=cy0-y;b.style.setProperty('--m',`radial-gradient(circle at ${mx}px ${my}px,transparent ${gap}px,#000 ${gap+1}px)`)})}
   return {sz,d}}
 let lastK='';const RING=.9;
 function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,sz,sz);const R=sz/2*RING,o=sz/2,pat=S.pats[S.pat],P=stx(),g=hG(),st=g>=0?((g%16)+16)%16:-1;
@@ -12435,23 +12438,33 @@ function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,
 cv.addEventListener('click',e=>{const q=cv.getBoundingClientRect(),x=e.clientX-q.left-q.width/2,y=e.clientY-q.top-q.height/2;if(Math.hypot(x,y)<q.width*.2){initAudio();ctx.resume();play();paint()}});
 /* (v477) the style dice can be leaned on from outside the idea screen (256zj, likes): pickStyle, DUO, PGRP and PDR live in here */
 window.__ideaPick={wrap:f=>{pickStyle=f(pickStyle,{DUO,PGRP,PDR})}};
-/* ---------- compact tracker (computer) ---------- */
+/* ---------- compact tracker (computer) ----------
+   (v486) the tracker is a view that can be made more than once (trkView): the idea screen has one, and the studio's tracker
+   shows a second one as its "simple" mode (piece 256zs, through DUO.trk). Each view has its own bar / follow state; all of
+   them read and write the same things (S.pats, the Starter's edit layer), so an edit in one shows in the other. */
 const TRK={on:(()=>{try{return localStorage.getItem('blonda.duo.trk')!=='0'}catch(e){return true}})(),bar:0,fol:true,key:'',row:-1};
-const trkBox=$d('.d-tr'),trkHead=$d('.d-tc');
+const TRKV=[];
 const nName=n=>STX_NN[((n%12)+12)%12]+(Math.floor(n/12)-1);
 const DAB=['BD','SD','CP','HH','OH','PC'];
-trkHead.innerHTML='<span></span>'+DR.map((i,k)=>`<span style="--c:${DC[i]}" title="${TRACKS[i].name}"><i></i>${DAB[k]}</span>`).join('')+[['ack','ackord'],['sub','sub'],['klo','topp']].map(([l,n])=>`<span style="--c:${LC[l]}"><i></i>${n}</span>`).join('');
+function trkView(root,vis,T){const V={root,vis,st:T,box:root.querySelector('.d-tr'),head:root.querySelector('.d-tc')},trkBox=V.box;
+  V.head.innerHTML='<span></span>'+DR.map((i,k)=>`<span style="--c:${DC[i]}" title="${TRACKS[i].name}"><i></i>${DAB[k]}</span>`).join('')+[['ack','ackord'],['sub','sub'],['klo','topp']].map(([l,n])=>`<span style="--c:${LC[l]}"><i></i>${n}</span>`).join('');
+  root.querySelector('[data-fol]').onclick=()=>{T.fol=!T.fol;trkPaint1(V,true)};
+  root.querySelectorAll('[data-bar]').forEach(b=>b.onclick=()=>{T.bar=+b.dataset.bar;T.fol=false;trkPaint1(V,true)});
+  /* click a drum cell = on/off, shift- or right-click = accent */
+  trkBox.addEventListener('pointerdown',e=>{const c=e.target.closest('.dc');if(!c)return;e.preventDefault();const i=+c.dataset.i,st=+c.dataset.s,cell=S.pats[S.pat][i][st];if(!cell)return;
+  push();const acc=e.shiftKey||e.button===2;cell.v=acc?(cell.v===2?1:2):(cell.v?0:1);if(cell.v&&cell.n==null)cell.n=defN((TRACKS[i]||{}).id);initAudio();ctx.resume();commit();trkPaint(true)});
+  trkBox.addEventListener('contextmenu',e=>{if(e.target.closest('.dc,.sc'))e.preventDefault()});
+  trkEdit(trkBox);TRKV.push(V);return V}
 const trkVis=()=>TRK.on&&DUO.open&&getComputedStyle($d('.d-trk')).display!=='none';
 function trkSet(on){TRK.on=on;try{localStorage.setItem('blonda.duo.trk',on?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}el.classList.toggle('trk',on);TRK.key='';draw();trkPaint(true)}
 el.classList.toggle('trk',TRK.on);
 $d('[data-trk]').onclick=()=>trkSet(!TRK.on);
-$d('[data-fol]').onclick=()=>{TRK.fol=!TRK.fol;trkPaint(true)};
-el.querySelectorAll('[data-bar]').forEach(b=>b.onclick=()=>{TRK.bar=+b.dataset.bar;TRK.fol=false;trkPaint(true)});
 /* rows: what the Starter plays in each step of the current bar (the plan is 64 steps: 4 bars), the drums loop their pattern */
-function trkPaint(force){if(!trkVis())return;const pat=S.pats[S.pat],P=stx(),g=hG(),gb=g>=0?((g%64)+64)%64:-1;
+function trkPaint(force){for(const V of TRKV){try{trkPaint1(V,force)}catch(e){globalThis.__el&&globalThis.__el(e)}}}
+function trkPaint1(V,force){if(!V.vis())return;const TRK=V.st,trkBox=V.box,pat=S.pats[S.pat],P=stx(),g=hG(),gb=g>=0?((g%64)+64)%64:-1;
   if(TRK.fol&&gb>=0)TRK.bar=gb>>4;
   let pl=null;try{pl=stxPlanCached()}catch(e){globalThis.__el&&globalThis.__el(e)}
-  const key=[TRK.bar,TRK.fol,JSON.stringify(pat.slice(0,6).map(r=>r.map(c=>c.v).join(''))),S.mute.slice(0,6).join(''),P.on,P.lay.ack,P.lay.sub,P.lay.klo,pl?pl.steps.length+':'+(pl.ch||[]).map(c=>c.name).join(','):'',P.root].join('|');
+  const key=[TRK.bar,TRK.fol,JSON.stringify(pat.slice(0,6).map(r=>r.map(c=>c.v).join(''))),S.mute.slice(0,6).join(''),P.on,P.lay.ack,P.lay.sub,P.lay.klo,pl?pl.steps.length+':'+(pl.ch||[]).map(c=>c.name).join(',')+':'+pl.steps.map(e=>e?((e.klo&&e.klo.n)||'')+'/'+((e.sub&&e.sub.n)||''):'').join(','):'',P.root].join('|');   /* (v486) the notes too, so a change made somewhere else shows */
   if(force||key!==TRK.key){TRK.key=key;let h='';
     /* the Starter's held notes: a step inside a note shows a thin line */
     const held={ack:new Array(64).fill(0),sub:new Array(64).fill(0),klo:new Array(64).fill(0)};
@@ -12465,13 +12478,10 @@ function trkPaint(force){if(!trkVis())return;const pat=S.pats[S.pat],P=stx(),g=h
       h+=cellS('klo',ev&&ev.klo&&P.lay.klo?nName(ev.klo.n):'');
       h+='</div>'}
     trkBox.innerHTML=h;TRK.row=-1;
-    el.querySelectorAll('[data-bar]').forEach(b=>b.classList.toggle('on',+b.dataset.bar===TRK.bar));$d('[data-fol]').classList.toggle('on',TRK.fol)}
-  el.querySelectorAll('[data-bar]').forEach(b=>b.classList.toggle('pl',gb>=0&&(gb>>4)===+b.dataset.bar));
+    V.root.querySelectorAll('[data-bar]').forEach(b=>b.classList.toggle('on',+b.dataset.bar===TRK.bar));V.root.querySelector('[data-fol]').classList.toggle('on',TRK.fol)}
+  V.root.querySelectorAll('[data-bar]').forEach(b=>b.classList.toggle('pl',gb>=0&&(gb>>4)===+b.dataset.bar));
   const row=gb>=0&&(gb>>4)===TRK.bar?gb&15:-1;if(row!==TRK.row){const o=trkBox.children[TRK.row];if(o)o.classList.remove('pl');const n=trkBox.children[row];if(n)n.classList.add('pl');TRK.row=row}}
-/* click a drum cell = on/off, shift- or right-click = accent */
-trkBox.addEventListener('pointerdown',e=>{const c=e.target.closest('.dc');if(!c)return;e.preventDefault();const i=+c.dataset.i,st=+c.dataset.s,cell=S.pats[S.pat][i][st];if(!cell)return;
-  push();const acc=e.shiftKey||e.button===2;cell.v=acc?(cell.v===2?1:2):(cell.v?0:1);if(cell.v&&cell.n==null)cell.n=defN((TRACKS[i]||{}).id);initAudio();ctx.resume();commit();trkPaint(true)});
-trkBox.addEventListener('contextmenu',e=>{if(e.target.closest('.dc,.sc'))e.preventDefault()});
+trkView($d('.d-trk'),trkVis,TRK);DUO.trk={view:trkView,paint:trkPaint};
 /* ---------- editing the Starter in the tracker ----------
    chord: pick another chord for that chord's part of the bar (from the chords that suit the key) — it becomes your own progression;
    sub: pick the bass note under that chord; top: pick, add or remove a note on that step. Scroll on a sub/top note moves it a scale
@@ -12496,6 +12506,7 @@ function topPick(anchor,q,ev){const P=stx(),ref=60+P.root,cur=ev&&ev.klo?ev.klo.
   const L=['ingen ton här','som startern skrev',...ns.slice().reverse().map(nName)];const rv=ns.slice().reverse();
   pickShow(anchor,L,cur!=null&&rv.includes(cur)?rv.indexOf(cur)+2:0,i=>stEdit(P=>{if(i===0)P.ed.klo[q]=0;else if(i===1)delete P.ed.klo[q];else P.ed.klo[q]=rv[i-2]},
     i===0?'topp borta · steg '+q.toString(16).toUpperCase():i===1?'topp som startern skrev':'topp '+nName(rv[i-2])+' · steg '+q.toString(16).toUpperCase()))}
+function trkEdit(trkBox){   /* (v486) per view: called by trkView (200) */
 trkBox.addEventListener('click',e=>{const c=e.target.closest('.sc');if(!c||typeof pickShow!=='function')return;const l=c.dataset.l,q=+c.dataset.q,P=stx();
   if(!P.on){toast('Startern är av');return}let pl=null;try{pl=stxPlanCached()}catch(_){globalThis.__el&&globalThis.__el(_)}const ev=pl?pl.steps[q]:null;
   if(e.altKey){if(l==='klo')stEdit(P=>{if(P.ed.klo[q]===0||(P.ed.klo[q]!=null&&!(ev&&ev.klo)))delete P.ed.klo[q];else P.ed.klo[q]=0},'topp · steg '+q.toString(16).toUpperCase());
@@ -12506,9 +12517,9 @@ trkBox.addEventListener('wheel',e=>{const c=e.target.closest('.sc.k-st');if(!c)r
   clearTimeout(trkBox._w);const q=+c.dataset.q,P=stx();let pl=null;try{pl=stxPlanCached()}catch(_){globalThis.__el&&globalThis.__el(_)}const ev=pl&&pl.steps[q];if(!ev||!ev[l])return;const d=e.deltaY<0?1:-1;
   if(!trkBox._wp){push();trkBox._wp=1}trkBox._w=setTimeout(()=>{trkBox._wp=0},500);
   if(l==='klo'){P.ed.klo[q]=stepScale(P,ev.klo.n,d)}else{const ch=stxChords(P),ci=ev.ci!=null?ev.ci:ciAt(q,ch.length),c=ch[ci],lo=P.subLo??33,e0=(P.ed.sub||{})[ci],cur=e0&&e0.nm===c.name?e0.n:lo+(((c.r-lo)%12)+12)%12;P.ed.sub[ci]={nm:c.name,n:stepScale(P,cur,d)}}
-  commit();trkPaint(true)},{passive:false});
+  commit();trkPaint(true)},{passive:false})}
 function loop(){if(!DUO.open)return;requestAnimationFrame(loop);try{outDraw()}catch(e){globalThis.__el&&globalThis.__el(e)}const vg=window.__visG?__visG():-1;if(vg>=0){HG=vg}const k=[playing?HG:-1,playing].join('|');if(k!==lastK){lastK=k;trkPaint();draw();$d('.d-play').innerHTML=playing?PAUSE:PLAY}}
-let HG=0;const hG=()=>playing?(window.__visG&&__visG()>=0?__visG():HG):-1;
+let HG=0;const hG=()=>playing?(window.__visG&&__visG()>=0?__visG():(!DUO.open&&typeof window.gstepRef==='number'?window.gstepRef:HG)):-1;   /* (v486) outside idea (the studio's simple tracker) HG is not kept up */
 function open(){if(DUO.open)return;DUO.open=true;boxMode();if(el.classList.contains('box')&&TRK.on){TRK.on=false;el.classList.remove('trk')}el.hidden=false;initAudio();
   /* (v403) a project that never used the Starter (a new one) is not filled in just by opening idea: that waits for "new idea" */
   let fresh=!S.stx||typeof S.stx!=='object';try{if(!fresh&&!S.stx.on)fresh=!(S.roll||[]).some(r=>r&&Object.values(r).some(a=>Array.isArray(a)&&a.length))}catch(e){globalThis.__el&&globalThis.__el(e)}const P=stx();if(!P.on&&!fresh){P.on=1;try{stxEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}commit()}
@@ -22130,6 +22141,74 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
   if(!mount()){const mo=new MutationObserver(()=>{if(mount())mo.disconnect()});mo.observe(document.body,{childList:true,subtree:true})}
   window.__ideaDeep={get on(){return deep},set:v=>{deep=!!v;try{localStorage.setItem(LS,deep?'1':'0')}catch(_){}const w=document.querySelector('.duo .d-mode');if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.dm==='1')===deep))},
     want:WANT,search:k=>{const g=GEN+1;return search(k||'idea').finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})},stop:halt,busy:()=>!!RUN||HOLD,held:()=>HOLD,vis:VIS,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w,o)=>ownRender(stx(),l,s,w|0,o),free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
+})();
+/* ================= Studio tracker: full | simple (v486) =================
+   The studio's tracker (185) is the big Renoise-style editor. The idea screen has a much simpler one (200 / 201): the six
+   drums and the Starter's chord · sub · top, one bar at a time. Victory wants that simple one in the studio as well, with
+   both to choose from. A switch in the tracker's top row: full | simple.
+
+   Connections (checked before building):
+   - It is the idea tracker itself, not a copy of its code: 200's trkView makes a second view (through __duo.trk) with its
+     own bar / follow state. Both views read and write the same things – the drums in S.pats[S.pat], the Starter's own edit
+     layer (P.ed / P.custom) – so nothing new is saved, old projects are untouched and undo works as for the idea tracker
+     (the studio's ↶ ↷ stay in the top row). The sound is not touched, so nothing changes for the native engine.
+   - Looks: the idea tracker's styles are written for ".duo …". They are read once from the page's style sheets and added
+     again for ".tqs …" (the rules that hold for the idea box with its tracker open), so the two always look the same,
+     also after the idea's styles change. Only the frame is the studio's own (the tracker card).
+   - 185 keeps running underneath (its render / live loop); it is only hidden. Its keys (notes, cursor) are stopped while
+     simple shows, so nothing is typed into a grid that cannot be seen. Full screen (⤢) and the tracker | steps switch work
+     as before. The choice is remembered (blonda.trk.simple); a new install starts in full, as before.
+   - It shows the pattern that plays (S.pat), like idea; the full tracker's scene title is hidden in simple.
+   - iPad / Mac / phone: the card's size decides; the rows share the height and scroll if the card is very low. */
+(()=>{const D=document.getElementById('daw'),T=D&&D.querySelector('.tq'),K=window.__duo&&window.__duo.trk,src=document.querySelector('.duo .d-trk');
+  if(!D||!T||!K||!src)return;const top=T.querySelector('.tq-top');if(!top)return;
+  const LS='blonda.trk.simple';let on=(()=>{try{return localStorage.getItem(LS)==='1'}catch(e){return false}})();
+  const st=document.createElement('style');st.textContent=`
+.tqs{display:none;flex:1;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;padding:6px 10px 10px}
+.daw.tqsimple .tq>.tqs{display:flex}
+.daw.tqsimple .tq>:not(.tq-top):not(.tqs){display:none!important}
+.daw.tqsimple .tq-top>:not(.tq-sm):not([data-u]):not([data-fs]){display:none!important}
+.daw.tqsimple .tq-top>[data-fs]{margin-left:auto}
+.tq-top .tq-sm{display:inline-flex;padding:2px;margin-right:6px;border-radius:var(--dk-r);box-shadow:inset 0 0 0 1px rgba(var(--dk-ink),.14)}
+.tq-top .tq-sm button{box-shadow:none!important;background:none!important;color:rgba(var(--dk-ink),.55)}
+body .daw .tq .tq-top .tq-sm button.sm-on{background:rgb(var(--dk-ink))!important;color:var(--dk-on)!important}
+.tq .tqs .d-r{min-height:13px}
+.tq .tqs>.d-trk{display:flex!important;flex:1;min-width:0;min-height:296px;width:100%;max-width:820px;margin:0 auto;background:none!important;box-shadow:none!important;border-radius:0!important;padding:8px 4px 4px!important}`;
+  document.head.appendChild(st);
+  const sw=document.createElement('span');sw.className='tq-sm';   /* not .tq-seg: 185 owns that class's "on" (1 bar | 4 bars) */
+  sw.setAttribute('data-noi18n','');
+  sw.innerHTML='<button data-sm="0" title="The full tracker: every track, notes, volume and fx">full</button><button data-sm="1" title="The simple tracker from idea: the drums and the Starter\'s chord, sub and top">simple</button>';
+  top.insertBefore(sw,top.firstChild);
+  const host=document.createElement('div');host.className='tqs';host.innerHTML='<div class="d-trk">'+src.innerHTML+'</div>';host.querySelector('.d-tr').innerHTML='';T.appendChild(host);
+  const state={bar:0,fol:true,key:'',row:-1};
+  const vis=()=>on&&!D.hidden&&D.classList.contains('clipv')&&D.classList.contains('tqon')&&host.offsetParent!==null;
+  K.view(host.firstChild,vis,state);
+  /* the idea tracker's looks, for .tqs: every ".duo… .d-x" rule that holds for the idea box with its tracker open */
+  let cssDone=false;const HAS=new Set(['box','boxw','trk']),CLS=/\.d-(?:trk|th|bars|fol|tc|tr|r|tf)(?![\w-])/;
+  function conv(sel){const out=[];
+    for(const part of sel.split(/,(?![^()]*\))/)){const p=part.trim(),m=/^(.*?)\.duo((?:\.[\w-]+|:not\(\.[\w-]+\))*)\s+(\.d-.*)$/.exec(p);
+      if(!m||!CLS.test(m[3])||/\.duo/.test(m[3]))continue;let ok=true;
+      (m[2].match(/\.[\w-]+|:not\(\.[\w-]+\)/g)||[]).forEach(t=>{if(t[0]==='.'){if(!HAS.has(t.slice(1)))ok=false}else if(HAS.has(t.slice(6,-1)))ok=false});
+      if(ok)out.push(m[1]+'.tqs '+m[3])}
+    return out.join(',')}
+  function walk(rules,wrap,acc){for(const r of rules){
+    if(r.type===1){if(r.selectorText&&r.selectorText.includes('.duo')&&CLS.test(r.selectorText)){const s=conv(r.selectorText);if(s)acc.push(wrap(s+'{'+r.style.cssText+'}'))}}
+    else if(r.type===4&&r.cssRules)walk(r.cssRules,x=>wrap('@media '+r.conditionText+'{'+x+'}'),acc)}}
+  function cloneCss(){if(cssDone)return;cssDone=true;const acc=[];
+    for(const sh of document.styleSheets){let rules=null;try{rules=sh.cssRules}catch(e){rules=null}if(rules)try{walk(rules,x=>x,acc)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+    const c=document.createElement('style');c.textContent=acc.join('\n');document.head.insertBefore(c,st)}
+  function set(v){on=!!v;try{localStorage.setItem(LS,on?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}
+    D.classList.toggle('tqsimple',on);sw.querySelectorAll('button').forEach(b=>b.classList.toggle('sm-on',(b.dataset.sm==='1')===on));
+    if(on){cloneCss();state.key='';lk=''}else setTimeout(()=>{try{dispatchEvent(new Event('resize'))}catch(e){globalThis.__el&&globalThis.__el(e)}},40)}
+  sw.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();set(b.dataset.sm==='1')});
+  /* the full tracker's keys rest while simple shows (space, esc and ⌘ / ctrl shortcuts go on as usual) */
+  addEventListener('keydown',e=>{if(!on||!D.classList.contains('tqsimple')||!T.contains(e.target))return;if(e.metaKey||e.ctrlKey||e.altKey||e.code==='Space'||e.key==='Escape')return;e.stopImmediatePropagation()},true);
+  /* painting: when the step, the pattern or play / stop changes, and a few times a second for changes made elsewhere */
+  let lk='',lt=0;const tick=()=>{requestAnimationFrame(tick);if(!on)return;if(!vis()){lk='';return}
+    const g=playing&&window.__visG?__visG():-1,k=(playing?1:0)+':'+g+':'+S.pat,now=performance.now();
+    if(k!==lk||now-lt>300){const first=lk==='';lk=k;lt=now;try{K.paint(first)}catch(e){globalThis.__el&&globalThis.__el(e)}}};
+  set(on);requestAnimationFrame(tick);
+  window.__tqSimple={set,on:()=>on};
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

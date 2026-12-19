@@ -22,6 +22,7 @@ function topPick(anchor,q,ev){const P=stx(),ref=60+P.root,cur=ev&&ev.klo?ev.klo.
   const L=['ingen ton här','som startern skrev',...ns.slice().reverse().map(nName)];const rv=ns.slice().reverse();
   pickShow(anchor,L,cur!=null&&rv.includes(cur)?rv.indexOf(cur)+2:0,i=>stEdit(P=>{if(i===0)P.ed.klo[q]=0;else if(i===1)delete P.ed.klo[q];else P.ed.klo[q]=rv[i-2]},
     i===0?'topp borta · steg '+q.toString(16).toUpperCase():i===1?'topp som startern skrev':'topp '+nName(rv[i-2])+' · steg '+q.toString(16).toUpperCase()))}
+function trkEdit(trkBox){   /* (v486) per view: called by trkView (200) */
 trkBox.addEventListener('click',e=>{const c=e.target.closest('.sc');if(!c||typeof pickShow!=='function')return;const l=c.dataset.l,q=+c.dataset.q,P=stx();
   if(!P.on){toast('Startern är av');return}let pl=null;try{pl=stxPlanCached()}catch(_){globalThis.__el&&globalThis.__el(_)}const ev=pl?pl.steps[q]:null;
   if(e.altKey){if(l==='klo')stEdit(P=>{if(P.ed.klo[q]===0||(P.ed.klo[q]!=null&&!(ev&&ev.klo)))delete P.ed.klo[q];else P.ed.klo[q]=0},'topp · steg '+q.toString(16).toUpperCase());
@@ -32,9 +33,9 @@ trkBox.addEventListener('wheel',e=>{const c=e.target.closest('.sc.k-st');if(!c)r
   clearTimeout(trkBox._w);const q=+c.dataset.q,P=stx();let pl=null;try{pl=stxPlanCached()}catch(_){globalThis.__el&&globalThis.__el(_)}const ev=pl&&pl.steps[q];if(!ev||!ev[l])return;const d=e.deltaY<0?1:-1;
   if(!trkBox._wp){push();trkBox._wp=1}trkBox._w=setTimeout(()=>{trkBox._wp=0},500);
   if(l==='klo'){P.ed.klo[q]=stepScale(P,ev.klo.n,d)}else{const ch=stxChords(P),ci=ev.ci!=null?ev.ci:ciAt(q,ch.length),c=ch[ci],lo=P.subLo??33,e0=(P.ed.sub||{})[ci],cur=e0&&e0.nm===c.name?e0.n:lo+(((c.r-lo)%12)+12)%12;P.ed.sub[ci]={nm:c.name,n:stepScale(P,cur,d)}}
-  commit();trkPaint(true)},{passive:false});
+  commit();trkPaint(true)},{passive:false})}
 function loop(){if(!DUO.open)return;requestAnimationFrame(loop);try{outDraw()}catch(e){globalThis.__el&&globalThis.__el(e)}const vg=window.__visG?__visG():-1;if(vg>=0){HG=vg}const k=[playing?HG:-1,playing].join('|');if(k!==lastK){lastK=k;trkPaint();draw();$d('.d-play').innerHTML=playing?PAUSE:PLAY}}
-let HG=0;const hG=()=>playing?(window.__visG&&__visG()>=0?__visG():HG):-1;
+let HG=0;const hG=()=>playing?(window.__visG&&__visG()>=0?__visG():(!DUO.open&&typeof window.gstepRef==='number'?window.gstepRef:HG)):-1;   /* (v486) outside idea (the studio's simple tracker) HG is not kept up */
 function open(){if(DUO.open)return;DUO.open=true;boxMode();if(el.classList.contains('box')&&TRK.on){TRK.on=false;el.classList.remove('trk')}el.hidden=false;initAudio();
   /* (v403) a project that never used the Starter (a new one) is not filled in just by opening idea: that waits for "new idea" */
   let fresh=!S.stx||typeof S.stx!=='object';try{if(!fresh&&!S.stx.on)fresh=!(S.roll||[]).some(r=>r&&Object.values(r).some(a=>Array.isArray(a)&&a.length))}catch(e){globalThis.__el&&globalThis.__el(e)}const P=stx();if(!P.on&&!fresh){P.on=1;try{stxEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}commit()}
