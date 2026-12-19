@@ -1,0 +1,80 @@
+2026-12-19 19:51:22.769 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:22.871 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.006 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.133 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.146 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=10 playing=1
+2026-12-19 19:51:23.274 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.377 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.507 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.632 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.646 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=14 playing=1
+2026-12-19 19:51:23.765 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.898 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:23.928 E  BLONDA SEQ[35949:19526] [com.apple.coreaudio:AMCP]  49163          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-19 19:51:24.034 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:24.151 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=2 playing=1
+2026-12-19 19:51:24.165 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:24.298 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:24.401 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:24.538 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:24.647 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=5 playing=1
+2026-12-19 19:51:24.670 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:24.808 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:24.901 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.042 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.146 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=9 playing=1
+2026-12-19 19:51:25.169 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.307 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.433 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.571 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.646 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=13 playing=1
+2026-12-19 19:51:25.676 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.806 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:25.939 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.067 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.146 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=1 playing=1
+2026-12-19 19:51:26.201 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.333 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.470 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.566 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.647 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=5 playing=1
+2026-12-19 19:51:26.702 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.832 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:26.965 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:27.068 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:27.146 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=9 playing=1
+2026-12-19 19:51:27.202 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:27.334 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:27.465 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:27.608 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:27.629 E  BLONDA SEQ[35949:19526] [com.apple.coreaudio:AMCP]  49163          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-19 19:51:27.646 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=13 playing=1
+2026-12-19 19:51:27.741 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:27.826 E  BLONDA SEQ[35949:19526] [com.apple.coreaudio:AMCP]  49163          HALC_ProxyIOContext.cpp:1622  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-19 19:51:27.874 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.002 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.134 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.149 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=1 playing=1
+2026-12-19 19:51:28.241 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.374 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.506 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.638 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.645 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=5 playing=1
+2026-12-19 19:51:28.771 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:28.903 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.001 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.139 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.145 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=9 playing=1
+2026-12-19 19:51:29.274 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.403 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.531 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.635 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.645 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=13 playing=1
+2026-12-19 19:51:29.769 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:29.907 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:30.032 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:30.153 Df BLONDA SEQ[35949:19507] (Foundation) BLONDA-DIAG step=1 playing=1
+2026-12-19 19:51:30.165 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:30.300 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:30.402 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
+2026-12-19 19:51:30.540 Df BLONDA SEQ[35949:19507] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:se.blonda.seq-default] Sending action(s): BLSInvalidateFrameSpecifiersAction
