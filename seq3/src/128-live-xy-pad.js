@@ -16,6 +16,13 @@ const xyEnd=()=>{if(!xyOn)return;xyOn=false;xy.classList.remove('on');const s=sp
   try{globalThis.__liveNat&&__liveNat.xy(0,0,0)}catch(e){globalThis.__el&&globalThis.__el(e)}
   xyVals.f=0;xyVals.fx=0;$('#xyRead').textContent='håll och dra'};
 xy.addEventListener('pointerup',xyEnd);xy.addEventListener('pointercancel',xyEnd);
+/* (v497) the held XY is not cut off: applyMaster (called by a glitch coming in, the master's modulation, a motion, undo, a
+   project update …) set the filter and the echo / space sends back to the master's own values under the finger, so a
+   low-pass sweep opened up again by itself. While the pad is held its values are put back right after. The same in the
+   native engine (Core seq3.cpp masterTargets → perfTargets). Nothing is saved; releasing the pad works as before. */
+function xyHold(){if(!xyOn||!ctx)return;const f=xyVals.f,ny=xyVals.fx,t=ctx.currentTime;setFilterVal(f);A.perf.gain.setTargetAtTime(ny*.45,t,.03);A.fb.gain.setTargetAtTime(Math.min(.85,S.fx.echo.fb+ny*.42),t,.05);
+  A.dRet.gain.setTargetAtTime(S.master.echo+ny*.45,t,.05);A.rRet.gain.setTargetAtTime(S.master.space*.7+ny*.55,t,.05)}
+{const _am=applyMaster;applyMaster=function(){const r=_am.apply(this,arguments);try{xyHold()}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
 function perfFrame(dt){
   if(tapeStop)tapeRate=Math.max(.12,tapeRate*Math.pow(.07,dt));else if(tapeRate<1&&!window.__half)tapeRate=Math.min(1,tapeRate+dt*5);
   gTune=tapeRate<.999?12*Math.log2(tapeRate):0;

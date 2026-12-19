@@ -3006,7 +3006,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v496</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v497</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -5193,6 +5193,13 @@ const xyEnd=()=>{if(!xyOn)return;xyOn=false;xy.classList.remove('on');const s=sp
   try{globalThis.__liveNat&&__liveNat.xy(0,0,0)}catch(e){globalThis.__el&&globalThis.__el(e)}
   xyVals.f=0;xyVals.fx=0;$('#xyRead').textContent='håll och dra'};
 xy.addEventListener('pointerup',xyEnd);xy.addEventListener('pointercancel',xyEnd);
+/* (v497) the held XY is not cut off: applyMaster (called by a glitch coming in, the master's modulation, a motion, undo, a
+   project update …) set the filter and the echo / space sends back to the master's own values under the finger, so a
+   low-pass sweep opened up again by itself. While the pad is held its values are put back right after. The same in the
+   native engine (Core seq3.cpp masterTargets → perfTargets). Nothing is saved; releasing the pad works as before. */
+function xyHold(){if(!xyOn||!ctx)return;const f=xyVals.f,ny=xyVals.fx,t=ctx.currentTime;setFilterVal(f);A.perf.gain.setTargetAtTime(ny*.45,t,.03);A.fb.gain.setTargetAtTime(Math.min(.85,S.fx.echo.fb+ny*.42),t,.05);
+  A.dRet.gain.setTargetAtTime(S.master.echo+ny*.45,t,.05);A.rRet.gain.setTargetAtTime(S.master.space*.7+ny*.55,t,.05)}
+{const _am=applyMaster;applyMaster=function(){const r=_am.apply(this,arguments);try{xyHold()}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
 function perfFrame(dt){
   if(tapeStop)tapeRate=Math.max(.12,tapeRate*Math.pow(.07,dt));else if(tapeRate<1&&!window.__half)tapeRate=Math.min(1,tapeRate+dt*5);
   gTune=tapeRate<.999?12*Math.log2(tapeRate):0;
@@ -11401,7 +11408,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     if(a==='close')close();else if(a==='prev')prevNote();
     else if(a==='pre'){/* (v450) the preset browser (256zi): search, categories, favorites; Wave opens its own (Serum folder by pack / type) */
       if(e==='wave'&&window.__wave){__wave.browse(b);return}
-      const L=presetList(e),done=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=x.l;save();build();prevNote()};
+      const L=presetList(e),done=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=x.l;save();build();if(!window.__ear||__ear.on())prevNote()/* (v497) the ear beside PRESET: change silently when it is off (256zu) */};
       if(window.presetBrowser)presetBrowser(b,{title:(e==='analog'?'analog':(ENG[e]&&ENG[e].name)||e).toLowerCase()+' · presets',ns:'eng:'+e,items:L.map(x=>({l:x.l,g:{grund:'basic',sparade:'saved'}[x.g]||x.g,key:x.key||x.l,f:x.f})),cur:(S.rsPre||{})[e],onPick:done});
       else if(window.pickShow)pickShow(b,L.map(x=>x.l),-1,i=>done(L[i]),L.map(x=>x.g))}
     else if(a==='mpre'){if(window.pickShow)pickShow(b,MOD_PRE.map(p=>p[0]),-1,i=>{modApplyPre(e,i);build();toast('Modulation: '+MOD_PRE[i][0])})}
@@ -12119,7 +12126,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v496</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v497</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -20722,10 +20729,28 @@ pattern is enough. Say what you did with the patterns.
   async function pickFolder(){const ok=await N().call('pick',{kind:'serum'});if(!ok||!ok.ok)return false;toast('Reading the Serum folder…');
     const s=await N().call('scan',{kind:'serum'});ST.idx=null;await index(true);await roots();toast(s.err?'Could not read the folder: '+s.err:(s.n||0)+' presets found');refresh();return !s.err}
   /* load what S.wv says into the engine (each melodic track that plays Wave) */
-  async function load(k,rel){const id=MEL_IDS[k];ST.loading[k]=rel;refresh();
-    try{const o=await N().call('wave',{kind:'serum',rel,tr:k});if(ST.loading[k]!==rel)return;
-      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||'',macros:o.macros||[],trim:o.trim,params:Array.isArray(o.params)?o.params:[]};sendAll(k);const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name}}
-    catch(e){ST.info[k]={err:String(e&&e.message||e)}}finally{if(ST.loading[k]===rel)delete ST.loading[k];refresh()}}
+  /* (v497) quicker preset changes.
+     - The level test (the engine renders 1.6 s of every preset to set its level, most of the wait) is done once per preset:
+       its answer is kept on this device (localStorage "blonda.wave.trim", by the preset's path) and handed back the next
+       time, so the engine skips the render. Only kept when the preset loaded whole (no missing table in the log), so a
+       preset whose tables come later is measured again. The level itself is the same number as before.
+     - One load at a time per track, and only the newest waits: stepping fast with ‹ › used to start a load for every
+       press, all at once, and an older one finishing last could leave the engine on another preset than the one shown.
+     Connections: nothing in the project (S.wv as before), so undo and saved songs are untouched; the native reply's
+     "ms" (build, level test) is kept in ST.info[k].ms for checking. */
+  const TRIM={get m(){try{const o=JSON.parse(localStorage.getItem('blonda.wave.trim')||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}},
+    of(rel){const v=TRIM.m[rel];return typeof v==='number'&&isFinite(v)?v:null},
+    put(rel,db){try{const o=TRIM.m;if(o[rel]===db)return;delete o[rel];o[rel]=db;const K=Object.keys(o);if(K.length>4000)K.slice(0,K.length-4000).forEach(x=>delete o[x]);localStorage.setItem('blonda.wave.trim',JSON.stringify(o))}catch(e){globalThis.__el&&globalThis.__el(e)}}};
+  const RUNQ={},WAITQ={};
+  /* resolves true when this preset is the one the engine ended up with (false: a newer pick took its place, or it failed) */
+  function load(k,rel){ST.loading[k]=rel;refresh();
+    if(RUNQ[k]){if(WAITQ[k])WAITQ[k].done(false);return new Promise(done=>{WAITQ[k]={rel,done}})}
+    return (RUNQ[k]=load1(k,rel)).then(ok=>{RUNQ[k]=null;const w=WAITQ[k];if(w){WAITQ[k]=null;load(k,w.rel).then(w.done);return false}return ok})}
+  async function load1(k,rel){const id=MEL_IDS[k];let ok=false;
+    try{const q={kind:'serum',rel,tr:k},t=TRIM.of(rel);if(t!=null)q.trim=t;const o=await N().call('wave',q);if(ST.loading[k]!==rel)return false;
+      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||'',macros:o.macros||[],trim:o.trim,params:Array.isArray(o.params)?o.params:[],ms:o.ms};sendAll(k);const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name;ok=true;
+        if(typeof o.trim==='number'&&isFinite(o.trim)&&!o.log)TRIM.put(rel,+o.trim.toFixed(3))}}
+    catch(e){ST.info[k]={err:String(e&&e.message||e)}}finally{if(ST.loading[k]===rel)delete ST.loading[k];refresh()}return ok}
   /* (v445) the knobs: the preset's eight macros (named as in the preset) and six of our own; kept in S.wv[id].c, sent live
      to the engine as w.<track>.<name> (Seq3::motSet → Synth::setUser) and again after every load */
   const OWN=[['cut','cutoff',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['res','reso',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['atk','attack',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],
@@ -20750,7 +20775,7 @@ pattern is enough. Say what you did with the patterns.
   setInterval(()=>{try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}},700);
   function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
-    load(k,f.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
+    load(k,f.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   async function browse(anchor){if(window.presetBrowser)return browse2(anchor);const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
     const L=await index();if(!L||!L.length){toast('No presets in the index yet: rescanning');const s=await N().call('scan',{kind:'serum'});await index(true);if(!ST.idx||!ST.idx.length){toast('No .SerumPreset files in '+(ST.root&&ST.root.name||'the folder')+(s.err?': '+s.err:''));return}}
     const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
@@ -20764,7 +20789,7 @@ pattern is enough. Say what you did with the patterns.
     mine().forEach(m=>L.unshift({l:m.n,g:'my sounds',key:'mine:'+m.n,pack:'my sounds',type:window.presetType?presetType(m.name||m.n):'',f:()=>chooseMine(RS.id,m)}));return L}
   function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
-    load(k,m.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
+    load(k,m.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   function saveMine(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id,W=wv()[id];if(!W||!W.rel){toast('Pick a Serum preset first');return}
     const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),at:Date.now()});
       try{localStorage.setItem(MINE,JSON.stringify(L))}catch(e){globalThis.__el&&globalThis.__el(e);toast('Could not save');return}W.name=n;save();toast('Saved: '+n+' · in my sounds');try{refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}};
@@ -20779,7 +20804,7 @@ pattern is enough. Say what you did with the patterns.
   function card(){const id=TRACKS[synT].id;if((S.inst[id]||'analog')!=='wave')return;const ob=document.getElementById('engOpts');if(!ob)return;
     const k=MEL_IDS.indexOf(id),W=wv()[id],inf=ST.info[k]||{},busy=ST.loading[k]!=null;ob.hidden=false;ob.innerHTML='';
     const mk=(txt,fn,cls)=>{const b=document.createElement('button');b.className='eopt'+(cls?' '+cls:'');b.textContent=txt;b.onclick=fn;ob.appendChild(b);return b};
-    mk('‹',()=>step(-1));const p=mk((busy?'loading · ':'preset · ')+(W&&W.name?W.name:'pick a Serum preset')+' ▾',ev=>browse(ev.currentTarget),'on');mk('›',()=>step(1));
+    mk('‹',()=>step(-1));const p=mk((busy?'loading · ':'preset · ')+(W&&W.name?W.name:'pick a Serum preset')+' ▾',ev=>browse(ev.currentTarget),'on');mk('›',()=>step(1));if(window.__ear)ob.appendChild(__ear.btn('eopt'));   /* (v497) hear each preset as you change, or not */
     mk(ST.root?'folder · '+ST.root.name:'choose the Serum folder',()=>pickFolder());
     const msg=!W?'Pick the folder that holds Presets and Tables.':inf.err?(inf.err==='no Serum folder'?'Choose your Serum folder on this device.':'Not loaded: '+inf.err):
       window.__natIsOn&&!__natIsOn()?'Wave plays in the app engine: it switches on when you pick a preset.':
@@ -20973,7 +20998,7 @@ pattern is enough. Say what you did with the patterns.
     /* (v451) the name keeps one width, so ‹ and › never move; a long name scrolls slowly inside it */
     {const nb=pill('',ev=>W().browse(ev.currentTarget),'wv-name');nb.innerHTML='<span class="nm"><span></span></span><i>▾</i>';nb.querySelector('.nm span').textContent=(busy?'loading · ':'')+(w&&w.name?w.name:'pick a Serum preset');nb.title=w&&w.name?w.name:'';
       requestAnimationFrame(()=>{const box=nb.querySelector('.nm'),t=box.firstChild,over=t.scrollWidth-box.clientWidth;if(over>2){box.classList.add('run');box.style.setProperty('--x',(-over-6)+'px');box.style.setProperty('--d',Math.max(6,over/18+4)+'s')}else box.classList.add('fit')})}
-    pill('›',()=>W().step(1));
+    pill('›',()=>W().step(1));if(window.__ear)top.appendChild(__ear.btn('wv-pill'));   /* (v497) hear each preset as you change, or not (256zu) */
     const meta=document.createElement('span');meta.className='wv-meta';const n=Object.keys(E).length;meta.textContent=w&&w.rel?w.rel.split('/').slice(1,-1).filter(x=>x!=='Presets').slice(-2).join(' · ')+(n?' · '+n+' changed':''):'';top.appendChild(meta);
     const sp=document.createElement('span');sp.className='wv-sp';top.appendChild(sp);
     if(n)pill('reset all',()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const e=edits(id);for(const x in e)delete e[x];flush();W().save();builtSig='';ensure();preview()});
@@ -21179,6 +21204,7 @@ pattern is enough. Say what you did with the patterns.
     pop.innerHTML=`<div class="pb-hd"><span class="pb-t"></span><input placeholder="search" aria-label="Search"><button class="pb-x" aria-label="Close">×</button></div>
       ${hasPack||hasType?`<div class="pb-tabs"><button data-t="all" class="on">all</button>${hasPack?'<button data-t="pack">by pack</button>':''}${hasType?'<button data-t="type">by type</button>':''}</div>`:''}
       <div class="pb-b"><div class="pb-side"></div><div class="pb-list"></div></div>${o.onSave?'<div class="pb-ft"><button data-save>save the current sound</button></div>':''}`;
+    try{if(window.__ear)pop.querySelector('.pb-x').before(__ear.btn('pb-ear'))}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v497) the ear: hear each pick, or change silently (256zu) */
     document.body.appendChild(pop);pop.querySelector('.pb-t').textContent=o.title||'presets';
     const side=pop.querySelector('.pb-side'),list=pop.querySelector('.pb-list'),inp=pop.querySelector('input');
     const catOf=x=>st.tab==='pack'?(x.pack||'other'):st.tab==='type'?(x.type||'other'):(x.g||'presets');
@@ -22555,6 +22581,36 @@ body .daw .tq .tq-top .tq-sm button.sm-on{background:rgb(var(--dk-ink))!importan
     pickShow(b,opts.map(o=>o[1]),sel,i=>{if(!S.nfx||typeof S.nfx!=='object'||Array.isArray(S.nfx))S.nfx={};const n=Object.assign({},BASE,cfg(t.id)||{});n[key]=opts[i][0];
       if(active(n))S.nfx[t.id]=n;else delete S.nfx[t.id];try{save()}catch(er){globalThis.__el&&globalThis.__el(er)}pk='';paint();toast(t.name.toLowerCase()+' · '+label+' '+opts[i][1])})});
   setInterval(()=>{if(card.offsetParent||card.closest('.fullhost')||x.closest('#rs'))paint()},300);paint();
+})();
+/* ================= (v497) The ear: hear a preset when you change to it, or not =================
+   Victory: "när man byter presets att man kan välja att inte höra varje gång man byter, kan alltid vara en liten ikon med
+   ett öra bredvid". A small ear sits beside every place a synth preset is changed: the synth screen's PRESET button (189),
+   the preset browser's top row (256zi), and Wave's ‹ preset › on the synth card (256zf) and in its editor (256zg).
+   Ear on (default): the new sound plays one note when you change, as before. Ear off (the ear is crossed out): it changes
+   silently; "▶ note" and the keys still play it.
+   Connections: one choice for the whole app, kept on this device (localStorage "blonda.prehear"; a preference, not part of
+   a song, so not in the project, undo or the native engine). It only decides whether the preview note is asked for after a
+   preset change; the header's ♪ (170: all the little sounds) still wins when it is off. Every ear shows the same state
+   through a class on <body> (ear-off), so none of them needs repainting. The mark is our own drawing, no emoji.
+   window.__ear = {on(), set(v), btn(cls)}. ================= */
+(()=>{
+  const on=()=>{try{return localStorage.getItem('blonda.prehear')!=='0'}catch(e){return true}};
+  const paint=()=>{const v=on();document.body.classList.toggle('ear-off',!v);document.querySelectorAll('.ear-b').forEach(b=>{b.setAttribute('aria-pressed',v?'true':'false');b.title=v?'Hear each preset when you change · tap to change silently':'Presets change silently · tap to hear each one'})};
+  const set=v=>{try{localStorage.setItem('blonda.prehear',v?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}paint();try{toast(v?'presets · heard when you change':'presets · change silently')}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const SVG='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 6.6a3.9 3.9 0 0 1 7.8 0c0 2.1-1.9 2.6-1.9 4.5a2.4 2.4 0 0 1-4.4 1.3"/><path d="M6.3 6.8a1.8 1.8 0 0 1 3.6 0c0 .9-.9 1.2-.9 2.1"/><path class="ear-sl" d="M2.6 2.6l10.8 10.8"/></svg>';
+  const btn=cls=>{const b=document.createElement('button');b.type='button';b.className=(cls?cls+' ':'')+'ear-b';b.setAttribute('data-noi18n','');b.setAttribute('aria-label','Hear presets when changing');b.innerHTML=SVG;
+    b.addEventListener('click',e=>{e.stopPropagation();set(!on())});setTimeout(paint,0);return b};
+  const css=document.createElement('style');css.textContent=`
+.ear-b{display:inline-flex!important;align-items:center;justify-content:center;flex:none;padding-left:9px!important;padding-right:9px!important;min-width:32px;cursor:pointer}
+.ear-b svg{display:block;flex:none}
+.ear-b .ear-sl{display:none}
+body.ear-off .ear-b .ear-sl{display:block}
+body.ear-off .ear-b svg{opacity:.5}
+.pb-ear{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:inherit;padding:0!important}`;document.head.appendChild(css);
+  window.__ear={on,set,btn};
+  /* the synth screen: beside its PRESET button */
+  try{const p=document.querySelector('#rs .rs-top [data-a="pre"]');if(p)p.after(btn('rs-pb'))}catch(e){globalThis.__el&&globalThis.__el(e)}
+  paint();
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

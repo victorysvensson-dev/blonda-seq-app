@@ -36,10 +36,28 @@
   async function pickFolder(){const ok=await N().call('pick',{kind:'serum'});if(!ok||!ok.ok)return false;toast('Reading the Serum folder…');
     const s=await N().call('scan',{kind:'serum'});ST.idx=null;await index(true);await roots();toast(s.err?'Could not read the folder: '+s.err:(s.n||0)+' presets found');refresh();return !s.err}
   /* load what S.wv says into the engine (each melodic track that plays Wave) */
-  async function load(k,rel){const id=MEL_IDS[k];ST.loading[k]=rel;refresh();
-    try{const o=await N().call('wave',{kind:'serum',rel,tr:k});if(ST.loading[k]!==rel)return;
-      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||'',macros:o.macros||[],trim:o.trim,params:Array.isArray(o.params)?o.params:[]};sendAll(k);const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name}}
-    catch(e){ST.info[k]={err:String(e&&e.message||e)}}finally{if(ST.loading[k]===rel)delete ST.loading[k];refresh()}}
+  /* (v497) quicker preset changes.
+     - The level test (the engine renders 1.6 s of every preset to set its level, most of the wait) is done once per preset:
+       its answer is kept on this device (localStorage "blonda.wave.trim", by the preset's path) and handed back the next
+       time, so the engine skips the render. Only kept when the preset loaded whole (no missing table in the log), so a
+       preset whose tables come later is measured again. The level itself is the same number as before.
+     - One load at a time per track, and only the newest waits: stepping fast with ‹ › used to start a load for every
+       press, all at once, and an older one finishing last could leave the engine on another preset than the one shown.
+     Connections: nothing in the project (S.wv as before), so undo and saved songs are untouched; the native reply's
+     "ms" (build, level test) is kept in ST.info[k].ms for checking. */
+  const TRIM={get m(){try{const o=JSON.parse(localStorage.getItem('blonda.wave.trim')||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}},
+    of(rel){const v=TRIM.m[rel];return typeof v==='number'&&isFinite(v)?v:null},
+    put(rel,db){try{const o=TRIM.m;if(o[rel]===db)return;delete o[rel];o[rel]=db;const K=Object.keys(o);if(K.length>4000)K.slice(0,K.length-4000).forEach(x=>delete o[x]);localStorage.setItem('blonda.wave.trim',JSON.stringify(o))}catch(e){globalThis.__el&&globalThis.__el(e)}}};
+  const RUNQ={},WAITQ={};
+  /* resolves true when this preset is the one the engine ended up with (false: a newer pick took its place, or it failed) */
+  function load(k,rel){ST.loading[k]=rel;refresh();
+    if(RUNQ[k]){if(WAITQ[k])WAITQ[k].done(false);return new Promise(done=>{WAITQ[k]={rel,done}})}
+    return (RUNQ[k]=load1(k,rel)).then(ok=>{RUNQ[k]=null;const w=WAITQ[k];if(w){WAITQ[k]=null;load(k,w.rel).then(w.done);return false}return ok})}
+  async function load1(k,rel){const id=MEL_IDS[k];let ok=false;
+    try{const q={kind:'serum',rel,tr:k},t=TRIM.of(rel);if(t!=null)q.trim=t;const o=await N().call('wave',q);if(ST.loading[k]!==rel)return false;
+      if(o.err){ST.info[k]={err:o.err};ST.loaded[k]=null}else{ST.loaded[k]=rel;ST.info[k]={log:o.log||'',name:o.name||'',macros:o.macros||[],trim:o.trim,params:Array.isArray(o.params)?o.params:[],ms:o.ms};sendAll(k);const W=wv()[id];if(W&&W.rel===rel&&o.name&&!W.name)W.name=o.name;ok=true;
+        if(typeof o.trim==='number'&&isFinite(o.trim)&&!o.log)TRIM.put(rel,+o.trim.toFixed(3))}}
+    catch(e){ST.info[k]={err:String(e&&e.message||e)}}finally{if(ST.loading[k]===rel)delete ST.loading[k];refresh()}return ok}
   /* (v445) the knobs: the preset's eight macros (named as in the preset) and six of our own; kept in S.wv[id].c, sent live
      to the engine as w.<track>.<name> (Seq3::motSet → Synth::setUser) and again after every load */
   const OWN=[['cut','cutoff',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['res','reso',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],['atk','attack',-.5,.5,0,v=>(v>0?'+':'')+Math.round(v*100)],
@@ -64,7 +82,7 @@
   setInterval(()=>{try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}},700);
   function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
-    load(k,f.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
+    load(k,f.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   async function browse(anchor){if(window.presetBrowser)return browse2(anchor);const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
     const L=await index();if(!L||!L.length){toast('No presets in the index yet: rescanning');const s=await N().call('scan',{kind:'serum'});await index(true);if(!ST.idx||!ST.idx.length){toast('No .SerumPreset files in '+(ST.root&&ST.root.name||'the folder')+(s.err?': '+s.err:''));return}}
     const cur=ST.idx.findIndex(f=>wv()[id]&&f.rel===wv()[id].rel);
@@ -78,7 +96,7 @@
     mine().forEach(m=>L.unshift({l:m.n,g:'my sounds',key:'mine:'+m.n,pack:'my sounds',type:window.presetType?presetType(m.name||m.n):'',f:()=>chooseMine(RS.id,m)}));return L}
   function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
-    load(k,m.rel).then(()=>{try{synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
+    load(k,m.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   function saveMine(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id,W=wv()[id];if(!W||!W.rel){toast('Pick a Serum preset first');return}
     const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),at:Date.now()});
       try{localStorage.setItem(MINE,JSON.stringify(L))}catch(e){globalThis.__el&&globalThis.__el(e);toast('Could not save');return}W.name=n;save();toast('Saved: '+n+' · in my sounds');try{refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}};
@@ -93,7 +111,7 @@
   function card(){const id=TRACKS[synT].id;if((S.inst[id]||'analog')!=='wave')return;const ob=document.getElementById('engOpts');if(!ob)return;
     const k=MEL_IDS.indexOf(id),W=wv()[id],inf=ST.info[k]||{},busy=ST.loading[k]!=null;ob.hidden=false;ob.innerHTML='';
     const mk=(txt,fn,cls)=>{const b=document.createElement('button');b.className='eopt'+(cls?' '+cls:'');b.textContent=txt;b.onclick=fn;ob.appendChild(b);return b};
-    mk('‹',()=>step(-1));const p=mk((busy?'loading · ':'preset · ')+(W&&W.name?W.name:'pick a Serum preset')+' ▾',ev=>browse(ev.currentTarget),'on');mk('›',()=>step(1));
+    mk('‹',()=>step(-1));const p=mk((busy?'loading · ':'preset · ')+(W&&W.name?W.name:'pick a Serum preset')+' ▾',ev=>browse(ev.currentTarget),'on');mk('›',()=>step(1));if(window.__ear)ob.appendChild(__ear.btn('eopt'));   /* (v497) hear each preset as you change, or not */
     mk(ST.root?'folder · '+ST.root.name:'choose the Serum folder',()=>pickFolder());
     const msg=!W?'Pick the folder that holds Presets and Tables.':inf.err?(inf.err==='no Serum folder'?'Choose your Serum folder on this device.':'Not loaded: '+inf.err):
       window.__natIsOn&&!__natIsOn()?'Wave plays in the app engine: it switches on when you pick a preset.':

@@ -264,7 +264,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     if(a==='close')close();else if(a==='prev')prevNote();
     else if(a==='pre'){/* (v450) the preset browser (256zi): search, categories, favorites; Wave opens its own (Serum folder by pack / type) */
       if(e==='wave'&&window.__wave){__wave.browse(b);return}
-      const L=presetList(e),done=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=x.l;save();build();prevNote()};
+      const L=presetList(e),done=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=x.l;save();build();if(!window.__ear||__ear.on())prevNote()/* (v497) the ear beside PRESET: change silently when it is off (256zu) */};
       if(window.presetBrowser)presetBrowser(b,{title:(e==='analog'?'analog':(ENG[e]&&ENG[e].name)||e).toLowerCase()+' · presets',ns:'eng:'+e,items:L.map(x=>({l:x.l,g:{grund:'basic',sparade:'saved'}[x.g]||x.g,key:x.key||x.l,f:x.f})),cur:(S.rsPre||{})[e],onPick:done});
       else if(window.pickShow)pickShow(b,L.map(x=>x.l),-1,i=>done(L[i]),L.map(x=>x.g))}
     else if(a==='mpre'){if(window.pickShow)pickShow(b,MOD_PRE.map(p=>p[0]),-1,i=>{modApplyPre(e,i);build();toast('Modulation: '+MOD_PRE[i][0])})}

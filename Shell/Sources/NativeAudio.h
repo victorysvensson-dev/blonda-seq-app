@@ -51,7 +51,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// (v440) BLONDA WAVE: a Serum 2 preset (its bytes) for melodic track k; `files` reads a file the preset names, relative to
 /// the Serum 2 presets folder ("Tables/Analog/Acid.wav"). Call on a background queue: it parses and builds the wavetables
 /// there, then hands the synth to the engine on the main queue. Returns name, log (missing files, unsupported parts) and err.
-- (NSDictionary *)loadWave:(NSInteger)track preset:(NSData *)bytes files:(NSData * _Nullable (^)(NSString *rel))files NS_SWIFT_NAME(loadWave(track:preset:files:));
+- (NSDictionary *)loadWave:(NSInteger)track preset:(NSData *)bytes trim:(nullable NSNumber *)trim files:(NSData * _Nullable (^)(NSString *rel))files NS_SWIFT_NAME(loadWave(track:preset:trim:files:));
 - (void)clearWave:(NSInteger)track NS_SWIFT_NAME(clearWave(track:));
 /// loudest sample the engine sent to the speakers lately (0..1+), and the rate it runs at
 @property (nonatomic, readonly) double peak;

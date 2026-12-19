@@ -78,6 +78,7 @@
     pop.innerHTML=`<div class="pb-hd"><span class="pb-t"></span><input placeholder="search" aria-label="Search"><button class="pb-x" aria-label="Close">×</button></div>
       ${hasPack||hasType?`<div class="pb-tabs"><button data-t="all" class="on">all</button>${hasPack?'<button data-t="pack">by pack</button>':''}${hasType?'<button data-t="type">by type</button>':''}</div>`:''}
       <div class="pb-b"><div class="pb-side"></div><div class="pb-list"></div></div>${o.onSave?'<div class="pb-ft"><button data-save>save the current sound</button></div>':''}`;
+    try{if(window.__ear)pop.querySelector('.pb-x').before(__ear.btn('pb-ear'))}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v497) the ear: hear each pick, or change silently (256zu) */
     document.body.appendChild(pop);pop.querySelector('.pb-t').textContent=o.title||'presets';
     const side=pop.querySelector('.pb-side'),list=pop.querySelector('.pb-list'),inp=pop.querySelector('input');
     const catOf=x=>st.tab==='pack'?(x.pack||'other'):st.tab==='type'?(x.type||'other'):(x.g||'presets');

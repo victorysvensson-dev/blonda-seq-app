@@ -11,6 +11,7 @@
 #pragma once
 #include "blonda/json.hpp"
 #include "blonda/wavefx.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -88,6 +89,8 @@ struct Synth {
     // (v445) renders a test note on a copy and sets the output trim so the preset plays at about -20 dBFS RMS (call off the audio thread)
     void matchLevel(int note = 48);
     float trimDb() const { return 20.f * std::log10(trim_); }
+    // (v497) a trim measured before for this same preset (matchLevel's own answer, in dB): skips the test render. Same limits as matchLevel.
+    void setTrimDb(float db) { trim_ = std::min(15.85f, std::max(.063f, std::pow(10.f, db / 20.f))); }
     void process(float* L, float* R, int n);   // adds into L / R
     std::string name;
 

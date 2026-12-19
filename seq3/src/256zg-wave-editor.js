@@ -174,7 +174,7 @@
     /* (v451) the name keeps one width, so ‹ and › never move; a long name scrolls slowly inside it */
     {const nb=pill('',ev=>W().browse(ev.currentTarget),'wv-name');nb.innerHTML='<span class="nm"><span></span></span><i>▾</i>';nb.querySelector('.nm span').textContent=(busy?'loading · ':'')+(w&&w.name?w.name:'pick a Serum preset');nb.title=w&&w.name?w.name:'';
       requestAnimationFrame(()=>{const box=nb.querySelector('.nm'),t=box.firstChild,over=t.scrollWidth-box.clientWidth;if(over>2){box.classList.add('run');box.style.setProperty('--x',(-over-6)+'px');box.style.setProperty('--d',Math.max(6,over/18+4)+'s')}else box.classList.add('fit')})}
-    pill('›',()=>W().step(1));
+    pill('›',()=>W().step(1));if(window.__ear)top.appendChild(__ear.btn('wv-pill'));   /* (v497) hear each preset as you change, or not (256zu) */
     const meta=document.createElement('span');meta.className='wv-meta';const n=Object.keys(E).length;meta.textContent=w&&w.rel?w.rel.split('/').slice(1,-1).filter(x=>x!=='Presets').slice(-2).join(' · ')+(n?' · '+n+' changed':''):'';top.appendChild(meta);
     const sp=document.createElement('span');sp.className='wv-sp';top.appendChild(sp);
     if(n)pill('reset all',()=>{try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}const e=edits(id);for(const x in e)delete e[x];flush();W().save();builtSig='';ensure();preview()});

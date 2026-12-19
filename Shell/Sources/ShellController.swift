@@ -570,11 +570,11 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         case "pick": L.pick(kind, from: self) { ok in answer(["ok": ok, "roots": L.roots()]) }
         case "forget": L.forget(kind); answer(["roots": L.roots()])
         case "wave":   // (v440) BLONDA WAVE: a Serum 2 preset from the "serum" folder onto melodic track tr (read and built off the main thread)
-            let rel = b["rel"] as? String ?? "", tr = (b["tr"] as? NSNumber)?.intValue ?? -1
+            let rel = b["rel"] as? String ?? "", tr = (b["tr"] as? NSNumber)?.intValue ?? -1, trim = b["trim"] as? NSNumber   // (v497) trim: the level measured before for this preset
             guard tr >= 0, tr < 8, !rel.isEmpty else { answer(["err": "no preset"]); break }
             DispatchQueue.global(qos: .userInitiated).async {
                 guard let d = L.read("serum", rel) else { DispatchQueue.main.async { answer(["err": L.root("serum") == nil ? "no Serum folder" : "could not read " + rel]) }; return }
-                let r = NativeAudio.shared().loadWave(track: tr, preset: d, files: { L.read("serum", $0) })
+                let r = NativeAudio.shared().loadWave(track: tr, preset: d, trim: trim, files: { L.read("serum", $0) })
                 DispatchQueue.main.async { answer(r as? [String: Any] ?? [:]) }
             }
         case "wave-clear":

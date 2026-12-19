@@ -118,3 +118,6 @@ Efter Victorys projekt 15 (v305: Bass, Lead, Pad på Simple, tre samplers och Sa
 
 - (dec 2026, Core) Exporten tar med Wave-ljuden (Host::waveClone i exportPrepare) – förut blev Wave-spår tysta i exporten. Gäller SEQ.3-appen från nästa bygge och STUDIO v6.
 | BUTTER (v464) | Core bfx.cpp FxButter = the worklet's FX.butter line for line (parity 154 dB on a kick + noise signal); keys amount, shack new; mfxtest checks it changes the sound, amount 0 leaves it, names known |
+
+- (v497) Wave: `loadWave(track:preset:trim:files:)` tar emot en tidigare uppmätt nivå (dB) och hoppar då över `matchLevel` (`Synth::setTrimDb`, samma gränser). Sidan sparar svaret per preset (`blonda.wave.trim`). Svaret har också `ms` (bygge, nivåtest) och `measured`. Ljudet är oförändrat.
+- (v497) Live XY: `Seq3::perfTargets()` – medan plattan hålls (perfOn_) läggs dess filter/sändningar tillbaka varje gång `masterTargets` körs (projektuppdatering, arrangemang), som sidans `xyHold` efter `applyMaster`.

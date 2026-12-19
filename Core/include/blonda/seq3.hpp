@@ -449,7 +449,7 @@ private:
     void killLoops(int slot);   // -1: every loop, -2: the preview
     void renderSamples(long long b0, int n);
     void renderLoops(long long b0, int n);
-    Smoother perf_, rpDry_, rpWet_; bool perfOn_ = false;
+    Smoother perf_, rpDry_, rpWet_; bool perfOn_ = false; float perfF_ = 0, perfFx_ = 0; void perfTargets();   // (v497) the held XY's own values, put back whenever the master's targets are set
     // (v349) the master fx modulation (web 257d, S.mods.mfx): each row's target resolved (0..7 the classic knobs, 100 + slot the
     // master rack's knob `key`), the rack entries it moves (copies without their id, so changing them allocates nothing)
     struct MfxT { int kind = -1, key = -1; }; std::array<MfxT, 24> mfxT_{}; bool mfxWas_ = false; std::array<FxEntry, 8> mfxE_{};

@@ -623,6 +623,9 @@ void Seq3::masterTargets(const MasterParams& m, const FxParams& X) {
     tapeF_.setTau(.05f, sr_); tapeF_.target = X.tapeOn ? 3500.f * std::pow(5.5f, X.tapeColor) : 20000.f;
     crushWet_.setTau(.03f, sr_); crushWet_.target = X.crushOn ? X.crushMix : 0.f; crushDry_.setTau(.03f, sr_); crushDry_.target = X.crushOn ? 1 - X.crushMix : 1.f;   // (v423) a true mix, as the page
     fb_.setTau(.05f, sr_); fb_.target = X.echoFb; dRet_.setTau(.03f, sr_); dRet_.target = X.echoOn ? m.echo : 0.f; rRet_.setTau(.03f, sr_); rRet_.target = X.spaceOn ? m.space * .7f : 0.f;
+    // (v497) while the live XY is held its filter and sends win: anything that sets the master again (a project update when a glitch
+    // comes in, an arrangement row, the master's modulation) used to put the filter back and cut the sweep off under the finger
+    if (perfOn_) perfTargets();
 }
 // (v349) which knob each master fx modulation row moves (web 257d targets): the classic ones, or a knob of the master rack by its id
 void Seq3::mfxResolve() {
@@ -662,11 +665,14 @@ void Seq3::mfxBlock(double t) {
 
 void Seq3::setPerform(bool on, float f, float fx) {
     perfOn_ = on;
-    const MasterParams& m = P_.master; const FxParams& X = P_.fx;
+    const FxParams& X = P_.fx;
     if (!on) {   // web xyEnd: perf 0 (.12), feedback back (.4), filters and returns back to the master settings
         perf_.setTau(.12f, sr_); perf_.target = 0; applyParams(); fb_.setTau(.4f, sr_); fb_.target = X.echoFb; return;
     }
-    f = std::max(-1.f, std::min(1.f, f)); fx = std::max(0.f, std::min(1.f, fx));
+    perfF_ = std::max(-1.f, std::min(1.f, f)); perfFx_ = std::max(0.f, std::min(1.f, fx)); perfTargets();
+}
+void Seq3::perfTargets() {
+    const MasterParams& m = P_.master; const FxParams& X = P_.fx; const float f = perfF_, fx = perfFx_;
     lpF_.setTau(.02f, sr_); lpF_.target = f < 0 ? 200.f * std::pow(100.f, 1 + f) : 20000.f;
     hpF_.setTau(.02f, sr_); hpF_.target = f > 0 ? 20.f * std::pow(100.f, f * 1.15f) : 20.f;
     perf_.setTau(.03f, sr_); perf_.target = fx * .45f;

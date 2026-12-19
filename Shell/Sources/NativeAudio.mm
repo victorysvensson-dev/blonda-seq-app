@@ -155,8 +155,8 @@
     return @{@"s": [d base64EncodedStringWithOptions:0], @"n": @(m), @"tp": a1, @"tr": a2, @"bp": a3, @"br": a4, @"x": a5};
 }
 // (v440) BLONDA WAVE
-- (NSDictionary *)loadWave:(NSInteger)track preset:(NSData *)bytes files:(NSData * _Nullable (^)(NSString *rel))files {
-    blonda::wave::PresetFile pf; std::string err, log;
+- (NSDictionary *)loadWave:(NSInteger)track preset:(NSData *)bytes trim:(NSNumber *)trim files:(NSData * _Nullable (^)(NSString *rel))files {
+    blonda::wave::PresetFile pf; std::string err, log; const CFAbsoluteTime t0 = CFAbsoluteTimeGetCurrent();
     const std::string b((const char *)bytes.bytes, bytes.length);
     if (!blonda::wave::readPreset(b, pf, &err)) return @{@"err": [NSString stringWithUTF8String:err.c_str()] ?: @"unreadable"};
     auto s = std::make_unique<blonda::wave::Synth>(); s->prepare(_host->sampleRate);
@@ -164,12 +164,17 @@
         NSData *d = files ? files([NSString stringWithUTF8String:rel.c_str()] ?: @"") : nil;
         if (!d) return false; out.assign((const char *)d.bytes, d.length); return true;
     }, &log);
-    s->matchLevel(48);   // (v445) every preset at about the same level
+    const CFAbsoluteTime t1 = CFAbsoluteTimeGetCurrent();
+    // (v445) every preset at about the same level. (v497) The level test renders 1.6 s of the preset and is most of the wait:
+    // the page remembers its answer per preset and hands it back, then it is not rendered again.
+    const double tdb = trim ? trim.doubleValue : NAN; const bool known = trim != nil && std::isfinite(tdb) && tdb >= -24.1 && tdb <= 24.1;
+    if (known) s->setTrimDb((float)tdb); else s->matchLevel(48);
+    const CFAbsoluteTime t2 = CFAbsoluteTimeGetCurrent();
     NSString *name = [NSString stringWithUTF8String:s->name.c_str()] ?: @"";
     NSMutableArray *macros = [NSMutableArray array];   // the preset's eight macros: name and value 0..1
     for (int i = 0; i < 8; ++i) { const std::string mn = pf.patch["Macro" + std::to_string(i)]["name"].strOr("");
         [macros addObject:@{@"name": [NSString stringWithUTF8String:mn.c_str()] ?: @"", @"v": @(s->macro[i])}]; }
-    const float trim = s->trimDb();
+    const float trimDb = s->trimDb();
     NSMutableArray *params = [NSMutableArray array];   // (v448) the editor: every knob with the preset's value
     for (const auto &p : s->params()) {
         [params addObject:@{@"k": [NSString stringWithUTF8String:p.key.c_str()] ?: @"", @"l": [NSString stringWithUTF8String:p.label.c_str()] ?: @"",
@@ -177,7 +182,8 @@
                             @"o": [NSString stringWithUTF8String:p.opts.c_str()] ?: @"", @"lo": @(p.lo), @"hi": @(p.hi), @"v": @(p.v), @"t": [NSString stringWithFormat:@"%c", p.kind]}]; }
     blonda::wave::Synth *raw = s.release(); std::shared_ptr<blonda::Host> host = _host; const int k = (int)track;
     dispatch_async(dispatch_get_main_queue(), ^{ host->setWave(k, std::unique_ptr<blonda::wave::Synth>(raw)); });
-    return @{@"name": name, @"log": [NSString stringWithUTF8String:log.c_str()] ?: @"", @"macros": macros, @"trim": @(trim), @"params": params};
+    return @{@"name": name, @"log": [NSString stringWithUTF8String:log.c_str()] ?: @"", @"macros": macros, @"trim": @(trimDb), @"params": params,
+             @"measured": @(!known), @"ms": @[@((int)std::lround((t1 - t0) * 1000)), @((int)std::lround((t2 - t1) * 1000))]};   // ms: build, level test
 }
 - (void)clearWave:(NSInteger)track { _host->setWave((int)track, nullptr); }
 @end
