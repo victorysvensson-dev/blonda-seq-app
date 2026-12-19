@@ -116,7 +116,7 @@
 
   /* ---- the search ---- */
   let GEN=0,RUN=null,HOLD=false;
-  const ui={set(){},done(){}},VIS={on:false};
+  const ui={set(){},done(){}},VIS={on:false};let APP=false;   /* (v493) APP: a deep idea started from the menu, outside the idea screen (see appRun) */
   /* (v484) in deep nothing plays until the sounds are found: the idea's own "play from the top" is held back, and let go when
      the search is done (or given up). Before, the idea played at once with its first sounds and they changed under it. */
   {const _play=play;play=function(){if(HOLD){try{toast('deep · finding the sounds first')}catch(_){}return}return _play.apply(this,arguments)};
@@ -145,7 +145,7 @@
           if(m){m.n=1;c.m=MEM[k]=old?mix(old,m):m;memSave()}else c.m=old}
         dot(l,c);n++;VIS.n=n;ui.set(n/total,'finding sounds · '+n+' / '+total)}
       if(!any)break;if(my!==GEN)return}
-    if(my!==GEN||stx()!==P||sig()!==sig0||(window.__duo&&!__duo.open))return;
+    if(my!==GEN||stx()!==P||sig()!==sig0||(window.__duo&&!__duo.open&&!APP))return;
     /* ---- choose (v484: together). Each layer's five best on its own, then every combination of them: the layers must sit apart
        from each other – by how much their weight shares the same bands and how near their centres are – and the best whole wins. */
     VIS.stage='choosing';VIS.cur=null;ui.set(1,'choosing');
@@ -187,7 +187,7 @@
        an idea doubles its chords now and then by chance; here by measure */
     let stack=null;if(got.ack&&!got.ack.e&&R()<(fam==='club'?.25:fam==='any'?.35:.45)){const a=got.ack,cs=(top.ack.all||[]).filter(c=>!c.e&&c.snd!==a.snd&&c.m.h<=W('ack').h+.01&&Math.abs(Math.log2(c.m.c/a.m.c))>=.5&&!(got.klo&&!got.klo.e&&got.klo.snd===c.snd));
       if(cs.length){cs.sort((x,y)=>(y.sc+R()*.2)-(x.sc+R()*.2));stack=cs[0]}}
-    if(my!==GEN||stx()!==P||sig()!==sig0||(window.__duo&&!__duo.open))return;
+    if(my!==GEN||stx()!==P||sig()!==sig0||(window.__duo&&!__duo.open&&!APP))return;
     /* set them, the way an idea sets its sounds (256k vary) */
     const names=[];
     for(const l of ls){const c=got[l];if(!c)continue;const Ly=L[l],was=String(Ly.snd||''),id=ROLE_TRK[l];
@@ -255,7 +255,9 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
     if(vfade<=0){vcv.style.display='none';return false}
     const sz=base.offsetWidth,d=Math.min(2,devicePixelRatio||1);if(sz<40)return VIS.on;
     vcv.style.display='block';vcv.style.left=base.offsetLeft+'px';vcv.style.top=base.offsetTop+'px';vcv.style.width=vcv.style.height=sz+'px';if(vcv.width!==Math.round(sz*d)){vcv.width=vcv.height=Math.round(sz*d)}
-    const c=vcv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,sz,sz);const Rr=sz/2*.9,o=sz/2,t=(now-(VIS.t0||now))/1000,TAU=6.2832;
+    const c=vcv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,sz,sz);ringPaint(c,sz,now,vfade);return VIS.on||vfade>0}
+  /* (v493) the picture itself, in a square of sz at 0,0 – the idea screen draws it over its rings, the whole-app view (appDraw) in the middle of the screen */
+  function ringPaint(c,sz,now,vfade){const Rr=sz/2*.9,o=sz/2,t=(now-(VIS.t0||now))/1000,TAU=6.2832;
     const found=VIS.stage==='found',fe=found?Math.min(1,(now-VIS.end)/500):0;
     c.globalAlpha=vfade;
     /* the idea's own rings dim */
@@ -290,8 +292,54 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
     else{c.fillStyle='#ECE8DC';c.font='400 '+Math.round(Rr*.15)+'px "BLONDA Dot","BLONDA Mono",monospace';c.fillText(VIS.n+'/'+VIS.total,o,o+Rr*.045);
       const cu=VIS.cur;if(cu){let fs=Math.max(8,Math.round(Rr*.055));small(fs);while(fs>7&&c.measureText(cu.name).width>mw){fs--;small(fs)}c.fillStyle=LCOL[cu.l];c.fillText(cu.name,o,o+Rr*.15)}}
     if(pkl.length&&VIS.cur){let fs=Math.max(8,Math.round(Rr*.048));small(fs);c.fillStyle='rgba(236,232,220,.6)';c.fillText(VIS.cur.name,o,o+Rr*.2)}
-    c.globalAlpha=1;return VIS.on||vfade>0}
+    c.globalAlpha=1}
+  /* ---- (v493) DEEP IDEA FROM THE MENU: the whole program thinks ----
+     A button in the ☰ menu makes a new idea and looks for its sounds the deep way without opening the idea screen. While
+     it looks, the same picture as in idea is drawn in the middle of the screen, over the whole app: the app dims, every
+     card on screen gets a light running round its edge, a band sweeps down the screen, and the ring in the middle shows
+     the search (the sweep, a comet per layer, a dot per measured sound, the winners' names). A tap anywhere stops the
+     search and plays the idea as it is.
+     Connections: it is the idea screen's own search (search / go / HOLD), only allowed to run while that screen is closed
+     (APP); the idea is made with duoAct('idea'), as the synth card's dice does – so "a new idea starts clean" (256zn),
+     undo, likes and the native engine behave exactly as for an idea made in the idea screen. Nothing new is saved. The
+     overlay is a canvas above the page that takes the taps while it shows; it is gone when the search ends. */
+  let acv=null,araf=0,afade=0,ARECT=[];
+  const perim=(r,p)=>{const per=2*(r.w+r.h);p=((p%per)+per)%per;if(p<r.w)return [r.x+p,r.y];p-=r.w;if(p<r.h)return [r.x+r.w,r.y+p];p-=r.h;if(p<r.w)return [r.x+r.w-p,r.y+r.h];p-=r.w;return [r.x,r.y+r.h-p]};
+  function appRects(){try{ARECT=[...document.querySelectorAll('#panes .card[data-card]')].map(c=>c.getBoundingClientRect()).filter(r=>r.width>60&&r.height>40&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth).map(r=>({x:r.left,y:r.top,w:r.width,h:r.height}))}catch(e){ARECT=[]}}
+  function appStart(){if(!acv){acv=document.createElement('canvas');acv.id='deepApp';acv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9000;display:none;cursor:pointer;touch-action:none';document.body.appendChild(acv);
+      acv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();halt(true)});addEventListener('resize',()=>{if(APP)appRects()})}
+    appRects();if(araf)return;const tick=()=>{araf=0;let more=false;try{more=appDraw()}catch(e){log(e)}if(more)araf=requestAnimationFrame(tick);else{APP=false;if(acv)acv.style.display='none'}};araf=requestAnimationFrame(tick)}
+  function appDraw(){const now=performance.now(),live=APP&&(VIS.on||HOLD);if(live)afade=Math.min(1,afade+.06);else afade=Math.max(0,afade-.035);
+    if(afade<=0&&!live)return false;const W=innerWidth,H=innerHeight,d=Math.min(2,devicePixelRatio||1);acv.style.display='block';acv.style.pointerEvents=live?'auto':'none';   /* while it fades out the app is already free */
+    if(acv.width!==Math.round(W*d)||acv.height!==Math.round(H*d)){acv.width=Math.round(W*d);acv.height=Math.round(H*d)}
+    const c=acv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);const t=(now-(VIS.t0||now))/1000,found=VIS.stage==='found';
+    /* the app dims */
+    c.globalAlpha=afade;c.fillStyle='rgba(12,13,14,.6)';c.fillRect(0,0,W,H);
+    /* a band sweeps down the screen */
+    {const y=((t*.2)%1)*(H+160)-80,g=c.createLinearGradient(0,y-80,0,y);g.addColorStop(0,'rgba(233,197,74,0)');g.addColorStop(1,'rgba(233,197,74,.10)');c.globalAlpha=afade*(found?.3:1);c.fillStyle=g;c.fillRect(0,y-80,W,80);
+      c.fillStyle='rgba(233,197,74,.35)';c.fillRect(0,y,W,1)}
+    /* every card: its edge, and a light running round it */
+    ARECT.forEach((r,i)=>{c.globalAlpha=afade*.2;c.strokeStyle='#ECE8DC';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
+      const dir=i%2?-1:1,head=dir*(t*(380+(i%4)*85))+i*311,col=i%3===0?'#E9C54A':'#ECE8DC',N=28,seg=9;c.strokeStyle=col;c.lineWidth=2;c.lineCap='round';
+      for(let j=0;j<N;j++){const a=perim(r,head-dir*j*seg),b=perim(r,head-dir*(j+1)*seg);if(Math.abs(a[0]-b[0])>seg*2||Math.abs(a[1]-b[1])>seg*2)continue;c.globalAlpha=afade*(found?.35:.9)*Math.pow(1-j/N,1.6);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+      c.lineCap='butt';const hp=perim(r,head);c.globalAlpha=afade*(found?.4:1);c.fillStyle='#fff';c.beginPath();c.arc(hp[0],hp[1],2,0,6.2832);c.fill()});
+    /* the search itself, in the middle */
+    const sz=Math.max(240,Math.min(620,Math.min(W,H)*.64));c.save();c.translate(W/2-sz/2,H/2-sz/2);ringPaint(c,sz,now,afade);c.restore();
+    c.globalAlpha=afade*.5;c.fillStyle='#ECE8DC';c.textAlign='center';c.font='500 10px "BLONDA Mono",monospace';try{c.letterSpacing='2px'}catch(e){}c.fillText('TAP TO STOP',W/2,Math.min(H-14,H/2+sz/2+22));try{c.letterSpacing='0px'}catch(e){}
+    c.globalAlpha=1;return live||afade>0}
+  function appRun(){if(RUN||HOLD)return false;try{if(window.__duo&&__duo.open)return false}catch(e){}if(typeof window.duoAct!=='function')return false;
+    try{initAudio();ctx.resume()}catch(e){log(e)}
+    try{window.duoAct('idea')}catch(e){log(e);return false}
+    APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;appStart();
+    HOLD=true;try{if(playing)stop()}catch(e){log(e)}setTimeout(()=>{if(HOLD)go('idea')},30);return true}
+  /* the button: in the ☰ menu's row of settings (beside settings / preview / motions); in the top row if there is no such row */
+  try{const b=document.createElement('button');b.id='deepBtn';b.setAttribute('data-noi18n','');b.title='Deep idea: a new idea whose sounds are searched for first – watch the app think';
+    const ref=document.getElementById('setBtn');b.className=ref?ref.className:'hx-b';
+    b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="3.1"/><circle cx="12.4" cy="3.6" r="1.3" fill="currentColor" stroke="none"/></svg><span class="tb-lab">deep idea</span>';
+    b.addEventListener('click',()=>{try{const m=document.querySelector('.mmenu');if(m&&!m.hidden&&window.__menu)__menu.close()}catch(e){log(e)}setTimeout(()=>{if(!appRun())try{toast(window.__duo&&__duo.open?'deep idea · use the idea screen\'s own button here':'deep idea · already looking')}catch(e){log(e)}},60)});
+    const place=()=>{const row=document.querySelector('.mmenu .dock-set .dk-row');if(row){if(b.parentNode!==row)row.appendChild(b);return true}return false};
+    if(!place()){const hx=document.querySelector('header .hx');if(hx)hx.prepend(b);setTimeout(place,1500)}}catch(e){log(e)}
   if(!mount()){const mo=new MutationObserver(()=>{if(mount())mo.disconnect()});mo.observe(document.body,{childList:true,subtree:true})}
   window.__ideaDeep={get on(){return deep},set:v=>{deep=!!v;try{localStorage.setItem(LS,deep?'1':'0')}catch(_){}const w=document.querySelector('.duo .d-mode');if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.dm==='1')===deep))},
-    want:WANT,search:k=>{const g=GEN+1;return search(k||'idea').finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})},stop:halt,busy:()=>!!RUN||HOLD,held:()=>HOLD,vis:VIS,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w,o)=>ownRender(stx(),l,s,w|0,o),free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
+    app:appRun,want:WANT,search:k=>{const g=GEN+1;return search(k||'idea').finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})},stop:halt,busy:()=>!!RUN||HOLD,held:()=>HOLD,vis:VIS,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w,o)=>ownRender(stx(),l,s,w|0,o),free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
 })();
