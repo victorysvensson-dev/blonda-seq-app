@@ -239,17 +239,22 @@
     const {c,w}=f,cx=w/2,P=stx(),pl=stxPlanCached(),cur=g>=0?((g%64)+64)%64:-1,ang=i=>i/64*Math.PI*2-Math.PI/2,R0=w/2;
     c.clearRect(0,0,w,w);const ink='232,230,220',Y='#E9C54A';
     const nC=pl.ch.length,per=64/nC;c.font='500 '+Math.max(9,Math.round(w/44))+'px '+getComputedStyle(document.body).getPropertyValue('--f-mono');c.textAlign='center';c.textBaseline='middle';
-    for(let k=0;k<nC;k++){const a0=ang(k*per)+.03,a1=ang((k+1)*per)-.03,isCur=cur>=0&&Math.floor(cur/per)===k;c.beginPath();c.arc(cx,cx,R0*.9,a0,a1);c.strokeStyle=isCur?Y:`rgba(${ink},.28)`;c.lineWidth=isCur?2:1;c.stroke();
+    /* (v487) the visual setting (178): 'motion' draws the Starter the way Orbit is drawn – a layer's ring flashes in its colour
+       when a note starts and fades over the step, bigger dots, glow on what plays. '' / 'simple' = as before. */
+    const MO=visMode()==='motion',frac=posF>=0?posF-Math.floor(posF):0;
+    for(let k=0;k<nC;k++){const a0=ang(k*per)+.03,a1=ang((k+1)*per)-.03,isCur=cur>=0&&Math.floor(cur/per)===k;c.beginPath();c.arc(cx,cx,R0*.9,a0,a1);c.strokeStyle=isCur?Y:`rgba(${ink},.28)`;c.lineWidth=isCur?2:1;if(MO&&isCur){c.shadowColor=Y;c.shadowBlur=8}c.stroke();c.shadowBlur=0;
       const am=(a0+a1)/2,rr=R0*.965;c.fillStyle=isCur?Y:`rgba(${ink},.6)`;if(P.src!=='piano'||k===0)c.fillText(pl.ch[k].name,cx+Math.cos(am)*rr,cx+Math.sin(am)*rr)}
     if(cur>=0){const a=ang(posF>=0?((posF%64)+64)%64:cur+.5),gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');
       c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*R0*.3,cx+Math.sin(a)*R0*.3);c.lineTo(cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);c.stroke()}
-    const rings=[['ack',.8],['klo',.71],['sub',.62],['luft',.53]],dot=Math.max(1.6,Math.min(4.2,R0*.8*Math.PI*2/64*.3));
+    const rings=[['ack',.8],['klo',.71],['sub',.62],['luft',.53]],dot=Math.max(1.6,Math.min(4.2,R0*.8*Math.PI*2/64*.3))*(MO?1.35:1);
     rings.forEach(([k,rf],ri)=>{const col=STX_LAY[ri][2],on=!!P.lay[k],R=R0*rf;
       c.beginPath();c.arc(cx,cx,R,0,Math.PI*2);c.strokeStyle=`rgba(${ink},.05)`;c.lineWidth=1;c.stroke();
+      if(MO&&on&&cur>=0){const hitAt=q=>pl.arp&&pl.arp[k]?pl.arp[k].all.some(n=>Math.floor(n.t)===q):!!(pl.steps[q]&&pl.steps[q][k]),f=hitAt(cur)?1-frac*.5:hitAt((cur+63)%64)?.5-frac*.5:0;   /* a flash that fades over two steps */
+        if(f>0){c.beginPath();c.arc(cx,cx,R,0,Math.PI*2);c.strokeStyle=col;c.globalAlpha=f;c.lineWidth=1+f;c.shadowColor=col;c.shadowBlur=10*f;c.stroke();c.shadowBlur=0;c.globalAlpha=1}}
       if(pl.arp&&pl.arp[k]){pl.arp[k].all.forEach(n=>{const a=ang(n.t),hot=cur>=0&&Math.floor(n.t)===cur;c.beginPath();c.arc(cx+Math.cos(a)*R,cx+Math.sin(a)*R,dot*(hot?.9:.55)*(.7+.3*n.v),0,Math.PI*2);c.fillStyle=hot?'#fff':col;c.globalAlpha=on?1:.2;c.fill();c.globalAlpha=1});return}
       for(let i=0;i<64;i++){const ev=pl.steps[i],e=ev&&ev[k],a=ang(i),x=cx+Math.cos(a)*R,y=cx+Math.sin(a)*R,isC=i===cur;
-        if(e&&(k==='sub'||k==='luft')){/* v217: thin, solid, square-ended – as sharp as the orbit */const live=cur>=i&&cur<i+e.l;c.beginPath();c.arc(cx,cx,R,ang(i)+.02,ang(i+e.l)-.02);c.strokeStyle=live&&on?'#fff':col;c.globalAlpha=on?1:.18;c.lineWidth=Math.max(1.5,k==='sub'?dot*.85:dot*.55);c.lineCap='butt';c.stroke();c.globalAlpha=1}
-        else if(e){c.beginPath();c.arc(x,y,dot*(isC?1.4:1)*(k==='ack'&&e.re?.75:1),0,Math.PI*2);c.fillStyle=isC?'#fff':col;c.globalAlpha=on?1:.2;if(isC&&on){c.shadowColor=col;c.shadowBlur=6}c.fill();c.shadowBlur=0;c.globalAlpha=1}
+        if(e&&(k==='sub'||k==='luft')){/* v217: thin, solid, square-ended – as sharp as the orbit */const live=cur>=i&&cur<i+e.l;c.beginPath();c.arc(cx,cx,R,ang(i)+.02,ang(i+e.l)-.02);c.strokeStyle=live&&on?'#fff':col;c.globalAlpha=on?1:.18;c.lineWidth=Math.max(1.5,k==='sub'?dot*.85:dot*.55);c.lineCap='butt';if(MO&&live&&on){c.shadowColor=col;c.shadowBlur=10}c.stroke();c.shadowBlur=0;c.globalAlpha=1}
+        else if(e){c.beginPath();c.arc(x,y,dot*(isC?1.4:1)*(k==='ack'&&e.re?.75:1),0,Math.PI*2);c.fillStyle=isC?'#fff':col;c.globalAlpha=on?1:.2;if(isC&&on){c.shadowColor=col;c.shadowBlur=MO?14:6}c.fill();c.shadowBlur=0;c.globalAlpha=1}
         else if(k!=='sub'&&k!=='luft'){c.beginPath();c.arc(x,y,Math.max(1,dot*.32),0,Math.PI*2);c.fillStyle=isC?`rgba(${ink},.7)`:`rgba(${ink},.14)`;c.fill()}}});
     if(pl.sx)[0,1].forEach(k=>{const Q=P.smp&&P.smp[k];if(!Q||!Q.on)return;const col=k?'#FF8A3D':'#F3EEDD',Rs=R0*(.855+k*.022);
       pl.sx[k].forEach((e,i)=>{if(!e)return;const live=cur>=i&&cur<i+e.l;c.beginPath();c.arc(cx,cx,Rs,ang(i)+.02,ang(i+e.l)-.02);c.strokeStyle=live?'#fff':col;c.globalAlpha=1;c.lineWidth=Math.max(1.5,dot*.6);c.lineCap='butt';c.stroke()})});

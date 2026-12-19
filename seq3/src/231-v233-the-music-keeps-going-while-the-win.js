@@ -110,7 +110,7 @@ body:not(.topbar) #deckBtn{display:none}`;
   top.addEventListener('pointerdown',e=>{if(tr.contains(e.target)&&!e.target.closest('button'))e.stopPropagation()},true);
   const home=tr.nextSibling,parent=tr.parentNode;
   /* columns, preview and motions live in the ☰ menu (next to look and midi) so the row has room for everything */
-  const extra=[['setBtn','columns'],['prevBtn','preview'],['motBtn','motions']].map(([id,l])=>{const e=document.getElementById(id);if(!e)return null;
+  const extra=[['setBtn','settings'/* (v487) was "columns": the panel also holds the visual setting now */],['prevBtn','preview'],['motBtn','motions']].map(([id,l])=>{const e=document.getElementById(id);if(!e)return null;
     const t=document.createElement('span');t.className='tb-lab';t.textContent=l;e.appendChild(t);return {e,p:e.parentNode,n:e.nextSibling}}).filter(Boolean);
   const menuRow=()=>document.querySelector('.mmenu .dock-set .dk-row');
   /* columns and motions open panels of their own: the menu closes first so they come up on top (as midi does) */

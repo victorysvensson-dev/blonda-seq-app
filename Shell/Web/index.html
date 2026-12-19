@@ -3003,7 +3003,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v486</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v487</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -9112,17 +9112,22 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
     const {c,w}=f,cx=w/2,P=stx(),pl=stxPlanCached(),cur=g>=0?((g%64)+64)%64:-1,ang=i=>i/64*Math.PI*2-Math.PI/2,R0=w/2;
     c.clearRect(0,0,w,w);const ink='232,230,220',Y='#E9C54A';
     const nC=pl.ch.length,per=64/nC;c.font='500 '+Math.max(9,Math.round(w/44))+'px '+getComputedStyle(document.body).getPropertyValue('--f-mono');c.textAlign='center';c.textBaseline='middle';
-    for(let k=0;k<nC;k++){const a0=ang(k*per)+.03,a1=ang((k+1)*per)-.03,isCur=cur>=0&&Math.floor(cur/per)===k;c.beginPath();c.arc(cx,cx,R0*.9,a0,a1);c.strokeStyle=isCur?Y:`rgba(${ink},.28)`;c.lineWidth=isCur?2:1;c.stroke();
+    /* (v487) the visual setting (178): 'motion' draws the Starter the way Orbit is drawn – a layer's ring flashes in its colour
+       when a note starts and fades over the step, bigger dots, glow on what plays. '' / 'simple' = as before. */
+    const MO=visMode()==='motion',frac=posF>=0?posF-Math.floor(posF):0;
+    for(let k=0;k<nC;k++){const a0=ang(k*per)+.03,a1=ang((k+1)*per)-.03,isCur=cur>=0&&Math.floor(cur/per)===k;c.beginPath();c.arc(cx,cx,R0*.9,a0,a1);c.strokeStyle=isCur?Y:`rgba(${ink},.28)`;c.lineWidth=isCur?2:1;if(MO&&isCur){c.shadowColor=Y;c.shadowBlur=8}c.stroke();c.shadowBlur=0;
       const am=(a0+a1)/2,rr=R0*.965;c.fillStyle=isCur?Y:`rgba(${ink},.6)`;if(P.src!=='piano'||k===0)c.fillText(pl.ch[k].name,cx+Math.cos(am)*rr,cx+Math.sin(am)*rr)}
     if(cur>=0){const a=ang(posF>=0?((posF%64)+64)%64:cur+.5),gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.55)');
       c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*R0*.3,cx+Math.sin(a)*R0*.3);c.lineTo(cx+Math.cos(a)*R0*.86,cx+Math.sin(a)*R0*.86);c.stroke()}
-    const rings=[['ack',.8],['klo',.71],['sub',.62],['luft',.53]],dot=Math.max(1.6,Math.min(4.2,R0*.8*Math.PI*2/64*.3));
+    const rings=[['ack',.8],['klo',.71],['sub',.62],['luft',.53]],dot=Math.max(1.6,Math.min(4.2,R0*.8*Math.PI*2/64*.3))*(MO?1.35:1);
     rings.forEach(([k,rf],ri)=>{const col=STX_LAY[ri][2],on=!!P.lay[k],R=R0*rf;
       c.beginPath();c.arc(cx,cx,R,0,Math.PI*2);c.strokeStyle=`rgba(${ink},.05)`;c.lineWidth=1;c.stroke();
+      if(MO&&on&&cur>=0){const hitAt=q=>pl.arp&&pl.arp[k]?pl.arp[k].all.some(n=>Math.floor(n.t)===q):!!(pl.steps[q]&&pl.steps[q][k]),f=hitAt(cur)?1-frac*.5:hitAt((cur+63)%64)?.5-frac*.5:0;   /* a flash that fades over two steps */
+        if(f>0){c.beginPath();c.arc(cx,cx,R,0,Math.PI*2);c.strokeStyle=col;c.globalAlpha=f;c.lineWidth=1+f;c.shadowColor=col;c.shadowBlur=10*f;c.stroke();c.shadowBlur=0;c.globalAlpha=1}}
       if(pl.arp&&pl.arp[k]){pl.arp[k].all.forEach(n=>{const a=ang(n.t),hot=cur>=0&&Math.floor(n.t)===cur;c.beginPath();c.arc(cx+Math.cos(a)*R,cx+Math.sin(a)*R,dot*(hot?.9:.55)*(.7+.3*n.v),0,Math.PI*2);c.fillStyle=hot?'#fff':col;c.globalAlpha=on?1:.2;c.fill();c.globalAlpha=1});return}
       for(let i=0;i<64;i++){const ev=pl.steps[i],e=ev&&ev[k],a=ang(i),x=cx+Math.cos(a)*R,y=cx+Math.sin(a)*R,isC=i===cur;
-        if(e&&(k==='sub'||k==='luft')){/* v217: thin, solid, square-ended – as sharp as the orbit */const live=cur>=i&&cur<i+e.l;c.beginPath();c.arc(cx,cx,R,ang(i)+.02,ang(i+e.l)-.02);c.strokeStyle=live&&on?'#fff':col;c.globalAlpha=on?1:.18;c.lineWidth=Math.max(1.5,k==='sub'?dot*.85:dot*.55);c.lineCap='butt';c.stroke();c.globalAlpha=1}
-        else if(e){c.beginPath();c.arc(x,y,dot*(isC?1.4:1)*(k==='ack'&&e.re?.75:1),0,Math.PI*2);c.fillStyle=isC?'#fff':col;c.globalAlpha=on?1:.2;if(isC&&on){c.shadowColor=col;c.shadowBlur=6}c.fill();c.shadowBlur=0;c.globalAlpha=1}
+        if(e&&(k==='sub'||k==='luft')){/* v217: thin, solid, square-ended – as sharp as the orbit */const live=cur>=i&&cur<i+e.l;c.beginPath();c.arc(cx,cx,R,ang(i)+.02,ang(i+e.l)-.02);c.strokeStyle=live&&on?'#fff':col;c.globalAlpha=on?1:.18;c.lineWidth=Math.max(1.5,k==='sub'?dot*.85:dot*.55);c.lineCap='butt';if(MO&&live&&on){c.shadowColor=col;c.shadowBlur=10}c.stroke();c.shadowBlur=0;c.globalAlpha=1}
+        else if(e){c.beginPath();c.arc(x,y,dot*(isC?1.4:1)*(k==='ack'&&e.re?.75:1),0,Math.PI*2);c.fillStyle=isC?'#fff':col;c.globalAlpha=on?1:.2;if(isC&&on){c.shadowColor=col;c.shadowBlur=MO?14:6}c.fill();c.shadowBlur=0;c.globalAlpha=1}
         else if(k!=='sub'&&k!=='luft'){c.beginPath();c.arc(x,y,Math.max(1,dot*.32),0,Math.PI*2);c.fillStyle=isC?`rgba(${ink},.7)`:`rgba(${ink},.14)`;c.fill()}}});
     if(pl.sx)[0,1].forEach(k=>{const Q=P.smp&&P.smp[k];if(!Q||!Q.on)return;const col=k?'#FF8A3D':'#F3EEDD',Rs=R0*(.855+k*.022);
       pl.sx[k].forEach((e,i)=>{if(!e)return;const live=cur>=i&&cur<i+e.l;c.beginPath();c.arc(cx,cx,Rs,ang(i)+.02,ang(i+e.l)-.02);c.strokeStyle=live?'#fff':col;c.globalAlpha=1;c.lineWidth=Math.max(1.5,dot*.6);c.lineCap='butt';c.stroke()})});
@@ -9404,6 +9409,12 @@ const GXS_SL=[.5,1,1,1,1,1,.5],GXS_COL=['#E2F53C','#FF9A52','#7FD3E8','#B9A6FF',
   document.addEventListener('selectionchange',()=>{const sel=getSelection();if(!sel||sel.isCollapsed)return;const a=document.activeElement;if(typing(a))return;try{sel.removeAllRanges()}catch(e){globalThis.__el&&globalThis.__el(e)}})})();
 
 /* ================= layout: two or three columns (a setting per device — big screens get a third pane) ================= */
+/* (v487) visual: how the round modules (Orbit and the Starter) are drawn. Orbit has always been "motion" (rings that light up
+   on a hit, glowing dots), the Starter "simple" (thin lines, small dots). The setting makes both follow one of them:
+   'simple' | 'motion', or '' = not chosen, each module keeps its own look (as before v487). Kept on this device
+   (blonda.visual), not in the project; only how things are drawn, nothing in the sound. Read by 168 (Starter) and 233b (Orbit). */
+var VISM;function visMode(){if(VISM===undefined){try{const v=localStorage.getItem('blonda.visual');VISM=v==='simple'||v==='motion'?v:''}catch(e){VISM=''}}return VISM}
+function visSet(v){VISM=v==='simple'||v==='motion'?v:'';try{if(VISM)localStorage.setItem('blonda.visual',VISM);else localStorage.removeItem('blonda.visual')}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.stxPaint)stxPaint(true)}catch(e){globalThis.__el&&globalThis.__el(e)}}
 function colsSet(){try{return +(localStorage.getItem('blonda.cols')||2)}catch(e){return 2}}
 const COLS={el:null,hinge:null,cur:2};
 function colsEff(){return colsSet()===3&&innerWidth>=1100?3:2}
@@ -9423,10 +9434,11 @@ setTimeout(()=>colsApply(true),50);
 (()=>{const hx=document.querySelector('header .hx');if(!hx)return;const b=document.createElement('button');b.className='hx-b';b.id='setBtn';b.title='Inställningar';
   b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="3.6" height="11" rx=".8"/><rect x="6.2" y="2.5" width="3.6" height="11" rx=".8"/><rect x="10.9" y="2.5" width="3.6" height="11" rx=".8"/></svg>';
   hx.prepend(b);let pop=null;
-  const paint=()=>{if(!pop)return;pop.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',+x.dataset.cols===colsSet()));pop.querySelector('.set-n').textContent=colsSet()===3&&innerWidth<1100?'fönstret är för smalt för tre just nu – två visas':''};
+  const paint=()=>{if(!pop)return;pop.querySelectorAll('[data-vis]').forEach(x=>x.classList.toggle('on',x.dataset.vis===visMode()));pop.querySelector('.set-v').textContent=visMode()==='motion'?'orbit and the starter: rings that light up, glow':visMode()==='simple'?'orbit and the starter: thin lines, no glow':'not chosen: each module has its own look';pop.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',+x.dataset.cols===colsSet()));pop.querySelector('.set-n').textContent=colsSet()===3&&innerWidth<1100?'fönstret är för smalt för tre just nu – två visas':''};
   b.onclick=e=>{e.stopPropagation();if(pop){pop.remove();pop=null;return}pop=document.createElement('div');pop.className='mo-pop set-pop';
-    pop.innerHTML='<div class="mo-ph"><b>inställningar</b><small>sparas på den här datorn</small></div><div class="set-row"><span>kolumner</span><button data-cols="2">2</button><button data-cols="3">3</button></div><small class="set-n"></small><small class="set-h">dra korten mellan kolumnerna med ⠿</small>';
+    pop.innerHTML='<div class="mo-ph"><b>inställningar</b><small>sparas på den här datorn</small></div><div class="set-row"><span>kolumner</span><button data-cols="2">2</button><button data-cols="3">3</button></div><small class="set-n"></small><div class="set-row" data-noi18n><span>visual</span><button data-vis="simple" style="width:auto;padding:0 10px">simple</button><button data-vis="motion" style="width:auto;padding:0 10px">motion</button></div><small class="set-v" data-noi18n></small><small class="set-h">dra korten mellan kolumnerna med ⠿</small>';
     document.body.appendChild(pop);const r=b.getBoundingClientRect(),w=pop.offsetWidth;pop.style.top=(r.bottom+8)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';
+    pop.querySelectorAll('[data-vis]').forEach(x=>x.onclick=()=>{visSet(visMode()===x.dataset.vis?'':x.dataset.vis);paint()});   /* the lit one again = back to each module's own look */
     pop.querySelectorAll('[data-cols]').forEach(x=>x.onclick=()=>{try{localStorage.setItem('blonda.cols',x.dataset.cols)}catch(e){globalThis.__el&&globalThis.__el(e)}colsApply(true);paint();toast(x.dataset.cols==='3'?'Tre kolumner':'Två kolumner')});paint()};
   document.addEventListener('pointerdown',e=>{if(pop&&!pop.contains(e.target)&&e.target!==b&&!b.contains(e.target)){pop.remove();pop=null}})})();
 
@@ -11985,7 +11997,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v486</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v487</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -15074,7 +15086,7 @@ body:not(.topbar) #deckBtn{display:none}`;
   top.addEventListener('pointerdown',e=>{if(tr.contains(e.target)&&!e.target.closest('button'))e.stopPropagation()},true);
   const home=tr.nextSibling,parent=tr.parentNode;
   /* columns, preview and motions live in the ☰ menu (next to look and midi) so the row has room for everything */
-  const extra=[['setBtn','columns'],['prevBtn','preview'],['motBtn','motions']].map(([id,l])=>{const e=document.getElementById(id);if(!e)return null;
+  const extra=[['setBtn','settings'/* (v487) was "columns": the panel also holds the visual setting now */],['prevBtn','preview'],['motBtn','motions']].map(([id,l])=>{const e=document.getElementById(id);if(!e)return null;
     const t=document.createElement('span');t.className='tb-lab';t.textContent=l;e.appendChild(t);return {e,p:e.parentNode,n:e.nextSibling}}).filter(Boolean);
   const menuRow=()=>document.querySelector('.mmenu .dock-set .dk-row');
   /* columns and motions open panels of their own: the menu closes first so they come up on top (as midi does) */
@@ -16128,14 +16140,14 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   function drawOrb(){const cv=body&&body.querySelector('.ob-orb canvas');if(!cv||!cv.offsetParent||card.classList.contains('min'))return;
     const dpr=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect(),w=Math.round(r.width*dpr);if(w<10)return;if(cv.width!==w||cv.height!==w){cv.width=w;cv.height=w}
     const lit=LITN,c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,cx=W/2,g=orbGeo(cv),o=ost(),sel=st().sel,run=typeof playing!=='undefined'&&playing,G=run&&typeof curG==='number'?curG:-1;
-    c.clearRect(0,0,W,W);
+    c.clearRect(0,0,W,W);const SI=typeof visMode==='function'&&visMode()==='simple';   /* (v487) the visual setting (178): 'simple' = thin lines and flat dots like the Starter, no glow */
     if(G>=0){const a=((G%16)/16)*Math.PI*2-Math.PI/2,gr=c.createLinearGradient(cx,cx,cx+Math.cos(a)*g.R1,cx+Math.sin(a)*g.R1);gr.addColorStop(0,'rgba(233,197,74,0)');gr.addColorStop(1,'rgba(233,197,74,.5)');
       c.strokeStyle=gr;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(a)*g.R0*.7,cx+Math.sin(a)*g.R0*.7);c.lineTo(cx+Math.cos(a)*(g.R1+6),cx+Math.sin(a)*(g.R1+6));c.stroke()}
-    for(let k=0;k<8;k++){const R=o.r[k],Rr=g.ringR(k),L=R.l,col=OCOL[k],isSel=k===sel,pos=G>=0?G%L:-1,dot=Math.min(g.gap*.36,5.5);
-      c.beginPath();c.arc(cx,cx,Rr,0,Math.PI*2);if(lit[k]){c.strokeStyle=col;c.lineWidth=2;c.shadowColor=col;c.shadowBlur=10}else{c.strokeStyle=isSel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1}c.stroke();c.shadowBlur=0;
+    for(let k=0;k<8;k++){const R=o.r[k],Rr=g.ringR(k),L=R.l,col=OCOL[k],isSel=k===sel,pos=G>=0?G%L:-1,dot=Math.min(g.gap*.36,5.5)*(SI?.78:1);
+      c.beginPath();c.arc(cx,cx,Rr,0,Math.PI*2);if(lit[k]&&SI){c.strokeStyle=col;c.lineWidth=1;c.globalAlpha=.5}else if(lit[k]){c.strokeStyle=col;c.lineWidth=2;c.shadowColor=col;c.shadowBlur=10}else{c.strokeStyle=isSel?'rgba(233,197,74,.35)':'rgba(232,230,220,.06)';c.lineWidth=1}c.stroke();c.shadowBlur=0;c.globalAlpha=1;
       for(let q=0;q<L;q++){const a=q/L*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*Rr,y=cx+Math.sin(a)*Rr,v=R.s[q],cur=q===pos;
         c.beginPath();c.arc(x,y,v?dot*(cur?1.35:v===2?1.12:1):Math.max(1.2,dot*.4),0,Math.PI*2);
-        if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
+        if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=SI?0:cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?1.35:1.12)+2.6,0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
@@ -18795,6 +18807,53 @@ body .daw .dw-tabs button{flex:1 1 auto!important;min-width:0!important;padding-
     L.querySelector('.dwl-ver').style.fontStyle='normal';L.querySelector('em').style.fontStyle='normal'}
   try{logo()}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{new MutationObserver(()=>{if(!D.hidden)try{logo()}catch(e){globalThis.__el&&globalThis.__el(e)}}).observe(D,{attributes:true,attributeFilter:['hidden']})}catch(e){globalThis.__el&&globalThis.__el(e)}
+
+  /* (v487) A narrow studio (iPad standing, a small window): the top row was wider than the screen and "close" ended up
+     outside it, so the studio could not be closed. Now the row never overflows: what does not fit moves into a menu (the
+     three-dot button beside close), least needed first – length, arrangement / loop, undo / redo, part, tempo, position,
+     and last song | clips. Logo, play, stop and close always stay. The things themselves are moved (not copies), into a
+     panel that is still inside .dw-top, so every button, read-out and style rule keeps working; they go back in their
+     places as soon as there is room. Nothing is saved; nothing in the sound. */
+  try{const top=D.querySelector('.dw-top');if(top&&window.ResizeObserver){
+    const cs=document.createElement('style');cs.textContent=`
+body .daw .dw-top{position:relative}
+body .daw .dw-top .dw-more{display:none;width:34px;height:32px;padding:0!important;place-items:center}
+body .daw .dw-top.has-more .dw-more{display:grid}
+body .daw .dw-top .dw-more svg{width:16px;height:16px;display:block}
+body .daw .dw-top .dw-more.on{box-shadow:inset 0 0 0 1px rgba(233,197,74,.8)!important;color:#E9C54A}
+body .daw .dw-top .dw-ovp{position:absolute;top:calc(100% + 6px);right:0;z-index:60;display:none;flex-direction:column;align-items:stretch;gap:8px;padding:10px;min-width:190px;background:#1C1E20;box-shadow:inset 0 0 0 1px #373738,0 14px 40px rgba(0,0,0,.55);border-radius:var(--dk-r,4px)}
+body .daw .dw-top .dw-ovp.show{display:flex}
+body .daw .dw-top .dw-ovp>*{flex:none;white-space:nowrap;justify-content:center}
+body .daw .dw-top .dw-ovp>.ux{justify-content:flex-start;gap:8px!important}
+body.look-dots .daw .dw-top .dw-ovp{background:#E8E6DC;box-shadow:inset 0 0 0 1px #111211,0 14px 40px rgba(0,0,0,.3)}`;document.head.appendChild(cs);
+    const closeB=[...top.children].reverse().find(c=>c.classList.contains('dw-b')&&/close|stäng|×/i.test(c.textContent||''))||top.lastElementChild;
+    const more=document.createElement('button');more.className='dw-b dw-more';more.title='More';more.setAttribute('aria-label','More');
+    more.innerHTML='<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="7" width="2.4" height="2.4"/><rect x="6.8" y="7" width="2.4" height="2.4"/><rect x="11.6" y="7" width="2.4" height="2.4"/></svg>';
+    const panel=document.createElement('div');panel.className='dw-ovp';top.insertBefore(more,closeB);top.appendChild(panel);
+    /* what may move, first to go first; each keeps a marker where it stood */
+    const ORDER=['.dw-len','.dw-tg','.ux','.dw-now','.dw-bpm','.dw-pos','.dw-view'],moved=[];
+    const cands=()=>{const out=[];ORDER.forEach(q=>top.querySelectorAll(':scope>'+q).forEach(e=>{if(!out.includes(e)&&e!==more&&e!==closeB&&getComputedStyle(e).display!=='none')out.push(e)}));return out};
+    const over=()=>top.scrollWidth>top.clientWidth+1;
+    const out1=e=>{const m=document.createComment('ov');e.before(m);const w=e.getBoundingClientRect().width;panel.appendChild(e);moved.push({e,m,w})};
+    const back1=()=>{const o=moved.pop();o.m.replaceWith(o.e);return o};
+    const free=()=>{const g=parseFloat(getComputedStyle(top).columnGap)||0,pad=parseFloat(getComputedStyle(top).paddingLeft)+parseFloat(getComputedStyle(top).paddingRight)||0;let u=pad,n=0;
+      [...top.children].forEach(c=>{if(c===panel||c.classList.contains('dw-sp')||getComputedStyle(c).display==='none')return;u+=c.getBoundingClientRect().width;n++});return top.clientWidth-u-g*n};
+    let busy=false,failW=-1,rq=0;
+    function fit(){if(busy||D.hidden||!top.offsetParent)return;busy=true;try{
+      /* room again? the last one moved goes back first (only tried again when the row's width has changed) */
+      if(moved.length&&top.clientWidth!==failW){while(moved.length){const o=moved[moved.length-1],need=o.w+(parseFloat(getComputedStyle(top).columnGap)||0)-(moved.length===1?more.getBoundingClientRect().width:0);
+        if(free()<need+2)break;back1();top.classList.toggle('has-more',moved.length>0);if(over()){out1(o.e);top.classList.add('has-more');break}}
+        if(moved.length)failW=top.clientWidth}
+      let guard=12;while(over()&&guard--){const c=cands()[0];if(!c)break;top.classList.add('has-more');out1(c);failW=top.clientWidth}
+      top.classList.toggle('has-more',moved.length>0);if(!moved.length){panel.classList.remove('show');more.classList.remove('on');failW=-1}
+    }catch(e){globalThis.__el&&globalThis.__el(e)}busy=false}
+    const ask=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;fit()})};
+    const ro=new ResizeObserver(ask);ro.observe(top);[...top.children].forEach(c=>{if(c!==panel)ro.observe(c)});
+    new MutationObserver(()=>{failW=-1;ask()}).observe(D,{attributes:true,attributeFilter:['hidden','class']});
+    addEventListener('resize',()=>{failW=-1;ask()});
+    more.addEventListener('click',e=>{e.stopPropagation();const on=!panel.classList.contains('show');panel.classList.toggle('show',on);more.classList.toggle('on',on)});
+    document.addEventListener('pointerdown',e=>{if(panel.classList.contains('show')&&!panel.contains(e.target)&&!more.contains(e.target)){panel.classList.remove('show');more.classList.remove('on')}},true);
+    ask()}}catch(e){globalThis.__el&&globalThis.__el(e)}
 })();
 /* ================= (v407) One synth screen. Opening a synth (tap a synth track, double-tap its card, ⤢) goes straight to the
    synth editor with everything: engines, presets, every knob, modulation – and now also the track's channel at the end of the
