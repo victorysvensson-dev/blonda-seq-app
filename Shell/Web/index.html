@@ -2883,6 +2883,9 @@ body.look-dots .card.master.mx2 .cap .grab{background:none;color:#ECEAE3}
 .set-row button{width:38px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.07);color:#E8E6DC;font:12px var(--f-mono);cursor:pointer}
 .set-row button.on{background:#E9C54A;color:#17181A}
 .set-pop small{display:block;padding:0 12px 8px;font:9.5px/1.4 var(--f-mono);color:rgba(232,230,220,.45)}.set-pop small.set-n:empty{display:none}.set-pop .set-n{color:#E9C54A}
+/* (v489) the fourth column */
+.panes.c4 .pane.extra2{flex:.95}.panes:not(.c4) .pane.extra2{display:none!important}.panes:not(.c4) .hinge.h3{display:none!important}
+.set-pop{width:260px}
 /* ===== v130: the Starter in fullscreen fills the screen — rings + controls | sounds, knobs, fx | the editor ===== */
 .fullhost>.card.stx{width:100%;max-width:none;height:100%;max-height:100%}
 /* fw3 = three parts (wide), fw2 = rings + controls left, the editor right, fw1 = as in the card (set by the card's script) */
@@ -3003,7 +3006,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v488</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v489</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -9428,18 +9431,37 @@ body.vis-simple .pind{box-shadow:none!important}
 body.vis-simple .die i.p{box-shadow:none!important}
 body.vis-simple .seqlite.dotm .cells .cell.on.ph{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 70%,#fff)!important}`;document.head.appendChild(st);visMode()}catch(e){globalThis.__el&&globalThis.__el(e)}
 function visSet(v){VISM=v==='simple'||v==='motion'?v:'';visBody();try{if(VISM)localStorage.setItem('blonda.visual',VISM);else localStorage.removeItem('blonda.visual')}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.stxPaint)stxPaint(true)}catch(e){globalThis.__el&&globalThis.__el(e)}}
-function colsSet(){try{return +(localStorage.getItem('blonda.cols')||2)}catch(e){return 2}}
-const COLS={el:null,hinge:null,cur:2};
-function colsEff(){return colsSet()===3&&innerWidth>=1100?3:2}
+/* (v489) touch: big pads are right for a finger and too big for a mouse. 'blonda.touch' = '1' / '0', not set = the device
+   decides (a touch screen = on). Off gives the body touch-off, and the pads in Orbit and the Pads card become low rows.
+   The phone layout and a card in full screen are left alone. Only layout; kept on this device. */
+function touchSet(){try{const v=localStorage.getItem('blonda.touch');return v==='1'||v==='0'?v:''}catch(e){return ''}}
+function touchEff(){const v=touchSet();if(v)return v==='1';try{return matchMedia('(any-pointer:coarse)').matches||(navigator.maxTouchPoints|0)>0}catch(e){return true}}
+function touchApply(){try{document.body.classList.toggle('touch-off',!touchEff())}catch(e){globalThis.__el&&globalThis.__el(e)}try{dispatchEvent(new Event('resize'))}catch(e){globalThis.__el&&globalThis.__el(e)}}
+try{const st=document.createElement('style');st.textContent=`
+body.touch-off:not(.mob) #panes .card.dunk:not(.mhero) .ob-pads .pad.dk-pad,body.touch-off:not(.mob) #panes .card[data-card="pads"]:not(.mhero) .pads .pad{aspect-ratio:auto!important;height:58px!important;min-height:0!important}
+.set-row button.set-w{width:auto;padding:0 10px}`;document.head.appendChild(st);touchApply()}catch(e){globalThis.__el&&globalThis.__el(e)}
+/* (v489) four columns (a wide Mac window): a fourth pane "extra2" after the third, shown from 1700 px. Like the third it is
+   made here, its cards are saved with the layout under its own name (S.layout.extra2 – an older version just ignores that
+   key, and a narrower window or a lower setting moves its cards back to the column before it), and its seam can be dragged
+   (179 works per number of columns). */
+function colsSet(){try{return Math.max(2,Math.min(4,+(localStorage.getItem('blonda.cols')||2)||2))}catch(e){return 2}}
+const COLS={el:null,hinge:null,el2:null,hinge2:null,cur:2};
+function colsEff(){const s=colsSet();return s>=4&&innerWidth>=1700?4:s>=3&&innerWidth>=1100?3:2}
 function colsApply(force){const panes=document.getElementById('panes'),right=document.querySelector('.pane.right');if(!panes||!right)return;
   if(!COLS.el){COLS.hinge=document.createElement('div');COLS.hinge.className='hinge h2';COLS.hinge.setAttribute('aria-hidden','true');
     COLS.el=document.createElement('section');COLS.el.className='pane extra';COLS.el.dataset.pane='extra';right.after(COLS.hinge);COLS.hinge.after(COLS.el);
     /* cards saved in the third pane come back there */
-    const ids=S.layout&&S.layout.extra;if(Array.isArray(ids))ids.forEach(id=>{const c=document.querySelector('.card[data-card="'+id+'"]');if(c&&!c.closest('.fullhost'))COLS.el.appendChild(c)})}
-  const n=colsEff();if(n===COLS.cur&&!force){panes.classList.toggle('c3',n===3);return}COLS.cur=n;panes.classList.toggle('c3',n===3);
+    const ids=S.layout&&S.layout.extra;if(Array.isArray(ids))ids.forEach(id=>{const c=document.querySelector('.card[data-card="'+id+'"]');if(c&&!c.closest('.fullhost'))COLS.el.appendChild(c)});
+    COLS.hinge2=document.createElement('div');COLS.hinge2.className='hinge h2 h3';COLS.hinge2.setAttribute('aria-hidden','true');
+    COLS.el2=document.createElement('section');COLS.el2.className='pane extra extra2';COLS.el2.dataset.pane='extra2';COLS.el.after(COLS.hinge2);COLS.hinge2.after(COLS.el2);
+    const ids2=S.layout&&S.layout.extra2;if(Array.isArray(ids2))ids2.forEach(id=>{const c=document.querySelector('.card[data-card="'+id+'"]');if(c&&!c.closest('.fullhost'))COLS.el2.appendChild(c)})}
+  const n=colsEff();if(n===COLS.cur&&!force){panes.classList.toggle('c3',n>=3);panes.classList.toggle('c4',n===4);return}COLS.cur=n;panes.classList.toggle('c3',n>=3);panes.classList.toggle('c4',n===4);
   const cards=p=>[...p.querySelectorAll(':scope>.card')];
-  if(n===3){if(!cards(COLS.el).length){/* first time: the lower half of the right pane moves over */const rc=cards(right),k=Math.ceil(rc.length/2);rc.slice(k).forEach(c=>COLS.el.appendChild(c))}}
+  if(n<4)cards(COLS.el2).forEach(c=>(n>=3?COLS.el:right).appendChild(c));
+  if(n>=3){if(!cards(COLS.el).length){/* first time: the lower half of the right pane moves over */const rc=cards(right),k=Math.ceil(rc.length/2);rc.slice(k).forEach(c=>COLS.el.appendChild(c))}}
   else cards(COLS.el).forEach(c=>right.appendChild(c));
+  if(n===4&&!cards(COLS.el2).length){/* first time: the lower half of the column with the most cards moves over */
+    const src=[document.querySelector('.pane.left'),right,COLS.el].filter(Boolean).sort((a,b)=>cards(b).length-cards(a).length)[0],sc=cards(src),k=Math.ceil(sc.length/2);if(sc.length>1)sc.slice(k).forEach(c=>COLS.el2.appendChild(c))}
   try{saveLayout()}catch(e){globalThis.__el&&globalThis.__el(e)}try{renderAll()}catch(e){globalThis.__el&&globalThis.__el(e)}dispatchEvent(new Event('resize'))}
 setTimeout(()=>colsApply(true),50);
 {let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>colsApply(false),150)})}
@@ -9447,12 +9469,13 @@ setTimeout(()=>colsApply(true),50);
 (()=>{const hx=document.querySelector('header .hx');if(!hx)return;const b=document.createElement('button');b.className='hx-b';b.id='setBtn';b.title='Inställningar';
   b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="3.6" height="11" rx=".8"/><rect x="6.2" y="2.5" width="3.6" height="11" rx=".8"/><rect x="10.9" y="2.5" width="3.6" height="11" rx=".8"/></svg>';
   hx.prepend(b);let pop=null;
-  const paint=()=>{if(!pop)return;pop.querySelectorAll('[data-vis]').forEach(x=>x.classList.toggle('on',x.dataset.vis===visMode()));pop.querySelector('.set-v').textContent=visMode()==='motion'?'orbit and the starter: rings that light up, glow':visMode()==='simple'?'the whole app: thin lines, calm, no glow':'not chosen: each module has its own look';pop.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',+x.dataset.cols===colsSet()));pop.querySelector('.set-n').textContent=colsSet()===3&&innerWidth<1100?'fönstret är för smalt för tre just nu – två visas':''};
+  const paint=()=>{if(!pop)return;pop.querySelectorAll('[data-vis]').forEach(x=>x.classList.toggle('on',x.dataset.vis===visMode()));pop.querySelector('.set-v').textContent=visMode()==='motion'?'orbit and the starter: rings that light up, glow':visMode()==='simple'?'the whole app: thin lines, calm, no glow':'not chosen: each module has its own look';pop.querySelectorAll('[data-cols]').forEach(x=>x.classList.toggle('on',+x.dataset.cols===colsSet()));pop.querySelector('.set-n').textContent=colsSet()>colsEff()?'the window is too narrow for '+colsSet()+' columns right now – '+colsEff()+' are shown':'';pop.querySelectorAll('[data-touch]').forEach(x=>x.classList.toggle('on',(x.dataset.touch==='1')===touchEff()));pop.querySelector('.set-t').textContent=(touchEff()?'big pads, for a touch screen':'low pads, for mouse and keys')+(touchSet()?'':' · chosen by the device')};
   b.onclick=e=>{e.stopPropagation();if(pop){pop.remove();pop=null;return}pop=document.createElement('div');pop.className='mo-pop set-pop';
-    pop.innerHTML='<div class="mo-ph"><b>inställningar</b><small>sparas på den här datorn</small></div><div class="set-row"><span>kolumner</span><button data-cols="2">2</button><button data-cols="3">3</button></div><small class="set-n"></small><div class="set-row" data-noi18n><span>visual</span><button data-vis="simple" style="width:auto;padding:0 10px">simple</button><button data-vis="motion" style="width:auto;padding:0 10px">motion</button></div><small class="set-v" data-noi18n></small><small class="set-h">dra korten mellan kolumnerna med ⠿</small>';
+    pop.innerHTML='<div class="mo-ph"><b>inställningar</b><small>sparas på den här datorn</small></div><div class="set-row"><span>kolumner</span><button data-cols="2">2</button><button data-cols="3">3</button><button data-cols="4">4</button></div><small class="set-n" data-noi18n></small><div class="set-row" data-noi18n><span>touch</span><button class="set-w" data-touch="0">off</button><button class="set-w" data-touch="1">on</button></div><small class="set-t" data-noi18n></small><div class="set-row" data-noi18n><span>visual</span><button data-vis="simple" style="width:auto;padding:0 10px">simple</button><button data-vis="motion" style="width:auto;padding:0 10px">motion</button></div><small class="set-v" data-noi18n></small><small class="set-h">dra korten mellan kolumnerna med ⠿</small>';
     document.body.appendChild(pop);const r=b.getBoundingClientRect(),w=pop.offsetWidth;pop.style.top=(r.bottom+8)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';
     pop.querySelectorAll('[data-vis]').forEach(x=>x.onclick=()=>{visSet(visMode()===x.dataset.vis?'':x.dataset.vis);paint()});   /* the lit one again = back to each module's own look */
-    pop.querySelectorAll('[data-cols]').forEach(x=>x.onclick=()=>{try{localStorage.setItem('blonda.cols',x.dataset.cols)}catch(e){globalThis.__el&&globalThis.__el(e)}colsApply(true);paint();toast(x.dataset.cols==='3'?'Tre kolumner':'Två kolumner')});paint()};
+    pop.querySelectorAll('[data-cols]').forEach(x=>x.onclick=()=>{try{localStorage.setItem('blonda.cols',x.dataset.cols)}catch(e){globalThis.__el&&globalThis.__el(e)}colsApply(true);paint();toast(x.dataset.cols==='4'?'Four columns':x.dataset.cols==='3'?'Tre kolumner':'Två kolumner')});
+    pop.querySelectorAll('[data-touch]').forEach(x=>x.onclick=()=>{try{localStorage.setItem('blonda.touch',x.dataset.touch)}catch(e){globalThis.__el&&globalThis.__el(e)}touchApply();paint()});paint()};
   document.addEventListener('pointerdown',e=>{if(pop&&!pop.contains(e.target)&&e.target!==b&&!b.contains(e.target)){pop.remove();pop=null}})})();
 
 /* ================= drag the seams between the columns (per number of columns, saved on this device); double-click = even again ================= */
@@ -9466,7 +9489,7 @@ setTimeout(()=>colsApply(true),50);
     const ws=ps.map(p=>p.getBoundingClientRect().width),tot=ws.reduce((x,y)=>x+y,0),ia=ps.indexOf(a),ib=ps.indexOf(b),x0=e.clientX,wa=ws[ia],wb=ws[ib],min=Math.max(260,tot*.14);
     /* (v263) on a touch screen the right seam carries the middle column's dotted scroll rail: drag up/down = scroll the middle
        column, sideways = make the columns wider or narrower (decided by the first few pixels) */
-    const rail=h.classList.contains('h2')&&e.pointerType!=='mouse'?document.querySelector('.srail.m.can'):null,y0=e.clientY,st0=a.scrollTop;let mode=rail?0:1;h._g=null;
+    const rail=h.classList.contains('h2')&&!h.classList.contains('h3')/* (v489) the fourth column's seam only resizes */&&e.pointerType!=='mouse'?document.querySelector('.srail.m.can'):null,y0=e.clientY,st0=a.scrollTop;let mode=rail?0:1;h._g=null;
     h.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}
     const mv=ev=>{if(mode===0){const ax=Math.abs(ev.clientX-x0),ay=Math.abs(ev.clientY-y0);if(ax<7&&ay<7)return;mode=ay>ax?2:1;if(mode===2){rail.classList.add('on');h.classList.remove('drag')}}
       if(mode===2){const H=Math.max(60,rail.getBoundingClientRect().height);a.scrollTop=st0+(ev.clientY-y0)*a.scrollHeight/H;return}
@@ -12010,7 +12033,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v488</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v489</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16041,7 +16064,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
       <button class="dk-imp">IMPORT</button><input type="file" class="dk-file" hidden></div>
       <div class="ob-circ"><div class="orb-wrap"><div class="orb ob-orb"><canvas></canvas><div class="orb-mid"><div class="orb-big ob-big"></div><small class="ob-sub" data-noi18n></small></div></div>
         <div class="orb-side">${CTL.map(([k,l,a,b])=>`<div class="orb-ctl ob-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${a}">−</button><b></b><button data-d="1" aria-label="${b}">+</button></div>`).join('')}
-          <p class="orb-hint">tap a ring to pick its sound · tap a dot: on, accent (ringed), off</p></div></div>
+          <p class="orb-hint">tap a ring to pick its sound · tap a dot: on, accent (ringed), off</p></div>
+        <div class="ob-list" data-noi18n></div></div>
       </div>
       <div class="ob-pads"><div class="ob-pg">${MAP.map((_,c)=>`<button class="pad dk-pad" data-c="${c}" style="--tc:${OCOL[c]};grid-row:${2-(c>>2)};grid-column:${(c&3)+1}"><i></i><b data-noi18n></b><span class="nrw"><em class="nr"></em><span class="nrg" title="Note repeat · tap = on/off · drag up/down for the rate">${GRIP}</span></span></button>`).join('')}</div></div>
       <div class="ob-edit">
@@ -16128,7 +16152,13 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   function selSound(c){const d=st();if(d.sel===c)return;const was=(d.p[d.sel]||{}).mod===0;d.sel=c;sig=sigNow();if(((d.p[c]||{}).mod===0)!==was){const keep=scrollKeep();buildEd();keep()}paint()}
   function flash(c){const p=body&&body.querySelectorAll('.dk-pad')[c];if(!p)return;p.classList.add('hit');clearTimeout(p._h);p._h=setTimeout(()=>p.classList.remove('hit'),90)}
   const ringHits=R=>R.s.slice(0,R.l).filter(Boolean).length;
-  function paintOrb(){if(!body)return;const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
+  /* (v489) a wide card (three or four columns on a big screen) left the circle alone in the middle of an empty row. There the
+     row is filled with the eight rings as a list: colour, sound, the pattern as steps, hits / length and rotation – tap a
+     row to pick that ring (the − + beside it then work on it). Read-only otherwise: it shows S.orb, nothing new is saved. */
+  let listKey='';function paintList(){const el=body&&body.querySelector('.ob-list');if(!el||!card.classList.contains('dk-wide'))return;const o=ost(),d=st();
+    const key=JSON.stringify(o.r.map(R=>[R.l,R.rot,R.s.slice(0,R.l).join('')]))+'|'+d.sel+'|'+d.p.map(p=>p.name).join(',');if(key===listKey&&el.firstChild)return;listKey=key;
+    el.innerHTML='<div class="ob-lh"><span></span><span>ring</span><span>pattern</span><span>hits</span><span>rot</span></div>'+o.r.map((R,k)=>`<button class="ob-lr${k===d.sel?' on':''}" data-c="${k}" style="--tc:${OCOL[k]}"><i></i><b>${String(d.p[k].name||'').replace(/[<&]/g,'')}</b><span class="ob-ls" style="--n:${R.l}">${R.s.slice(0,R.l).map(v=>`<u class="${v===2?'a':v?'h':''}"></u>`).join('')}</span><em>${ringHits(R)}/${R.l}</em><em>${((R.rot%R.l)+R.l)%R.l}</em></button>`).join('')}
+  function paintOrb(){if(!body)return;try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
     const v={k:ringHits(R),r:((R.rot%R.l)+R.l)%R.l,l:R.l};body.querySelectorAll('.ob-ctl').forEach(el=>{el.querySelector('b').textContent=v[el.dataset.k]});
     try{setDM(big,v.k+'/'+R.l,26)}catch(e){big.textContent=v.k+'/'+R.l}body.querySelector('.ob-sub').textContent=st().p[c].name.toLowerCase();
 }
@@ -16163,6 +16193,8 @@ function findLoop(L,R,sr,a0,b0,root,opt){
         if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=SI?0:cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur&&!SI?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?(SI?1.15:1.35):1.12)+(SI?2:2.6),0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=SI?1:1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
+  try{if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=900&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('dk-wide')){card.classList.toggle('dk-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
+    card.addEventListener('click',e=>{const r=e.target.closest('.ob-lr');if(r){try{initAudio()}catch(er){globalThis.__el&&globalThis.__el(er)}selSound(+r.dataset.c);audition(+r.dataset.c)}})}catch(e){globalThis.__el&&globalThis.__el(e)}
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
   (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==orbKey())))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
   /* ---------------- (v338) Orbit: the generator ---------------- */
@@ -16289,6 +16321,18 @@ function findLoop(L,R,sr,a0,b0,root,opt){
 .ob-view button.on{background:#E8E6DC!important;color:#141517!important}
 .card.dunk .dkb[data-v="c"] .ob-edit,.card.dunk .dkb[data-v="e"] .ob-circ{display:none}
 .ob-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.ob-list{display:none}
+.card.dunk.dk-wide .orb-wrap{grid-template-columns:minmax(260px,420px) minmax(0,1fr) 150px;gap:28px}
+.card.dunk.dk-wide .ob-list{display:flex;flex-direction:column;gap:2px;order:1;min-width:0;align-self:center}
+.card.dunk.dk-wide .orb-side{order:2}
+.ob-lh,.ob-lr{display:grid;grid-template-columns:10px minmax(70px,.9fr) minmax(120px,2.4fr) 46px 30px;align-items:center;gap:12px;padding:0 10px;font:500 10px var(--f-mono);letter-spacing:.04em;text-align:left}
+.ob-lh{height:22px;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:rgba(232,230,220,.4)}
+.ob-lr{height:32px;border:0;background:none;color:rgba(232,230,220,.78);cursor:pointer;box-shadow:inset 0 -1px 0 #2A2C2E}
+.ob-lr:hover{background:rgba(255,255,255,.04)}.ob-lr.on{background:rgba(255,255,255,.06);color:#F5F5F2;box-shadow:inset 2px 0 0 #F2C318,inset 0 -1px 0 #2A2C2E}
+.ob-lr i{width:8px;height:8px;border-radius:50%;background:var(--tc)}.ob-lr b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob-lr em{font-style:normal;font-variant-numeric:tabular-nums;color:rgba(232,230,220,.6);text-align:right}
+.ob-ls{display:grid;grid-template-columns:repeat(var(--n,16),minmax(0,1fr));gap:3px;align-items:center}
+.ob-ls u{height:10px;background:rgba(232,230,220,.1);text-decoration:none}.ob-ls u.h{background:var(--tc)}.ob-ls u.a{background:var(--tc);box-shadow:0 0 0 1.5px #F5F5F2}
 .ob-gen{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding-top:10px;border-top:1px solid #2E3032}
 .ob-gl{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}.ob-gl small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .ob-sty button.on{background:#E8E6DC;color:#141517}
@@ -16733,7 +16777,9 @@ function findLoop(L,R,sr,a0,b0,root,opt){
          wait until the engine's clock moves again (it renders), as a player would hear it a moment later */
       {const e0=+K.st.et||0;for(let k=0;k<30&&!((+K.st.et||0)>e0+.15);k++)await w(200);r.waitEt=+((+K.st.et||0)-e0).toFixed(2);await w(300)}r.st=Object.assign({},K.st);
       const pk0=K.st.peak||0;live(0,60,.9,.2,0);await w(700);r.pad=K.st.peak||0;r.padRose=r.pad>pk0+.005||r.pad>.01;
-      if(!playing)play();await w(1800);r.play=K.st.peak||0;r.playing=!!K.st.playing;
+      /* (v489) wait until the engine says it plays (at most 6 s), then listen for 1.2 s: a fixed 1.8 s was too short on a slow first
+         launch in the simulator (v487, v488: playing false, the meter full a moment later). playMs = how long the start took. */
+      if(!playing)play();{const t0=performance.now();for(let k=0;k<30&&!K.st.playing;k++)await w(200);r.playMs=Math.round(performance.now()-t0);await w(1200)}r.play=K.st.peak||0;r.playing=!!K.st.playing;
       /* (v343) the meters: the master analyser reads the engine while it plays */
       try{const an=A.an,b=new Float32Array(an.fftSize);let m=0;for(let k=0;k<15;k++){an.getFloatTimeDomainData(b);for(const v of b)m=Math.max(m,Math.abs(v));await w(100)}r.meterPeak=+m.toFixed(4)}catch(e){r.meterPeak=String(e)}
       if(!pl&&playing)play();await w(300)}catch(e){r.err=String(e)}

@@ -9,7 +9,7 @@
     const ws=ps.map(p=>p.getBoundingClientRect().width),tot=ws.reduce((x,y)=>x+y,0),ia=ps.indexOf(a),ib=ps.indexOf(b),x0=e.clientX,wa=ws[ia],wb=ws[ib],min=Math.max(260,tot*.14);
     /* (v263) on a touch screen the right seam carries the middle column's dotted scroll rail: drag up/down = scroll the middle
        column, sideways = make the columns wider or narrower (decided by the first few pixels) */
-    const rail=h.classList.contains('h2')&&e.pointerType!=='mouse'?document.querySelector('.srail.m.can'):null,y0=e.clientY,st0=a.scrollTop;let mode=rail?0:1;h._g=null;
+    const rail=h.classList.contains('h2')&&!h.classList.contains('h3')/* (v489) the fourth column's seam only resizes */&&e.pointerType!=='mouse'?document.querySelector('.srail.m.can'):null,y0=e.clientY,st0=a.scrollTop;let mode=rail?0:1;h._g=null;
     h.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){globalThis.__el&&globalThis.__el(_)}
     const mv=ev=>{if(mode===0){const ax=Math.abs(ev.clientX-x0),ay=Math.abs(ev.clientY-y0);if(ax<7&&ay<7)return;mode=ay>ax?2:1;if(mode===2){rail.classList.add('on');h.classList.remove('drag')}}
       if(mode===2){const H=Math.max(60,rail.getBoundingClientRect().height);a.scrollTop=st0+(ev.clientY-y0)*a.scrollHeight/H;return}

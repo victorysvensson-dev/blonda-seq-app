@@ -329,7 +329,8 @@
       <button class="dk-imp">IMPORT</button><input type="file" class="dk-file" hidden></div>
       <div class="ob-circ"><div class="orb-wrap"><div class="orb ob-orb"><canvas></canvas><div class="orb-mid"><div class="orb-big ob-big"></div><small class="ob-sub" data-noi18n></small></div></div>
         <div class="orb-side">${CTL.map(([k,l,a,b])=>`<div class="orb-ctl ob-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${a}">−</button><b></b><button data-d="1" aria-label="${b}">+</button></div>`).join('')}
-          <p class="orb-hint">tap a ring to pick its sound · tap a dot: on, accent (ringed), off</p></div></div>
+          <p class="orb-hint">tap a ring to pick its sound · tap a dot: on, accent (ringed), off</p></div>
+        <div class="ob-list" data-noi18n></div></div>
       </div>
       <div class="ob-pads"><div class="ob-pg">${MAP.map((_,c)=>`<button class="pad dk-pad" data-c="${c}" style="--tc:${OCOL[c]};grid-row:${2-(c>>2)};grid-column:${(c&3)+1}"><i></i><b data-noi18n></b><span class="nrw"><em class="nr"></em><span class="nrg" title="Note repeat · tap = on/off · drag up/down for the rate">${GRIP}</span></span></button>`).join('')}</div></div>
       <div class="ob-edit">
@@ -416,7 +417,13 @@
   function selSound(c){const d=st();if(d.sel===c)return;const was=(d.p[d.sel]||{}).mod===0;d.sel=c;sig=sigNow();if(((d.p[c]||{}).mod===0)!==was){const keep=scrollKeep();buildEd();keep()}paint()}
   function flash(c){const p=body&&body.querySelectorAll('.dk-pad')[c];if(!p)return;p.classList.add('hit');clearTimeout(p._h);p._h=setTimeout(()=>p.classList.remove('hit'),90)}
   const ringHits=R=>R.s.slice(0,R.l).filter(Boolean).length;
-  function paintOrb(){if(!body)return;const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
+  /* (v489) a wide card (three or four columns on a big screen) left the circle alone in the middle of an empty row. There the
+     row is filled with the eight rings as a list: colour, sound, the pattern as steps, hits / length and rotation – tap a
+     row to pick that ring (the − + beside it then work on it). Read-only otherwise: it shows S.orb, nothing new is saved. */
+  let listKey='';function paintList(){const el=body&&body.querySelector('.ob-list');if(!el||!card.classList.contains('dk-wide'))return;const o=ost(),d=st();
+    const key=JSON.stringify(o.r.map(R=>[R.l,R.rot,R.s.slice(0,R.l).join('')]))+'|'+d.sel+'|'+d.p.map(p=>p.name).join(',');if(key===listKey&&el.firstChild)return;listKey=key;
+    el.innerHTML='<div class="ob-lh"><span></span><span>ring</span><span>pattern</span><span>hits</span><span>rot</span></div>'+o.r.map((R,k)=>`<button class="ob-lr${k===d.sel?' on':''}" data-c="${k}" style="--tc:${OCOL[k]}"><i></i><b>${String(d.p[k].name||'').replace(/[<&]/g,'')}</b><span class="ob-ls" style="--n:${R.l}">${R.s.slice(0,R.l).map(v=>`<u class="${v===2?'a':v?'h':''}"></u>`).join('')}</span><em>${ringHits(R)}/${R.l}</em><em>${((R.rot%R.l)+R.l)%R.l}</em></button>`).join('')}
+  function paintOrb(){if(!body)return;try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}const o=ost(),c=st().sel,R=o.r[c],big=body.querySelector('.ob-big');if(!big)return;
     const v={k:ringHits(R),r:((R.rot%R.l)+R.l)%R.l,l:R.l};body.querySelectorAll('.ob-ctl').forEach(el=>{el.querySelector('b').textContent=v[el.dataset.k]});
     try{setDM(big,v.k+'/'+R.l,26)}catch(e){big.textContent=v.k+'/'+R.l}body.querySelector('.ob-sub').textContent=st().p[c].name.toLowerCase();
 }
@@ -451,6 +458,8 @@
         if(v){c.fillStyle=cur?'#fff':col;c.shadowColor=col;c.shadowBlur=SI?0:cur?14:isSel?6:3;c.globalAlpha=cur?1:isSel?1:.82}else{c.fillStyle=cur&&!SI?'rgba(232,230,220,.6)':'rgba(232,230,220,.16)';c.shadowBlur=0;c.globalAlpha=1}
         c.fill();c.shadowBlur=0;c.globalAlpha=1;
         if(v===2){c.beginPath();c.arc(x,y,dot*(cur?(SI?1.15:1.35):1.12)+(SI?2:2.6),0,Math.PI*2);c.strokeStyle=cur?'#fff':col;c.lineWidth=SI?1:1.2;c.globalAlpha=isSel||cur?1:.8;c.stroke();c.globalAlpha=1}}}}   /* (v339) a ring around an accent */
+  try{if(window.ResizeObserver)new ResizeObserver(()=>{const w=card.getBoundingClientRect().width,on=w>=900&&!card.closest('.fullhost')&&!document.body.classList.contains('mob');if(on!==card.classList.contains('dk-wide')){card.classList.toggle('dk-wide',on);listKey='';try{paintList()}catch(e){globalThis.__el&&globalThis.__el(e)}}}).observe(card);
+    card.addEventListener('click',e=>{const r=e.target.closest('.ob-lr');if(r){try{initAudio()}catch(er){globalThis.__el&&globalThis.__el(er)}selSound(+r.dataset.c);audition(+r.dataset.c)}})}catch(e){globalThis.__el&&globalThis.__el(e)}
   /* every frame: the circle, and the bus follows mute / solo set anywhere (the mixer, the card's M / S) */
   (function loop(){try{orbLit();drawOrb();if(OB&&OB.ctx===ctx&&(OB.closed!==orbClosed()||(S.orb&&OB.key!==orbKey())))orbApply()   /* also undo, a loaded project */}catch(e){globalThis.__el&&globalThis.__el(e)}requestAnimationFrame(loop)})();
   /* ---------------- (v338) Orbit: the generator ---------------- */
@@ -577,6 +586,18 @@
 .ob-view button.on{background:#E8E6DC!important;color:#141517!important}
 .card.dunk .dkb[data-v="c"] .ob-edit,.card.dunk .dkb[data-v="e"] .ob-circ{display:none}
 .ob-edit{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.ob-list{display:none}
+.card.dunk.dk-wide .orb-wrap{grid-template-columns:minmax(260px,420px) minmax(0,1fr) 150px;gap:28px}
+.card.dunk.dk-wide .ob-list{display:flex;flex-direction:column;gap:2px;order:1;min-width:0;align-self:center}
+.card.dunk.dk-wide .orb-side{order:2}
+.ob-lh,.ob-lr{display:grid;grid-template-columns:10px minmax(70px,.9fr) minmax(120px,2.4fr) 46px 30px;align-items:center;gap:12px;padding:0 10px;font:500 10px var(--f-mono);letter-spacing:.04em;text-align:left}
+.ob-lh{height:22px;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:rgba(232,230,220,.4)}
+.ob-lr{height:32px;border:0;background:none;color:rgba(232,230,220,.78);cursor:pointer;box-shadow:inset 0 -1px 0 #2A2C2E}
+.ob-lr:hover{background:rgba(255,255,255,.04)}.ob-lr.on{background:rgba(255,255,255,.06);color:#F5F5F2;box-shadow:inset 2px 0 0 #F2C318,inset 0 -1px 0 #2A2C2E}
+.ob-lr i{width:8px;height:8px;border-radius:50%;background:var(--tc)}.ob-lr b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob-lr em{font-style:normal;font-variant-numeric:tabular-nums;color:rgba(232,230,220,.6);text-align:right}
+.ob-ls{display:grid;grid-template-columns:repeat(var(--n,16),minmax(0,1fr));gap:3px;align-items:center}
+.ob-ls u{height:10px;background:rgba(232,230,220,.1);text-decoration:none}.ob-ls u.h{background:var(--tc)}.ob-ls u.a{background:var(--tc);box-shadow:0 0 0 1.5px #F5F5F2}
 .ob-gen{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding-top:10px;border-top:1px solid #2E3032}
 .ob-gl{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}.ob-gl small{font-size:8px;letter-spacing:.14em;opacity:.5}
 .ob-sty button.on{background:#E8E6DC;color:#141517}
