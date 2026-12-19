@@ -15,11 +15,10 @@
   const R=document.getElementById('rs'),box=R&&R.querySelector('.rs-eng');if(!box)return;
   const st=document.createElement('style');st.textContent=`
 #rs .rs-eng.pz{gap:0!important;align-items:stretch}
-#rs .rs-eng.pz>.rs-sec{margin:0 -1px -1px 0;background:#191A1C;box-shadow:inset 0 0 0 1px #2E3032;padding:14px 16px 16px;display:flex;flex-direction:column}
+#rs .rs-eng.pz>.rs-sec{margin:0 -1px -1px 0;background:#191A1C;box-shadow:inset 0 0 0 1px #2E3032;padding:14px 16px 16px}
 #rs .rs-eng.pz>.rs-sec>h5{display:flex;align-items:center;gap:8px;margin-bottom:12px;color:rgba(232,230,220,.62);letter-spacing:.1em}
 #rs .rs-eng.pz>.rs-sec>h5::before{display:block!important;content:"";width:6px;height:6px;flex:none;background:var(--ac,#E8E6DC)}
 #rs .rs-eng.pz>.rs-sec>h5::after{content:"";flex:1;height:1px;background:rgba(232,230,220,.08)}
-#rs .rs-eng.pz>.rs-sec>.rs-row{flex:1;align-content:start}
 #rs .rs-eng.pz .rk .pz-tk circle{fill:rgba(236,234,227,.2)}
 #rs .rs-eng.pz .rk .pz-tk circle.m{fill:rgba(236,234,227,.42)}
 #rs .rs-eng.pz .rk .pz-th{fill:#ECEAE3;stroke:#191A1C;stroke-width:1.5}
@@ -33,6 +32,10 @@
 #rs .rs-eng.pz .pz-g path.l{fill:none;stroke:var(--ac,#ECEAE3);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #rs .rs-eng.pz .pz-g path.f{fill:var(--ac,#ECEAE3);opacity:.1;stroke:none}
 #rs .rs-eng.pz .pz-g line{stroke:rgba(232,230,220,.07);stroke-width:1;vector-effect:non-scaling-stroke}
+/* (v502) the sections are plain blocks again: as column flex boxes (v501) the mix section collapsed to its heading in Safari on the
+   iPhone Duo held upright, and the links box landed on top of its knobs. And on one column the links come first, right after
+   the synth's picture (Victory: "link kanske alltid ska vara efter grafiken"), so they never sit under a long panel. */
+@media (max-width:900px){#rs .rs-main>.rs-side{order:-1}}
 @media (max-width:560px){#rs .rs-eng.pz .rk.pz-big{width:96px}#rs .rs-eng.pz .rk.pz-big svg{width:78px;height:78px}}`;
   document.head.appendChild(st);
   const NS='http://www.w3.org/2000/svg',A0=-135,A1=135;

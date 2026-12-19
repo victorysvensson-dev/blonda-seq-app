@@ -3009,7 +3009,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v501</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v502</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6240,7 +6240,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   let single=false;
   function on(n,v,dt){initAudio();ctx.resume();if(n<24||n>96)return;const ex=vc.get(n);if(ex){ex.c++;return}const t=ctx.currentTime+.004+(dt||0);
     /* (v347) STX_LIVE: Simple and the sampler hold the note as long as the key and release it on let go (SIMPLE.release in off) */
-    window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,(S.inst[TRACKS[kTrack()].id]==='msx')?60:60/S.bpm/4*24)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t)}
+    window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,60/* (v502) a held key sounds as long as it is held (up to a minute); it used to be 24 steps, so the note stopped by itself after about three seconds */)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t)}
   function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const id=TRACKS[i].id,e=S.inst[id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));
     /* (v383) a key let go takes the engine's own release knob (before, a fixed .12 s: the release knobs did nothing on the keyboard or
        MIDI). The fade here is rel/3; the engines release with r/4 (analog, fm, super) or aR/3 (SH-101, Minimoog). */
@@ -11405,6 +11405,33 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* (v272) the "on track" row in a front panel changes which track plays the engine: follow it */
   engBox.addEventListener('click',ev=>{if(ev.target.closest('.cl-trk button,.br-trk button'))setTimeout(()=>{try{build()}catch(_){globalThis.__el&&globalThis.__el(_)}},0)});
   /* (v251) factory sounds for Acid and Analog (they only had "init" and your own) */
+  /* (v502) factory presets for the engines that had none (Super Pad, FM Glass, Pluck, Sub 808, Chip): name, kind, the knobs
+     that differ from the engine's start values. Loaded like Acid's: the start values first, then these – so undo, saving
+     and the app's engine get them as any knob change (they travel with the project). */
+  const ENG_PRE={
+   super:[['Wide pad','pad',{}],['Soft glow','pad',{detune:.3,attack:.65,release:.75,bright:.3,width:.9,air:.25}],['Trance saws','lead',{detune:.6,attack:.02,release:.3,bright:.85,width:.85,air:.6}],
+     ['Dark bed','pad',{detune:.25,attack:.8,release:.85,bright:.14,width:.6,air:.05}],['Air choir','pad',{detune:.18,attack:.5,release:.6,bright:.42,width:1,air:.95}],
+     ['Hoover stab','stab',{detune:.95,attack:0,release:.12,bright:.7,width:.5,air:.3}],['Glass strings','pad',{detune:.12,attack:.35,release:.5,bright:.72,width:.8,air:.7}],
+     ['Slow swell','pad',{detune:.4,attack:1,release:1,bright:.5,width:.95,air:.45}],['Mono lead','lead',{detune:.5,attack:.01,release:.18,bright:.9,width:.15,air:.2}],
+     ['Night drive','pad',{detune:.7,attack:.22,release:.55,bright:.36,width:.7,air:.15}]],
+   fm:[['Glass bell','bell',{}],['E-piano','keys',{ratio:1,index:.22,decay:.35,bell:.12,rel:.22,bright:.55}],['Tubular','bell',{ratio:5,index:.6,decay:.75,bell:.55,rel:.6,bright:.7}],
+     ['Marimba','mallet',{ratio:4,index:.3,decay:.12,bell:.05,rel:.1,bright:.45}],['Kalimba','mallet',{ratio:6,index:.18,decay:.2,bell:.3,rel:.2,bright:.6}],
+     ['Dark bass','bass',{ratio:0,index:.55,decay:.25,bell:0,rel:.1,bright:.2}],['Reese-ish bass','bass',{ratio:1,index:.85,decay:.5,bell:0,rel:.12,bright:.35}],
+     ['Ice pad','pad',{ratio:2,index:.32,decay:1,bell:.2,rel:1,bright:.5}],['Metal hit','fx',{ratio:6,index:1,decay:.1,bell:1,rel:.3,bright:1}],
+     ['Soft chime','bell',{ratio:3,index:.2,decay:.6,bell:.45,rel:.7,bright:.4}]],
+   pluck:[['String','pluck',{}],['Nylon','pluck',{damp:.5,bright:.35,body:.6,len:.4,width:.3,drive:.05}],['Steel','pluck',{damp:.7,bright:.9,body:.2,len:.6,width:.5,drive:.1}],
+     ['Harp','pluck',{damp:.8,bright:.55,body:.15,len:.85,width:.9,drive:0}],['Muted','pluck',{damp:.15,bright:.3,body:.7,len:.1,width:.2,drive:.15}],
+     ['Koto','pluck',{damp:.45,bright:.8,body:.85,len:.35,width:.4,drive:.2}],['Warm bass','bass',{damp:.6,bright:.18,body:.5,len:.5,width:0,drive:.45}],
+     ['Wide stab','stab',{damp:.35,bright:.7,body:.4,len:.2,width:1,drive:.3}],['Long glass','pluck',{damp:1,bright:.75,body:.05,len:1,width:.7,drive:0}],
+     ['Dusty','pluck',{damp:.4,bright:.25,body:.9,len:.3,width:.35,drive:.6}]],
+   sub:[['808','bass',{}],['Deep sine','bass',{decay:.7,punch:.1,drive:.05,tone:.2,glide:.1,click:0}],['Long boom','bass',{decay:1,punch:.5,drive:.2,tone:.35,glide:.3,click:.2}],
+     ['Short punch','bass',{decay:.12,punch:.7,drive:.35,tone:.55,glide:0,click:.6}],['Driven','bass',{decay:.45,punch:.4,drive:.9,tone:.7,glide:.15,click:.3}],
+     ['Glide 808','bass',{decay:.6,punch:.25,drive:.4,tone:.5,glide:.9,click:.25}],['Click bass','bass',{decay:.3,punch:.3,drive:.25,tone:.8,glide:.05,click:1}],
+     ['Soft sub','bass',{decay:.5,punch:0,drive:0,tone:.12,glide:.2,click:0}]],
+   chip:[['Pulse arp','arp',{}],['Square lead','lead',{duty:2,dec:.7,vib:.35,arp:.5,crush:.2,oct:0,arpm:4}],['Thin lead','lead',{duty:0,dec:.6,vib:.5,arp:.5,crush:.35,oct:1,arpm:4}],
+     ['Triangle bass','bass',{duty:3,dec:.5,vib:0,arp:.5,crush:.1,oct:-1,arpm:4}],['Fast major','arp',{duty:1,dec:.5,vib:0,arp:.95,crush:.5,oct:0,arpm:1}],
+     ['Minor shimmer','arp',{duty:0,dec:.8,vib:.15,arp:.75,crush:.4,oct:1,arpm:2}],['Octave jump','arp',{duty:2,dec:.45,vib:0,arp:.35,crush:.6,oct:0,arpm:3}],
+     ['Lo-fi blip','fx',{duty:1,dec:.08,vib:0,arp:.5,crush:1,oct:1,arpm:4}],['Game over','fx',{duty:2,dec:.9,vib:.9,arp:.2,crush:.8,oct:-1,arpm:2}]]};
   const ACID_PRE=[
     ['Classic 303','bass',{cut:.32,res:.72,env:.6,dec:.3,acc:.6,drive:.35,dtone:.5,st:.2,wave:'sawtooth',slide:0}],
     ['Squelch','bass',{cut:.22,res:.9,env:.8,dec:.25,acc:.8,drive:.45,dtone:.55,st:.2,wave:'sawtooth',slide:0}],
@@ -11430,6 +11457,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   function presetList(e){const L=[];if(e==='grime')GR_PRE.forEach((p,i)=>L.push({l:p[0],g:'grime',f:()=>{grimeLoadPre(i);try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}}}));
     if(e==='mini'&&window.__mini)__mini.pre.forEach(p=>L.push({l:p[0],g:'moog',f:()=>__mini.load(p)}));if(e==='sh101'&&window.__sh101&&__sh101.pre)__sh101.pre.forEach(p=>L.push({l:p[0],g:'sh-101',f:()=>__sh101.load(p)}));
     if(e==='bris'&&typeof BR_PRE!=='undefined')BR_PRE.forEach(p=>L.push({l:p[1],g:'bris · '+p[0].toLowerCase(),f:()=>{if(window.__bris&&__bris.load)__bris.load(p);else{Object.assign(engE('bris'),BR_DEF,p[2]);try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}}));
+    if(ENG_PRE[e])ENG_PRE[e].forEach(p=>L.push({l:p[0],g:((ENG[e]&&ENG[e].name)||e).toLowerCase()+' · '+p[1],f:()=>{Object.assign(engE(e),JSON.parse(JSON.stringify(DEFS.eng[e])),p[2])}}));
     if(e==='acid')ACID_PRE.forEach(p=>L.push({l:p[0],g:'acid · '+p[1],f:()=>{Object.assign(engE('acid'),JSON.parse(JSON.stringify(DEFS.eng.acid)),p[2])}}));
     if(e==='strak'&&typeof STRAK_PRE!=='undefined')STRAK_PRE.forEach(p=>L.push({l:p[0],g:'stråk · '+p[1],f:()=>{Object.assign(engE('strak'),JSON.parse(JSON.stringify(DEFS.eng.strak)),p[2])}}));
     if(e==='analog')ANA_PRE.forEach(p=>L.push({l:p[0],g:'analog · '+p[1],f:()=>{const o=S.synth[RS.id];if(o)Object.assign(o,JSON.parse(JSON.stringify(DEFS.synth[RS.id]||DEFS.synth.bass)),p[2])}}));
@@ -12169,7 +12197,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v501</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v502</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -22674,11 +22702,10 @@ body.ear-off .ear-b svg{opacity:.5}
   const R=document.getElementById('rs'),box=R&&R.querySelector('.rs-eng');if(!box)return;
   const st=document.createElement('style');st.textContent=`
 #rs .rs-eng.pz{gap:0!important;align-items:stretch}
-#rs .rs-eng.pz>.rs-sec{margin:0 -1px -1px 0;background:#191A1C;box-shadow:inset 0 0 0 1px #2E3032;padding:14px 16px 16px;display:flex;flex-direction:column}
+#rs .rs-eng.pz>.rs-sec{margin:0 -1px -1px 0;background:#191A1C;box-shadow:inset 0 0 0 1px #2E3032;padding:14px 16px 16px}
 #rs .rs-eng.pz>.rs-sec>h5{display:flex;align-items:center;gap:8px;margin-bottom:12px;color:rgba(232,230,220,.62);letter-spacing:.1em}
 #rs .rs-eng.pz>.rs-sec>h5::before{display:block!important;content:"";width:6px;height:6px;flex:none;background:var(--ac,#E8E6DC)}
 #rs .rs-eng.pz>.rs-sec>h5::after{content:"";flex:1;height:1px;background:rgba(232,230,220,.08)}
-#rs .rs-eng.pz>.rs-sec>.rs-row{flex:1;align-content:start}
 #rs .rs-eng.pz .rk .pz-tk circle{fill:rgba(236,234,227,.2)}
 #rs .rs-eng.pz .rk .pz-tk circle.m{fill:rgba(236,234,227,.42)}
 #rs .rs-eng.pz .rk .pz-th{fill:#ECEAE3;stroke:#191A1C;stroke-width:1.5}
@@ -22692,6 +22719,10 @@ body.ear-off .ear-b svg{opacity:.5}
 #rs .rs-eng.pz .pz-g path.l{fill:none;stroke:var(--ac,#ECEAE3);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #rs .rs-eng.pz .pz-g path.f{fill:var(--ac,#ECEAE3);opacity:.1;stroke:none}
 #rs .rs-eng.pz .pz-g line{stroke:rgba(232,230,220,.07);stroke-width:1;vector-effect:non-scaling-stroke}
+/* (v502) the sections are plain blocks again: as column flex boxes (v501) the mix section collapsed to its heading in Safari on the
+   iPhone Duo held upright, and the links box landed on top of its knobs. And on one column the links come first, right after
+   the synth's picture (Victory: "link kanske alltid ska vara efter grafiken"), so they never sit under a long panel. */
+@media (max-width:900px){#rs .rs-main>.rs-side{order:-1}}
 @media (max-width:560px){#rs .rs-eng.pz .rk.pz-big{width:96px}#rs .rs-eng.pz .rk.pz-big svg{width:78px;height:78px}}`;
   document.head.appendChild(st);
   const NS='http://www.w3.org/2000/svg',A0=-135,A1=135;

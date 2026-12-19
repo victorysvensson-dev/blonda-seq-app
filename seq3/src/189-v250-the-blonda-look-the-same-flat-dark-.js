@@ -218,6 +218,33 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* (v272) the "on track" row in a front panel changes which track plays the engine: follow it */
   engBox.addEventListener('click',ev=>{if(ev.target.closest('.cl-trk button,.br-trk button'))setTimeout(()=>{try{build()}catch(_){globalThis.__el&&globalThis.__el(_)}},0)});
   /* (v251) factory sounds for Acid and Analog (they only had "init" and your own) */
+  /* (v502) factory presets for the engines that had none (Super Pad, FM Glass, Pluck, Sub 808, Chip): name, kind, the knobs
+     that differ from the engine's start values. Loaded like Acid's: the start values first, then these – so undo, saving
+     and the app's engine get them as any knob change (they travel with the project). */
+  const ENG_PRE={
+   super:[['Wide pad','pad',{}],['Soft glow','pad',{detune:.3,attack:.65,release:.75,bright:.3,width:.9,air:.25}],['Trance saws','lead',{detune:.6,attack:.02,release:.3,bright:.85,width:.85,air:.6}],
+     ['Dark bed','pad',{detune:.25,attack:.8,release:.85,bright:.14,width:.6,air:.05}],['Air choir','pad',{detune:.18,attack:.5,release:.6,bright:.42,width:1,air:.95}],
+     ['Hoover stab','stab',{detune:.95,attack:0,release:.12,bright:.7,width:.5,air:.3}],['Glass strings','pad',{detune:.12,attack:.35,release:.5,bright:.72,width:.8,air:.7}],
+     ['Slow swell','pad',{detune:.4,attack:1,release:1,bright:.5,width:.95,air:.45}],['Mono lead','lead',{detune:.5,attack:.01,release:.18,bright:.9,width:.15,air:.2}],
+     ['Night drive','pad',{detune:.7,attack:.22,release:.55,bright:.36,width:.7,air:.15}]],
+   fm:[['Glass bell','bell',{}],['E-piano','keys',{ratio:1,index:.22,decay:.35,bell:.12,rel:.22,bright:.55}],['Tubular','bell',{ratio:5,index:.6,decay:.75,bell:.55,rel:.6,bright:.7}],
+     ['Marimba','mallet',{ratio:4,index:.3,decay:.12,bell:.05,rel:.1,bright:.45}],['Kalimba','mallet',{ratio:6,index:.18,decay:.2,bell:.3,rel:.2,bright:.6}],
+     ['Dark bass','bass',{ratio:0,index:.55,decay:.25,bell:0,rel:.1,bright:.2}],['Reese-ish bass','bass',{ratio:1,index:.85,decay:.5,bell:0,rel:.12,bright:.35}],
+     ['Ice pad','pad',{ratio:2,index:.32,decay:1,bell:.2,rel:1,bright:.5}],['Metal hit','fx',{ratio:6,index:1,decay:.1,bell:1,rel:.3,bright:1}],
+     ['Soft chime','bell',{ratio:3,index:.2,decay:.6,bell:.45,rel:.7,bright:.4}]],
+   pluck:[['String','pluck',{}],['Nylon','pluck',{damp:.5,bright:.35,body:.6,len:.4,width:.3,drive:.05}],['Steel','pluck',{damp:.7,bright:.9,body:.2,len:.6,width:.5,drive:.1}],
+     ['Harp','pluck',{damp:.8,bright:.55,body:.15,len:.85,width:.9,drive:0}],['Muted','pluck',{damp:.15,bright:.3,body:.7,len:.1,width:.2,drive:.15}],
+     ['Koto','pluck',{damp:.45,bright:.8,body:.85,len:.35,width:.4,drive:.2}],['Warm bass','bass',{damp:.6,bright:.18,body:.5,len:.5,width:0,drive:.45}],
+     ['Wide stab','stab',{damp:.35,bright:.7,body:.4,len:.2,width:1,drive:.3}],['Long glass','pluck',{damp:1,bright:.75,body:.05,len:1,width:.7,drive:0}],
+     ['Dusty','pluck',{damp:.4,bright:.25,body:.9,len:.3,width:.35,drive:.6}]],
+   sub:[['808','bass',{}],['Deep sine','bass',{decay:.7,punch:.1,drive:.05,tone:.2,glide:.1,click:0}],['Long boom','bass',{decay:1,punch:.5,drive:.2,tone:.35,glide:.3,click:.2}],
+     ['Short punch','bass',{decay:.12,punch:.7,drive:.35,tone:.55,glide:0,click:.6}],['Driven','bass',{decay:.45,punch:.4,drive:.9,tone:.7,glide:.15,click:.3}],
+     ['Glide 808','bass',{decay:.6,punch:.25,drive:.4,tone:.5,glide:.9,click:.25}],['Click bass','bass',{decay:.3,punch:.3,drive:.25,tone:.8,glide:.05,click:1}],
+     ['Soft sub','bass',{decay:.5,punch:0,drive:0,tone:.12,glide:.2,click:0}]],
+   chip:[['Pulse arp','arp',{}],['Square lead','lead',{duty:2,dec:.7,vib:.35,arp:.5,crush:.2,oct:0,arpm:4}],['Thin lead','lead',{duty:0,dec:.6,vib:.5,arp:.5,crush:.35,oct:1,arpm:4}],
+     ['Triangle bass','bass',{duty:3,dec:.5,vib:0,arp:.5,crush:.1,oct:-1,arpm:4}],['Fast major','arp',{duty:1,dec:.5,vib:0,arp:.95,crush:.5,oct:0,arpm:1}],
+     ['Minor shimmer','arp',{duty:0,dec:.8,vib:.15,arp:.75,crush:.4,oct:1,arpm:2}],['Octave jump','arp',{duty:2,dec:.45,vib:0,arp:.35,crush:.6,oct:0,arpm:3}],
+     ['Lo-fi blip','fx',{duty:1,dec:.08,vib:0,arp:.5,crush:1,oct:1,arpm:4}],['Game over','fx',{duty:2,dec:.9,vib:.9,arp:.2,crush:.8,oct:-1,arpm:2}]]};
   const ACID_PRE=[
     ['Classic 303','bass',{cut:.32,res:.72,env:.6,dec:.3,acc:.6,drive:.35,dtone:.5,st:.2,wave:'sawtooth',slide:0}],
     ['Squelch','bass',{cut:.22,res:.9,env:.8,dec:.25,acc:.8,drive:.45,dtone:.55,st:.2,wave:'sawtooth',slide:0}],
@@ -243,6 +270,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   function presetList(e){const L=[];if(e==='grime')GR_PRE.forEach((p,i)=>L.push({l:p[0],g:'grime',f:()=>{grimeLoadPre(i);try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}}}));
     if(e==='mini'&&window.__mini)__mini.pre.forEach(p=>L.push({l:p[0],g:'moog',f:()=>__mini.load(p)}));if(e==='sh101'&&window.__sh101&&__sh101.pre)__sh101.pre.forEach(p=>L.push({l:p[0],g:'sh-101',f:()=>__sh101.load(p)}));
     if(e==='bris'&&typeof BR_PRE!=='undefined')BR_PRE.forEach(p=>L.push({l:p[1],g:'bris · '+p[0].toLowerCase(),f:()=>{if(window.__bris&&__bris.load)__bris.load(p);else{Object.assign(engE('bris'),BR_DEF,p[2]);try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}}));
+    if(ENG_PRE[e])ENG_PRE[e].forEach(p=>L.push({l:p[0],g:((ENG[e]&&ENG[e].name)||e).toLowerCase()+' · '+p[1],f:()=>{Object.assign(engE(e),JSON.parse(JSON.stringify(DEFS.eng[e])),p[2])}}));
     if(e==='acid')ACID_PRE.forEach(p=>L.push({l:p[0],g:'acid · '+p[1],f:()=>{Object.assign(engE('acid'),JSON.parse(JSON.stringify(DEFS.eng.acid)),p[2])}}));
     if(e==='strak'&&typeof STRAK_PRE!=='undefined')STRAK_PRE.forEach(p=>L.push({l:p[0],g:'stråk · '+p[1],f:()=>{Object.assign(engE('strak'),JSON.parse(JSON.stringify(DEFS.eng.strak)),p[2])}}));
     if(e==='analog')ANA_PRE.forEach(p=>L.push({l:p[0],g:'analog · '+p[1],f:()=>{const o=S.synth[RS.id];if(o)Object.assign(o,JSON.parse(JSON.stringify(DEFS.synth[RS.id]||DEFS.synth.bass)),p[2])}}));

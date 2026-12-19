@@ -1210,7 +1210,9 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     if (P_.inst[k] == "bris6") { const int nn = std::max(0, std::min(127, note + (int)std::lround(P_.params[melT(k)].tune))); if (on) { ++motGen_[k][nn]; motorEvent(k, frame_, nn, vel, true); } else motorEvent(k, frame_, nn, 0, false, motGen_[k][nn]); return; }
     if (stxOn_[k]) { if (on) { const int iv[1] = {0}; stx_[k].trigger(vel, note, 120.f, iv, 1, 0, nullptr, note); } else stx_[k].releaseLive(note, 0); return; }   // (v347) held as long as the key, then its own release
     if (msxOn_[k]) { if (on) { const int iv[1] = {0}; msx_[k].trigger(vel, note, 120.f, iv, 1, 0, note); } else msx_[k].releaseLive(note, 0); return; }   // (v347) as long as the key
-    if (on) { const int iv[1] = {0}; mel_[k].trigger(vel, note, (float)(60.0 / P_.bpm / 4.0 * 24), iv, 1, 0, nullptr, true); }
+    // (v502) a held key sounds as long as it is held (up to a minute): the note used to be 24 steps long, so it stopped by itself after
+    // about three seconds under the finger. Engines that die away by nature (Sub, Pluck) still do; the key's release ends the others.
+    if (on) { const int iv[1] = {0}; mel_[k].trigger(vel, note, 60.f, iv, 1, 0, nullptr, true); }
     else {   // (v383) web 140 relTime: the engine's own release knob
         const std::string& in = P_.inst[k]; const TrackParams& tp = P_.params[melT(k)]; auto shT = [](float v, float mx) { return .0015f + v * v * mx; }; float rel = -1;
         if (in == "analog") rel = std::min(4.f, std::max(.02f, P_.synth[k].r * .75f));
