@@ -65,7 +65,9 @@ struct ModChain {
     bool has[5] = {}; float cv[5][1201];
     float co[5] = {1, 0, 0, 0, 0}, dco[5] = {}, z[2][2] = {}, iq = 1, pp = 0, pgl = 1, pgr = 1; int cnt = 0;
     float inL = 0, inR = 0;   // what the note's voices add this sample
+    bool dirty = false;       // (v500) the knobs moved under the note
 };
+void modChainKnobs(ModChain& V, const ModSet& M);   // (v500) once a block: a sounding note's chain slides to the knobs as they are now
 void modChainBuild(ModChain& V, const ModSet& M, double t, float len, float vel, float rnd, double bpm, double modT0);
 void modChainTick(ModChain& V, double t, float sr, float& l, float& r);
 
@@ -119,7 +121,9 @@ private:
         float base = 20000, q0 = .5f, pre0 = 1, post = 1, dk = 1, dkn = 1, pan0 = 0, amp0 = 1;
         bool has[5] = {}; float cv[5][1201];   // curve per target (cut, res, drv, pan, amp)
         float co[5] = {1, 0, 0, 0, 0}, dco[5] = {}, z[2][2] = {}, iq = 1, pp = 0, pgl = 1, pgr = 1; int cnt = 0;
+        bool dirty = false;   // (v500) the knobs moved under a sounding note: work the filter and pan out again
     };
+    void modKnobs(ModVoice& V, const ModSet& M, bool glide);   // (v500) the efter chain's own knob values (cutoff, reso, drive, pan, level) into a voice
     std::array<ModVoice, kGraphs> mv_{};
     // the note being built under modulation (grime's curves inside the note need it): rnd, velocity, length; null = none
     const ModSet* mcur_ = nullptr; float mRnd_ = 0, mVel_ = 0, mLen_ = 0;

@@ -1531,6 +1531,17 @@ bool Seq3::motSet(const char* key, float v) {
     auto track = [&](const char* id) { for (int i = 0; i < kTracks; ++i) if (!std::strcmp(id, kTrackIds[i])) return i; return -1; };
     auto setF = [&](float& f) { if (std::fabs(f - v) < 1e-6f) return false; f = v; return true; };
     if (!std::strcmp(a, "w")) { const int k = std::atoi(b); if (k >= 0 && k < kMel && wav_[k]) wav_[k]->setUser(rest, v); return false; }   // (v448) the rest of the key whole: editor keys have dots ("p:o0.pos")   // (v445) BLONDA WAVE: w.<track>.<macro m0–m7 | cut res atk rel fx gain>
+    if (!std::strcmp(a, "o")) {   // (v500) o.<engine>.<cut|res|drv|pan|amp>: the efter chain's knobs (the synth screen's filter after the engine), live under a sounding note
+        static const char* en[13] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "msx", "grime", "strak"};
+        static const int mi[13] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15};
+        for (int q = 0; q < 13; ++q) if (!std::strcmp(b, en[q])) { ModSet& M = P_.mods[mi[q]];
+            float* f = !std::strcmp(c, "cut") ? &M.xc : !std::strcmp(c, "res") ? &M.xr : !std::strcmp(c, "drv") ? &M.xd : !std::strcmp(c, "pan") ? &M.xp : !std::strcmp(c, "amp") ? &M.xa : nullptr;
+            if (!f || !setF(*f)) return false;
+            bool xRow = false; for (int r = 0; r < M.nrows; ++r) if (M.rows[r].x != ModSet::XNONE && M.rows[r].amt) xRow = true;
+            const bool was = M.xOn; M.xOn = xRow || std::fabs(M.xc - 1) > .001f || std::fabs(M.xr) > .001f || std::fabs(M.xd) > .001f || std::fabs(M.xp - .5f) > .001f || std::fabs(M.xa - 1) > .001f;
+            return was != M.xOn && mi[q] == 11; }   // Sample+ takes its chain's knobs through applyParams; the others read them every block
+        return false;
+    }
     if (!std::strcmp(a, "e")) {
         if (!std::strcmp(b, "enkel")) {   // the shared Simple knobs, and every track that does not set that knob itself
             static const char* kn[12] = {"drv", "br", "tejp", "ton", "len", "tail", "vol", "a", "d", "s", "r", "eko"};

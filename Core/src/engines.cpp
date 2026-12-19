@@ -14,7 +14,8 @@ static const WaveId MG_W12[6] = {W_MG_TRI, W_MG_SHARK, W_MG_SAW, W_MG_SQ, W_MG_W
 static const WaveId MG_W3[6] = {W_MG_TRI, W_MG_SHARK, W_MG_RSAW, W_MG_SAW, W_MG_SQ, W_MG_WIDE};
 static WaveId builtinWave(int w) { return w == 0 ? W_SINE : w == 1 ? W_SQUARE : w == 3 ? W_TRI : W_SAW; }
 
-enum LiveKind { L_ANALOG, L_ACID, L_SH101, L_MINI, L_FM, L_SUPER };   // (v399) FM and Super: their lowpass (bright) follows too
+enum LiveKind { L_ANALOG, L_ACID, L_SH101, L_MINI, L_FM, L_SUPER,
+    L_SUB, L_PLUCK, L_STRAK, L_GRIME };   // (v500) every engine with a filter knob: the sounding note follows it (Sub tone, Pluck bright, Stråk bright, Grime cutoff + reso)   // (v399) FM and Super: their lowpass (bright) follows too
 
 void MelodicTrack::prepare(float sampleRate, bool isBassTrack) {
     sr_ = sampleRate; bass_ = isBassTrack; now_ = 0; rng_.seed(isBassTrack ? 0xBA55u : 0x1EADu);
@@ -84,6 +85,10 @@ float MelodicTrack::liveCents(const Live& L) const {
         case L_MINI: return 1200.f * (9.6f * E.mini.cut + std::log2(.6f + tone * .8f));
         case L_FM: return 1200.f * std::log2((1200.f + E.fm.bright * 12000.f) * (.6f + tone * .8f));
         case L_SUPER: return 1200.f * std::log2((400.f + E.super_.bright * 7000.f) * (.6f + tone * .8f));
+        case L_SUB: return 1200.f * std::log2(150.f + E.sub.tone * E.sub.tone * 6000.f);
+        case L_PLUCK: return 1200.f * std::log2(2000.f + tone * 12000.f) + 3600.f * E.pluck.bright;   // the string's own brightness is set when it is plucked; on a sounding note the knob moves the voice's lowpass instead (three octaves over the knob)
+        case L_STRAK: return 1200.f * std::log2(std::min(17000.f, (700.f + E.strak.bright * E.strak.bright * 8000.f) * (.6f + tone * .8f)));
+        case L_GRIME: return 10800.f * E.grime.cut;
     }
     return 0;
 }
@@ -97,6 +102,10 @@ float MelodicTrack::liveCentsAt(const Live& L, float x) const {
         case L_MINI: return 1200.f * (9.6f * x + std::log2(.6f + tone * .8f));
         case L_FM: return 1200.f * std::log2((1200.f + x * 12000.f) * (.6f + tone * .8f));
         case L_SUPER: return 1200.f * std::log2((400.f + x * 7000.f) * (.6f + tone * .8f));
+        case L_SUB: return 1200.f * std::log2(150.f + x * x * 6000.f);
+        case L_PLUCK: return 1200.f * std::log2(2000.f + tone * 12000.f) + 3600.f * x;
+        case L_STRAK: return 1200.f * std::log2(std::min(17000.f, (700.f + x * x * 8000.f) * (.6f + tone * .8f)));
+        case L_GRIME: return 10800.f * x;
     }
     return 0;
 }
@@ -107,14 +116,16 @@ float MelodicTrack::liveQ(const Live& L) const {
         case L_ACID: return (.7f + std::pow(E.acid.res, 1.15f) * 30.f) * (L.acc ? 1.f + E.acid.acc * .35f : 1.f);
         case L_SH101: return .6f + std::pow(E.sh101.res, 1.25f) * 19.f;
         case L_MINI: return .6f + std::pow(E.mini.emph, 1.3f) * 18.f;
+        case L_GRIME: return .5f + E.grime.res * 15.f;
     }
     return 1;
 }
 // (v398) the knob values and how many cents one unit of cutoff is, per engine (liveCents is linear in the cutoff)
-float MelodicTrack::liveCut(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->cut; case L_ACID: return E.acid.cut; case L_SH101: return E.sh101.cut; case L_MINI: return E.mini.cut; case L_FM: return E.fm.bright; case L_SUPER: return E.super_.bright; } return 0; }
-static inline const char* liveCutKey(int kind) { return kind == L_FM || kind == L_SUPER ? "bright" : "cut"; }
-static inline const char* liveResKey(int kind) { return kind == L_MINI ? "emph" : (kind == L_FM || kind == L_SUPER ? "" : "res"); }
-float MelodicTrack::liveRes(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->res; case L_ACID: return E.acid.res; case L_SH101: return E.sh101.res; case L_MINI: return E.mini.emph; } return 0; }
+float MelodicTrack::liveCut(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->cut; case L_ACID: return E.acid.cut; case L_SH101: return E.sh101.cut; case L_MINI: return E.mini.cut; case L_SUB: return E.sub.tone; case L_PLUCK: return E.pluck.bright; case L_STRAK: return E.strak.bright; case L_GRIME: return E.grime.cut; case L_FM: return E.fm.bright; case L_SUPER: return E.super_.bright; } return 0; }
+// (v500) Sub and Grime: no rows followed inside the note here (the page follows none for Sub's tone, and Grime's cutoff rows are curves in the note already)
+static inline const char* liveCutKey(int kind) { return kind == L_SUB || kind == L_GRIME ? "" : kind == L_FM || kind == L_SUPER || kind == L_PLUCK || kind == L_STRAK ? "bright" : "cut"; }
+static inline const char* liveResKey(int kind) { return kind == L_MINI ? "emph" : (kind >= L_FM ? "" : "res"); }
+float MelodicTrack::liveRes(const Live& L) const { const EngineParams& E = *params; switch (L.kind) { case L_ANALOG: return analog->res; case L_ACID: return E.acid.res; case L_SH101: return E.sh101.res; case L_MINI: return E.mini.emph; case L_GRIME: return E.grime.res; } return 0; }
 float MelodicTrack::liveQAt(const Live& L, float r) const {
     const EngineParams& E = *params;
     switch (L.kind) {
@@ -122,6 +133,7 @@ float MelodicTrack::liveQAt(const Live& L, float r) const {
         case L_ACID: return (.7f + std::pow(r, 1.15f) * 30.f) * (L.acc ? 1.f + E.acid.acc * .35f : 1.f);
         case L_SH101: return .6f + std::pow(r, 1.25f) * 19.f;
         case L_MINI: return .6f + std::pow(r, 1.3f) * 18.f;
+        case L_GRIME: return .5f + r * 15.f;
     }
     return 1;
 }
@@ -133,6 +145,14 @@ float MelodicTrack::modSum(const char* k, double T, const Live& L, float* mx) co
 }
 // cutoff / resonance moves bend notes that are already sounding (like liveReg/liveTick in the web version)
 void MelodicTrack::updateLive() {
+    // (v500) the efter chain follows its knobs under a sounding note: a voice that has the chain slides to the new values, and a voice
+    // that started without one (every knob was at rest then) gets it the moment a knob leaves rest – without its rows, which belong to
+    // a note's start. Before, the filter after the engine only reached the next note.
+    if (mod) { const ModSet& M = *mod;
+        for (int i = 0; i < kGraphs; ++i) { if (!g_[i].active()) continue; ModVoice& V = mv_[i];
+            if (V.on) { if (now_ < V.end) modKnobs(V, M, true); }
+            else if (M.xOn) { V.on = true; V.drvOn = false; V.t0 = now_; V.dur = 1; V.end = 1e30; V.n = 2; for (bool& h : V.has) h = false; V.cnt = 0; V.dirty = false; V.iq = 1; V.pp = 0; V.pgl = V.pgr = 1;
+                for (auto& zc : V.z) zc[0] = zc[1] = 0; V.base = 20000; V.q0 = .5f; V.pre0 = 1; V.post = 1; V.pan0 = 0; V.amp0 = 1; V.dk = 0; modKnobs(V, M, true); } } }
     for (int i = 0; i < kGraphs; ++i) {
         Live& L = live_[i]; if (L.kind < 0 || !g_[i].active()) continue;
         float d = liveCents(L) - L.c0;
@@ -146,7 +166,7 @@ void MelodicTrack::updateLive() {
         }
         if (std::fabs(d - L.lc) > 1.5f) { L.lc = d; for (int k = 0; k < L.nf; ++k) g_[i].setLiveDetune(L.f[k], clampf(d, -9600.f, 9600.f)); }
         if (L.q >= 0) { if (rq >= 0) { if (std::fabs(rq - L.lq) > .005f) { L.lq = rq; g_[i].setLiveQ(L.q, rq); } }
-            else { const float q = liveQ(L); if (std::fabs(q - L.q0) > .01f && std::fabs(q - L.lq) > .005f) { L.lq = q; g_[i].setLiveQ(L.q, q); } } }
+            else { const float q = liveQ(L); if (std::fabs(q - L.q0) > .01f && std::fabs(q - L.lq) > .005f) { L.lq = q; if (L.kind == L_GRIME) g_[i].param(L.q, P1).setDefault(q);   /* Grime's reso can carry a modulation curve: move the knob's own value under it */ else g_[i].setLiveQ(L.q, q); } } }
     }
 }
 
@@ -231,6 +251,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const int o = G.osc(W_SINE, fr, t, 0); Param& of = G.param(o, P0); of.setDefault(440.f);
         of.setValueAtTime(gl ? subLast_.f : fr * std::exp2(E.punch * 2), t); of.exponentialRampToValueAtTime(fr, t + (gl ? .02 + E.glide * .25 : .03 + E.punch * .06)); glide(of, fr, t);
         const int sh = G.shaper(C_DRIVE, E.drive, 1), lp = G.biquad(BQ_LP, 150 + E.tone * E.tone * 6000, 1);
+        LV.kind = L_SUB; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v500) the tone knob bends a sounding note
         const int g = G.gain(1); const float dec = .1f + E.decay * 2.5f, lvl = v * .32f;
         Param& gg = G.param(g, P0); gg.setValueAtTime(.0001f, t); gg.linearRampToValueAtTime(lvl, t + .003); gg.setTargetAtTime(.0001f, t + .02, dec / 3);
         const double stop = t + dec * 1.7 + .1; G.setStop(o, stop);
@@ -270,6 +291,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
     case Eng::Pluck: {
         const PluckP& E = EP.pluck;
         const int sh = G.shaper(C_DRIVE, E.drive * .6f, 1), lp = G.biquad(BQ_LP, 2000 + p.tone * 12000, 1); G.connect(sh, lp); G.toOut(lp);
+        LV.kind = L_PLUCK; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v500) bright / tone bend a sounding note
         double end = t;
         for (int k = 0; k < nvc; ++k) {
             const double st = t + k * .012 * E.width;
@@ -319,6 +341,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
         const float lo = hz(note + lowest + p.tune), fc = std::min(17000.f, (700 + E.bright * E.bright * 8000) * (.6f + p.tone * .8f));
         const int mix = G.gain(1), hp = G.biquad(BQ_HP, std::min(130.f, lo * .7f), .6f), b1 = G.biquad(BQ_PK, 520, .9f, 2 + E.body * 4), b2 = G.biquad(BQ_PK, 2300, 1.1f, 1 + E.body * 3),
                   lp = G.biquad(BQ_LP, fc, .6f), g = G.gain(1);
+        LV.kind = L_STRAK; LV.nf = 1; LV.f[0] = (int16_t)lp; LV.q = -1; LV.c0 = liveCents(LV); LV.q0 = 0;   // (v500) bright / tone bend a sounding note
         { Param& pf = G.param(lp, P0); pf.setValueAtTime(fc * .45f, t); pf.linearRampToValueAtTime(fc, t + att * 1.2); pf.setTargetAtTime(fc * .5f, std::max(te, t + att * 1.2), rel / 3); }
         const float lvl = v * .36f / std::sqrt((float)nvc);
         { Param& pg = G.param(g, P0); pg.setValueAtTime(0.f, t); pg.linearRampToValueAtTime(lvl, t + att); pg.setTargetAtTime(0.f, te, rel / 3.5f); }
@@ -509,6 +532,7 @@ void MelodicTrack::build(float v, int note, float len, const int* vc, int nvc, d
             G.connect(post, fd); G.connect(post, fw); G.connect(fw, fwet); G.connect(fd, fmix); G.connect(fwet, fmix);
             if (grC) { const int c = grCurve(.45f); if (c >= 0) G.connectParam(c, fwet, P0); } mod(fwet, P0, "fold", .9f); src = fmix; }
         const int f1 = G.biquad(BQ_LP, 350, .7f), f2 = G.biquad(BQ_LP, 350, .5f + E.res * 15); G.connect(src, f1); G.connect(f1, f2);
+        LV.kind = L_GRIME; LV.nf = 2; LV.f[0] = (int16_t)f1; LV.f[1] = (int16_t)f2; LV.q = (int16_t)f2; LV.c0 = liveCents(LV); LV.q0 = liveQ(LV);   // (v500) cutoff / reso bend a sounding note
         const float base = 35 * std::exp2(E.cut * 9) * std::pow(std::max(.5f, fr / 110), .5f), ctr = std::min(16000.f, base * std::exp2(E.wob * 2.2f)), pk = std::min(17000.f, ctr * std::exp2(E.env * 5)), tau = .02f + E.dec * .5f;
         for (int f : {f1, f2}) { Param& pf = G.param(f, P0); pf.setValueAtTime(pk, t); pf.setTargetAtTime(ctr, t + .003, tau); }
         { const int c = mcCurve("cut", 9 * 1200.f, grC ? "grow" : nullptr, grC ? 1500.f : 0.f); if (c >= 0) { G.connectParam(c, f1, P2); G.connectParam(c, f2, P2); } }   // the page sums the two curves
@@ -636,19 +660,34 @@ void MelodicTrack::modBuild(float v, int note, float len, const int* iv, int n, 
     if (!M.xOn) return;
     ModVoice& V = mv_[lastGraph_]; V = ModVoice{}; V.on = true; V.t0 = t; V.dur = dur; V.end = t + dur + 1.5;   // the page disconnects the chain 1.5 s after
     V.n = std::max(2, (int)std::ceil(dur * 100)); if (V.n > 1201) V.n = 1201;
-    V.base = std::min(20000.f, 20.f * std::exp2(M.xc * 10.f)); V.q0 = .5f + M.xr * 14.f;
+    V.dk = 0; modKnobs(V, M, false);
     for (int x = 0; x < 5; ++x) {
         bool any = false; for (int k = 0; k < M.nrows; ++k) if (M.rows[k].x == x && M.rows[k].amt) any = true;
         V.has[x] = any; if (!any) continue;
         for (int i = 0; i < V.n; ++i) { const double T = t + i / 100.0; float s = 0; for (int k = 0; k < M.nrows; ++k) { const ModSet::Row& R = M.rows[k]; if (R.x == x && R.amt) s += R.amt * modSrc(R.src, T, t, nlen, v, rnd); } V.cv[x][i] = s; }
     }
     V.drvOn = M.xd > .001f || V.has[ModSet::XDRV];
-    { const float a = std::max(.05f, M.xd), k = 1.f + std::round(a * 20.f) / 20.f * 6.f; V.dk = k; V.dkn = 1.f / std::tanh(k); }
-    V.pre0 = 1 + M.xd * 4; V.post = 1 / (1 + M.xd * 2); V.pan0 = M.xp * 2 - 1; V.amp0 = M.xa;
+}
+
+// (v500) the efter chain's knobs (the synth screen's cutoff, reso, drive, pan and level after the engine) in a voice. glide: a sounding
+// voice slides to them (about 15 ms for the cutoff) instead of jumping; the voice is marked so modTick works its filter out again.
+void MelodicTrack::modKnobs(ModVoice& V, const ModSet& M, bool glide) {
+    const float base = std::min(20000.f, 20.f * std::exp2(M.xc * 10.f)), q0 = .5f + M.xr * 14.f, pre0 = 1 + M.xd * 4, post = 1 / (1 + M.xd * 2), pan0 = M.xp * 2 - 1, amp0 = M.xa;
+    if (!glide) { V.base = base; V.q0 = q0; V.pre0 = pre0; V.post = post; V.pan0 = pan0; V.amp0 = amp0; }
+    else {
+        const bool same = std::fabs(V.base - base) < base * 1e-4f && std::fabs(V.q0 - q0) < 1e-4f && std::fabs(V.pre0 - pre0) < 1e-4f && std::fabs(V.pan0 - pan0) < 1e-4f && std::fabs(V.amp0 - amp0) < 1e-4f;
+        if (same) return;
+        const float k = .18f; V.base *= std::pow(base / std::max(1.f, V.base), k); if (std::fabs(V.base - base) < base * 2e-4f) V.base = base;
+        auto to = [&](float& a, float b) { a += (b - a) * k; if (std::fabs(a - b) < 2e-4f) a = b; };
+        to(V.q0, q0); to(V.pre0, pre0); to(V.post, post); to(V.pan0, pan0); to(V.amp0, amp0); V.dirty = true;
+        if (M.xd > .001f) V.drvOn = true;
+    }
+    { const float a = std::max(.05f, M.xd), k = 1.f + std::round(a * 20.f) / 20.f * 6.f; if (k != V.dk) { V.dk = k; V.dkn = 1.f / std::tanh(k); } }
 }
 
 void MelodicTrack::modTick(ModVoice& V, double t, float& l, float& r) {
     if (t >= V.end) { l = r = 0; return; }
+    const bool dy = V.dirty; if (dy) { V.dirty = false; V.iq = -1; }
     auto valAt = [&](int x, double T) {
         if (!V.has[x]) return 0.f; const double pos = std::max(0.0, std::min((double)(V.n - 1), (V.n - 1) * (T - V.t0) / V.dur)); const int i0 = (int)pos; const float fr = (float)(pos - i0);
         const float* c = V.cv[x]; return i0 + 1 < V.n ? c[i0] + (c[i0 + 1] - c[i0]) * fr : c[V.n - 1]; };
@@ -662,7 +701,7 @@ void MelodicTrack::modTick(ModVoice& V, double t, float& l, float& r) {
         const float w = kTwoPi * std::max(f, 1e-3f) / sr_, cs = std::cos(w), sn = std::sin(w), al = sn * V.iq, a0 = 1 + al;
         co[0] = (1 - cs) * .5f / a0; co[1] = (1 - cs) / a0; co[2] = co[0]; co[3] = -2 * cs / a0; co[4] = (1 - al) / a0; };
     const bool moving = V.has[ModSet::XCUT] || V.has[ModSet::XRES];
-    if (V.cnt == 0) { V.iq = -1; coefs(t, V.co); for (int k = 0; k < 5; ++k) V.dco[k] = 0; }
+    if (V.cnt == 0 || (dy && !moving)) { V.iq = -1; coefs(t, V.co); for (int k = 0; k < 5; ++k) V.dco[k] = 0; }
     if (moving) {
         if ((V.cnt & 3) == 0) { float nx[5]; coefs(t + 4.0 / sr_, nx); for (int k = 0; k < 5; ++k) V.dco[k] = (nx[k] - V.co[k]) * .25f; }
         else for (int k = 0; k < 5; ++k) V.co[k] += V.dco[k];
@@ -672,7 +711,7 @@ void MelodicTrack::modTick(ModVoice& V, double t, float& l, float& r) {
     for (int c = 0; c < 2; ++c) { const float x = io[c], y = V.co[0] * x + V.z[c][0]; V.z[c][0] = V.co[1] * x - V.co[3] * y + V.z[c][1]; V.z[c][1] = V.co[2] * x - V.co[4] * y; io[c] = y; }
     if (V.drvOn) { const float pre = V.pre0 + val(ModSet::XDRV) * 4.f;
         for (int c = 0; c < 2; ++c) io[c] = std::tanh(V.dk * clampf(io[c] * pre, -1.f, 1.f) * kDriveH) * V.dkn * (1.f / kDriveH) * V.post; }
-    { if (V.cnt == 1 || V.has[ModSet::XPAN]) { V.pp = clampf(V.pan0 + val(ModSet::XPAN) * 2.f, -1.f, 1.f); const float x = V.pp <= 0 ? V.pp + 1 : V.pp; V.pgl = std::cos(x * kPi * .5f); V.pgr = std::sin(x * kPi * .5f); }   // equal-power pan (only worked out again when it moves)
+    { if (V.cnt == 1 || dy || V.has[ModSet::XPAN]) { V.pp = clampf(V.pan0 + val(ModSet::XPAN) * 2.f, -1.f, 1.f); const float x = V.pp <= 0 ? V.pp + 1 : V.pp; V.pgl = std::cos(x * kPi * .5f); V.pgr = std::sin(x * kPi * .5f); }   // equal-power pan (only worked out again when it moves)
       const float p = V.pp, gl = V.pgl, gr = V.pgr;
       if (p <= 0) { const float L = io[0] + io[1] * gl, R = io[1] * gr; io[0] = L; io[1] = R; } else { const float L = io[0] * gl, R = io[1] + io[0] * gr; io[0] = L; io[1] = R; } }
     const float g = V.amp0 + val(ModSet::XAMP); l = io[0] * g; r = io[1] * g;
@@ -693,8 +732,18 @@ void modChainBuild(ModChain& V, const ModSet& M, double t, float len, float vel,
     { const float a = std::max(.05f, M.xd), k = 1.f + std::round(a * 20.f) / 20.f * 6.f; V.dk = k; V.dkn = 1.f / std::tanh(k); }
     V.pre0 = 1 + M.xd * 4; V.post = 1 / (1 + M.xd * 2); V.pan0 = M.xp * 2 - 1; V.amp0 = M.xa;
 }
+void modChainKnobs(ModChain& V, const ModSet& M) {   // as MelodicTrack::modKnobs with glide
+    const float base = std::min(20000.f, 20.f * std::exp2(M.xc * 10.f)), q0 = .5f + M.xr * 14.f, pre0 = 1 + M.xd * 4, post = 1 / (1 + M.xd * 2), pan0 = M.xp * 2 - 1, amp0 = M.xa;
+    if (std::fabs(V.base - base) < base * 1e-4f && std::fabs(V.q0 - q0) < 1e-4f && std::fabs(V.pre0 - pre0) < 1e-4f && std::fabs(V.pan0 - pan0) < 1e-4f && std::fabs(V.amp0 - amp0) < 1e-4f) return;
+    const float k = .18f; V.base *= std::pow(base / std::max(1.f, V.base), k); if (std::fabs(V.base - base) < base * 2e-4f) V.base = base;
+    auto to = [&](float& a, float b) { a += (b - a) * k; if (std::fabs(a - b) < 2e-4f) a = b; };
+    to(V.q0, q0); to(V.pre0, pre0); to(V.post, post); to(V.pan0, pan0); to(V.amp0, amp0); V.dirty = true;
+    if (M.xd > .001f) V.drvOn = true;
+    { const float a = std::max(.05f, M.xd), kk = 1.f + std::round(a * 20.f) / 20.f * 6.f; if (kk != V.dk) { V.dk = kk; V.dkn = 1.f / std::tanh(kk); } }
+}
 void modChainTick(ModChain& V, double t, float sr_, float& l, float& r) {
     if (t >= V.end) { V.on = false; l = r = 0; return; }
+    const bool dy = V.dirty; if (dy) { V.dirty = false; V.iq = -1; }
     auto valAt = [&](int x, double T) {
         if (!V.has[x]) return 0.f; const double pos = std::max(0.0, std::min((double)(V.n - 1), (V.n - 1) * (T - V.t0) / V.dur)); const int i0 = (int)pos; const float fr = (float)(pos - i0);
         const float* c = V.cv[x]; return i0 + 1 < V.n ? c[i0] + (c[i0 + 1] - c[i0]) * fr : c[V.n - 1]; };
@@ -706,7 +755,7 @@ void modChainTick(ModChain& V, double t, float sr_, float& l, float& r) {
         const float w = kTwoPi * std::max(f, 1e-3f) / sr_, cs = std::cos(w), sn = std::sin(w), al = sn * V.iq, a0 = 1 + al;
         co[0] = (1 - cs) * .5f / a0; co[1] = (1 - cs) / a0; co[2] = co[0]; co[3] = -2 * cs / a0; co[4] = (1 - al) / a0; };
     const bool moving = V.has[ModSet::XCUT] || V.has[ModSet::XRES];
-    if (V.cnt == 0) { V.iq = -1; coefs(t, V.co); for (int k = 0; k < 5; ++k) V.dco[k] = 0; }
+    if (V.cnt == 0 || (dy && !moving)) { V.iq = -1; coefs(t, V.co); for (int k = 0; k < 5; ++k) V.dco[k] = 0; }
     if (moving) {
         if ((V.cnt & 3) == 0) { float nx[5]; coefs(t + 4.0 / sr_, nx); for (int k = 0; k < 5; ++k) V.dco[k] = (nx[k] - V.co[k]) * .25f; }
         else for (int k = 0; k < 5; ++k) V.co[k] += V.dco[k];
@@ -716,7 +765,7 @@ void modChainTick(ModChain& V, double t, float sr_, float& l, float& r) {
     for (int c = 0; c < 2; ++c) { const float x = io[c], y = V.co[0] * x + V.z[c][0]; V.z[c][0] = V.co[1] * x - V.co[3] * y + V.z[c][1]; V.z[c][1] = V.co[2] * x - V.co[4] * y; io[c] = y; }
     if (V.drvOn) { const float pre = V.pre0 + val(ModSet::XDRV) * 4.f;
         for (int c = 0; c < 2; ++c) io[c] = std::tanh(V.dk * clampf(io[c] * pre, -1.f, 1.f) * kDriveH) * V.dkn * (1.f / kDriveH) * V.post; }
-    { if (V.cnt == 1 || V.has[ModSet::XPAN]) { V.pp = clampf(V.pan0 + val(ModSet::XPAN) * 2.f, -1.f, 1.f); const float x = V.pp <= 0 ? V.pp + 1 : V.pp; V.pgl = std::cos(x * kPi * .5f); V.pgr = std::sin(x * kPi * .5f); }
+    { if (V.cnt == 1 || dy || V.has[ModSet::XPAN]) { V.pp = clampf(V.pan0 + val(ModSet::XPAN) * 2.f, -1.f, 1.f); const float x = V.pp <= 0 ? V.pp + 1 : V.pp; V.pgl = std::cos(x * kPi * .5f); V.pgr = std::sin(x * kPi * .5f); }
       const float p = V.pp, gl = V.pgl, gr = V.pgr;
       if (p <= 0) { const float L = io[0] + io[1] * gl, R = io[1] * gr; io[0] = L; io[1] = R; } else { const float L = io[0] * gl, R = io[1] + io[0] * gr; io[0] = L; io[1] = R; } }
     const float g = V.amp0 + val(ModSet::XAMP); l = io[0] * g; r = io[1] * g;

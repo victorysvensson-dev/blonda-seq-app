@@ -101,6 +101,7 @@ function subVoice(id,t,v,p,out,note,len){const E=S.eng.sub,fr=hz(note-12+p.tune)
   const sh=ctx.createWaveShaper();sh.curve=dCurve(E.drive);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=150+E.tone*E.tone*6000;
   const g=ctx.createGain(),dec=.1+E.decay*2.5,lvl=v*.32;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(.0001,t+.02,dec/3);
   o.connect(sh);sh.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dec*1.7+.1);subLast[id]={t,f:fr,g};
+  liveReg({fs:[lp],cc:()=>1200*Math.log2(150+E.tone*E.tone*6000),qs:[],end:t+dec*1.7+.2});   /* (v500) the tone knob bends a sounding note */
   if(E.click>0){const n=noiseSrc(t,.02),nf=ctx.createBiquadFilter(),ng=ctx.createGain();nf.type='highpass';nf.frequency.value=1800;env(ng,t,.001,v*E.click*.3,.012);n.connect(nf);nf.connect(ng);ng.connect(out)}}
 function fmVoice(t,v,p,out,note,len,vc){const E=S.eng.fm,r=FM_R[Math.round(E.ratio)]||2,dec=.2+E.decay*2.5,rel=.05+E.rel*1.5,te=t+Math.max(.05,len*(.6+p.decay*4));
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=(1200+E.bright*12000)*(.6+p.tone*.8);lp.Q.value=.3;lp.connect(out);
@@ -119,6 +120,8 @@ function ksBuf(fr,E){const key=Math.round(fr*4)+'|'+[E.damp,E.bright,E.body,E.le
   const fN=Math.min(L,Math.floor(sr*.04));for(let i=0;i<fN;i++)d[L-1-i]*=i/fN;if(m>0)for(let i=0;i<L;i++)d[i]/=m;
   if(ksCache.size>160)ksCache.delete(ksCache.keys().next().value);ksCache.set(key,b);return b}
 function pluckVoice(t,v,p,out,note,len,vc){const E=S.eng.pluck,sh=ctx.createWaveShaper(),lp=ctx.createBiquadFilter();sh.curve=dCurve(E.drive*.6);lp.type='lowpass';lp.frequency.value=2000+p.tone*12000;sh.connect(lp);lp.connect(out);
+  /* (v500) bright / tone bend a sounding note: the string's own brightness is set when it is plucked, so on a note that sounds the knob moves the voice's lowpass instead (three octaves over the knob) */
+  liveReg({fs:[lp],cc:()=>1200*Math.log2(2000+p.tone*12000)+3600*E.bright,qs:[],end:t+.5+E.len*2.6+.012*E.width*vc.length});
   vc.forEach((iv,k)=>{const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=ksBuf(hz(note+iv+p.tune),E);glideOsc(src.playbackRate,1,t);g.gain.value=v*.42/Math.sqrt(vc.length);src.connect(g);
     if(ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=vc.length>1?((k/(vc.length-1))*2-1)*E.width*.7:(Math.random()*2-1)*E.width*.25;g.connect(pn);pn.connect(sh)}else g.connect(sh);
     src.start(t+k*.012*E.width)})}

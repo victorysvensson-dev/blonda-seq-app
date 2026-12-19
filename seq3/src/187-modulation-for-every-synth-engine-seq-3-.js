@@ -46,15 +46,25 @@ function modCurveFor(e,k,t,dur,sc){if(!MODN||MODN.e!==e)return null;const M=MODN
 /* adds a curve onto an audio param (an extra constant source summed into it) */
 function modPush(prm,curve,t,dur,end){try{const cs=ctx.createConstantSource();cs.offset.value=curve[0]||0;cs.offset.setValueCurveAtTime(curve,t,Math.max(.01,dur));cs.connect(prm);cs.start(t);cs.stop(end+.05)}catch(e){globalThis.__el&&globalThis.__el(e)}}
 const modXOn=M=>M.rows.some(r=>r.dst.startsWith('x.')&&r.amt)||Object.keys(MOD_XDEF).some(k=>Math.abs(M.x[k]-MOD_XDEF[k])>.001);
+/* (v500) the efter chains of the notes that sound, so a turned knob is heard on them and not only on the next note. (A note that
+   started with every knob at rest has no chain in the page's own sound; the app's engine gives it one on the fly.) */
+const XLIVE=[];setInterval(()=>{if(!ctx||!XLIVE.length)return;const now=ctx.currentTime;for(let i=XLIVE.length-1;i>=0;i--){const o=XLIVE[i],X=(o.e&&S.mods&&S.mods[o.e]&&S.mods[o.e].x)||o.X;/* the knobs as they are now (a loaded preset or undo may have replaced the object) */if(now>o.end){XLIVE.splice(i,1);continue}
+  try{if(X.cut!==o.c0){o.c0=X.cut;o.lp.frequency.setTargetAtTime(Math.min(20000,20*Math.pow(2,X.cut*10)),now,.015)}
+    if(X.res!==o.r0){o.r0=X.res;o.lp.Q.setTargetAtTime(.5+X.res*14,now,.015)}
+    if(X.pan!==o.p0){o.p0=X.pan;o.pn.pan.setTargetAtTime(X.pan*2-1,now,.015)}
+    if(X.amp!==o.a0){o.a0=X.amp;o.g.gain.setTargetAtTime(X.amp,now,.015)}
+    if(o.pre&&X.drv!==o.d0){o.d0=X.drv;o.pre.gain.setTargetAtTime(1+X.drv*4,now,.015)}}catch(e){globalThis.__el&&globalThis.__el(e)}}},25);
 /* the efter chain for one voice: lowpass → drive → pan → level */
 function modChain(M,out,t,dur){const X=M.x,c=ctx,end=t+dur,cv=k=>modCurveFor(MODN.e,'x.'+k,t,dur,1);
   const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(20000,20*Math.pow(2,X.cut*10));lp.Q.value=.5+X.res*14;
   const cc=cv('cut');if(cc)modPush(lp.detune,cc.map(x=>x*12000),t,dur,end);const rc=cv('res');if(rc)modPush(lp.Q,rc.map(x=>x*14),t,dur,end);
   let last=lp;const dc=cv('drv');if(X.drv>.001||dc){const pre=c.createGain(),ws=c.createWaveShaper(),post=c.createGain();pre.gain.value=1+X.drv*4;ws.curve=dCurve(Math.max(.05,X.drv));post.gain.value=1/(1+X.drv*2);
-    if(dc)modPush(pre.gain,dc.map(x=>x*4),t,dur,end);lp.connect(pre);pre.connect(ws);ws.connect(post);last=post}
+    if(dc)modPush(pre.gain,dc.map(x=>x*4),t,dur,end);lp.connect(pre);pre.connect(ws);ws.connect(post);last=post;lp._pre=pre}
   /* explicit stereo, so a mono voice is not 3 dB quieter in the middle */
   const pn=c.createStereoPanner();pn.channelCount=2;pn.channelCountMode='explicit';pn.channelInterpretation='speakers';pn.pan.value=X.pan*2-1;const pc=cv('pan');if(pc)modPush(pn.pan,pc.map(x=>x*2),t,dur,end);
   const g=c.createGain();g.gain.value=X.amp;const ac=cv('amp');if(ac)modPush(g.gain,ac,t,dur,end);last.connect(pn);pn.connect(g);g.connect(out);
+  /* (v500) the chain of a sounding note follows its knobs (cutoff, reso, pan, level; the drive's amount, not its curve) */
+  XLIVE.push({e:MODN&&MODN.e,X,lp,pn,g,pre:last!==lp?lp._pre:null,end:end+1.5,c0:X.cut,r0:X.res,p0:X.pan,a0:X.amp,d0:X.drv});if(XLIVE.length>120)XLIVE.splice(0,XLIVE.length-120);
   setTimeout(()=>{try{g.disconnect();lp.disconnect()}catch(e){globalThis.__el&&globalThis.__el(e)}},Math.max(0,(end+1.5-c.currentTime)*1000));return lp}
 /* every melodic voice goes through here */
 {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){const e=S.inst[id]||'analog',M=S.mods&&S.mods[e];

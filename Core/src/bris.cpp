@@ -215,6 +215,7 @@ float Bris::renderVoice(Voice& v) {
 
 void Bris::process(float* L, float* R, int frames) {
     const BrisParams& E = params;
+    if (mod) for (auto& c : chs) if (c.on) modChainKnobs(c, *mod);   // (v500) the efter chain of a sounding note follows its knobs
     // effect targets
     const float m = E.cho > 0.5f ? E.choMix : 0.f; const bool II = E.cho > 1.5f;
     const float dTime = std::min(2.9f, 60.f / bpm * kDlyBeats[std::min(5, std::max(0, (int)E.dlyT))]);

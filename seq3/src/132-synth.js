@@ -15,8 +15,7 @@ function synPreview(){if(!prevOn())return;initAudio();ctx.resume();trigger(synT,
 document.querySelectorAll('#synSeg button').forEach(b=>b.onclick=()=>{synT=+b.dataset.t;swapAnim();refreshInst();synPreview()});
 document.querySelectorAll('#synWaves button').forEach(b=>b.onclick=()=>{SY().wave=b.dataset.w;renderSynth();save();synPreview()});
 function dragNum(el,key,lo,hi){let y0=0,v0=0;el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);y0=e.clientY;v0=SY()[key]});
-  el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;SY()[key]=clamp(v0+(y0-e.clientY)/220,lo,hi);renderSynth();save()});
-  el.addEventListener('pointerup',()=>synPreview())}
+  el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;SY()[key]=clamp(v0+(y0-e.clientY)/220,lo,hi);renderSynth();save();try{window.liveKnob&&liveKnob('analog',key,SY()[key],TRACKS[synT].id)}catch(_){globalThis.__el&&globalThis.__el(_)}})}   /* (v500) no note when the knob is let go: the sounding notes follow it */
 dragNum($('#synCut'),'cut',0,1);dragNum(document.querySelector('.syn-sm[data-k="res"]'),'res',0,1);dragNum(document.querySelector('.syn-sm[data-k="env"]'),'env',0,1);
 [['#synCut','cut','cutoff'],['.syn-sm[data-k="res"]','res','resonans'],['.syn-sm[data-k="env"]','env','env']].forEach(([q,k,l])=>mlReg(document.querySelector(q),{key:()=>'s.'+TRACKS[synT].id+'.'+k,label:()=>l+' · synth '+TRACKS[synT].name.toLowerCase(),min:0,max:1,paint:renderSynth}));
 function envGeom(w,h){const sy=SY(),top=22,bot=h-18,x0=14,W=w-28;
@@ -31,7 +30,7 @@ synCv.addEventListener('pointermove',e=>{if(!synDrag)return;const g=envGeom(synC
   if(synDrag==='a')sy.a=clamp(Math.pow(Math.max(0,q.x-g.x0)/(g.W*.22),2),.001,1);
   if(synDrag==='d'){sy.d=clamp(Math.pow(Math.max(0,q.x-g.xa-8)/(g.W*.22),2)*2,.02,2);sy.s=clamp((g.bot-q.y)/(g.bot-g.top),0,1)}
   if(synDrag==='r')sy.r=clamp(Math.pow(Math.max(0,q.x-g.xs-8)/(g.W*.3),2)*3,.02,3);save()});
-const synUp=()=>{if(synDrag){synDrag=null;synPreview()}};synCv.addEventListener('pointerup',synUp);synCv.addEventListener('pointercancel',synUp);
+const synUp=()=>{if(synDrag)synDrag=null};   /* (v500) no note when the envelope is let go */synCv.addEventListener('pointerup',synUp);synCv.addEventListener('pointercancel',synUp);
 synCard.addEventListener('pointermove',e=>{if(synDrag||RM)return;const r=synCard.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width-.5,ny=(e.clientY-r.top)/r.height-.5;
   synIn.style.setProperty('--ry',(nx*5).toFixed(2)+'deg');synIn.style.setProperty('--rx',(-ny*4).toFixed(2)+'deg')});
 synCard.addEventListener('pointerleave',()=>{synIn.style.setProperty('--rx','0deg');synIn.style.setProperty('--ry','0deg')});

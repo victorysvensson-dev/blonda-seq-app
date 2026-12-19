@@ -41,7 +41,16 @@ function enkObj(id){const E=engE('enkel'),T=()=>{if(!S.enkT)S.enkT={};return S.e
     getOwnPropertyDescriptor:(o,k)=>{const dd=Reflect.getOwnPropertyDescriptor(o,k);if(dd&&ENK_PT.includes(k)&&has(k))dd.value=S.enkT[id][k];return dd}})}
 function rsObj(e){return e==='analog'?S.synth[RS.id]:e==='enkel'?enkObj(RS.id):engE(e)}
 const rsGet=(e,k)=>k.startsWith('x.')?modOf(e).x[k.slice(2)]:(rsObj(e)||{})[k];
-function rsSet(e,k,v){if(k.startsWith('x.'))modOf(e).x[k.slice(2)]=v;else{const o=rsObj(e);if(o)o[k]=v}clearTimeout(rsSet._t);rsSet._t=setTimeout(()=>{save();try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}},250)}
+/* (v500) a knob turned on screen reaches the app's engine at once (it used to wait for the next project sync, up to 0.2 s, in
+   steps): e.<engine>.<knob>, s.<track>.<knob> for Analog, o.<engine>.<knob> for the efter chain (cutoff, reso, drive, pan, level).
+   Only engines whose knobs the engine takes one at a time; the rest still follow with the project. The page's own sound reads
+   the same values (liveTick, 104). */
+const LIVE_ENG=new Set(['acid','sub','fm','pluck','chip','super','sh101','mini','grime','strak','bris']);
+window.liveKnob=function(e,k,v,id){try{const N=window.NATIVE;if(!N||!N.knob||typeof v!=='number'||!isFinite(v))return;
+  if(String(k).startsWith('x.')){if(LIVE_ENG.has(e)||e==='analog'||e==='msx')N.knob('o.'+e+'.'+k.slice(2),v)}
+  else if(e==='analog'){const t=id||(typeof RS!=='undefined'&&RS.open?RS.id:TRACKS[synT].id);N.knob('s.'+t+'.'+k,v)}
+  else if(LIVE_ENG.has(e))N.knob('e.'+e+'.'+k,v)}catch(_){globalThis.__el&&globalThis.__el(_)}};
+function rsSet(e,k,v){if(k.startsWith('x.'))modOf(e).x[k.slice(2)]=v;else{const o=rsObj(e);if(o)o[k]=v}liveKnob(e,k,v);clearTimeout(rsSet._t);rsSet._t=setTimeout(()=>{save();try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}},250)}
 const rsDef=(e,k)=>k.startsWith('x.')?MOD_XDEF[k.slice(2)]:e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass)[k]:(DEFS.eng[e]||{})[k];
 
 (()=>{

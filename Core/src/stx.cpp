@@ -498,6 +498,7 @@ void MsxTrack::voice(const MsxInst& I, double t, float v, int n, float len, floa
 }
 void MsxTrack::process(float* L, float* R, int frames) {
     const double dt = 1.0 / sr_; frames = std::min(frames, 128);
+    if (mod) for (auto& c : ch_) if (c.on) modChainKnobs(c, *mod);   // (v500) the efter chain of a sounding note follows its knobs
     const MsxInst* I = st && k_ >= 0 && k_ < (int)st->msx.size() ? &st->msx[k_] : nullptr;
     for (int i = 0; i < frames; ++i) {
         const double t = now_ + i * dt;

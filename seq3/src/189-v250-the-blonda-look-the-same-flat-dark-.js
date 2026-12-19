@@ -127,7 +127,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;const dy=(y0-ev.clientY)/(ev.shiftKey?700:200);
       if(mode==='amt'&&row){row.amt=Math.round(Math.max(-1,Math.min(1,v0+dy))*100)/100;el.paint();paintMat(true);clearTimeout(rsSet._t);rsSet._t=setTimeout(save,300)}
       else if(mode==='val'){let v=Math.max(0,Math.min(mx,v0+dy*mx));if(q.step)v=Math.round(v/q.step)*q.step;opt.set?opt.set(v):rsSet(e,q.k,v);el.paint()}});
-    const up=()=>{if(mode==='amt'&&row&&!row.amt){const M=modOf(e);M.rows=M.rows.filter(r=>r!==row);paintMat();el.paint()}if(mode==='val'&&!playing)prevNote();mode=null;row=null};
+    const up=()=>{if(mode==='amt'&&row&&!row.amt){const M=modOf(e);M.rows=M.rows.filter(r=>r!==row);paintMat();el.paint()}/* (v500) no note when a knob is let go: the sounding notes follow it (liveKnob in rsSet) */mode=null;row=null};
     el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.paint();return el}
   function choice(e,k,l,ch){const el=document.createElement('div');el.className='rs-ch';el.innerHTML=`<small>${l}</small><div class="opts">${ch.map(([v,lb])=>`<button data-v="${v}">${lb}</button>`).join('')}</div>`;
     const paint=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(rsGet(e,k))===b.dataset.v));

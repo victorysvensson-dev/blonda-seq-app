@@ -3009,7 +3009,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v499</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v500</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3959,6 +3959,7 @@ function subVoice(id,t,v,p,out,note,len){const E=S.eng.sub,fr=hz(note-12+p.tune)
   const sh=ctx.createWaveShaper();sh.curve=dCurve(E.drive);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=150+E.tone*E.tone*6000;
   const g=ctx.createGain(),dec=.1+E.decay*2.5,lvl=v*.32;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(.0001,t+.02,dec/3);
   o.connect(sh);sh.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dec*1.7+.1);subLast[id]={t,f:fr,g};
+  liveReg({fs:[lp],cc:()=>1200*Math.log2(150+E.tone*E.tone*6000),qs:[],end:t+dec*1.7+.2});   /* (v500) the tone knob bends a sounding note */
   if(E.click>0){const n=noiseSrc(t,.02),nf=ctx.createBiquadFilter(),ng=ctx.createGain();nf.type='highpass';nf.frequency.value=1800;env(ng,t,.001,v*E.click*.3,.012);n.connect(nf);nf.connect(ng);ng.connect(out)}}
 function fmVoice(t,v,p,out,note,len,vc){const E=S.eng.fm,r=FM_R[Math.round(E.ratio)]||2,dec=.2+E.decay*2.5,rel=.05+E.rel*1.5,te=t+Math.max(.05,len*(.6+p.decay*4));
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=(1200+E.bright*12000)*(.6+p.tone*.8);lp.Q.value=.3;lp.connect(out);
@@ -3977,6 +3978,8 @@ function ksBuf(fr,E){const key=Math.round(fr*4)+'|'+[E.damp,E.bright,E.body,E.le
   const fN=Math.min(L,Math.floor(sr*.04));for(let i=0;i<fN;i++)d[L-1-i]*=i/fN;if(m>0)for(let i=0;i<L;i++)d[i]/=m;
   if(ksCache.size>160)ksCache.delete(ksCache.keys().next().value);ksCache.set(key,b);return b}
 function pluckVoice(t,v,p,out,note,len,vc){const E=S.eng.pluck,sh=ctx.createWaveShaper(),lp=ctx.createBiquadFilter();sh.curve=dCurve(E.drive*.6);lp.type='lowpass';lp.frequency.value=2000+p.tone*12000;sh.connect(lp);lp.connect(out);
+  /* (v500) bright / tone bend a sounding note: the string's own brightness is set when it is plucked, so on a note that sounds the knob moves the voice's lowpass instead (three octaves over the knob) */
+  liveReg({fs:[lp],cc:()=>1200*Math.log2(2000+p.tone*12000)+3600*E.bright,qs:[],end:t+.5+E.len*2.6+.012*E.width*vc.length});
   vc.forEach((iv,k)=>{const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=ksBuf(hz(note+iv+p.tune),E);glideOsc(src.playbackRate,1,t);g.gain.value=v*.42/Math.sqrt(vc.length);src.connect(g);
     if(ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=vc.length>1?((k/(vc.length-1))*2-1)*E.width*.7:(Math.random()*2-1)*E.width*.25;g.connect(pn);pn.connect(sh)}else g.connect(sh);
     src.start(t+k*.012*E.width)})}
@@ -4026,6 +4029,7 @@ function strakVoice(t,v,p,out,note,len,vc){const E=engE('strak'),att=.04+E.attac
     l1.connect(g1);g1.connect(d.delayTime);l2.connect(g2);g2.connect(d.delayTime);l1.start(t);l2.start(t);l1.stop(end);l2.stop(end);inp.connect(d);d.connect(g);g.connect(pn);pn.connect(sum)});
   const lo=hz(note+Math.min(...vc)+p.tune),mix=ctx.createGain(),hp=bq('highpass',Math.min(130,lo*.7),.6),b1=bq('peaking',520,.9),b2=bq('peaking',2300,1.1),lp=ctx.createBiquadFilter(),g=ctx.createGain();
   b1.gain.value=2+E.body*4;b2.gain.value=1+E.body*3;lp.type='lowpass';lp.Q.value=.6;const fc=Math.min(17000,(700+E.bright*E.bright*8000)*(.6+p.tone*.8));
+  liveReg({fs:[lp],cc:()=>1200*Math.log2(Math.min(17000,(700+E.bright*E.bright*8000)*(.6+p.tone*.8))),qs:[],end});   /* (v500) bright / tone bend a sounding note */
   lp.frequency.setValueAtTime(fc*.45,t);lp.frequency.linearRampToValueAtTime(fc,t+att*1.2);lp.frequency.setTargetAtTime(fc*.5,Math.max(te,t+att*1.2),rel/3);
   const lvl=v*.36/Math.sqrt(vc.length);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+att);g.gain.setTargetAtTime(0,te,rel/3.5);
   const vl=ctx.createOscillator(),vg=ctx.createGain();vl.frequency.value=5.1+Math.random()*.5;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(E.vib*14,t+att+.6);vl.connect(vg);vl.start(t);vl.stop(end);
@@ -5316,8 +5320,7 @@ function synPreview(){if(!prevOn())return;initAudio();ctx.resume();trigger(synT,
 document.querySelectorAll('#synSeg button').forEach(b=>b.onclick=()=>{synT=+b.dataset.t;swapAnim();refreshInst();synPreview()});
 document.querySelectorAll('#synWaves button').forEach(b=>b.onclick=()=>{SY().wave=b.dataset.w;renderSynth();save();synPreview()});
 function dragNum(el,key,lo,hi){let y0=0,v0=0;el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);y0=e.clientY;v0=SY()[key]});
-  el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;SY()[key]=clamp(v0+(y0-e.clientY)/220,lo,hi);renderSynth();save()});
-  el.addEventListener('pointerup',()=>synPreview())}
+  el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;SY()[key]=clamp(v0+(y0-e.clientY)/220,lo,hi);renderSynth();save();try{window.liveKnob&&liveKnob('analog',key,SY()[key],TRACKS[synT].id)}catch(_){globalThis.__el&&globalThis.__el(_)}})}   /* (v500) no note when the knob is let go: the sounding notes follow it */
 dragNum($('#synCut'),'cut',0,1);dragNum(document.querySelector('.syn-sm[data-k="res"]'),'res',0,1);dragNum(document.querySelector('.syn-sm[data-k="env"]'),'env',0,1);
 [['#synCut','cut','cutoff'],['.syn-sm[data-k="res"]','res','resonans'],['.syn-sm[data-k="env"]','env','env']].forEach(([q,k,l])=>mlReg(document.querySelector(q),{key:()=>'s.'+TRACKS[synT].id+'.'+k,label:()=>l+' · synth '+TRACKS[synT].name.toLowerCase(),min:0,max:1,paint:renderSynth}));
 function envGeom(w,h){const sy=SY(),top=22,bot=h-18,x0=14,W=w-28;
@@ -5332,7 +5335,7 @@ synCv.addEventListener('pointermove',e=>{if(!synDrag)return;const g=envGeom(synC
   if(synDrag==='a')sy.a=clamp(Math.pow(Math.max(0,q.x-g.x0)/(g.W*.22),2),.001,1);
   if(synDrag==='d'){sy.d=clamp(Math.pow(Math.max(0,q.x-g.xa-8)/(g.W*.22),2)*2,.02,2);sy.s=clamp((g.bot-q.y)/(g.bot-g.top),0,1)}
   if(synDrag==='r')sy.r=clamp(Math.pow(Math.max(0,q.x-g.xs-8)/(g.W*.3),2)*3,.02,3);save()});
-const synUp=()=>{if(synDrag){synDrag=null;synPreview()}};synCv.addEventListener('pointerup',synUp);synCv.addEventListener('pointercancel',synUp);
+const synUp=()=>{if(synDrag)synDrag=null};   /* (v500) no note when the envelope is let go */synCv.addEventListener('pointerup',synUp);synCv.addEventListener('pointercancel',synUp);
 synCard.addEventListener('pointermove',e=>{if(synDrag||RM)return;const r=synCard.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width-.5,ny=(e.clientY-r.top)/r.height-.5;
   synIn.style.setProperty('--ry',(nx*5).toFixed(2)+'deg');synIn.style.setProperty('--rx',(-ny*4).toFixed(2)+'deg')});
 synCard.addEventListener('pointerleave',()=>{synIn.style.setProperty('--rx','0deg');synIn.style.setProperty('--ry','0deg')});
@@ -5383,8 +5386,9 @@ function refreshInst(){setTimeout(engOvf,30);const id=TRACKS[synT].id,e=S.inst[i
     const upd=()=>{const [n,u]=q.f(E[q.k]);el.querySelector('span').textContent=n;el.querySelector('sup').textContent=u;el.querySelector('.bar i').style.width=(E[q.k]/mx*100)+'%'};upd();
     let y0=0,v0=0;
     el.addEventListener('pointerdown',ev=>{ev.preventDefault();el.setPointerCapture(ev.pointerId);y0=ev.clientY;v0=E[q.k];el.classList.add('act')});
-    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;let v=clamp(v0+(y0-ev.clientY)/200*mx,0,mx);if(q.step)v=Math.round(v/q.step)*q.step;if(v!==E[q.k]){E[q.k]=v;upd();save()}});
-    const up=()=>{if(el.classList.contains('act')){el.classList.remove('act');synPreview()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;let v=clamp(v0+(y0-ev.clientY)/200*mx,0,mx);if(q.step)v=Math.round(v/q.step)*q.step;if(v!==E[q.k]){E[q.k]=v;upd();save();try{window.liveKnob&&liveKnob(e,q.k,v)}catch(_){globalThis.__el&&globalThis.__el(_)}}});
+    /* (v500) a knob no longer plays a note when it is let go: it is heard on the notes that sound (liveKnob, 188) */
+    const up=()=>{if(el.classList.contains('act'))el.classList.remove('act')};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
     mlReg(el,{key:'e.'+e+'.'+q.k,label:q.l.toLowerCase()+' · '+D.name.toLowerCase(),min:0,max:mx,step:q.step,paint:upd})});
   const ob=$('#engOpts');ob.innerHTML='';(D.opts||[]).forEach(o=>o.ch.forEach(([val,lab])=>{const b=document.createElement('button');b.className='eopt'+(E[o.k]===val?' on':'');b.textContent=lab;
     b.onclick=()=>{E[o.k]=val;refreshInst();save();synPreview()};ob.appendChild(b)}));ob.hidden=!(D.opts&&D.opts.length)}
@@ -7755,6 +7759,7 @@ function grimeVoice(id,t,v,p,out,note,len){const E=engE('grime'),c=ctx,fr=hz(not
   if(needFold){const fw=c.createWaveShaper();fw.curve=grFoldCurve(Math.max(.15,fo));fw.oversample='2x';const fd=G(1-fo*.75),fwet=G(fo*.9),fmix=G(1);
     post.connect(fd);post.connect(fw);fw.connect(fwet);fd.connect(fmix);fwet.connect(fmix);if(grC)modPush(fwet.gain,grC.map(x=>x*.45),t,end-t,end);mod(fwet.gain,'fold',.9);src=fmix}
   const f1=c.createBiquadFilter(),f2=c.createBiquadFilter();f1.type=f2.type='lowpass';f1.Q.value=.7;f2.Q.value=.5+E.res*15;src.connect(f1);f1.connect(f2);
+  {const lo={fs:[f1,f2],cc:()=>10800*E.cut,qs:[[f2,()=>.5+E.res*15]],end};liveReg(lo);delete lo.mn}   /* (v500) cutoff / reso bend a sounding note (its modulation rows are curves in the note already, so none are followed here) */
   const base=35*Math.pow(2,E.cut*9)*Math.pow(Math.max(.5,fr/110),.5),ctr=Math.min(16000,base*Math.pow(2,E.wob*2.2)),pk=Math.min(17000,ctr*Math.pow(2,E.env*5)),tau=.02+E.dec*.5;
   [f1,f2].forEach(f=>{f.frequency.setValueAtTime(pk,t);f.frequency.setTargetAtTime(ctr,t+.003,tau)});
   {const cc=MC('cut',9*1200);const gc=grC?grC.map(x=>x*1500):null;const sum=cc&&gc?cc.map((x,i)=>x+(gc[i]||0)):cc||gc;if(sum){modPush(f1.detune,sum,t,end-t,end);modPush(f2.detune,sum,t,end-t,end)}}
@@ -10972,15 +10977,25 @@ function modCurveFor(e,k,t,dur,sc){if(!MODN||MODN.e!==e)return null;const M=MODN
 /* adds a curve onto an audio param (an extra constant source summed into it) */
 function modPush(prm,curve,t,dur,end){try{const cs=ctx.createConstantSource();cs.offset.value=curve[0]||0;cs.offset.setValueCurveAtTime(curve,t,Math.max(.01,dur));cs.connect(prm);cs.start(t);cs.stop(end+.05)}catch(e){globalThis.__el&&globalThis.__el(e)}}
 const modXOn=M=>M.rows.some(r=>r.dst.startsWith('x.')&&r.amt)||Object.keys(MOD_XDEF).some(k=>Math.abs(M.x[k]-MOD_XDEF[k])>.001);
+/* (v500) the efter chains of the notes that sound, so a turned knob is heard on them and not only on the next note. (A note that
+   started with every knob at rest has no chain in the page's own sound; the app's engine gives it one on the fly.) */
+const XLIVE=[];setInterval(()=>{if(!ctx||!XLIVE.length)return;const now=ctx.currentTime;for(let i=XLIVE.length-1;i>=0;i--){const o=XLIVE[i],X=(o.e&&S.mods&&S.mods[o.e]&&S.mods[o.e].x)||o.X;/* the knobs as they are now (a loaded preset or undo may have replaced the object) */if(now>o.end){XLIVE.splice(i,1);continue}
+  try{if(X.cut!==o.c0){o.c0=X.cut;o.lp.frequency.setTargetAtTime(Math.min(20000,20*Math.pow(2,X.cut*10)),now,.015)}
+    if(X.res!==o.r0){o.r0=X.res;o.lp.Q.setTargetAtTime(.5+X.res*14,now,.015)}
+    if(X.pan!==o.p0){o.p0=X.pan;o.pn.pan.setTargetAtTime(X.pan*2-1,now,.015)}
+    if(X.amp!==o.a0){o.a0=X.amp;o.g.gain.setTargetAtTime(X.amp,now,.015)}
+    if(o.pre&&X.drv!==o.d0){o.d0=X.drv;o.pre.gain.setTargetAtTime(1+X.drv*4,now,.015)}}catch(e){globalThis.__el&&globalThis.__el(e)}}},25);
 /* the efter chain for one voice: lowpass → drive → pan → level */
 function modChain(M,out,t,dur){const X=M.x,c=ctx,end=t+dur,cv=k=>modCurveFor(MODN.e,'x.'+k,t,dur,1);
   const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(20000,20*Math.pow(2,X.cut*10));lp.Q.value=.5+X.res*14;
   const cc=cv('cut');if(cc)modPush(lp.detune,cc.map(x=>x*12000),t,dur,end);const rc=cv('res');if(rc)modPush(lp.Q,rc.map(x=>x*14),t,dur,end);
   let last=lp;const dc=cv('drv');if(X.drv>.001||dc){const pre=c.createGain(),ws=c.createWaveShaper(),post=c.createGain();pre.gain.value=1+X.drv*4;ws.curve=dCurve(Math.max(.05,X.drv));post.gain.value=1/(1+X.drv*2);
-    if(dc)modPush(pre.gain,dc.map(x=>x*4),t,dur,end);lp.connect(pre);pre.connect(ws);ws.connect(post);last=post}
+    if(dc)modPush(pre.gain,dc.map(x=>x*4),t,dur,end);lp.connect(pre);pre.connect(ws);ws.connect(post);last=post;lp._pre=pre}
   /* explicit stereo, so a mono voice is not 3 dB quieter in the middle */
   const pn=c.createStereoPanner();pn.channelCount=2;pn.channelCountMode='explicit';pn.channelInterpretation='speakers';pn.pan.value=X.pan*2-1;const pc=cv('pan');if(pc)modPush(pn.pan,pc.map(x=>x*2),t,dur,end);
   const g=c.createGain();g.gain.value=X.amp;const ac=cv('amp');if(ac)modPush(g.gain,ac,t,dur,end);last.connect(pn);pn.connect(g);g.connect(out);
+  /* (v500) the chain of a sounding note follows its knobs (cutoff, reso, pan, level; the drive's amount, not its curve) */
+  XLIVE.push({e:MODN&&MODN.e,X,lp,pn,g,pre:last!==lp?lp._pre:null,end:end+1.5,c0:X.cut,r0:X.res,p0:X.pan,a0:X.amp,d0:X.drv});if(XLIVE.length>120)XLIVE.splice(0,XLIVE.length-120);
   setTimeout(()=>{try{g.disconnect();lp.disconnect()}catch(e){globalThis.__el&&globalThis.__el(e)}},Math.max(0,(end+1.5-c.currentTime)*1000));return lp}
 /* every melodic voice goes through here */
 {const _mv=melVoice;melVoice=function(id,t,v,p,out,note,len){const e=S.inst[id]||'analog',M=S.mods&&S.mods[e];
@@ -11064,7 +11079,16 @@ function enkObj(id){const E=engE('enkel'),T=()=>{if(!S.enkT)S.enkT={};return S.e
     getOwnPropertyDescriptor:(o,k)=>{const dd=Reflect.getOwnPropertyDescriptor(o,k);if(dd&&ENK_PT.includes(k)&&has(k))dd.value=S.enkT[id][k];return dd}})}
 function rsObj(e){return e==='analog'?S.synth[RS.id]:e==='enkel'?enkObj(RS.id):engE(e)}
 const rsGet=(e,k)=>k.startsWith('x.')?modOf(e).x[k.slice(2)]:(rsObj(e)||{})[k];
-function rsSet(e,k,v){if(k.startsWith('x.'))modOf(e).x[k.slice(2)]=v;else{const o=rsObj(e);if(o)o[k]=v}clearTimeout(rsSet._t);rsSet._t=setTimeout(()=>{save();try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}},250)}
+/* (v500) a knob turned on screen reaches the app's engine at once (it used to wait for the next project sync, up to 0.2 s, in
+   steps): e.<engine>.<knob>, s.<track>.<knob> for Analog, o.<engine>.<knob> for the efter chain (cutoff, reso, drive, pan, level).
+   Only engines whose knobs the engine takes one at a time; the rest still follow with the project. The page's own sound reads
+   the same values (liveTick, 104). */
+const LIVE_ENG=new Set(['acid','sub','fm','pluck','chip','super','sh101','mini','grime','strak','bris']);
+window.liveKnob=function(e,k,v,id){try{const N=window.NATIVE;if(!N||!N.knob||typeof v!=='number'||!isFinite(v))return;
+  if(String(k).startsWith('x.')){if(LIVE_ENG.has(e)||e==='analog'||e==='msx')N.knob('o.'+e+'.'+k.slice(2),v)}
+  else if(e==='analog'){const t=id||(typeof RS!=='undefined'&&RS.open?RS.id:TRACKS[synT].id);N.knob('s.'+t+'.'+k,v)}
+  else if(LIVE_ENG.has(e))N.knob('e.'+e+'.'+k,v)}catch(_){globalThis.__el&&globalThis.__el(_)}};
+function rsSet(e,k,v){if(k.startsWith('x.'))modOf(e).x[k.slice(2)]=v;else{const o=rsObj(e);if(o)o[k]=v}liveKnob(e,k,v);clearTimeout(rsSet._t);rsSet._t=setTimeout(()=>{save();try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}},250)}
 const rsDef=(e,k)=>k.startsWith('x.')?MOD_XDEF[k.slice(2)]:e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass)[k]:(DEFS.eng[e]||{})[k];
 
 (()=>{
@@ -11290,7 +11314,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;const dy=(y0-ev.clientY)/(ev.shiftKey?700:200);
       if(mode==='amt'&&row){row.amt=Math.round(Math.max(-1,Math.min(1,v0+dy))*100)/100;el.paint();paintMat(true);clearTimeout(rsSet._t);rsSet._t=setTimeout(save,300)}
       else if(mode==='val'){let v=Math.max(0,Math.min(mx,v0+dy*mx));if(q.step)v=Math.round(v/q.step)*q.step;opt.set?opt.set(v):rsSet(e,q.k,v);el.paint()}});
-    const up=()=>{if(mode==='amt'&&row&&!row.amt){const M=modOf(e);M.rows=M.rows.filter(r=>r!==row);paintMat();el.paint()}if(mode==='val'&&!playing)prevNote();mode=null;row=null};
+    const up=()=>{if(mode==='amt'&&row&&!row.amt){const M=modOf(e);M.rows=M.rows.filter(r=>r!==row);paintMat();el.paint()}/* (v500) no note when a knob is let go: the sounding notes follow it (liveKnob in rsSet) */mode=null;row=null};
     el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.paint();return el}
   function choice(e,k,l,ch){const el=document.createElement('div');el.className='rs-ch';el.innerHTML=`<small>${l}</small><div class="opts">${ch.map(([v,lb])=>`<button data-v="${v}">${lb}</button>`).join('')}</div>`;
     const paint=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(rsGet(e,k))===b.dataset.v));
@@ -12145,7 +12169,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v499</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v500</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -16882,7 +16906,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
       if(ok&&to-now>.002&&to-now<2.5){NA.note(i,Math.round(n),0,false,to-VC.off);return}NA.note(i,Math.round(n),0,false)},
     timed:()=>!!(K.on&&VC.off!=null),
     /* (v352) a knob moved live (the keyboard's slide, a learned MIDI knob): the engine takes it now, the project follows at the next sync */
-    knob(key,v){if(!K.on||!NA.knob||!/^[espfmxw]\./.test(key))return;NA.knob(key,v)},   /* (v445) w.: BLONDA WAVE knobs */
+    knob(key,v){if(!K.on||!NA.knob||!/^[espfmxwo]\./.test(key))return;NA.knob(key,v)},   /* (v500) o.: the efter chain's knobs */   /* (v445) w.: BLONDA WAVE knobs */
     /* (v351) every note on a track off (the keyboard's all-off: nothing it started can ring on in the engine) */
     allOff(i){if(!K.on)return;for(let n=0;n<128;n++)NA.note(i,n,0,false);for(const k of [...NOTE_T.keys()])if(Math.floor(k/128)===i)NOTE_T.delete(k)},
     /* used by the app's self-test: switch on, a pad, the sequencer, read the engine's output, back as it was */
@@ -20970,7 +20994,7 @@ pattern is enough. Say what you did with the patterns.
     el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;
       if(arow){arow.amt=Math.round(Math.max(-1,Math.min(1,a0+(y0-ev.clientY)/(ev.shiftKey?700:200)))*100)/100;try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}
       const n=n0+(y0-ev.clientY)/(ev.shiftKey?800:200);const v=o.denorm(n);if(Math.abs(v-o.get())>1e-7){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}o.set(v);paint()}});
-    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(arow){const M=modOf('wave');if(!arow.amt)M.rows=M.rows.filter(r=>r!==arow);arow=null;W().save();try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}if(moved){W().save();o.after&&o.after()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(arow){const M=modOf('wave');if(!arow.amt)M.rows=M.rows.filter(r=>r!==arow);arow=null;W().save();try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}if(moved){W().save()/* (v500) no note when a knob is let go: Wave's knobs are heard on the sounding notes */}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
     el.paint=paint;return el}
 
   /* ---- the editor's values ---- */
@@ -21070,7 +21094,7 @@ pattern is enough. Say what you did with the patterns.
       let x0=0,v0=0,moved=false,lt=0;
       bar.addEventListener('pointerdown',ev=>{ev.preventDefault();const t=performance.now();if(t-lt<300){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}setP(k,id,p,+p.v);W().save();paint();lt=0;return}lt=t;bar.setPointerCapture(ev.pointerId);x0=ev.clientX;v0=cur(p,E);moved=false});
       bar.addEventListener('pointermove',ev=>{if(!bar.hasPointerCapture(ev.pointerId))return;const v=Math.max(-1,Math.min(1,v0+(ev.clientX-x0)/(bar.clientWidth/2)*(ev.shiftKey?.25:1)));if(Math.abs(v-cur(p,E))>1e-4){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}setP(k,id,p,Math.round(v*1000)/1000);paint()}});
-      const up=()=>{if(moved){W().save();preview()}moved=false};bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
+      const up=()=>{if(moved)W().save();moved=false};bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
       bar.title='drag left / right · double-tap: back to the preset';box.appendChild(r)});
     const m=document.createElement('div');m.className='wv-note';m.textContent='The preset\'s own routes. Drag a bar to change how much the source moves its target.';box.appendChild(m)}
 

@@ -71,6 +71,7 @@ function grimeVoice(id,t,v,p,out,note,len){const E=engE('grime'),c=ctx,fr=hz(not
   if(needFold){const fw=c.createWaveShaper();fw.curve=grFoldCurve(Math.max(.15,fo));fw.oversample='2x';const fd=G(1-fo*.75),fwet=G(fo*.9),fmix=G(1);
     post.connect(fd);post.connect(fw);fw.connect(fwet);fd.connect(fmix);fwet.connect(fmix);if(grC)modPush(fwet.gain,grC.map(x=>x*.45),t,end-t,end);mod(fwet.gain,'fold',.9);src=fmix}
   const f1=c.createBiquadFilter(),f2=c.createBiquadFilter();f1.type=f2.type='lowpass';f1.Q.value=.7;f2.Q.value=.5+E.res*15;src.connect(f1);f1.connect(f2);
+  {const lo={fs:[f1,f2],cc:()=>10800*E.cut,qs:[[f2,()=>.5+E.res*15]],end};liveReg(lo);delete lo.mn}   /* (v500) cutoff / reso bend a sounding note (its modulation rows are curves in the note already, so none are followed here) */
   const base=35*Math.pow(2,E.cut*9)*Math.pow(Math.max(.5,fr/110),.5),ctr=Math.min(16000,base*Math.pow(2,E.wob*2.2)),pk=Math.min(17000,ctr*Math.pow(2,E.env*5)),tau=.02+E.dec*.5;
   [f1,f2].forEach(f=>{f.frequency.setValueAtTime(pk,t);f.frequency.setTargetAtTime(ctr,t+.003,tau)});
   {const cc=MC('cut',9*1200);const gc=grC?grC.map(x=>x*1500):null;const sum=cc&&gc?cc.map((x,i)=>x+(gc[i]||0)):cc||gc;if(sum){modPush(f1.detune,sum,t,end-t,end);modPush(f2.detune,sum,t,end-t,end)}}

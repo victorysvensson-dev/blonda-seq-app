@@ -17,8 +17,9 @@ function refreshInst(){setTimeout(engOvf,30);const id=TRACKS[synT].id,e=S.inst[i
     const upd=()=>{const [n,u]=q.f(E[q.k]);el.querySelector('span').textContent=n;el.querySelector('sup').textContent=u;el.querySelector('.bar i').style.width=(E[q.k]/mx*100)+'%'};upd();
     let y0=0,v0=0;
     el.addEventListener('pointerdown',ev=>{ev.preventDefault();el.setPointerCapture(ev.pointerId);y0=ev.clientY;v0=E[q.k];el.classList.add('act')});
-    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;let v=clamp(v0+(y0-ev.clientY)/200*mx,0,mx);if(q.step)v=Math.round(v/q.step)*q.step;if(v!==E[q.k]){E[q.k]=v;upd();save()}});
-    const up=()=>{if(el.classList.contains('act')){el.classList.remove('act');synPreview()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;let v=clamp(v0+(y0-ev.clientY)/200*mx,0,mx);if(q.step)v=Math.round(v/q.step)*q.step;if(v!==E[q.k]){E[q.k]=v;upd();save();try{window.liveKnob&&liveKnob(e,q.k,v)}catch(_){globalThis.__el&&globalThis.__el(_)}}});
+    /* (v500) a knob no longer plays a note when it is let go: it is heard on the notes that sound (liveKnob, 188) */
+    const up=()=>{if(el.classList.contains('act'))el.classList.remove('act')};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
     mlReg(el,{key:'e.'+e+'.'+q.k,label:q.l.toLowerCase()+' · '+D.name.toLowerCase(),min:0,max:mx,step:q.step,paint:upd})});
   const ob=$('#engOpts');ob.innerHTML='';(D.opts||[]).forEach(o=>o.ch.forEach(([val,lab])=>{const b=document.createElement('button');b.className='eopt'+(E[o.k]===val?' on':'');b.textContent=lab;
     b.onclick=()=>{E[o.k]=val;refreshInst();save();synPreview()};ob.appendChild(b)}));ob.hidden=!(D.opts&&D.opts.length)}

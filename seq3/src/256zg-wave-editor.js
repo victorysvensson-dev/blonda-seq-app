@@ -125,7 +125,7 @@
     el.addEventListener('pointermove',ev=>{if(!el.hasPointerCapture(ev.pointerId))return;
       if(arow){arow.amt=Math.round(Math.max(-1,Math.min(1,a0+(y0-ev.clientY)/(ev.shiftKey?700:200)))*100)/100;try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}
       const n=n0+(y0-ev.clientY)/(ev.shiftKey?800:200);const v=o.denorm(n);if(Math.abs(v-o.get())>1e-7){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}o.set(v);paint()}});
-    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(arow){const M=modOf('wave');if(!arow.amt)M.rows=M.rows.filter(r=>r!==arow);arow=null;W().save();try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}if(moved){W().save();o.after&&o.after()}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(arow){const M=modOf('wave');if(!arow.amt)M.rows=M.rows.filter(r=>r!==arow);arow=null;W().save();try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}return}if(moved){W().save()/* (v500) no note when a knob is let go: Wave's knobs are heard on the sounding notes */}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
     el.paint=paint;return el}
 
   /* ---- the editor's values ---- */
@@ -225,7 +225,7 @@
       let x0=0,v0=0,moved=false,lt=0;
       bar.addEventListener('pointerdown',ev=>{ev.preventDefault();const t=performance.now();if(t-lt<300){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}setP(k,id,p,+p.v);W().save();paint();lt=0;return}lt=t;bar.setPointerCapture(ev.pointerId);x0=ev.clientX;v0=cur(p,E);moved=false});
       bar.addEventListener('pointermove',ev=>{if(!bar.hasPointerCapture(ev.pointerId))return;const v=Math.max(-1,Math.min(1,v0+(ev.clientX-x0)/(bar.clientWidth/2)*(ev.shiftKey?.25:1)));if(Math.abs(v-cur(p,E))>1e-4){if(!moved){try{pushHist()}catch(e){globalThis.__el&&globalThis.__el(e)}moved=true}setP(k,id,p,Math.round(v*1000)/1000);paint()}});
-      const up=()=>{if(moved){W().save();preview()}moved=false};bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
+      const up=()=>{if(moved)W().save();moved=false};bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
       bar.title='drag left / right · double-tap: back to the preset';box.appendChild(r)});
     const m=document.createElement('div');m.className='wv-note';m.textContent='The preset\'s own routes. Drag a bar to change how much the source moves its target.';box.appendChild(m)}
 
