@@ -7,8 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: JavaScriptCore for the PLUG test
+        run: sudo apt-get update -q && sudo apt-get install -y -q libjavascriptcoregtk-4.1-dev
       - name: Build core
         run: cmake -S Core -B Core/build -DCMAKE_BUILD_TYPE=Release && cmake --build Core/build -j4
+      - name: PLUG modules in the engine (JavaScriptCore worker, rings, notes, MIDI clock, MORPH, KNASTER)
+        run: cd Core/build && ./plugtest ../tools/fixtures/plug ../../App/Resources/default_project.json
       - name: Host / threading stress test
         run: cd Core/build && ./hosttest ../../App/Resources/default_project.json
       - name: Live-note release test (all engines)

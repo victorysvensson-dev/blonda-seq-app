@@ -11,6 +11,7 @@
 #include "glitch.hpp"
 #include "bfx.hpp"
 #include "json.hpp"
+#include "plug.hpp"
 #include <algorithm>
 #include <unordered_map>
 #include "sampler.hpp"
@@ -390,6 +391,12 @@ private:
     bool isDunk(int i) const { return i >= 0 && i < kTracks && dunkCh_[i] >= 0; }
     int dunkCh(int i) const { return dunkCh_[i]; }
     double stepDur() const { return 60.0 / P_.bpm / 4.0; }
+    // (v511) PLUG modules in the engine (plug.hpp): the Host's bus, or none (export engines)
+public:
+    void setPlug(PlugBus* p) { plug_ = p; }
+    float bpmNow() const { return P_.bpm; }
+private:
+    PlugBus* plug_ = nullptr;
 
     struct StepMark { long long f; int step; }; std::array<StepMark, 32> marks_{}; int markW_ = 0; int audible_ = -1;
     Project P_; Noise prob_; float sr_ = 48000; long long frame_ = 0; bool playing_ = false; double preroll_ = .06; TapSink* taps_ = nullptr; size_t tapAt_ = 0; long long playF0_ = 0;

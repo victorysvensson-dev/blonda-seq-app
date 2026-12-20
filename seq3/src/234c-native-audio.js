@@ -260,6 +260,13 @@
       /* (v499) the pad is listened for up to 4 s (struck again every second) instead of one fixed 0.7 s: on a slow first launch in the
          simulator the engine had not answered yet (v497: pad 0, and the start took 8.3 s, while the sequencer and meters were fine) */
       const pk0=K.st.peak||0;r.pad=0;for(let k=0;k<20;k++){if(k%5===0)live(0,60,.9,.2,0);await w(200);r.pad=Math.max(r.pad,K.st.peak||0);if(k>=3&&(r.pad>pk0+.005||r.pad>.01))break}r.padRose=r.pad>pk0+.005||r.pad>.01;
+      /* (v511) PLUG in the engine: a module (a steady quiet tone, no notes needed) runs on the app's JavaScript thread and is
+         heard from the engine; its info comes back. Slot 4, which the page leaves alone while it holds nothing. */
+      try{const N=window.BLONDA_NATIVE&&BLONDA_NATIVE.native;if(N&&N.plug){const got=[],prev=BLONDA_NATIVE.onPlug;BLONDA_NATIVE.onPlug=a=>{(a||[]).forEach(x=>{if(x.k===3)got.push(x)});if(prev)prev(a)};
+        for(let k=0;k<15&&(K.st.peak||0)>.01;k++)await w(200);const pb=K.st.peak||0;
+        N.plug('load',3,{code:"BLONDA.module({name:'selftest tone',kind:'synth',create(h){let p=0;return{process(a,b,l,r,n){for(let i=0;i<n;i++){const v=Math.sin(p)*.25;p+=2*Math.PI*440/h.sampleRate;l[i]=v;r[i]=v}}}}})"});N.plug('route',3,{from:-1,src:-1,lv:1});
+        let pk=0;for(let k=0;k<20;k++){await w(200);pk=Math.max(pk,K.st.peak||0);if(k>=4&&pk>pb+.05&&got.some(x=>x.t==='info'))break}
+        N.plug('kill',3);BLONDA_NATIVE.onPlug=prev;r.plug={info:got.some(x=>x.t==='info'&&/selftest tone/.test(x.m)),before:+pb.toFixed(3),peak:+pk.toFixed(3),err:(got.find(x=>x.t==='err')||{}).m||''};await w(400)}else r.plug='no plug bridge'}catch(e){r.plug=String(e)}
       /* (v489) wait until the engine says it plays (at most 6 s), then listen for 1.2 s: a fixed 1.8 s was too short on a slow first
          launch in the simulator (v487, v488: playing false, the meter full a moment later). playMs = how long the start took. */
       if(!playing)play();{const t0=performance.now();for(let k=0;k<30&&!K.st.playing;k++)await w(200);r.playMs=Math.round(performance.now()-t0);await w(1200)}r.play=K.st.peak||0;r.playing=!!K.st.playing;

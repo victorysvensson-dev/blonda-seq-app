@@ -70,5 +70,16 @@ NS_ASSUME_NONNULL_BEGIN
 /// The page's meters (its analysers hear nothing while the engine plays): the last n master samples (Float32, left then right,
 /// base64 in "s"), and per track / bus the peak since the last call ("tp", "bp") and the rms now ("tr", "br").
 - (NSDictionary *)meters:(NSInteger)n NS_SWIFT_NAME(meters(scope:));
+/// (v511) PLUG modules in the engine (Core/include/blonda/plug.hpp, plugjs.hpp): a stranger's JavaScript module runs on
+/// its own thread (JavaScriptCore) and its sound joins the engine's dry mix. Slot k 0..3.
+- (void)plugLoad:(NSInteger)k code:(NSString *)code NS_SWIFT_NAME(plugLoad(_:code:));
+- (void)plugKill:(NSInteger)k NS_SWIFT_NAME(plugKill(_:));
+- (void)plugParam:(NSInteger)k id:(NSString *)pid value:(double)v NS_SWIFT_NAME(plugParam(_:id:value:));
+/// notes from track (−1 none), sound in from track (−1 none), level 0..2
+- (void)plugRoute:(NSInteger)k from:(NSInteger)from src:(NSInteger)src level:(float)lv NS_SWIFT_NAME(plugRoute(_:from:src:level:));
+/// what the modules said since the last call: [{k, t: info|err|log|stat, m}]
+- (NSArray<NSDictionary *> *)plugTake;
+/// a module's MIDI out: the bytes and when (host clock, mach ticks); called on the PLUG thread
+@property (nonatomic, copy, nullable) void (^plugMidi)(NSData *bytes, uint64_t ticks);
 @end
 NS_ASSUME_NONNULL_END

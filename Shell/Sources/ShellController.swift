@@ -69,6 +69,9 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         hideInputBars()
         NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in self?.hideInputBars() }
 
+        // (v511) a PLUG module's MIDI out (its own thread): to every output, at the time its block is heard
+        let midiRef = midi
+        NativeAudio.shared().plugMidi = { d, ticks in midiRef.sendAll(bytes: [UInt8](d), ticks: ticks) }
         midi.onPorts = { [weak self] ins, outs in
             let enc = { (p: [MIDIBridge.Port]) in p.map { ["id": $0.id, "name": $0.name, "man": $0.man] } }
             self?.call("__blonda.midiPorts", ["ins": enc(ins), "outs": enc(outs)])
@@ -239,6 +242,16 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         switch t {
         case "midi-open":
             midi.open(selfTest: selfTest)
+        case "plug":   // (v511) PLUG modules in the engine: load / kill / param / route
+            let na = NativeAudio.shared(), k = (b["k"] as? NSNumber)?.intValue ?? -1
+            guard k >= 0 && k < 4 else { return }
+            switch b["op"] as? String ?? "" {
+            case "load": if let c = b["code"] as? String { na.plugLoad(k, code: c) }
+            case "kill": na.plugKill(k)
+            case "param": if let id = b["id"] as? String { na.plugParam(k, id: id, value: (b["v"] as? NSNumber)?.doubleValue ?? 0) }
+            case "route": na.plugRoute(k, from: (b["from"] as? NSNumber)?.intValue ?? -1, src: (b["src"] as? NSNumber)?.intValue ?? -1, level: (b["lv"] as? NSNumber)?.floatValue ?? 0.8)
+            default: break
+            }
         case "midi-out":
             guard let id = b["id"] as? String, let d = b["d"] as? [NSNumber] else { return }
             midi.send(id: id, bytes: d.map { UInt8(truncatingIfNeeded: $0.intValue) },
@@ -415,6 +428,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         na.resumeIfNeeded()   // stopped by iOS while on: build it again
         let f = { (x: Double) -> Double in x.isFinite ? x : -1 }   // NaN / infinity can't be sent as JSON
         call("__blonda.nativeState", ["on": na.running, "playing": na.playing, "step": na.currentStep, "load": f(na.load), "peak": f(na.peak), "sr": f(na.sampleRate), "restarts": na.restarts, "et": na.engineTime, "want": na.takeWants()])
+        let pm = na.plugTake()   // (v511) what the PLUG modules said (info, errors, logs, load)
+        if !pm.isEmpty { call("__blonda.plugMsg", pm) }
     }
 
     /// Calls a function in the page with JSON arguments.

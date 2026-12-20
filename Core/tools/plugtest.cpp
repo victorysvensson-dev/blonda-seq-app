@@ -1,0 +1,186 @@
+// (v511) PLUG modules in the engine: the bus (plug.hpp) and the JavaScript worker (plugjs.hpp) with real modules.
+// Run from Core/: plugtest [dir with BLONDA-MORPH.js and KNASTER_Sync.js] [project.json] (CI: tools/fixtures/plug).
+//  1. a synth module plays a live note L frames later (L = the bus's delay), and stops after the note off
+//  2. an effect module gets a track's sound and changes it; level 0 silences it
+//  3. bad modules: a syntax error, a throw in create / process, NaN and loud output, a module poking at the world
+//  4. MIDI out: a clock 0xF8 is one byte; KNASTER Sync sends 24 clocks a beat while the engine plays, stamped in order
+//  5. the whole engine: Seq3 plays the default project, a module takes a track's notes; nothing breaks the engine's sound
+#include "blonda/plugjs.hpp"
+#include "blonda/seq3.hpp"
+#include "blonda/host.hpp"
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <thread>
+#include <chrono>
+
+using namespace blonda;
+static bool ok = true;
+static void expect(bool c, const char* what) { std::printf("%s  %s\n", c ? "ok  " : "FAIL", what); ok &= c; }
+static std::string readFile(const std::string& p) { std::ifstream f(p); std::stringstream s; s << f.rdbuf(); return s.str(); }
+
+static const char* kSynth = R"JS(BLONDA.module({name:'test synth',kind:'synth',params:[{id:'g',name:'gain',min:0,max:1,def:.5}],
+create(h){let f=0,on=false,p=0,g=.5;return{noteOn(n,v){f=440*Math.pow(2,(n-69)/12);on=true},noteOff(){on=false},param(id,v){if(id==='g')g=v},
+process(iL,iR,oL,oR,n){for(let i=0;i<n;i++){const s=on?Math.sin(p)*g:0;p+=2*Math.PI*f/h.sampleRate;oL[i]=s;oR[i]=s}}}}}))JS";
+static const char* kGainFx = R"JS(BLONDA.module({name:'half',kind:'fx',create(){return{process(iL,iR,oL,oR,n){for(let i=0;i<n;i++){oL[i]=iL[i]*.5;oR[i]=-iR[i]*.5}}}}}))JS";
+
+struct Rig {   // the audio thread, by hand: blocks of 128 in callbacks of `cb` frames
+    PlugBus bus; PlugRunner run{bus}; long long f = 0; int cb = 512;
+    std::vector<float> outL, outR;
+    std::function<void(int, float&, float&)> track[24];   // a track's sound at a frame (for taps)
+    void callback(bool playing = false, float bpm = 120, int step = 0) {
+        const long long f0 = f;
+        for (int b = 0; b < cb; b += kPlugBlock) {
+            bus.blockStart(f);
+            for (int t = 0; t < 24; ++t) if (track[t] && bus.tapping(t)) for (int x = 0; x < kPlugBlock; ++x) { float l, r; track[t]((int)(f + x), l, r); bus.tap(t, x, l, r); }
+            float L[kPlugBlock] = {}, R[kPlugBlock] = {}; bus.exchange(kPlugBlock, L, R);
+            outL.insert(outL.end(), L, L + kPlugBlock); outR.insert(outR.end(), R, R + kPlugBlock); f += kPlugBlock;
+        }
+        bus.clock(f0, (double)f0 / bus.sr);
+        bus.callbackEnd(f0, cb, playing, bpm, step);
+        run.settle(200);   // the worker keeps up (on a device it runs alongside)
+    }
+    std::vector<std::string> logs;
+    bool waitInfo(int k, std::string* info, std::vector<std::string>* errs = nullptr) {
+        for (int i = 0; i < 400; ++i) { PlugRunner::Msg m; while (run.take(m)) { if (m.k != k) continue; if (m.type == "log") logs.push_back(m.text); if (m.type == "info") { if (info) *info = m.text; return true; } if (m.type == "err" && errs) errs->push_back(m.text); }
+            callback(); }
+        return false;
+    }
+    void drain(int k, std::vector<std::string>& errs, std::vector<std::string>* logs = nullptr) { PlugRunner::Msg m; while (run.take(m)) if (m.k == k) { if (m.type == "err") errs.push_back(m.text); if (m.type == "log" && logs) logs->push_back(m.text); } }
+};
+
+static double rmsDb(const std::vector<float>& v, size_t a, size_t b) { double q = 0; size_t n = 0; for (size_t i = a; i < b && i < v.size(); ++i, ++n) q += (double)v[i] * v[i]; return n ? 10 * std::log10(q / n + 1e-20) : -200; }
+static long long onset(const std::vector<float>& v, size_t from, float th = 1e-3f) { for (size_t i = from; i < v.size(); ++i) if (std::fabs(v[i]) > th) return (long long)i; return -1; }
+
+int main(int argc, char** argv) {
+    const std::string dir = argc > 1 ? argv[1] : "";
+    {   // 1. synth, live note
+        Rig r; std::string info; r.run.load(0, kSynth); r.run.route(0, 7, -1, 1.f);
+        expect(r.waitInfo(0, &info) && info.find("\"name\":\"test synth\"") != std::string::npos && info.find("\"id\":\"g\"") != std::string::npos, "synth: info with its name and knob");
+        for (int i = 0; i < 8; ++i) r.callback();
+        const int L = r.bus.latency(); const long long at = r.f + 300;
+        r.bus.live(at, 7, 69, .9f, true); const size_t mark = r.outL.size(); const long long fMark = r.f;
+        for (int i = 0; i < 40; ++i) r.callback();
+        const long long on = onset(r.outL, mark); const long long heard = on < 0 ? -1 : fMark + (on - (long long)mark);
+        std::printf("      delay L = %d frames (%.1f ms); note at %lld, heard at %lld (late by %lld)\n", L, 1000.0 * L / r.bus.sr, at, heard, heard - at);
+        expect(heard >= at + L - kPlugBlock && heard <= at + L + kPlugBlock, "synth: the note is heard L frames late (within one block)");
+        expect(rmsDb(r.outL, r.outL.size() - 4000, r.outL.size()) > -12, "synth: it sounds while held (-6 dB sine)");
+        r.run.param(0, "g", 0.1); for (int i = 0; i < 20; ++i) r.callback();
+        expect(rmsDb(r.outL, r.outL.size() - 4000, r.outL.size()) < -20, "synth: a knob from the page reaches it (gain .1)");
+        r.bus.live(r.f, 7, 69, 0, false); for (int i = 0; i < 20; ++i) r.callback();
+        expect(rmsDb(r.outL, r.outL.size() - 4000, r.outL.size()) < -150, "synth: silent after the note off");
+        r.bus.live(r.f, 5, 69, .9f, true); for (int i = 0; i < 20; ++i) r.callback();
+        expect(rmsDb(r.outL, r.outL.size() - 4000, r.outL.size()) < -150, "synth: a note on another track does not reach it");
+    }
+    {   // 2. effect on a track's sound
+        Rig r; r.track[3] = [](int f, float& l, float& rr) { l = .4f * std::sin(f * .05f); rr = l; };
+        r.run.load(1, kGainFx); r.run.route(1, -1, 3, 1.f); std::string info; expect(r.waitInfo(1, &info), "fx: loads");
+        for (int i = 0; i < 20; ++i) r.callback();
+        const size_t n = r.outL.size(); double pk = 0, neg = 0; for (size_t i = n - 2000; i < n; ++i) { pk = std::max(pk, (double)std::fabs(r.outL[i])); neg += r.outL[i] * r.outR[i]; }
+        expect(std::fabs(pk - .2) < .01 && neg < 0, "fx: gets the track's sound (0.4 → 0.2, right inverted)");
+        r.run.route(1, -1, 3, 0.f); for (int i = 0; i < 30; ++i) r.callback();
+        expect(rmsDb(r.outL, r.outL.size() - 2000, r.outL.size()) < -80, "fx: level 0 is silent");
+        r.run.route(1, -1, -1, 1.f); for (int i = 0; i < 30; ++i) r.callback();
+        expect(rmsDb(r.outL, r.outL.size() - 2000, r.outL.size()) < -150, "fx: sound in none: nothing comes in");
+    }
+    {   // 3. bad modules
+        struct Bad { const char* code; const char* what; bool wantErr; };
+        const Bad bad[] = {
+            {"BLONDA.module({name:'x', create(){ return { process( }}})", "syntax error: reported", true},
+            {"var x = 1;", "no BLONDA.module: reported", true},
+            {"BLONDA.module({name:'t',create(){throw new Error('boom')}})", "throw in create: reported", true},
+            {"BLONDA.module({name:'t',create(){return{process(){throw new Error('pow')}}}})", "throw in process: reported, silent", true},
+            {"BLONDA.module({name:'t',create(){return{process(a,b,l,r,n){for(let i=0;i<n;i++){l[i]=i%2?NaN:9;r[i]=-9}}}}})", "NaN and loud: clamped", false},
+        };
+        for (const Bad& b : bad) {
+            Rig r; r.run.load(2, b.code); r.run.route(2, -1, -1, 1.f); std::vector<std::string> errs; std::string info;
+            const bool got = r.waitInfo(2, &info, &errs); for (int i = 0; i < 20; ++i) r.callback(); r.drain(2, errs);
+            double mx = 0; bool fin = true; for (size_t i = r.outL.size() - 2000; i < r.outL.size(); ++i) { mx = std::max(mx, (double)std::fabs(r.outL[i])); fin &= std::isfinite(r.outL[i]); }
+            char w[160]; std::snprintf(w, sizeof w, "bad: %s%s%s", b.what, errs.empty() ? "" : " · ", errs.empty() ? "" : errs[0].substr(0, 60).c_str());
+            expect(got && fin && mx <= 1.0001 && (!b.wantErr || !errs.empty()), w);
+        }
+        {   // the world from inside a module
+            Rig r; r.run.load(0, "BLONDA.module({name:'spy',create(h){h.log([typeof window,typeof document,typeof fetch,typeof XMLHttpRequest,typeof localStorage,typeof WebSocket,typeof importScripts,typeof webkit,typeof navigator].join(','));return{}}})");
+            std::string info; r.waitInfo(0, &info); std::vector<std::string> e, logs = r.logs; for (int i = 0; i < 5; ++i) r.callback(); r.drain(0, e, &logs);
+            const std::string want = "undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined";
+            expect(!logs.empty() && logs[0] == want, ("sandbox: no page, network or storage (" + (logs.empty() ? std::string("no log") : logs[0]) + ")").c_str());
+        }
+    }
+    {   // 4. MIDI out: one byte clocks, stamped in order
+        Rig r; std::vector<std::vector<unsigned char>> got; std::vector<double> ts;
+        r.run.midiOut = [&](const unsigned char* d, int n, double t) { got.emplace_back(d, d + n); ts.push_back(t); };
+        r.run.load(0, "BLONDA.module({name:'m',kind:'midi',create(h){let k=0;return{process(a,b,l,r,n){if(k++%10===0){h.midiOut(0xF8,0,0);h.midiOut(0x90,60,100);h.midiOut(0xC0,5,0)}}}}})");
+        std::string info; r.waitInfo(0, &info); for (int i = 0; i < 10; ++i) r.callback();
+        bool lens = !got.empty(); for (auto& m : got) { if (m[0] == 0xF8) lens &= m.size() == 1; if (m[0] == 0x90) lens &= m.size() == 3; if (m[0] == 0xC0) lens &= m.size() == 2; }
+        bool order = true; for (size_t i = 1; i < ts.size(); ++i) order &= ts[i] >= ts[i - 1];
+        expect(lens && order, "midi out: right lengths (clock 1, note 3, program 2), stamps in order");
+        if (!dir.empty()) {
+            const std::string kn = readFile(dir + "/KNASTER_Sync.js");
+            Rig q; std::vector<double> clk; int starts = 0, stops = 0;
+            q.run.midiOut = [&](const unsigned char* d, int n, double t) { if (n == 1 && d[0] == 0xF8) clk.push_back(t); if (n == 1 && d[0] == 0xFA) ++starts; if (n == 1 && d[0] == 0xFC) ++stops; };
+            q.run.load(0, kn); std::string inf; expect(q.waitInfo(0, &inf) && inf.find("KNASTER") != std::string::npos, "KNASTER Sync: loads");
+            q.run.param(0, "sync", 1); for (int i = 0; i < 10; ++i) q.callback();
+            const size_t c0 = clk.size(); const int secs = 4;
+            for (int i = 0; i < secs * 48000 / q.cb; ++i) q.callback(true, 120, (int)(i * q.cb / 6000.0) % 64);
+            const size_t during = clk.size() - c0;
+            for (int i = 0; i < 100; ++i) q.callback(false, 120, 0);
+            double jit = 0; for (size_t i = c0 + 2; i < clk.size(); ++i) jit = std::max(jit, std::fabs((clk[i] - clk[i - 1]) - .5 / 24));
+            std::printf("      KNASTER: %zu clocks in %d s at 120 BPM (want ~%d), %d start, %d stop, largest gap error %.2f ms\n", during, secs, secs * 2 * 24, starts, stops, jit * 1000);
+            expect(std::abs((int)during - secs * 48) <= 3 && starts == 1 && stops == 1, "KNASTER Sync: 24 clocks a beat, one start, one stop");
+            expect(jit < .003, "KNASTER Sync: clock stamps even (within 3 ms, one block)");
+        }
+    }
+    if (!dir.empty()) {   // MORPH on a track's sound
+        Rig r; r.track[2] = [](int f, float& l, float& rr) { uint32_t s = (uint32_t)f * 1664525u + 1013904223u; l = ((s >> 9) / 8388608.f - 1.f) * .3f; rr = l; };   // noise
+        r.run.load(0, readFile(dir + "/BLONDA-MORPH.js")); r.run.route(0, -1, 2, 1.f); std::string info;
+        expect(r.waitInfo(0, &info) && info.find("MORPH") != std::string::npos && info.find("\"id\":\"output\"") != std::string::npos, "MORPH: loads with its 24 knobs");
+        for (int i = 0; i < 200; ++i) r.callback(true, 120, i % 64);
+        // a lowpass on noise: the highest band falls well below the input's
+        const size_t n = r.outL.size(); double hiO = 0, hiI = 0; float pi = 0, po = 0;
+        for (size_t i = n - 48000; i < n; ++i) { float in, x; r.track[2]((int)i, in, x); hiI += (in - pi) * (in - pi); pi = in; hiO += (r.outL[i] - po) * (r.outL[i] - po); po = r.outL[i]; }
+        std::printf("      MORPH: high band in %.1f dB, out %.1f dB\n", 10 * std::log10(hiI), 10 * std::log10(hiO + 1e-20));
+        expect(10 * std::log10(hiO + 1e-20) < 10 * std::log10(hiI) - 6, "MORPH: filters the track (highs down > 6 dB)");
+        PlugRunner::Msg m; std::string stat; while (r.run.take(m)) if (m.type == "stat") stat = m.text;
+        std::printf("      MORPH stat %s\n", stat.c_str());
+    }
+    {   // 5. the whole engine
+        std::ifstream f(argc > 2 ? argv[2] : "../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
+        Project p; std::string err; if (!p.loadJSON(ss.str(), &err)) { std::puts(err.c_str()); return 2; }
+        auto renderSong = [&](bool withPlug, int* notes) {
+            auto sp = std::make_unique<Seq3>(); Seq3& s = *sp; s.prepare(48000); s.load(p);
+            PlugBus bus; PlugRunner run(bus); bus.sr = 48000; if (withPlug) s.setPlug(&bus);
+            int cnt = 0;
+            const std::string counter = "BLONDA.module({name:'count',create(h){return{noteOn(n,v){h.log('on '+n)},process(a,b,l,r,n){}}}})";
+            if (withPlug) { run.load(0, counter); run.route(0, 0, -1, 1.f); }
+            std::vector<float> L(48000 * 4), R(48000 * 4); s.play();
+            for (int i = 0; i < (int)L.size(); i += 512) {
+                const long long f0 = s.frame(); s.render(&L[i], &R[i], 512);
+                bus.clock(f0, f0 / 48000.0); bus.callbackEnd(f0, 512, s.playing(), s.bpmNow(), s.currentStep()); if (withPlug) run.settle(100);
+                PlugRunner::Msg m; while (run.take(m)) if (m.type == "log") ++cnt;
+            }
+            if (notes) *notes = cnt; return rmsDb(L, 48000, L.size());
+        };
+        int notes = 0; const double a = renderSong(false, nullptr), b = renderSong(true, &notes);
+        std::printf("      engine: %.2f dB without, %.2f dB with a module (it got %d notes from track 0 in 3 s)\n", a, b, notes);
+        expect(std::fabs(a - b) < .01 && notes > 4, "engine: plays as before with a module beside it, which gets the track's notes");
+    }
+    {   // 6. through the Host (as the app): a live key on a track reaches the module, the engine swap keeps the bus
+        const std::string pj = readFile(argc > 2 ? argv[2] : "../App/Resources/default_project.json");
+        auto h = std::make_unique<Host>(); std::string err; h->load(pj, &err);
+        PlugRunner run(h->plugBus());
+        run.load(1, "BLONDA.module({name:'keys',create(h){return{noteOn(n,v){h.log('on '+n)},noteOff(n){h.log('off '+n)},process(){}}}})"); run.route(1, 7, -1, 1.f);
+        std::vector<float> L(512), R(512); std::vector<std::string> logs; PlugRunner::Msg m;
+        auto cb = [&](int n) { for (int i = 0; i < n; ++i) { h->render(L.data(), R.data(), 512); run.settle(100); while (run.take(m)) if (m.type == "log") logs.push_back(m.text); } };
+        cb(20); h->noteOn(7, 64, .8f); cb(10); h->noteOff(7, 64); cb(10);
+        h->update(pj, &err); cb(10); h->noteOn(7, 65, .8f); cb(10);
+        std::string all; for (auto& x : logs) all += x + ";";
+        std::printf("      host: %s\n", all.c_str());
+        expect(all.find("on 64;off 64;") != std::string::npos && all.find("on 65;") != std::string::npos, "host: live keys reach the module, also after a project update");
+    }
+    std::puts(ok ? "ALL OK" : "SOME FAILED");
+    return ok ? 0 : 1;
+}

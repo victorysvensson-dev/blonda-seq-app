@@ -608,7 +608,7 @@ public:
         while (toAudio_.pop(c) || midi_.pop(c)) {
             Seq3* e = engine_;
             switch (c.type) {
-                case Swap: { Cmd r; r.type = Swap; r.engine = engine_; engine_ = c.engine; if (r.engine) retire_.push(r); break; }
+                case Swap: { Cmd r; r.type = Swap; r.engine = engine_; engine_ = c.engine; if (engine_) engine_->setPlug(plugBus_.get()); if (r.engine) { r.engine->setPlug(nullptr); retire_.push(r); } break; }
                 case Play: if (e) e->play(); break;
                 case PlayAt:
                     if (c.a && c.b == 2) {   // first step on an engine frame: run-up .06 s if there is time, else shorter
@@ -633,10 +633,10 @@ public:
                 case SetRoll: if (e) e->swapRoll(c.a, c.b, *c.roll); { Cmd r; r.type = SetRoll; r.roll = c.roll; retire_.push(r); } break;
                 case Pattern: if (e) e->setPattern(c.a); break;
                 case Mute: if (e) e->setMute(c.a, c.b != 0); break;
-                case NoteOn: if (e) e->liveNote(c.a, c.b, c.f, true); break;
-                case NoteOff: if (e) e->liveNote(c.a, c.b, 0, false); break;
+                case NoteOn: if (e) { e->liveNote(c.a, c.b, c.f, true); plugBus_->live(e->frame(), c.a, c.b, c.f, true); } break;
+                case NoteOff: if (e) { e->liveNote(c.a, c.b, 0, false); plugBus_->live(e->frame(), c.a, c.b, 0, false); } break;
                 case Knob: if (e && e->motSet(c.key, c.f)) e->applyParams(); break;
-                case NoteAt: if (e) e->liveNoteAt(c.a, c.b, c.c ? c.f : 0, c.c != 0, (long long)c.d); break;
+                case NoteAt: if (e) { e->liveNoteAt(c.a, c.b, c.c ? c.f : 0, c.c != 0, (long long)c.d); plugBus_->live(std::max((long long)c.d, e->frame()), c.a, c.b, c.c ? c.f : 0, c.c != 0); } break;
                 case Param: if (e) e->setParam(c.a, c.b, c.c, c.f); break;
                 case Solo: if (e) e->setSoloOn(c.a, c.b != 0); break;
                 case BusFlag: if (e) { if (c.b) e->setBusSolo(c.a, c.c != 0); else e->setBusMute(c.a, c.c != 0); } break;
@@ -673,7 +673,8 @@ public:
                 case EngOpt: if (e) e->setEngOpt(c.a, c.b, c.c, (int)c.f); break;
             }
         }
-        if (!engine_) { std::memset(L, 0, sizeof(float) * frames); std::memset(R, 0, sizeof(float) * frames); step_.store(-1); playing_.store(false); return; }
+        plugBus_->sr = sampleRate;
+        if (!engine_) { std::memset(L, 0, sizeof(float) * frames); std::memset(R, 0, sizeof(float) * frames); step_.store(-1); playing_.store(false); plugBus_->callbackEnd(0, frames, false, 120.f, -1); return; }
         blockFrame_.store(engine_->frame(), std::memory_order_relaxed);
         if (startIn_ >= 0 && startIn_ < frames) {   // the start falls in this block: the part before, play, the rest
             const int k = (int)startIn_; startIn_ = -1;
@@ -705,7 +706,10 @@ public:
             scopeW_.store(w, std::memory_order_release);
         }
         audioPat_.store(engine_->pattern(), std::memory_order_relaxed); chainIdx_.store(engine_->chainIndex(), std::memory_order_relaxed);
+        plugBus_->callbackEnd(blockFrame_.load(std::memory_order_relaxed), frames, engine_->playing(), engine_->bpmNow(), engine_->currentStep());   // (v511) PLUG: transport, and this callback's input frames to the worker
     }
+    // (v511) PLUG modules (plug.hpp): the bus the worker thread (PlugRunner) and the engine share
+    PlugBus& plugBus() { return *plugBus_; }
 
 private:
     float scopeL_[kScope] = {}, scopeR_[kScope] = {};
@@ -786,6 +790,7 @@ private:
         return any;
     }
     Seq3* engine_ = nullptr;   // touched only by the audio thread (and shutdown)
+    std::unique_ptr<PlugBus> plugBus_ = std::make_unique<PlugBus>();
     StxWant want_;             // instrument notes the audio thread asked for (read by takeWants)
     int insGen_ = 0;           // bumps with every instrument note added (rebinds the Starter's state)
     int lpGen_ = 0;            // (v380) bumps with every stretched loop copy (lpst:k) replaced, so the loop is bound again

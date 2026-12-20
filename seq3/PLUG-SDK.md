@@ -43,12 +43,18 @@ BLONDA.module({
 - Notes arrive at the block they should sound in (2.7 ms steps). Chords: you get the notes the steps hold.
 - Maximum file size 400 kB.
 
-## Where it sounds (v1)
+## Where it sounds
 
-- The module's sound goes straight to the output with the slot's level — beside the master: not through the master's
-  effects, not in the meters, not in an exported file.
-- In the app the song itself plays in the C++ engine; a track's sound cannot be sent into a module there. "Sound in"
-  can be the device's audio input (mic / line) everywhere, and a track's sound in the browser version.
+- **In the SEQ.3 app** (from v511) the module runs in the app's own engine: JavaScriptCore on a separate thread, its
+  sound added to the mix before the master, so it goes through the master's effects and shows in the meters. It is heard
+  about 25 ms late (a fixed delay that keeps the audio thread safe); notes and MIDI out keep their timing within that.
+  "Notes from" a track takes the sequencer's notes and the keys; "sound in" can be any track. Not yet: the device's
+  audio input as sound in, and a module in an exported file.
+- **In the browser version** the module runs as an AudioWorklet and its sound goes straight to the output with the
+  slot's level, beside the master (not through its effects, not in the meters). "Sound in" can be a track or the
+  device's audio input.
+- The module sees the same things in both: no page, no network, no storage — only `host` and the numbers it is given.
+- MIDI out goes to every MIDI output, with the right number of bytes for its status (a clock `0xF8` is one byte).
 - A module that proves good can be ported into the app's engine as a built-in module (C++): `process` is written so
   that this is a straight translation.
 

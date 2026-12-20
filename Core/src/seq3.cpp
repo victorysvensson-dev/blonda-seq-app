@@ -1009,7 +1009,7 @@ void Seq3::pump(double t) {
 
 // ---------------------------------------------------------------- sequencer (port of schedule())
 void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide) {
-    if (!liveCall_) outPush({f, 0, i, note, vel, (float)(stepDur() * (ls > 0 ? ls : 1))});
+    if (!liveCall_) { outPush({f, 0, i, note, vel, (float)(stepDur() * (ls > 0 ? ls : 1))}); if (plug_) plug_->note(f, i, isMelT(i) ? (int)std::lround(note + P_.params[i].tune) : 36 + i, vel, (float)std::max(.03, stepDur() * (ls > 0 ? ls : 1) * .9)); }   // (v511) and to a PLUG module that takes this track's notes (as the browser's 256zw: a drum track is note 36 + its number, off at 90 % of the length)
     if (i == T_KICK && !isMuted(i)) stm_.kick((double)f / sr_, nowT_);   // web 207: the kick ducks Stämmor
     if (isDrumT(i)) {   // drums are built at schedule time (like the web), so a later closed hat can choke a scheduled open hat
         if (i == T_KICK && isMuted(i)) return;
@@ -1301,6 +1301,7 @@ void Seq3::render(float* L, float* R, int frames) {
     while (frames > 0) {
         const int n = std::min(frames, 128);
         const long long b0 = frame_;
+        if (plug_) plug_->blockStart(b0);   // (v511) PLUG: which slots run, what they tap (before the notes of this block)
         schedule(b0); liveDue(b0 + n); dispatch(b0, n); knobRun(b0 + n);
         while (arrR_ < arrW_ && arrQ_[arrR_ & 7].f < b0 + n) {   // a new section's mutes, on its first bar
             const int idx = arrQ_[arrR_++ & 7].idx; if (idx >= 0 && idx < (int)P_.arr.size()) arrMute_ = P_.arr[idx].m; applyParams(); }
@@ -1340,6 +1341,7 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int i = 0; i < kTracks; ++i) {
             if (!trkOn(i)) continue;   // a track not in use is silent (web trkOn): no strip work
             Strip& s = strips_[i]; float* cl = chL_[i].data(); float* cr = chR_[i].data();
+            const bool pt = plug_ && plug_->tapping(i);
             const bool stereoSrc = (isMelT(i) && (P_.inst[melK(i)] == "pluck" || P_.inst[melK(i)] == "super" || P_.inst[melK(i)] == "strak" || P_.inst[melK(i)] == "bris" || P_.inst[melK(i)] == "bris6" || P_.inst[melK(i)] == "wave" || stxOn_[melK(i)] || (msxOn_[melK(i)] && (P_.msx[melK(i)].stereo || P_.mods[11].xOn)))) || (isDrumT(i) && (dsmp_[i] || sampleTail_[i] || isDunk(i) || dunkAud_[i] > b0));
             if (!stereoSrc) for (int x = 0; x < n; ++x) cr[x] = cl[x];
             const float kn = 1.f / std::tanh(s.driveK);
@@ -1370,6 +1372,7 @@ void Seq3::render(float* L, float* R, int frames) {
                 dInL_[x] += l * se; dInR_[x] += r * se; rInL_[x] += l * ss; rInR_[x] += r * ss;
                 panStereo(l, r, pan);   // Chrome's per-track compressor always outputs stereo, so every panner sees two channels
                 if (taps_) { taps_->trk[i][0][tapAt_ + x] = l; taps_->trk[i][1][tapAt_ + x] = r; }   // export: the track after its fader and pan
+                if (pt) plug_->tap(i, x, l, r);   // (v511) PLUG: this track as a module's sound in
                 { const float a = std::max(std::fabs(l), std::fabs(r)); if (a > trkPk_[i]) trkPk_[i] = a; trkAcc_[i] += .5f * (l * l + r * r); }   // meters
                 if (gxKeep_ && P_.gxEx[i]) { BusRt& K = kb_[isMelT(i) ? 1 : 0]; K.L[x] += l; K.R[x] += r; }   // web: the strip's output into the bus copy
                 if (isMelT(i) && stxOn_[melK(i)]) { if (stx_[melK(i)].routeP()) { stxPL_[x] += l; stxPR_[x] += r; } else { stxDL_[x] += l; stxDR_[x] += r; } continue; }   // into the Starter's shared chain
@@ -1419,6 +1422,7 @@ void Seq3::render(float* L, float* R, int frames) {
             busL_[x] = bus_[0].L[x] + bus_[3].L[x] * dor + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[3].R[x] * dor + bus_[2].R[x] * dl + bus_[1].R[x] * d;
             if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
         for (int x = 0; x < n; ++x) { busL_[x] += audL_[x]; busR_[x] += audR_[x]; }   // the library preview (web A.dry) and DUNK auditions past the tracks
+        if (plug_) plug_->exchange(n, busL_.data(), busR_.data());   // (v511) PLUG modules into the dry mix (master, meters), L frames late
         std::memcpy(tmpL_.data(), busL_.data(), sizeof(float) * n); std::memcpy(tmpR_.data(), busR_.data(), sizeof(float) * n);
         stm_.process(busL_.data(), busR_.data(), n, (double)b0 / sr_);   // Stämmor: its own bus into the dry mix (web mkBus(A.dry))
         measureAdd(tmpL_.data(), tmpR_.data(), busL_.data(), busR_.data(), n, stmPo_, stmMo_);   // meters: Stämmor's bus

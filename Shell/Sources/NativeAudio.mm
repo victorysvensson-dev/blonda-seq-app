@@ -8,6 +8,7 @@
 #include <cmath>
 #include "blonda/host.hpp"
 #include "blonda/exporter.hpp"
+#include "blonda/plugjs.hpp"
 
 @implementation NativeAudio {
     std::shared_ptr<blonda::Host> _host;
@@ -18,6 +19,7 @@
     NSInteger _restarts;
     double _lastFix;
     std::shared_ptr<std::atomic<double>> _load, _peak;
+    std::unique_ptr<blonda::PlugRunner> _plug;   // (v511) made when the first module comes
 }
 
 + (instancetype)shared { static NativeAudio *a; static dispatch_once_t once; dispatch_once(&once, ^{ a = [NativeAudio new]; }); return a; }
@@ -47,6 +49,8 @@
         float *L = (float *)out->mBuffers[0].mData;
         float *R = out->mNumberBuffers > 1 ? (float *)out->mBuffers[1].mData : L;
         host->render(L, R, (int)frames);
+        if (ts && (ts->mFlags & kAudioTimeStampHostTimeValid)) host->plugBus().clock(host->blockFrame(), (double)ts->mHostTime * tb.numer / tb.denom / 1e9);   // (v511) PLUG: when this block is heard
+        else host->plugBus().clock(host->blockFrame(), (double)mach_absolute_time() * tb.numer / tb.denom / 1e9);
         float pk = 0; for (AVAudioFrameCount i = 0; i < frames; ++i) { pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i]))); }
         peak->store(std::max((double)pk, peak->load(std::memory_order_relaxed) * .97), std::memory_order_relaxed);   // held, falls slowly; read by the UI
         const double used = (double)(mach_absolute_time() - t0) * tb.numer / tb.denom / 1e9, avail = frames / sr;
@@ -119,6 +123,32 @@
 - (BOOL)playing { return _host->isPlaying(); }
 - (NSInteger)currentStep { return _host->currentStep(); }
 - (double)load { return _load->load(std::memory_order_relaxed); }
+
+// ---- (v511) PLUG modules ----
+- (blonda::PlugRunner *)plug {
+    if (!_plug) {
+        _plug = std::make_unique<blonda::PlugRunner>(_host->plugBus());
+        __weak NativeAudio *weakSelf = self;
+        static mach_timebase_info_data_t tb; if (!tb.denom) mach_timebase_info(&tb);
+        _plug->midiOut = [weakSelf](const unsigned char *d, int n, double hostSec) {
+            NativeAudio *me = weakSelf; void (^f)(NSData *, uint64_t) = me.plugMidi; if (!f || n <= 0) return;
+            const double nowSec = (double)mach_absolute_time() * tb.numer / tb.denom / 1e9;
+            const uint64_t ticks = hostSec > nowSec ? (uint64_t)(hostSec * 1e9 * tb.denom / tb.numer) : 0;   // late: now
+            f([NSData dataWithBytes:d length:(NSUInteger)n], ticks);
+        };
+    }
+    return _plug.get();
+}
+- (void)plugLoad:(NSInteger)k code:(NSString *)code { _host->plugBus().sr = _host->sampleRate; [self plug]->load((int)k, std::string(code.UTF8String ?: "")); }
+- (void)plugKill:(NSInteger)k { if (_plug) _plug->kill((int)k); }
+- (void)plugParam:(NSInteger)k id:(NSString *)pid value:(double)v { if (_plug) _plug->param((int)k, std::string(pid.UTF8String ?: ""), v); }
+- (void)plugRoute:(NSInteger)k from:(NSInteger)from src:(NSInteger)src level:(float)lv { [self plug]->route((int)k, (int)from, (int)src, lv); }
+- (NSArray<NSDictionary *> *)plugTake {
+    NSMutableArray *a = [NSMutableArray array]; if (!_plug) return a;
+    blonda::PlugRunner::Msg m;
+    while (a.count < 100 && _plug->take(m)) [a addObject:@{@"k": @(m.k), @"t": [NSString stringWithUTF8String:m.type.c_str()] ?: @"", @"m": [NSString stringWithUTF8String:m.text.c_str()] ?: @""}];
+    return a;
+}
 - (void)exportJSON:(NSString *)json plan:(NSArray<NSDictionary *> *)plan secs:(double)secs song:(BOOL)song tail:(BOOL)tail
           progress:(void (^)(double))progress done:(void (^)(NSData * _Nullable, NSString * _Nullable))done {
     if (_export) _export->cancel = true;

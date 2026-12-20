@@ -1,0 +1,166 @@
+// BLONDA PLUG in the app's engine (v511): where the C++ engine and the PLUG modules meet.
+//
+// Victory chose "köra modulerna i appens motor": a PLUG module (a stranger's JavaScript, seq3/PLUG-SDK.md) is heard with
+// everything else, in the meters, through the master, and its MIDI out has exact timing. JavaScript cannot run in the
+// audio thread (it allocates, collects garbage, may be slow), so a module runs on its own worker thread (plugjs.hpp,
+// JavaScriptCore) and meets the engine here, in lock-free rings:
+//
+//   audio thread (Seq3::render, 128-frame blocks)            worker thread (PlugRunner)
+//   - a track's sound (after its fader and pan) or zeros  →  in ring    → module.process(inL, inR, outL, outR, 128)
+//   - its notes (the sequencer's, live keys), transport   →  event queue → noteOn / noteOff / transport, before the block
+//   - out ring × level, added to the dry mix before the    ←  out ring   ← the module's output (clamped ±1, NaN → 0)
+//     master (so: master fx, meters, scope)
+//
+// The out ring starts with L frames of silence, so a module is heard a constant L frames late (L = twice the largest audio
+// callback + 256, at least 512: about 11–25 ms). Notes reach it on their own frame (in 128-frame steps, as in the browser).
+// If the worker falls behind the engine plays silence for that slot (counted: "under"); a backlog larger than needed is
+// skipped so the delay stays L. Nothing here allocates, locks or throws on the audio side.
+//
+// Connections: Host owns one PlugBus and gives the running Seq3 a pointer (also after a project swap); the export's offline
+// engines have none (a module is not in an exported file yet). The page decides what a slot takes (from, src, level) and
+// sends it through NativeAudio; the slots' code and knobs are the page's (S.plug), unchanged.
+#pragma once
+#include <atomic>
+#include <cstdint>
+#include <cstring>
+#include <algorithm>
+#include <cmath>
+
+namespace blonda {
+
+constexpr int kPlugSlots = 4;
+constexpr int kPlugBlock = 128;
+
+struct PlugEv { long long f = 0; int type = 0; int a = 0, b = 0; float v = 0; };   // type: 0 on (a note, v vel), 1 off (a note), 2 transport (a playing, b step, v bpm), 3 all off
+
+template <int N> struct PlugQ {   // single producer / single consumer
+    PlugEv buf[N]; std::atomic<int> w{0}, r{0};
+    bool push(const PlugEv& e) { const int i = w.load(std::memory_order_relaxed), n = (i + 1) % N; if (n == r.load(std::memory_order_acquire)) return false; buf[i] = e; w.store(n, std::memory_order_release); return true; }
+    bool pop(PlugEv& e) { const int i = r.load(std::memory_order_relaxed); if (i == w.load(std::memory_order_acquire)) return false; e = buf[i]; r.store((i + 1) % N, std::memory_order_release); return true; }
+    void clear() { r.store(w.load(std::memory_order_acquire), std::memory_order_release); }
+};
+
+// stereo frames, one writer and one reader; positions count frames since the slot started (never wrap in practice)
+template <int N> struct PlugRing {
+    static_assert((N & (N - 1)) == 0, "power of two");
+    float L[N], R[N]; std::atomic<uint64_t> w{0}, r{0};
+    uint64_t avail() const { return w.load(std::memory_order_acquire) - r.load(std::memory_order_acquire); }
+    uint64_t space() const { return N - avail(); }
+    void reset() { w.store(0, std::memory_order_relaxed); r.store(0, std::memory_order_relaxed); }
+};
+
+struct PlugSlot {
+    static constexpr int kRing = 16384;   // .34 s at 48 kHz
+    // set by the page (UI thread) – read once a block by the audio thread
+    std::atomic<int> from{-1}, src{-1};    // notes from track (0..23 / -1), sound in from track (0..23 / -1)
+    std::atomic<float> level{.8f};
+    // the worker's switch: the audio thread only touches the rings while `on`; it answers with `run`
+    std::atomic<bool> on{false}, run{false};
+    std::atomic<long long> startF{0};      // engine frame of ring position 0 (written by the audio thread when it starts)
+    std::atomic<unsigned> under{0}, skip{0}, lost{0};
+    PlugRing<kRing> in, out;
+    PlugQ<1024> ev;
+    // audio thread only
+    bool live = false; uint64_t pend = 0; float lv = .8f; int srcB = -1, fromB = -1;
+    float tapL[kPlugBlock] = {}, tapR[kPlugBlock] = {};
+};
+
+struct PlugBus {
+    PlugSlot slot[kPlugSlots];
+    std::atomic<int> maxCb{0};             // the largest audio callback seen (frames)
+    std::atomic<long long> clockF{0};      // engine frame of the latest callback's first sample …
+    std::atomic<double> clockT{0};         // … and when it is heard (host clock, seconds)
+    std::atomic<unsigned> callbacks{0};
+    float sr = 48000.f;
+    std::atomic<bool> any{false};          // some slot is on (one relaxed read a block when nothing runs)
+    bool wasPlaying = false; long long lastT = -1;
+
+    // ---------------- audio thread ----------------
+    // once per Seq3 block, before the strips: which tracks are tapped
+    bool tapping(int track) const { for (const auto& s : slot) if (s.live && s.srcB == track) return true; return false; }
+    void tap(int track, int x, float l, float r) { for (auto& s : slot) if (s.live && s.srcB == track) { s.tapL[x] = l; s.tapR[x] = r; } }
+    void blockStart(long long b0) {
+        if (!any.load(std::memory_order_relaxed)) { for (auto& s : slot) if (s.live) stopSlot(s); return; }
+        for (auto& s : slot) {
+            const bool on = s.on.load(std::memory_order_acquire);
+            if (!on) { if (s.live) stopSlot(s); continue; }
+            if (!s.live) { s.live = true; s.pend = 0; s.lv = s.level.load(std::memory_order_relaxed); s.startF.store(b0, std::memory_order_relaxed); s.run.store(true, std::memory_order_release); }
+            s.srcB = s.src.load(std::memory_order_relaxed); s.fromB = s.from.load(std::memory_order_relaxed);
+        }
+    }
+    // after the dry mix is summed: the taps into the in rings, the out rings into the mix
+    void exchange(int n, float* addL, float* addR) {
+        if (n > kPlugBlock) n = kPlugBlock;
+        const int L = latency();
+        for (auto& s : slot) {
+            if (!s.live) continue;
+            if (s.in.space() >= s.pend + (uint64_t)n) {
+                const uint64_t w = s.in.w.load(std::memory_order_relaxed) + s.pend;
+                for (int x = 0; x < n; ++x) { const uint64_t i = (w + x) & (PlugSlot::kRing - 1); s.in.L[i] = s.tapL[x]; s.in.R[i] = s.tapR[x]; }
+                s.pend += n;
+            } else s.lost.fetch_add(1, std::memory_order_relaxed);
+            std::memset(s.tapL, 0, sizeof(float) * n); std::memset(s.tapR, 0, sizeof(float) * n);
+            uint64_t a = s.out.avail();
+            const uint64_t keep = (uint64_t)L + 2 * (uint64_t)std::max(kPlugBlock, maxCb.load(std::memory_order_relaxed)) + 512;
+            if (a > keep) { const uint64_t d = a - (uint64_t)L; s.out.r.store(s.out.r.load(std::memory_order_relaxed) + d, std::memory_order_release); a -= d; s.skip.fetch_add(1, std::memory_order_relaxed); }
+            const float target = s.level.load(std::memory_order_relaxed);
+            if (a >= (uint64_t)n) {
+                const uint64_t r = s.out.r.load(std::memory_order_relaxed);
+                for (int x = 0; x < n; ++x) { s.lv += (target - s.lv) * .002f; const uint64_t i = (r + x) & (PlugSlot::kRing - 1); addL[x] += s.out.L[i] * s.lv; addR[x] += s.out.R[i] * s.lv; }
+                s.out.r.store(r + n, std::memory_order_release);
+            } else s.under.fetch_add(1, std::memory_order_relaxed);
+        }
+    }
+    // the sequencer played a note on a track (frame f, length in seconds)
+    void note(long long f, int track, int note, float vel, float len) {
+        if (note < 0 || note > 127) return;
+        for (auto& s : slot) if (s.live && s.fromB == track) {
+            push(s, {f, 0, note, 0, vel});
+            push(s, {f + std::max(1LL, (long long)std::llround(len * sr)), 1, note, 0, 0});
+        }
+    }
+    // a live note (pads, keys): on at f, off when let go
+    void live(long long f, int track, int note, float vel, bool on) {
+        if (note < 0 || note > 127) return;
+        for (auto& s : slot) if (s.live && s.from.load(std::memory_order_relaxed) == track) push(s, {f, on && vel > 0 ? 0 : 1, note, 0, vel});
+    }
+    // after the whole callback: transport now and then, then the new input frames become the worker's
+    void callbackEnd(long long f0, int frames, bool playing, float bpm, int step) {
+        if (frames > maxCb.load(std::memory_order_relaxed)) maxCb.store(frames, std::memory_order_relaxed);
+        if (any.load(std::memory_order_relaxed)) {
+            const long long gap = (long long)(sr * .25f);
+            const bool due = playing != wasPlaying || lastT < 0 || f0 - lastT >= gap;
+            if (due) { lastT = f0; for (auto& s : slot) if (s.live) { push(s, {f0, 2, playing ? 1 : 0, std::max(0, step), bpm}); if (wasPlaying && !playing) push(s, {f0, 3, 0, 0, 0}); } }
+            wasPlaying = playing;
+            for (auto& s : slot) if (s.live && s.pend) { s.in.w.store(s.in.w.load(std::memory_order_relaxed) + s.pend, std::memory_order_release); s.pend = 0; }
+        }
+        callbacks.fetch_add(1, std::memory_order_release);
+    }
+    void clock(long long f0, double hostSec) { clockF.store(f0, std::memory_order_relaxed); clockT.store(hostSec, std::memory_order_release); }
+
+    // ---------------- both ----------------
+    int latency() const { const int cb = maxCb.load(std::memory_order_relaxed); return std::min(4096, std::max(512, 2 * cb + 256)); }
+
+    // ---------------- worker thread ----------------
+    // switch a slot off and wait until the audio thread has let go of it (it answers on its next block); returns false if
+    // no audio thread answers within the time (then the engine is not running and nobody touches the rings anyway)
+    template <class Sleep> void halt(int k, Sleep sleep) {
+        PlugSlot& s = slot[k]; s.on.store(false, std::memory_order_release);
+        for (int i = 0; i < 200 && s.run.load(std::memory_order_acquire); ++i) sleep();
+        s.run.store(false, std::memory_order_release);
+        refreshAny();
+    }
+    // (after halt) empty rings, the delay as silence, then on
+    void begin(int k) {
+        PlugSlot& s = slot[k]; s.in.reset(); s.out.reset(); s.ev.clear(); s.under = 0; s.skip = 0; s.lost = 0;
+        const int L = latency(); for (int i = 0; i < L; ++i) { s.out.L[i] = 0; s.out.R[i] = 0; } s.out.w.store((uint64_t)L, std::memory_order_release);
+        s.on.store(true, std::memory_order_release); refreshAny();
+    }
+    void refreshAny() { bool a = false; for (auto& s : slot) a = a || s.on.load(std::memory_order_relaxed); any.store(a, std::memory_order_relaxed); }
+
+private:
+    void push(PlugSlot& s, const PlugEv& e) { if (!s.ev.push(e)) s.lost.fetch_add(1, std::memory_order_relaxed); }
+    void stopSlot(PlugSlot& s) { s.live = false; s.pend = 0; s.run.store(false, std::memory_order_release); }
+};
+
+}  // namespace blonda

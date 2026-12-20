@@ -68,6 +68,7 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
 /* ---- native audio: the C++ engine in the app plays the project the page sends (the page stays the editor) ---- */
 {const subs=new Set();let st={on:false};
  N.nativeState=s=>{st=Object.assign({},st,s);subs.forEach(f=>{try{f(st)}catch(e){}})};
+ N.plugMsg=a=>{try{N.onPlug&&N.onPlug(a||[])}catch(e){}};   /* (v511) PLUG modules in the engine: what they said */
  N.native={get state(){return st},sub(f){subs.add(f);f(st);return()=>subs.delete(f)},
    on(json){post({t:'native',op:'on',json})},off(){post({t:'native',op:'off'})},
    project(json){post({t:'native',op:'project',json})},play(on,delay,pre,at){const m={t:'native',op:'play',on:!!on,delay:+delay||0,pre:pre==null?.06:+pre};if(at!=null)m.at=+at;post(m)},
@@ -78,6 +79,7 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
    dunkAud(c,i,v,tu,dl){post({t:'native',op:'dunkaud',c:c|0,i:i|0,v:v>0?+v:.9,tu:+tu||0,dl:dl>0?+dl:0})},
    preview(id,rate,g,off,dur){post({t:'native',op:'preview',id:String(id||''),rate:+rate||1,g:+g||0,off:+off||0,dur:dur>0?+dur:-1})},
    perform(on,f,fx){post({t:'native',op:'perform',on:!!on,f:+f||0,fx:+fx||0})},
+   plug(op,k,o){post(Object.assign({t:'plug',op:String(op),k:k|0},o||{}))},
    repeat(m,i){post({t:'native',op:'repeat',m:m|0,i:i|0})},
    glitch(src,mods,sl,p,gs,cb){post({t:'native',op:'glitch',src:src|0,mods:mods|0,sl:+sl||0,p:+p||0,gs:+gs||0,cb:cb|0})},
    sample(id,l,r){post({t:'native',op:'sample',id:String(id),l,r})}}}

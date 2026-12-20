@@ -36,6 +36,7 @@ final class MIDIBridge {
     private var ownIDs = Set<MIDIUniqueID>()
 
     private var destinations: [String: MIDIEndpointRef] = [:]   // main thread
+    private var allDest: [MIDIEndpointRef] = []                // (v511) the same, for PLUG modules' MIDI out (any thread, under lock)
     private var connected: [MIDIUniqueID: MIDIEndpointRef] = [:] // main thread
 
     // id strings for incoming messages, looked up on CoreMIDI's thread by index (refCon = index + 1)
@@ -159,15 +160,31 @@ final class MIDIBridge {
         }
         for u in connected.keys where !seen.contains(u) { connected[u] = nil }
         destinations.removeAll()
+        var ownDest: [MIDIEndpointRef] = []
         for i in 0..<MIDIGetNumberOfDestinations() {
             let e = MIDIGetDestination(i)
             let u = Self.uid(e)
             if ownIDs.contains(u) { continue }
             let id = "d\(u)"
             destinations[id] = e
+            ownDest.append(e)
             outs.append(Port(id: id, name: Self.name(e), man: Self.str(e, kMIDIPropertyManufacturer)))
         }
+        lock.lock(); allDest = ownDest; lock.unlock()
         onPorts?(ins, outs)
+    }
+
+    /// (v511) A PLUG module's MIDI out (the worker thread): to every output the page lists – the app's virtual source and
+    /// every destination – at a time on the host clock (mach ticks; 0 = now), as the browser version sends to all outputs.
+    func sendAll(bytes: [UInt8], ticks: UInt64) {
+        guard started else { return }
+        let words = Self.words(bytes)
+        guard !words.isEmpty else { return }
+        lock.lock(); let ds = allDest; lock.unlock()
+        withEventList(words, ticks) { list in
+            MIDIReceivedEventList(vSrc, list)
+            for d in ds { MIDISendEventList(outPort, d, list) }
+        }
     }
 
     /// Sends bytes from the page. delayMs > 0 = that much later (the page's own scheduling, e.g. clock and notes).

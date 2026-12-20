@@ -25,10 +25,13 @@ targets:
         buildPhase: resources
       - path: ../Core/src          # the C++ sound engine (native audio); always optimised, also in Debug builds
         compilerFlags: ["-O3"]
+      - path: ../Core/plug         # (v511) PLUG modules: the JavaScript worker (JavaScriptCore), only in this app
+        compilerFlags: ["-O3"]
     dependencies:
       - sdk: WebKit.framework
       - sdk: CoreMIDI.framework
       - sdk: AVFoundation.framework
+      - sdk: JavaScriptCore.framework
       - framework: Vendor/LinkKit/LinkKit.xcframework
         embed: false
     info:
@@ -63,7 +66,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: se.blonda.seq3
         PRODUCT_NAME: SEQ3
         MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "510"
+        CURRENT_PROJECT_VERSION: "511"
         TARGETED_DEVICE_FAMILY: "1,2,6"   # 6 = Mac (optimised for Mac: 1 point = 1 pixel, the page looks as in a browser)
         SUPPORTS_MACCATALYST: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
