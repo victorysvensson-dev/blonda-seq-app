@@ -309,6 +309,7 @@
 256zu-preset-ear.js
 256zv-synth-screen-polish.js
 256zw-plug-host.js
+256zx-live-key-show.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-mixer-ssl-strips.js

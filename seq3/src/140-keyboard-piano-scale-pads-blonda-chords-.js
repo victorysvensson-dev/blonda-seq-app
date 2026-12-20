@@ -52,7 +52,7 @@
   let single=false;
   function on(n,v,dt){initAudio();ctx.resume();if(n<24||n>96)return;const ex=vc.get(n);if(ex){ex.c++;return}const t=ctx.currentTime+.004+(dt||0);
     /* (v347) STX_LIVE: Simple and the sampler hold the note as long as the key and release it on let go (SIMPLE.release in off) */
-    window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,60/* (v502) a held key sounds as long as it is held (up to a minute); it used to be 24 steps, so the note stopped by itself after about three seconds */)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t)}
+    window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,60/* (v502) a held key sounds as long as it is held (up to a minute); it used to be 24 steps, so the note stopped by itself after about three seconds */)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t);(window.__liveHeld=window.__liveHeld||{})[o.i]=(window.__liveHeld[o.i]||0)+1}
   function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const id=TRACKS[i].id,e=S.inst[id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));
     /* (v383) a key let go takes the engine's own release knob (before, a fixed .12 s: the release knobs did nothing on the keyboard or
        MIDI). The fade here is rel/3; the engines release with r/4 (analog, fm, super) or aR/3 (SH-101, Minimoog). */
@@ -67,7 +67,8 @@
       if(e==='acid')return adsrT(engE('acid').aR??.07)*.75;if(e==='grime')return adsrT(engE('grime').aR??.14)*.75;
       if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
     return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
-  function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
+  function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);{const H=window.__liveHeld||{};H[o.i]=Math.max(0,(H[o.i]||0)-1)}   /* (v514) 256zx: which track is played live */
+    mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
     o.ng.gain.cancelAndHoldAtTime(at);o.ng.gain.setValueAtTime(o.ng.gain.value||1,at);o.ng.gain.setTargetAtTime(0,at,rel/3);setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(rel*4+.4+(at-now))*1000);recOff(n)}
   function blip(n,v,t,lenS){const o=voiceStart(n,v,t,lenS);if(o&&o.nat!=null){if(NATIVE.timed&&NATIVE.timed())NATIVE.note(o.i,o.nat,0,false,t+lenS);else setTimeout(()=>NATIVE.note(o.i,o.nat,0,false),Math.max(30,(t+lenS-ctx.currentTime)*1000))}const end=t+lenS,rel=relTime(o.i);o.ng.gain.setValueAtTime(1,end);o.ng.gain.setTargetAtTime(0,end,rel/3);
     setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(end-ctx.currentTime+rel*4+.4)*1000);if(recording&&playing)recNote(o.i,n,v,t,1);
@@ -122,7 +123,7 @@
   function learnMidi(n){if(!learn)return false;learn.notes.add(n);paintLearn();return true}
   function paintLearn(){keyEls.forEach((d,n)=>d.classList.toggle('ct',!!learn&&learn.notes.has(n)));const l=$('#kcLearnTxt');if(l)l.textContent=learn.notes.size?nameOf([...learn.notes])+' · '+[...learn.notes].sort((a,b)=>a-b).map(x=>nm(x).toLowerCase()).join(' '):'tryck toner'}
   /* ---------------- drawing ---------------- */
-  let keyEls=new Map();
+  let keyEls=new Map(),vStart=0;   /* vStart (v514): where a wide piano starts */
   function pcDots(notes,root){const set=new Set(notes.map(n=>((n%12)+12)%12));let h='<span class="pc">';for(let p=0;p<12;p++)h+=`<i class="${set.has(p)?(p===root?'on rt':'on'):''}"></i>`;return h+'</span>'}
   function layout(){if(!open)return;const i=kTrack(),col=trkCol(i),w=keysEl.clientWidth,k=K(),C=k.ch,sc=!!k.scale,chOn=!!C.on&&!learn;kb.classList.toggle('sc',sc&&!(chOn&&(C.mode==='palett'||C.mode==='egen')));kb.style.setProperty('--kc',col);kb.classList.toggle('own-edit',!!editOwn&&chOn&&C.mode==='egen');
     keysEl.innerHTML='';keyEls=new Map();keysEl.style.height='';const base=12*(oct()+1);
@@ -163,10 +164,17 @@
       let start=EXT.findIndex(x=>x>=base);start=Math.max(0,Math.min(start,EXT.length-cnt));const list=EXT.slice(start,start+cnt);
       list.forEach((n,j)=>{const z=zone(j,list.length),lab=z==='c'?nameOf(diatonic(n).notes):(isRoot(n)?nm(n):NN[n%12]);
         const d=mk('kk'+(isRoot(n)?' rt':'')+(z==='c'?' cz':''),j*(kw+gap),kw,`<span class="dm">${'<i></i>'.repeat(9)}</span><span>${lab}</span>`,{k:z,n});keyEls.set(n,d)})}
-    else{const whites=Math.max(7,Math.min(36,Math.floor(w/(w<520?40:46)))),kw=w/whites,WH=[0,2,4,5,7,9,11];let n=base,x=0,wc=0;const all=[];
+    /* (v514) a wide piano keeps its place when the octave changes (z / x, the arrows): the computer keys play an octave and a half
+       from base, and the strip moves only when that range would leave it; the keys the computer keys reach are marked (ck). It
+       used to start at base every time, so after a change the same keys lit up, only relabelled (Victory: "byter oktav så spelar
+       den fortfarande bara på samma noter visuellt"). Chord modes keep starting at base (their zones are by position). */
+    else{const whites=Math.max(7,Math.min(36,Math.floor(w/(w<520?40:46)))),kw=w/whites,WH=[0,2,4,5,7,9,11];
+      let n=base;if(!chOn){const span=Math.floor(whites/7)*12,hi=base+17;
+        if(!(vStart>=12&&vStart<=base&&hi<=vStart+span)){const oc=Math.floor(whites/7);vStart=Math.max(12,base-12*Math.max(0,Math.floor((oc-2)/2)))}n=vStart}
+      let x=0,wc=0;const all=[];
       while(wc<whites){const pc=n%12;if(WH.includes(pc)){all.push({n,x,white:true});x+=kw;wc++}else all.push({n,x,white:false});n++}
       const total=all.length;all.forEach((o,j)=>{const z=zone(j,total),lab=z==='c'?`<span class="cl">${nameOf(diatonic(o.n).notes)}</span>`:(o.n%12===0?`<span>${nm(o.n)}</span>`:'');
-        const cls='kk'+(o.white?'':' bk')+(isRoot(o.n)?' rt':'')+(z==='c'?' cz':'');
+        const cls='kk'+(o.white?'':' bk')+(isRoot(o.n)?' rt':'')+(z==='c'?' cz':'')+(!chOn&&o.n>=base&&o.n<base+18?' ck':'');
         const d=o.white?mk(cls,o.x+1,kw-2,(isRoot(o.n)?'<i class="sd"></i>':'')+lab,{k:z,n:o.n}):mk(cls,o.x-kw*.31,kw*.62,(isRoot(o.n)?'<i class="sd"></i>':'')+lab,{k:z,n:o.n});keyEls.set(o.n,d)})}
     return finish();
     function finish(){document.documentElement.style.setProperty('--kbb',Math.max(0,innerHeight-kb.getBoundingClientRect().top)+'px');vc.forEach((_,n)=>mark(n,true));if(learn)paintLearn();$('#kbOct').textContent='C'+oct();

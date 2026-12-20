@@ -56,6 +56,10 @@
 .plg-d u{display:block;height:2px;background:rgba(232,230,220,.14);margin-top:4px;text-decoration:none}.plg-d u s{display:block;height:100%;background:#ECEAE3}.plg-d.act u s{background:#F2C318}
 .plg-e{margin-top:8px;color:#F2A08A;line-height:1.5;word-break:break-word}
 .plg-st{display:block;margin-top:8px;opacity:.45;letter-spacing:.04em}
+.plg-paste{position:fixed;inset:0;z-index:9000;background:rgba(10,10,11,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.plg-paste>div{width:min(720px,100%);background:#1B1C1E;box-shadow:inset 0 0 0 1px #34363A;padding:16px;display:flex;flex-direction:column;gap:10px;font:500 11px var(--f-mono,ui-monospace,monospace);color:#ECEAE3}
+.plg-paste textarea{height:min(50vh,360px);resize:vertical;background:#121314;color:#ECEAE3;border:0;box-shadow:inset 0 0 0 1px #2E3032;padding:10px;font:400 11px/1.5 var(--f-mono,ui-monospace,monospace);outline:none}
+.plg-paste span{display:flex;gap:8px;justify-content:flex-end}.plg-paste button{height:30px;padding:0 14px;border:0;background:#2A2B2E;color:#ECEAE3;font:inherit;cursor:pointer}.plg-paste button[data-ok]{background:#ECEAE3;color:#141516}
 .plg-sd{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 0 0 10px;background:#2A2B2E;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
 .plg-sd b{font:500 10px var(--f-mono,ui-monospace,monospace)}.plg-sd small{opacity:.6;min-width:30px}.plg-sd.act small{color:#F2C318;opacity:1}
 .plg .plg-sd button{box-shadow:none;height:26px;padding:0 8px;opacity:.55}.plg .plg-sd button:hover{opacity:1}
@@ -177,6 +181,11 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
      .txt) and hands the file back as if picked here; in a browser it is the ordinary picker. It sits in the page while open
      (a detached input may never report the choice in WebKit). */
   const pickF=k=>{const i=document.createElement('input');i.type='file';i.dataset.pick='code';i.hidden=true;document.body.appendChild(i);setTimeout(()=>{try{i.remove()}catch(e){}},600000);i.onchange=()=>{const f=i.files&&i.files[0];try{i.remove()}catch(e){}if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
+  /* (v514) paste: the module's code straight in (a text box; works where a file cannot be chosen or a link is not at hand) */
+  const pasteF=k=>{const o=document.createElement('div');o.className='plg-paste';o.innerHTML='<div><b>paste the module\'s code</b><textarea spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="BLONDA.module({ … })"></textarea><span><button type="button" data-x>cancel</button><button type="button" data-ok>load</button></span></div>';
+    const ta=o.querySelector('textarea'),close=()=>o.remove();o.querySelector('[data-x]').onclick=close;o.addEventListener('pointerdown',e=>{if(e.target===o)close()});
+    o.querySelector('[data-ok]').onclick=()=>{const t=ta.value;close();load(k,t,'pasted')};document.body.appendChild(o);setTimeout(()=>ta.focus(),30);
+    if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{if(t&&/BLONDA\.module\s*\(/.test(t)&&!ta.value)ta.value=t}).catch(()=>{})};
   const pickU=(k,b)=>{const go=u=>{u=String(u||'').trim();if(!u)return;if(!/^https:\/\//i.test(u)){toast('plug · the link must start with https://');return}toast('plug · fetching…');fetch(u,{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('the link answered '+r.status);return r.text()}).then(t=>load(k,t,u)).catch(e=>toast('plug · could not fetch: '+(e&&e.message||e)))};
     if(window.pickAsk)pickAsk(b,'Link to the module (https://…)','',go);else go(prompt('Link to the module (https://…)'))};
   const dial=(k,p)=>{const s=P()[k],el=document.createElement('div');el.className='plg-d';el.innerHTML='<small></small><b></b><u><s></s></u>';el.querySelector('small').textContent=p.name;
@@ -190,6 +199,7 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
       const h=document.createElement('div');h.className='plg-h';h.innerHTML='<i></i><b></b><small></small>';h.querySelector('b').textContent=s?(s.name||'module'):'slot '+(k+1)+' · empty';h.querySelector('small').textContent=s&&r&&r.info?[r.info.kind,r.info.version&&'v'+r.info.version,r.info.author].filter(Boolean).join(' · '):'';
       const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=e=>f(e.currentTarget);return b};
       h.appendChild(btn('file',()=>pickF(k)));h.appendChild(btn('link',b=>pickU(k,b)));
+      if(!s)h.appendChild(btn('paste',()=>pasteF(k)));
       if(!s)h.appendChild(btn('example',b=>{const N=['example synth','example filter (effect)'];if(window.pickShow)pickShow(b,N,-1,i=>load(k,i?EX.fx:EX.synth,'example'));else load(k,EX.synth,'example')}));
       else h.appendChild(btn('remove',()=>{kill(k);P()[k]=null;try{save()}catch(e){}paint()}));
       d.appendChild(h);

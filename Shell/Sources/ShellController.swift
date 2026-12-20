@@ -616,14 +616,14 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     /// What the page's file input takes: sounds, and/or .json (BLONDA SAMPLER instruments, BLONDA SYNTHS presets),
     /// or (v510) a PLUG module's code (.js / .mjs / .txt), one file, no folders.
     private var importJson = false, importAudio = true, importCode = false
-    static let codeExt: Set<String> = ["js", "mjs", "txt", "text"]
+    static let codeExt: Set<String> = ["*"]   // (v514) any file: the page reads it and refuses what is not a module (a .js saved oddly – no extension, .js.txt, .download – could not be chosen)
 
     private func pickAudio(id: Int, multi: Bool, json: Bool = false, audio: Bool = true, code: Bool = false) {
         if let old = importPicker { old.dismiss(animated: false); finishPick([]) }
         importId = id
         importCode = code
         importJson = json && !code; importAudio = !code && (audio || !json)
-        var types: [UTType] = code ? [.javaScript, .sourceCode, .plainText, .text] : [.folder]
+        var types: [UTType] = code ? [.javaScript, .sourceCode, .plainText, .text, .data, .item] : [.folder]
         if importAudio { types.insert(.audio, at: 0) }
         if importJson { types.insert(.json, at: 0) }
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
@@ -652,9 +652,9 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         var out: [[String: Any]] = []
         func add(_ src: URL) {
-            guard out.count < 500, ext.contains(src.pathExtension.lowercased()) else { return }
-            let n = out.count
-            let dst = dir.appendingPathComponent("\(n).\(src.pathExtension.lowercased())")
+            guard out.count < 500, ext.contains("*") || ext.contains(src.pathExtension.lowercased()) else { return }
+            let n = out.count, e = src.pathExtension.lowercased()
+            let dst = dir.appendingPathComponent(e.isEmpty ? "\(n).txt" : "\(n).\(e)")
             do { try fm.copyItem(at: src, to: dst) } catch { return }
             let size = (try? fm.attributesOfItem(atPath: dst.path)[.size] as? NSNumber)?.intValue ?? 0
             out.append(["u": "__import/\(id)/\(dst.lastPathComponent)", "name": src.lastPathComponent,
