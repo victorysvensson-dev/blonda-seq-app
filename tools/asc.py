@@ -85,10 +85,10 @@ if sys.argv[1] == "builds":   # the latest SEQ.3 builds: processing state and Te
     s, apps = api("GET", "/v1/apps?filter[bundleId]=" + BUNDLE)
     if not apps.get("data"): sys.exit("no app record for " + BUNDLE)
     app = apps["data"][0]["id"]; print("app", app)
-    s, j = api("GET", f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=8&include=buildBetaDetail&fields[builds]=version,processingState,uploadedDate,expired,usesNonExemptEncryption,buildBetaDetail")
+    s, j = api("GET", f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=8&include=buildBetaDetail&fields[builds]=version,processingState,uploadedDate,expired,usesNonExemptEncryption,buildBetaDetail,minOsVersion,computedMinMacOsVersion,lsMinimumSystemVersion,buildAudienceType")
     det = {d["id"]: d["attributes"] for d in j.get("included", []) if d["type"] == "buildBetaDetails"}
     for b in j.get("data", []):
         a = b["attributes"]; bd = b.get("relationships", {}).get("buildBetaDetail", {}).get("data"); d = det.get(bd["id"], {}) if bd else {}
-        print(a.get("version"), a.get("processingState"), a.get("uploadedDate"), "encryption:", a.get("usesNonExemptEncryption"), "internal:", d.get("internalBuildState"), "external:", d.get("externalBuildState"))
+        print(a.get("version"), a.get("processingState"), a.get("uploadedDate"), "encryption:", a.get("usesNonExemptEncryption"), "internal:", d.get("internalBuildState"), "external:", d.get("externalBuildState"), "minOS:", a.get("minOsVersion"), "mac (iPad app on Apple silicon) from:", a.get("computedMinMacOsVersion"), "audience:", a.get("buildAudienceType"))
     s, g = api("GET", f"/v1/apps/{app}/betaGroups?fields[betaGroups]=name,isInternalGroup,hasAccessToAllBuilds")
     print("groups", json.dumps([x["attributes"] for x in g.get("data", [])]))
