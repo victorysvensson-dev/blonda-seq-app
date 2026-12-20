@@ -8,11 +8,13 @@ as an audio module: a synth, an effect or a MIDI tool. This page is all you (or 
 ```js
 BLONDA.module({
   name: 'My synth',          // shown on the slot (max 40 characters)
-  kind: 'synth',             // 'synth' | 'fx' | 'midi' — a label only
+  kind: 'synth',             // 'synth' | 'fx' | 'midi' — picks the slot's icon and its live picture (level or MIDI pulses)
   version: '1',
   author: 'you',
   params: [                  // up to 24 knobs; the host draws them
     { id: 'cut', name: 'cutoff', min: 0, max: 1, def: 0.5, unit: '' },
+    { id: 'mode', name: 'mode', min: 0, max: 2, def: 0, options: ['soft', 'hard', 'fold'] },  // (v515) names: tap the knob to pick
+    { id: 'semi', name: 'semitones', min: -12, max: 12, def: 0, step: 1 },                  // (v515) step: the knob snaps
   ],
   create(host) {             // called once; return the module's functions (all optional)
     // host.sampleRate            — 48000 in the app

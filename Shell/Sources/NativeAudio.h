@@ -79,6 +79,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)plugRoute:(NSInteger)k from:(NSInteger)from level:(float)lv insert:(BOOL)ins sends:(NSArray<NSNumber *> *)sends NS_SWIFT_NAME(plugRoute(_:from:level:insert:sends:));
 /// what the modules said since the last call: [{k, t: info|err|log|stat, m}]
 - (NSArray<NSDictionary *> *)plugTake;
+/// (v515) each slot's peak since the last call (0..1+) and its MIDI message count: [[peak, midi] × 4]
+- (NSArray<NSArray<NSNumber *> *> *)plugActivity;
 /// a module's MIDI out: the bytes and when (host clock, mach ticks); called on the PLUG thread
 @property (nonatomic, copy, nullable) void (^plugMidi)(NSData *bytes, uint64_t ticks);
 /// (v513) the PLUG slots for the next export: [{k, code, from, lv, ins, sends:[24], vals:{id: v}}] (taken by exportJSON)

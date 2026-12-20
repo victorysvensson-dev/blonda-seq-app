@@ -429,6 +429,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         na.resumeIfNeeded()   // stopped by iOS while on: build it again
         let f = { (x: Double) -> Double in x.isFinite ? x : -1 }   // NaN / infinity can't be sent as JSON
         call("__blonda.nativeState", ["on": na.running, "playing": na.playing, "step": na.currentStep, "load": f(na.load), "peak": f(na.peak), "sr": f(na.sampleRate), "restarts": na.restarts, "et": na.engineTime, "want": na.takeWants()])
+        call("__blonda.plugAct", na.plugActivity())   // (v515) the PLUG card's picture: level and MIDI per slot, 4× a second
         let pm = na.plugTake()   // (v511) what the PLUG modules said (info, errors, logs, load)
         if !pm.isEmpty { call("__blonda.plugMsg", pm) }
     }
@@ -626,7 +627,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         var types: [UTType] = code ? [.javaScript, .sourceCode, .plainText, .text, .data, .item] : [.folder]
         if importAudio { types.insert(.audio, at: 0) }
         if importJson { types.insert(.json, at: 0) }
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
+        // (v515) a module file is opened as a copy: iOS downloads it first (a file only in iCloud could not be copied before)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: code)
         picker.allowsMultipleSelection = multi && !code
         picker.shouldShowFileExtensions = true
         picker.delegate = self
@@ -641,7 +643,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         let ext = importCode ? Self.codeExt : (importAudio ? Self.audioExt : []).union(importJson ? ["json"] : [])
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let files = Self.collectAudio(urls, into: BundleScheme.importRoot.appendingPathComponent("\(id)", isDirectory: true), id: id, ext: ext)
-            DispatchQueue.main.async { self?.call("__blonda.picked", ["id": id, "files": files]) }
+            DispatchQueue.main.async { self?.call("__blonda.picked", ["id": id, "files": files, "failed": files.isEmpty ? urls.count : 0]) }
         }
     }
 

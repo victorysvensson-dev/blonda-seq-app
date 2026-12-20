@@ -68,7 +68,8 @@ N.midiBatch=arr=>{for(const [id,b,ms] of arr){const p=ins.get(id);if(p)p._fire(b
 /* ---- native audio: the C++ engine in the app plays the project the page sends (the page stays the editor) ---- */
 {const subs=new Set();let st={on:false};
  N.nativeState=s=>{st=Object.assign({},st,s);subs.forEach(f=>{try{f(st)}catch(e){}})};
- N.plugMsg=a=>{try{N.onPlug&&N.onPlug(a||[])}catch(e){}};   /* (v511) PLUG modules in the engine: what they said */
+ N.plugMsg=a=>{try{N.onPlug&&N.onPlug(a||[])}catch(e){}};
+ N.plugAct=a=>{try{N.onPlugAct&&N.onPlugAct(a||[])}catch(e){}};   /* (v515) level and MIDI per slot */   /* (v511) PLUG modules in the engine: what they said */
  N.native={get state(){return st},sub(f){subs.add(f);f(st);return()=>subs.delete(f)},
    on(json){post({t:'native',op:'on',json})},off(){post({t:'native',op:'off'})},
    project(json){post({t:'native',op:'project',json})},play(on,delay,pre,at){const m={t:'native',op:'play',on:!!on,delay:+delay||0,pre:pre==null?.06:+pre};if(at!=null)m.at=+at;post(m)},
@@ -123,7 +124,12 @@ const nativeClick=HTMLInputElement.prototype.click;
 const codeInput=el=>el&&el.type==='file'&&el.dataset&&el.dataset.pick==='code';
 HTMLInputElement.prototype.click=function(){if(codeInput(this)){const id=++pid;N.picks[id]=this;post({t:'pick-audio',id,multi:false,code:true});return}
   if(!audioInput(this))return nativeClick.call(this);const id=++pid;N.picks[id]=this;post({t:'pick-audio',id,multi:true,json:/json/i.test(this.accept||''),audio:/audio|\.wav|\.aif|\.mp3/i.test(this.accept||'')})};
-N.picked=async(id,files)=>{const inp=N.picks[id];delete N.picks[id];if(!inp||!files||!files.length){post({t:'pick-done',id});return}
+/* (v515) the app calls __blonda.picked({id, files, failed}) – one object (ShellController.call sends one argument). Before v515 this
+   took (id, files) only, so every file picked in the app's own picker was dropped without a word (since v457): PLUG modules, sounds.
+   Both shapes work now; `failed` = files the app could not copy (not downloaded from iCloud, no access) → a message. */
+N.picked=async(id,files)=>{let failed=0;if(id&&typeof id==='object'){files=id.files;failed=+id.failed||0;id=id.id}
+  if(failed&&(!files||!files.length)){try{(window.toast||alert)(failed>1?'could not read the '+failed+' picked files':'could not read the picked file')}catch(e){}N.errs.push('picked: '+failed+' file(s) could not be copied')}
+  const inp=N.picks[id];delete N.picks[id];if(!inp||!files||!files.length){post({t:'pick-done',id});return}
   try{const list=[];for(const f of files){try{const b=await (await fetch(f.u)).blob();list.push(new File([b],f.name,{type:f.type||b.type||(/\.json$/i.test(f.name)?'application/json':/\.(m?js|txt)$/i.test(f.name)?'text/plain':'audio/wav')}))}catch(e){}}
     if(list.length){const dt=new DataTransfer();list.forEach(f=>dt.items.add(f));inp.files=dt.files;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}}
   finally{post({t:'pick-done',id})}};
@@ -198,7 +204,7 @@ addEventListener('load',()=>setTimeout(async()=>{const N=window.__blonda,post=m=
     if(it){const b=await (await fetch('blonda-pack/'+it.file)).arrayBuffer(),C=new OfflineAudioContext(1,1,48000);r.packDecoded=(await C.decodeAudioData(b)).duration>0}}catch(e){r.packErr=String(e)}
   try{const j=await (await fetch('blonda-pack/pack.json')).json(),its=(j.items||[]).slice(0,2);const inp=document.createElement('input');inp.type='file';inp.accept='audio/*';inp.multiple=true;
     const got=new Promise(res=>{inp.onchange=()=>res([...inp.files].map(f=>f.name+':'+f.size));setTimeout(()=>res('timeout'),5000)});
-    const pidT=999999;N.picks[pidT]=inp;await N.picked(pidT,its.map(it=>({u:'blonda-pack/'+it.file,name:it.file.split('/').pop(),type:'audio/wav'})));r.importPipe=await got}catch(e){r.importPipe=String(e)}
+    const pidT=999999;N.picks[pidT]=inp;await N.picked({id:pidT,files:its.map(it=>({u:'blonda-pack/'+it.file,name:it.file.split('/').pop(),type:'audio/wav'}))});r.importPipe=await got}catch(e){r.importPipe=String(e)}
   post({t:'step',s:'rec'});
   r.audioInApi=!!(N.audioIn&&N.audioIn.rec&&N.recData);
   /* one recorded block (L = 1, R = -0.5) decodes to the right samples */

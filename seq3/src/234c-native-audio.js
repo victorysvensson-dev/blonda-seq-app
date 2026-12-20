@@ -266,7 +266,12 @@
         for(let k=0;k<15&&(K.st.peak||0)>.01;k++)await w(200);const pb=K.st.peak||0;
         N.plug('load',3,{code:"BLONDA.module({name:'selftest tone',kind:'synth',create(h){let p=0;return{process(a,b,l,r,n){for(let i=0;i<n;i++){const v=Math.sin(p)*.25;p+=2*Math.PI*440/h.sampleRate;l[i]=v;r[i]=v}}}}})"});N.plug('route',3,{from:-1,src:-1,lv:1});
         let pk=0;for(let k=0;k<20;k++){await w(200);pk=Math.max(pk,K.st.peak||0);if(k>=4&&pk>pb+.05&&got.some(x=>x.t==='info'))break}
-        N.plug('kill',3);BLONDA_NATIVE.onPlug=prev;r.plug={info:got.some(x=>x.t==='info'&&/selftest tone/.test(x.m)),before:+pb.toFixed(3),peak:+pk.toFixed(3),err:(got.find(x=>x.t==='err')||{}).m||''};await w(400)}else r.plug='no plug bridge'}catch(e){r.plug=String(e)}
+        N.plug('kill',3);BLONDA_NATIVE.onPlug=prev;
+        /* (v515) a module file the way a picked one comes in (bridge picked → input → FileReader → load → the engine): slot 4 */
+        try{const P=window.__plug;if(P&&P.pickTest){const code="/* selftest */\nBLONDA.module({name:'selftest file — ok',kind:'fx',params:[{id:'g',name:'gain',min:0,max:1,def:.5}],create(h){return{process(a,b,l,r,n){for(let i=0;i<n;i++){l[i]=a[i];r[i]=b[i]}}}}})";
+          r.plugFile=await P.pickTest(3,code);for(let k=0;k<25;k++){await w(200);const s=P.slots()[3],q=P.rt[3];if(s&&q&&q.info)break}
+          const s=P.slots()[3],q=P.rt[3];r.plugFile={how:r.plugFile,name:s&&s.name||'',info:!!(q&&q.info),nat:!!(q&&q.nat),err:(q&&q.err)||''};P.kill(3);P.slots()[3]=null;P.paint()}}catch(e){r.plugFile=String(e)}
+        r.plug={info:got.some(x=>x.t==='info'&&/selftest tone/.test(x.m)),before:+pb.toFixed(3),peak:+pk.toFixed(3),err:(got.find(x=>x.t==='err')||{}).m||''};await w(400)}else r.plug='no plug bridge'}catch(e){r.plug=String(e)}
       /* (v489) wait until the engine says it plays (at most 6 s), then listen for 1.2 s: a fixed 1.8 s was too short on a slow first
          launch in the simulator (v487, v488: playing false, the meter full a moment later). playMs = how long the start took. */
       if(!playing)play();{const t0=performance.now();for(let k=0;k<30&&!K.st.playing;k++)await w(200);r.playMs=Math.round(performance.now()-t0);await w(1200)}r.play=K.st.peak||0;r.playing=!!K.st.playing;

@@ -27,7 +27,7 @@ if(!__def)__def={name:'error',create:function(){throw new Error('the file never 
 (function(){var d=__def,h={sampleRate:sampleRate,midiOut:function(a,b,c){__midi(+a||0,+b||0,+c||0)},log:console.log};
  try{__m=(d.create&&d.create(h))||{}}catch(e){__m={};__e(e);__bad=99}
  __info(JSON.stringify({name:String(d.name||'module').slice(0,40),kind:String(d.kind||'synth').slice(0,12),version:String(d.version||'').slice(0,12),author:String(d.author||'').slice(0,40),
-  params:(Array.isArray(d.params)?d.params:[]).slice(0,24).map(function(p){return {id:String(p.id).slice(0,24),name:String(p.name||p.id).slice(0,24),min:+p.min||0,max:p.max==null?1:+p.max,def:p.def==null?0:+p.def,unit:String(p.unit||'').slice(0,6)}})}))})();
+  params:(Array.isArray(d.params)?d.params:[]).slice(0,24).map(function(p){return {id:String(p.id).slice(0,24),name:String(p.name||p.id).slice(0,24),min:+p.min||0,max:p.max==null?1:+p.max,def:p.def==null?0:+p.def,unit:String(p.unit||'').slice(0,6),step:+p.step>0?+p.step:0,options:Array.isArray(p.options)?p.options.slice(0,32).map(function(o){return String(o).slice(0,16)}):null}})}))})();
 function __ev(t,a,b,v){var m=__m;try{if(t===0)m.noteOn&&m.noteOn(a,v);else if(t===1)m.noteOff&&m.noteOff(a);else if(t===2)m.transport&&m.transport({playing:!!a,bpm:v,step:b});else if(t===3){if(m.allOff)m.allOff();else if(m.noteOff)for(var n=0;n<128;n++)m.noteOff(n)}}catch(e){__e(e)}}
 function __param(id,v){try{__m.param&&__m.param(id,v)}catch(e){__e(e)}}
 function __p(n){if(__bad>20)return 0;try{if(__m.process)__m.process(__iL,__iR,__oL,__oR,n);return 1}catch(e){__e(e);return 0}}
@@ -140,13 +140,15 @@ void PlugRunner::doLoad(int k, const std::string& code) {
     fn("__err", [](JSContextRef c, JSObjectRef, JSObjectRef, size_t n, const JSValueRef a[], JSValueRef*) -> JSValueRef { if (gCur) gCur->run->post(gCur->k, "err", arg0(c, n, a).substr(0, 300)); return JSValueMakeUndefined(c); });
     fn("__info", [](JSContextRef c, JSObjectRef, JSObjectRef, size_t n, const JSValueRef a[], JSValueRef*) -> JSValueRef { if (gCur) gCur->run->post(gCur->k, "info", arg0(c, n, a)); return JSValueMakeUndefined(c); });
     fn("__midi", [](JSContextRef c, JSObjectRef, JSObjectRef, size_t n, const JSValueRef a[], JSValueRef*) -> JSValueRef {
-        Ctx* x = gCur; if (!x || n < 1 || !x->run->midiOut) return JSValueMakeUndefined(c);
+        Ctx* x = gCur; if (!x || n < 1) return JSValueMakeUndefined(c);
+        if (!x->run->midiOut) { x->run->bus_.slot[x->k].midiN.fetch_add(1, std::memory_order_relaxed); return JSValueMakeUndefined(c); }
         auto num = [&](size_t i) { if (i >= n) return 0; const double v = JSValueToNumber(c, a[i], nullptr); return std::isfinite(v) ? (int)v : 0; };
         const int st = num(0) & 255; if (st < 0x80) return JSValueMakeUndefined(c);
         const int len = st >= 0xF8 || st == 0xF6 || st == 0xF7 ? 1 : (st == 0xF1 || st == 0xF3 || (st & 0xF0) == 0xC0 || (st & 0xF0) == 0xD0) ? 2 : 3;
         const unsigned char d[3] = {(unsigned char)st, (unsigned char)(num(1) & 127), (unsigned char)(num(2) & 127)};
         PlugBus& B = x->run->bus_;   // when this block is heard: the engine's clock plus the delay
         const double t = B.clockT.load(std::memory_order_acquire) + (double)(x->blockF + B.Lnow.load(std::memory_order_relaxed) - B.clockF.load(std::memory_order_relaxed)) / B.sr;
+        B.slot[x->k].midiN.fetch_add(1, std::memory_order_relaxed);
         x->run->midiOut(d, len, t);
         return JSValueMakeUndefined(c);
     });

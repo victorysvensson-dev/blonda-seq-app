@@ -70,6 +70,8 @@ struct PlugSlot {
     std::atomic<bool> on{false}, run{false};
     std::atomic<long long> startF{0};      // engine frame of ring position 0 (written by the audio thread when it starts)
     std::atomic<unsigned> under{0}, skip{0}, lost{0};
+    std::atomic<float> peak{0};            // (v515) the return's peak since the UI last looked (the card's picture)
+    std::atomic<unsigned> midiN{0};        // MIDI messages the module sent (worker), for the card's pulse
     PlugRing<kRing> in, out;
     PlugQ<1024> ev;
     // audio thread only
@@ -122,7 +124,9 @@ struct PlugBus {
             const float target = s.level.load(std::memory_order_relaxed);
             if (a >= (uint64_t)n) {
                 const uint64_t r = s.out.r.load(std::memory_order_relaxed);
-                for (int x = 0; x < n; ++x) { s.lv += (target - s.lv) * .002f; const uint64_t i = (r + x) & (PlugSlot::kRing - 1); addL[x] += s.out.L[i] * s.lv; addR[x] += s.out.R[i] * s.lv; }
+                float pk = s.peak.load(std::memory_order_relaxed);
+                for (int x = 0; x < n; ++x) { s.lv += (target - s.lv) * .002f; const uint64_t i = (r + x) & (PlugSlot::kRing - 1); const float l = s.out.L[i] * s.lv, rr = s.out.R[i] * s.lv; addL[x] += l; addR[x] += rr; pk = std::max(pk, std::max(std::fabs(l), std::fabs(rr))); }
+                s.peak.store(pk, std::memory_order_relaxed);
                 s.out.r.store(r + n, std::memory_order_release);
             } else s.under.fetch_add(1, std::memory_order_relaxed);
         }

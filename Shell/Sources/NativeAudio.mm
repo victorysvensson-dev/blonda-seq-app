@@ -146,6 +146,11 @@
     float sd[blonda::kPlugTracks] = {}; for (NSUInteger i = 0; i < sends.count && i < (NSUInteger)blonda::kPlugTracks; ++i) sd[i] = sends[i].floatValue;
     [self plug]->route((int)k, (int)from, lv, ins, sd);
 }
+- (NSArray<NSArray<NSNumber *> *> *)plugActivity {
+    NSMutableArray *a = [NSMutableArray array]; auto &B = _host->plugBus();
+    for (int k = 0; k < blonda::kPlugSlots; ++k) [a addObject:@[@(B.slot[k].peak.exchange(0.f)), @(B.slot[k].midiN.load())]];
+    return a;
+}
 - (NSArray<NSDictionary *> *)plugTake {
     NSMutableArray *a = [NSMutableArray array]; if (!_plug) return a;
     blonda::PlugRunner::Msg m;

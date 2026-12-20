@@ -62,6 +62,8 @@ def check(dev, run, r):
         need(ok and (na.get('st') or {}).get('on') is True, f"native audio: the C++ engine starts ({na})")
         need(ok and na.get('padRose') is True, f"native audio: a pad is heard from the C++ engine (peak {na.get('pad') if isinstance(na, dict) else None})")
         pl = na.get('plug') if isinstance(na, dict) else None
+        pf = na.get('plugFile') if isinstance(na, dict) else None
+        need(isinstance(pf, dict) and pf.get('info') is True and 'selftest file' in str(pf.get('name')) and not pf.get('err'), f"PLUG: a chosen module file loads and runs ({pf})")
         need(isinstance(pl, dict) and pl.get('info') is True and (pl.get('peak') or 0) > (pl.get('before') or 0) + .05 and not pl.get('err'), f"PLUG: a module runs in the app's engine and is heard ({pl})")
         need(ok and (na.get('play') or 0) > .01 and na.get('playing') is True, f"native audio: the sequencer plays in the C++ engine (peak {na.get('play') if isinstance(na, dict) else None})")
         need(ok and isinstance(na.get('meterPeak'), (int, float)) and na.get('meterPeak') > .01, f"native audio: the page's meters read the engine (peak {na.get('meterPeak') if isinstance(na, dict) else None})")

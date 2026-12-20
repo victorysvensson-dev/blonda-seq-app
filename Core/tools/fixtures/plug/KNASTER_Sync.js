@@ -9,8 +9,8 @@ BLONDA.module({
   version: '1.0',
   author: 'BLONDA',
   params: [
-    { id: 'sync', name: 'sync', min: 0, max: 1, def: 0 },
-    { id: 'lock', name: 'bar lock', min: 0, max: 1, def: 0 },
+    { id: 'sync', name: 'sync', min: 0, max: 1, def: 0, options: ['off', 'on'] },
+    { id: 'lock', name: 'bar lock', min: 0, max: 1, def: 0, options: ['off', 'on'] },
     { id: 'lead', name: 'bar lead', min: 0, max: 100, def: 0, unit: 'ms' }
   ],
   create(host) {
