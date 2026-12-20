@@ -19,7 +19,12 @@
      (seq3.cpp reads s as a float). Nothing to port. Export through the engine gets them the same way.
    - MIDI export (173) writes the worked-out notes, so the file matches what is heard.
    - not covered: notes played live on the keyboard / pads / MIDI in (they go straight to the synth), and the drum tracks.
-   - UI: a "notes" row in the synth card (256q), for the track the card shows. iPad / Mac / phone: the row wraps. */
+   - UI: a "notes" row in the synth card (256q), for the track the card shows. iPad / Mac / phone: the row wraps.
+   (v512) keys and pad also have the old auto-chord (S.chord[id], 105 melVoice0: a single note plays the key's chord; the
+   C++ engine reads it as chord.keys / chord.pad). It was only switchable in the piano roll, so the row said "chord off"
+   while a step on pad played a chord (Victory: "klickar i en ton i pad … så spelar den ackord?"). Now chord shows it as
+   "auto" and picks it like the other values (auto = S.chord on, every other value = S.chord off); a new project starts
+   with auto off (135 freshData), saved projects keep theirs. */
 (()=>{const SC={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
   const key=()=>{try{const P=stx();return {root:(((P.root|0)%12)+12)%12,sc:SC[P.mode]||SC.moll,k:(P.root|0)+':'+P.mode}}catch(e){return {root:0,sc:SC.moll,k:'0'}}};
   const inSc=(K,n)=>K.sc.includes((((n-K.root)%12)+12)%12);
@@ -77,12 +82,17 @@
     ['st','strum',[[0,'off'],[.2,'light'],[.4,'medium'],[.7,'wide']]],['hu','human',[[0,'off'],[1,'little'],[2,'some'],[3,'loose']]]];
   const BASE={sc:0,ch:'',arp:'',rate:1,oct:1,st:0,hu:0};
   row.innerHTML=DEF.map(([k,l])=>`<button data-n="${k}">${l}<b></b></button>`).join('');
-  let pk='';function paint(){const t=TRACKS[TI()];if(!t)return;const c=Object.assign({},BASE,cfg(t.id)||{}),k=t.id+JSON.stringify(c);if(k===pk)return;pk=k;
-    DEF.forEach(([key,,opts])=>{const b=row.querySelector('[data-n="'+key+'"]'),o=opts.find(e=>e[0]===c[key])||opts[0];b.querySelector('b').textContent=o[1];
-      b.classList.toggle('on',key!=='rate'&&key!=='oct'&&!!c[key]);if(key==='rate'||key==='oct')b.hidden=!c.arp;if(key==='st')b.hidden=!!c.arp})}
+  const AUTO=id=>(id==='keys'||id==='pad')&&!(S.chord&&S.chord[id]===0);   /* the old auto-chord on (see the header) */
+  const OPTS=(id,key,opts)=>key==='ch'&&(id==='keys'||id==='pad')?[['auto','auto']].concat(opts):opts;
+  const cur=(id,key,c)=>key==='ch'&&AUTO(id)?'auto':c[key];
+  let pk='';function paint(){const t=TRACKS[TI()];if(!t)return;const c=Object.assign({},BASE,cfg(t.id)||{}),k=t.id+JSON.stringify(c)+AUTO(t.id);if(k===pk)return;pk=k;
+    DEF.forEach(([key,,opts0])=>{const opts=OPTS(t.id,key,opts0);c.__=cur(t.id,key,c);const b=row.querySelector('[data-n="'+key+'"]'),o=opts.find(e=>e[0]===c.__)||opts[0];b.querySelector('b').textContent=o[1];
+      b.classList.toggle('on',key!=='rate'&&key!=='oct'&&!!c.__);if(key==='rate'||key==='oct')b.hidden=!c.arp;if(key==='st')b.hidden=!!c.arp})}
   row.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||typeof pickShow!=='function')return;e.stopPropagation();const t=TRACKS[TI()];if(!t)return;
-    const [key,label,opts]=DEF.find(d=>d[0]===b.dataset.n),c=Object.assign({},BASE,cfg(t.id)||{}),sel=Math.max(0,opts.findIndex(o=>o[0]===c[key]));
-    pickShow(b,opts.map(o=>o[1]),sel,i=>{if(!S.nfx||typeof S.nfx!=='object'||Array.isArray(S.nfx))S.nfx={};const n=Object.assign({},BASE,cfg(t.id)||{});n[key]=opts[i][0];
+    const [key,label,opts0]=DEF.find(d=>d[0]===b.dataset.n),opts=OPTS(t.id,key,opts0),c=Object.assign({},BASE,cfg(t.id)||{}),sel=Math.max(0,opts.findIndex(o=>o[0]===cur(t.id,key,c)));
+    pickShow(b,opts.map(o=>o[1]),sel,i=>{if(!S.nfx||typeof S.nfx!=='object'||Array.isArray(S.nfx))S.nfx={};const n=Object.assign({},BASE,cfg(t.id)||{});let v=opts[i][0];
+      if(key==='ch'&&(t.id==='keys'||t.id==='pad')){if(!S.chord||typeof S.chord!=='object')S.chord={};S.chord[t.id]=v==='auto'?1:0;if(v==='auto')v=''}
+      n[key]=v;
       if(active(n))S.nfx[t.id]=n;else delete S.nfx[t.id];try{save()}catch(er){globalThis.__el&&globalThis.__el(er)}pk='';paint();toast(t.name.toLowerCase()+' · '+label+' '+opts[i][1])})});
   setInterval(()=>{if(card.offsetParent||card.closest('.fullhost')||x.closest('#rs'))paint()},300);paint();
 })();

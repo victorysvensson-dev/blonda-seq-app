@@ -142,7 +142,10 @@
 - (void)plugLoad:(NSInteger)k code:(NSString *)code { _host->plugBus().sr = _host->sampleRate; [self plug]->load((int)k, std::string(code.UTF8String ?: "")); }
 - (void)plugKill:(NSInteger)k { if (_plug) _plug->kill((int)k); }
 - (void)plugParam:(NSInteger)k id:(NSString *)pid value:(double)v { if (_plug) _plug->param((int)k, std::string(pid.UTF8String ?: ""), v); }
-- (void)plugRoute:(NSInteger)k from:(NSInteger)from src:(NSInteger)src level:(float)lv { [self plug]->route((int)k, (int)from, (int)src, lv); }
+- (void)plugRoute:(NSInteger)k from:(NSInteger)from level:(float)lv insert:(BOOL)ins sends:(NSArray<NSNumber *> *)sends {
+    float sd[blonda::kPlugTracks] = {}; for (NSUInteger i = 0; i < sends.count && i < (NSUInteger)blonda::kPlugTracks; ++i) sd[i] = sends[i].floatValue;
+    [self plug]->route((int)k, (int)from, lv, ins, sd);
+}
 - (NSArray<NSDictionary *> *)plugTake {
     NSMutableArray *a = [NSMutableArray array]; if (!_plug) return a;
     blonda::PlugRunner::Msg m;

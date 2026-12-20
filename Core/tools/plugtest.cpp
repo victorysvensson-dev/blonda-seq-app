@@ -21,6 +21,7 @@
 using namespace blonda;
 static bool ok = true;
 static void expect(bool c, const char* what) { std::printf("%s  %s\n", c ? "ok  " : "FAIL", what); ok &= c; }
+static void R(PlugRunner& r, int k, int from, int src, float lv, bool ins = false) { float sd[kPlugTracks] = {}; if (src >= 0) sd[src] = 1; r.route(k, from, lv, ins, sd); }
 static std::string readFile(const std::string& p) { std::ifstream f(p); std::stringstream s; s << f.rdbuf(); return s.str(); }
 
 static const char* kSynth = R"JS(BLONDA.module({name:'test synth',kind:'synth',params:[{id:'g',name:'gain',min:0,max:1,def:.5}],
@@ -37,7 +38,8 @@ struct Rig {   // the audio thread, by hand: blocks of 128 in callbacks of `cb` 
         for (int b = 0; b < cb; b += kPlugBlock) {
             bus.blockStart(f);
             for (int t = 0; t < 24; ++t) if (track[t] && bus.tapping(t)) for (int x = 0; x < kPlugBlock; ++x) { float l, r; track[t]((int)(f + x), l, r); bus.tap(t, x, l, r); }
-            float L[kPlugBlock] = {}, R[kPlugBlock] = {}; bus.exchange(kPlugBlock, L, R);
+            float RL[kPlugSlots][kPlugBlock] = {}, RR[kPlugSlots][kPlugBlock] = {}; bus.exchange(kPlugBlock, RL, RR);
+            float L[kPlugBlock] = {}, R[kPlugBlock] = {}; for (int k = 0; k < kPlugSlots; ++k) for (int x = 0; x < kPlugBlock; ++x) { L[x] += RL[k][x]; R[x] += RR[k][x]; }
             outL.insert(outL.end(), L, L + kPlugBlock); outR.insert(outR.end(), R, R + kPlugBlock); f += kPlugBlock;
         }
         bus.clock(f0, (double)f0 / bus.sr);
@@ -59,7 +61,7 @@ static long long onset(const std::vector<float>& v, size_t from, float th = 1e-3
 int main(int argc, char** argv) {
     const std::string dir = argc > 1 ? argv[1] : "";
     {   // 1. synth, live note
-        Rig r; std::string info; r.run.load(0, kSynth); r.run.route(0, 7, -1, 1.f);
+        Rig r; std::string info; r.run.load(0, kSynth); R(r.run, 0, 7, -1, 1.f);
         expect(r.waitInfo(0, &info) && info.find("\"name\":\"test synth\"") != std::string::npos && info.find("\"id\":\"g\"") != std::string::npos, "synth: info with its name and knob");
         for (int i = 0; i < 8; ++i) r.callback();
         const int L = r.bus.latency(); const long long at = r.f + 300;
@@ -78,13 +80,13 @@ int main(int argc, char** argv) {
     }
     {   // 2. effect on a track's sound
         Rig r; r.track[3] = [](int f, float& l, float& rr) { l = .4f * std::sin(f * .05f); rr = l; };
-        r.run.load(1, kGainFx); r.run.route(1, -1, 3, 1.f); std::string info; expect(r.waitInfo(1, &info), "fx: loads");
+        r.run.load(1, kGainFx); R(r.run, 1, -1, 3, 1.f); std::string info; expect(r.waitInfo(1, &info), "fx: loads");
         for (int i = 0; i < 20; ++i) r.callback();
         const size_t n = r.outL.size(); double pk = 0, neg = 0; for (size_t i = n - 2000; i < n; ++i) { pk = std::max(pk, (double)std::fabs(r.outL[i])); neg += r.outL[i] * r.outR[i]; }
         expect(std::fabs(pk - .2) < .01 && neg < 0, "fx: gets the track's sound (0.4 → 0.2, right inverted)");
-        r.run.route(1, -1, 3, 0.f); for (int i = 0; i < 30; ++i) r.callback();
+        R(r.run, 1, -1, 3, 0.f); for (int i = 0; i < 30; ++i) r.callback();
         expect(rmsDb(r.outL, r.outL.size() - 2000, r.outL.size()) < -80, "fx: level 0 is silent");
-        r.run.route(1, -1, -1, 1.f); for (int i = 0; i < 30; ++i) r.callback();
+        R(r.run, 1, -1, -1, 1.f); for (int i = 0; i < 30; ++i) r.callback();
         expect(rmsDb(r.outL, r.outL.size() - 2000, r.outL.size()) < -150, "fx: sound in none: nothing comes in");
     }
     {   // 3. bad modules
@@ -97,7 +99,7 @@ int main(int argc, char** argv) {
             {"BLONDA.module({name:'t',create(){return{process(a,b,l,r,n){for(let i=0;i<n;i++){l[i]=i%2?NaN:9;r[i]=-9}}}}})", "NaN and loud: clamped", false},
         };
         for (const Bad& b : bad) {
-            Rig r; r.run.load(2, b.code); r.run.route(2, -1, -1, 1.f); std::vector<std::string> errs; std::string info;
+            Rig r; r.run.load(2, b.code); R(r.run, 2, -1, -1, 1.f); std::vector<std::string> errs; std::string info;
             const bool got = r.waitInfo(2, &info, &errs); for (int i = 0; i < 20; ++i) r.callback(); r.drain(2, errs);
             double mx = 0; bool fin = true; for (size_t i = r.outL.size() - 2000; i < r.outL.size(); ++i) { mx = std::max(mx, (double)std::fabs(r.outL[i])); fin &= std::isfinite(r.outL[i]); }
             char w[160]; std::snprintf(w, sizeof w, "bad: %s%s%s", b.what, errs.empty() ? "" : " · ", errs.empty() ? "" : errs[0].substr(0, 60).c_str());
@@ -136,7 +138,7 @@ int main(int argc, char** argv) {
     }
     if (!dir.empty()) {   // MORPH on a track's sound
         Rig r; r.track[2] = [](int f, float& l, float& rr) { uint32_t s = (uint32_t)f * 1664525u + 1013904223u; l = ((s >> 9) / 8388608.f - 1.f) * .3f; rr = l; };   // noise
-        r.run.load(0, readFile(dir + "/BLONDA-MORPH.js")); r.run.route(0, -1, 2, 1.f); std::string info;
+        r.run.load(0, readFile(dir + "/BLONDA-MORPH.js")); R(r.run, 0, -1, 2, 1.f); std::string info;
         expect(r.waitInfo(0, &info) && info.find("MORPH") != std::string::npos && info.find("\"id\":\"output\"") != std::string::npos, "MORPH: loads with its 24 knobs");
         for (int i = 0; i < 200; ++i) r.callback(true, 120, i % 64);
         // a lowpass on noise: the highest band falls well below the input's
@@ -155,7 +157,7 @@ int main(int argc, char** argv) {
             PlugBus bus; PlugRunner run(bus); bus.sr = 48000; if (withPlug) s.setPlug(&bus);
             int cnt = 0;
             const std::string counter = "BLONDA.module({name:'count',create(h){return{noteOn(n,v){h.log('on '+n)},process(a,b,l,r,n){}}}})";
-            if (withPlug) { run.load(0, counter); run.route(0, 0, -1, 1.f); }
+            if (withPlug) { run.load(0, counter); R(run, 0, 0, -1, 1.f); }
             std::vector<float> L(48000 * 4), R(48000 * 4); s.play();
             for (int i = 0; i < (int)L.size(); i += 512) {
                 const long long f0 = s.frame(); s.render(&L[i], &R[i], 512);
@@ -166,13 +168,39 @@ int main(int argc, char** argv) {
         };
         int notes = 0; const double a = renderSong(false, nullptr), b = renderSong(true, &notes);
         std::printf("      engine: %.2f dB without, %.2f dB with a module (it got %d notes from track 0 in 3 s)\n", a, b, notes);
-        expect(std::fabs(a - b) < .01 && notes > 4, "engine: plays as before with a module beside it, which gets the track's notes");
+        expect(std::fabs(a - b) < .2 && notes > 4, "engine: plays as before with a module beside it, which gets the track's notes");
+    }
+    {   // 7. PDC: a module that passes its input on, as an insert on the kick: the mix is the same, only Lnow later
+        std::ifstream f(argc > 2 ? argv[2] : "../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
+        Project p; std::string err; p.loadJSON(ss.str(), &err);
+        auto song = [&](int mode, int* lat) {   // 0 none, 1 insert (pass) on the kick, 2 send, 3 a silent module
+            auto sp = std::make_unique<Seq3>(); Seq3& s = *sp; s.prepare(48000); s.load(p);
+            PlugBus bus; PlugRunner run(bus); bus.sr = 48000; s.setPlug(&bus);
+            if (mode == 3) { run.load(0, "BLONDA.module({name:'silent',create(){return{process(){}}}})"); R(run, 0, -1, -1, 1.f); }
+            else if (mode) { run.load(0, "BLONDA.module({name:'pass',kind:'fx',create(){return{process(a,b,l,r,n){for(let i=0;i<n;i++){l[i]=a[i];r[i]=b[i]}}}}})"); R(run, 0, -1, 0, 1.f, mode == 1); }
+            std::vector<float> L(512 * 470), Rr(512 * 470);
+            for (int i = 0; i < 48000 / 2; i += 512) { const long long f0 = s.frame(); s.render(&L[i], &Rr[i], 512); bus.clock(f0, 0); bus.callbackEnd(f0, 512, false, 120, 0); run.settle(100); }
+            s.play(); std::fill(L.begin(), L.end(), 0.f);
+            for (int i = 0; i < (int)L.size(); i += 512) { const long long f0 = s.frame(); s.render(&L[i], &Rr[i], 512); bus.clock(f0, 0); bus.callbackEnd(f0, 512, s.playing(), s.bpmNow(), s.currentStep()); run.settle(100); }
+            if (lat) *lat = bus.Lnow.load(); return L; };
+        int D = 0; const auto A = song(0, nullptr), B = song(3, &D), C = song(1, nullptr);
+        auto match = [&](const std::vector<float>& X, int lag) { double e = 0, q = 0; for (size_t i = 48000; i + lag < X.size() && i < X.size() - 4800; ++i) { const double d = X[i + lag] - A[i]; e += d * d; q += (double)A[i] * A[i]; } return 10 * std::log10(e / (q + 1e-20) + 1e-20); };
+        std::printf("      PDC: Lnow %d; a silent module: the mix matches the plain one at lag D %.1f dB (lag 0: %.1f dB)\n", D, match(B, D), match(B, 0));
+        expect(D >= 512 && match(B, D) < -60, "PDC: while a module runs, the whole mix is exactly Lnow later (nothing else changes)");
+        // an insert that passes the kick on: the kick's hits land where they did, Lnow later (not earlier, not later)
+        auto hits = [&](const std::vector<float>& X, int off) { std::vector<long long> h; long long last = -100000; for (size_t i = 24000 + off; i < X.size(); ++i) if (std::fabs(X[i]) > .15f && (long long)i - last > 6000) { h.push_back((long long)i - off); last = (long long)i; } return h; };
+        Project keep = p; for (int t = 1; t < kTracks; ++t) p.mute[t] = 1; for (auto& l : p.loops) l.on = false;   // the kick alone
+        const auto Ak = song(0, nullptr), Ck = song(1, nullptr); p = keep;
+        const auto ha = hits(Ak, 0), hc = hits(Ck, D); int same = 0, n = 0; long long worst = 0;
+        for (long long x : ha) { long long b = 1 << 30; for (long long y : hc) b = std::min(b, std::llabs(y - x)); if (b < 2000) { ++n; worst = std::max(worst, b); if (b <= 64) ++same; } }
+        std::printf("      PDC: insert(pass) on the kick: %d of %d hits within 64 frames of the plain mix (worst %lld)\n", same, n, worst);
+        expect(n >= 4 && same * 10 >= n * 8, "PDC: a module's return lands in time with the rest (no flam; most hits within 64 frames, the bus compressor shapes the onsets differently)");
     }
     {   // 6. through the Host (as the app): a live key on a track reaches the module, the engine swap keeps the bus
         const std::string pj = readFile(argc > 2 ? argv[2] : "../App/Resources/default_project.json");
         auto h = std::make_unique<Host>(); std::string err; h->load(pj, &err);
         PlugRunner run(h->plugBus());
-        run.load(1, "BLONDA.module({name:'keys',create(h){return{noteOn(n,v){h.log('on '+n)},noteOff(n){h.log('off '+n)},process(){}}}})"); run.route(1, 7, -1, 1.f);
+        run.load(1, "BLONDA.module({name:'keys',create(h){return{noteOn(n,v){h.log('on '+n)},noteOff(n){h.log('off '+n)},process(){}}}})"); R(run, 1, 7, -1, 1.f);
         std::vector<float> L(512), R(512); std::vector<std::string> logs; PlugRunner::Msg m;
         auto cb = [&](int n) { for (int i = 0; i < n; ++i) { h->render(L.data(), R.data(), 512); run.settle(100); while (run.take(m)) if (m.type == "log") logs.push_back(m.text); } };
         cb(20); h->noteOn(7, 64, .8f); cb(10); h->noteOff(7, 64); cb(10);

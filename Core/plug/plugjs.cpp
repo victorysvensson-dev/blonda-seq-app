@@ -70,9 +70,10 @@ PlugRunner::~PlugRunner() {
 void PlugRunner::load(int k, const std::string& code) { if (k < 0 || k >= kPlugSlots) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({1, k, code, 0}); }
 void PlugRunner::kill(int k) { if (k < 0 || k >= kPlugSlots) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({2, k, "", 0}); }
 void PlugRunner::param(int k, const std::string& id, double v) { if (k < 0 || k >= kPlugSlots || !std::isfinite(v)) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({3, k, id, v}); }
-void PlugRunner::route(int k, int from, int src, float level) {
+void PlugRunner::route(int k, int from, float level, bool insert, const float* sends) {
     if (k < 0 || k >= kPlugSlots) return; PlugSlot& s = bus_.slot[k];
-    s.from.store(from, std::memory_order_relaxed); s.src.store(src, std::memory_order_relaxed);
+    s.from.store(from, std::memory_order_relaxed); s.insert.store(insert, std::memory_order_relaxed);
+    for (int t = 0; t < kPlugTracks; ++t) { const float v = sends && std::isfinite(sends[t]) ? std::max(0.f, std::min(2.f, sends[t])) : 0.f; s.send[t].store(v, std::memory_order_relaxed); }
     s.level.store(std::isfinite(level) ? std::max(0.f, std::min(2.f, level)) : 0.f, std::memory_order_relaxed);
 }
 bool PlugRunner::take(Msg& m) { std::lock_guard<std::mutex> g(mu_); if (msgs_.empty()) return false; m = std::move(msgs_.front()); msgs_.pop_front(); return true; }
@@ -107,6 +108,12 @@ void PlugRunner::loop() {
             { std::lock_guard<std::mutex> g(mu_); working_ = false; }
             continue;
         }
+        {   // (v512) the delay follows the callbacks and grows when the engine had to wait (silence for a slot)
+            unsigned u = 0; for (auto& s : bus_.slot) u += s.under.load(std::memory_order_relaxed);
+            if (u < underSeen_) underSeen_ = u;   // a slot started again (its count is new)
+            if (u > underSeen_) { underSeen_ = u; if (bus_.margin < 3072) bus_.margin += 256; }
+            if (bus_.any.load(std::memory_order_relaxed)) bus_.raise();
+        }
         bool did = false;
         for (int k = 0; k < kPlugSlots; ++k) did = runSlot(k) || did;
         if (!did) std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -139,7 +146,7 @@ void PlugRunner::doLoad(int k, const std::string& code) {
         const int len = st >= 0xF8 || st == 0xF6 || st == 0xF7 ? 1 : (st == 0xF1 || st == 0xF3 || (st & 0xF0) == 0xC0 || (st & 0xF0) == 0xD0) ? 2 : 3;
         const unsigned char d[3] = {(unsigned char)st, (unsigned char)(num(1) & 127), (unsigned char)(num(2) & 127)};
         PlugBus& B = x->run->bus_;   // when this block is heard: the engine's clock plus the delay
-        const double t = B.clockT.load(std::memory_order_acquire) + (double)(x->blockF + B.latency() - B.clockF.load(std::memory_order_relaxed)) / B.sr;
+        const double t = B.clockT.load(std::memory_order_acquire) + (double)(x->blockF + B.Lnow.load(std::memory_order_relaxed) - B.clockF.load(std::memory_order_relaxed)) / B.sr;
         x->run->midiOut(d, len, t);
         return JSValueMakeUndefined(c);
     });
@@ -204,7 +211,7 @@ bool PlugRunner::runSlot(int k) {
     const double t = now();
     if (t - x->tStat >= 1.0) {   // once a second: how heavy it is and whether the engine had to wait
         char b[200]; std::snprintf(b, sizeof b, "{\"ms\":%.3f,\"max\":%.3f,\"budget\":%.3f,\"under\":%u,\"skip\":%u,\"lost\":%u,\"lat\":%d}",
-            x->tN ? x->tSum / x->tN : 0.0, x->tMax, 1000.0 * kPlugBlock / bus_.sr, s.under.load(), s.skip.load(), s.lost.load(), bus_.latency());
+            x->tN ? x->tSum / x->tN : 0.0, x->tMax, 1000.0 * kPlugBlock / bus_.sr, s.under.load(), s.skip.load(), s.lost.load(), bus_.Lnow.load());
         post(k, "stat", b); x->tStat = t; x->tSum = 0; x->tMax = 0; x->tN = 0;
     }
     return did;

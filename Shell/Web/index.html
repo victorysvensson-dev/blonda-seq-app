@@ -3009,7 +3009,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v511</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v512</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -5576,6 +5576,7 @@ function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
   /* (v403) the mixer starts level: every channel at the same fader, in the middle, no echo or space, tone flat */
   if(d.params)for(const id in d.params){const q=d.params[id];if(!q||typeof q!=='object')continue;if('level' in q)q.level=.8;if('pan' in q)q.pan=0;if('echo' in q)q.echo=0;if('space' in q)q.space=0;if('tone' in q)q.tone=.5}
   d.stx=null;   /* (v403) no Starter until it is asked for (opening idea no longer fills the synths of a new project) */
+  d.chord={keys:0,pad:0};   /* (v512) one note plays one note in a new project: the auto-chord on keys / pad is off (switch it on as 'chord · auto' in the synth's notes row) */
   d.bus=null;if(d.master)d.master=Object.assign({},d.master,{vol:.75});
   d.clips=null;d.arr={on:0,loop:1,sel:0,secs:[{nm:'intro',p:0,bars:4,m:[],stx:1,lp:1}]};
   /* (v386) and empty loop slots (the loops of the project before stayed) */
@@ -12232,7 +12233,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v511</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v512</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -22630,7 +22631,12 @@ body .daw .tq .tq-top .tq-sm button.sm-on{background:rgb(var(--dk-ink))!importan
      (seq3.cpp reads s as a float). Nothing to port. Export through the engine gets them the same way.
    - MIDI export (173) writes the worked-out notes, so the file matches what is heard.
    - not covered: notes played live on the keyboard / pads / MIDI in (they go straight to the synth), and the drum tracks.
-   - UI: a "notes" row in the synth card (256q), for the track the card shows. iPad / Mac / phone: the row wraps. */
+   - UI: a "notes" row in the synth card (256q), for the track the card shows. iPad / Mac / phone: the row wraps.
+   (v512) keys and pad also have the old auto-chord (S.chord[id], 105 melVoice0: a single note plays the key's chord; the
+   C++ engine reads it as chord.keys / chord.pad). It was only switchable in the piano roll, so the row said "chord off"
+   while a step on pad played a chord (Victory: "klickar i en ton i pad … så spelar den ackord?"). Now chord shows it as
+   "auto" and picks it like the other values (auto = S.chord on, every other value = S.chord off); a new project starts
+   with auto off (135 freshData), saved projects keep theirs. */
 (()=>{const SC={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
   const key=()=>{try{const P=stx();return {root:(((P.root|0)%12)+12)%12,sc:SC[P.mode]||SC.moll,k:(P.root|0)+':'+P.mode}}catch(e){return {root:0,sc:SC.moll,k:'0'}}};
   const inSc=(K,n)=>K.sc.includes((((n-K.root)%12)+12)%12);
@@ -22688,12 +22694,17 @@ body .daw .tq .tq-top .tq-sm button.sm-on{background:rgb(var(--dk-ink))!importan
     ['st','strum',[[0,'off'],[.2,'light'],[.4,'medium'],[.7,'wide']]],['hu','human',[[0,'off'],[1,'little'],[2,'some'],[3,'loose']]]];
   const BASE={sc:0,ch:'',arp:'',rate:1,oct:1,st:0,hu:0};
   row.innerHTML=DEF.map(([k,l])=>`<button data-n="${k}">${l}<b></b></button>`).join('');
-  let pk='';function paint(){const t=TRACKS[TI()];if(!t)return;const c=Object.assign({},BASE,cfg(t.id)||{}),k=t.id+JSON.stringify(c);if(k===pk)return;pk=k;
-    DEF.forEach(([key,,opts])=>{const b=row.querySelector('[data-n="'+key+'"]'),o=opts.find(e=>e[0]===c[key])||opts[0];b.querySelector('b').textContent=o[1];
-      b.classList.toggle('on',key!=='rate'&&key!=='oct'&&!!c[key]);if(key==='rate'||key==='oct')b.hidden=!c.arp;if(key==='st')b.hidden=!!c.arp})}
+  const AUTO=id=>(id==='keys'||id==='pad')&&!(S.chord&&S.chord[id]===0);   /* the old auto-chord on (see the header) */
+  const OPTS=(id,key,opts)=>key==='ch'&&(id==='keys'||id==='pad')?[['auto','auto']].concat(opts):opts;
+  const cur=(id,key,c)=>key==='ch'&&AUTO(id)?'auto':c[key];
+  let pk='';function paint(){const t=TRACKS[TI()];if(!t)return;const c=Object.assign({},BASE,cfg(t.id)||{}),k=t.id+JSON.stringify(c)+AUTO(t.id);if(k===pk)return;pk=k;
+    DEF.forEach(([key,,opts0])=>{const opts=OPTS(t.id,key,opts0);c.__=cur(t.id,key,c);const b=row.querySelector('[data-n="'+key+'"]'),o=opts.find(e=>e[0]===c.__)||opts[0];b.querySelector('b').textContent=o[1];
+      b.classList.toggle('on',key!=='rate'&&key!=='oct'&&!!c.__);if(key==='rate'||key==='oct')b.hidden=!c.arp;if(key==='st')b.hidden=!!c.arp})}
   row.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||typeof pickShow!=='function')return;e.stopPropagation();const t=TRACKS[TI()];if(!t)return;
-    const [key,label,opts]=DEF.find(d=>d[0]===b.dataset.n),c=Object.assign({},BASE,cfg(t.id)||{}),sel=Math.max(0,opts.findIndex(o=>o[0]===c[key]));
-    pickShow(b,opts.map(o=>o[1]),sel,i=>{if(!S.nfx||typeof S.nfx!=='object'||Array.isArray(S.nfx))S.nfx={};const n=Object.assign({},BASE,cfg(t.id)||{});n[key]=opts[i][0];
+    const [key,label,opts0]=DEF.find(d=>d[0]===b.dataset.n),opts=OPTS(t.id,key,opts0),c=Object.assign({},BASE,cfg(t.id)||{}),sel=Math.max(0,opts.findIndex(o=>o[0]===cur(t.id,key,c)));
+    pickShow(b,opts.map(o=>o[1]),sel,i=>{if(!S.nfx||typeof S.nfx!=='object'||Array.isArray(S.nfx))S.nfx={};const n=Object.assign({},BASE,cfg(t.id)||{});let v=opts[i][0];
+      if(key==='ch'&&(t.id==='keys'||t.id==='pad')){if(!S.chord||typeof S.chord!=='object')S.chord={};S.chord[t.id]=v==='auto'?1:0;if(v==='auto')v=''}
+      n[key]=v;
       if(active(n))S.nfx[t.id]=n;else delete S.nfx[t.id];try{save()}catch(er){globalThis.__el&&globalThis.__el(er)}pk='';paint();toast(t.name.toLowerCase()+' · '+label+' '+opts[i][1])})});
   setInterval(()=>{if(card.offsetParent||card.closest('.fullhost')||x.closest('#rs'))paint()},300);paint();
 })();
@@ -22974,6 +22985,13 @@ body.ear-off .ear-b svg{opacity:.5}
      on every change and would copy the code each time. A song opened on another device shows "load it again".
    - timing: notes are handed to the module with the time they should sound; it gets them at the next block (2.7 ms steps).
    - iPad / Mac / phone: one card, the slots under each other; knobs are dragged up / down.
+   (v512) Sound in as sends (Victory: "skicka ljud till den som en aux eller som en send"): S.plug.slots[k].sends =
+     {trackId: amount 0..1} – any number of tracks, each after its fader and pan, summed into the module – and .mode =
+     'send' (the tracks stay in the mix, the module adds to them) or 'insert' (the sending tracks leave the mix: heard only
+     through the module). An old slot's inp 'track:<id>' becomes sends {id: 1}. "sound in" keeps none / the audio input.
+     Timing: in the app the engine delays the rest of its mix as much as the module (plug.hpp, PDC), so a kick sent into a
+     filter lands with the dry kick; in the browser the module's return goes into the master's input (A.pre) instead of
+     straight to the speakers, so it passes the same master (and its 6 ms look-ahead) as the dry sound.
    Not yet: a module's own picture, chords spread over voices (it gets the notes the track's steps hold), offline export. */
 (()=>{
   const card=document.querySelector('.card[data-card="plug"]'),body=card&&card.querySelector('.plg');if(!body)return;
@@ -22996,6 +23014,10 @@ body.ear-off .ear-b svg{opacity:.5}
 .plg-d u{display:block;height:2px;background:rgba(232,230,220,.14);margin-top:4px;text-decoration:none}.plg-d u s{display:block;height:100%;background:#ECEAE3}.plg-d.act u s{background:#F2C318}
 .plg-e{margin-top:8px;color:#F2A08A;line-height:1.5;word-break:break-word}
 .plg-st{display:block;margin-top:8px;opacity:.45;letter-spacing:.04em}
+.plg-sd{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 0 0 10px;background:#2A2B2E;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+.plg-sd b{font:500 10px var(--f-mono,ui-monospace,monospace)}.plg-sd small{opacity:.6;min-width:30px}.plg-sd.act small{color:#F2C318;opacity:1}
+.plg .plg-sd button{box-shadow:none;height:26px;padding:0 8px;opacity:.55}.plg .plg-sd button:hover{opacity:1}
+.plg .plg-mode.on{background:#ECEAE3;color:#141516;box-shadow:none}
 .plg-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;opacity:.85}.plg-f small{opacity:.55;line-height:1.5;flex:1 1 180px}`;
   document.head.appendChild(st);
   /* ---- the code library on this device (by hash) ---- */
@@ -23031,20 +23053,30 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
   const nat=()=>!!(window.NATIVE&&NATIVE.on&&NATIVE.on());
   /* (v511) in the app with native audio on, the slots run in the app's engine (see the header) */
   const NP=()=>{const N=window.BLONDA_NATIVE;return nat()&&N&&N.native&&N.native.plug?N.native:null};
-  const route=k=>{const s=P()[k],r=RT[k],N=NP();if(!s||!r||!r.nat||!N)return;const ti=id=>TRACKS.findIndex(t=>t.id===id);
-    const from=s.from&&s.from!=='none'?ti(s.from):-1,src=s.inp&&s.inp.startsWith('track:')?ti(s.inp.slice(6)):-1,lv=s.lv??.8,key=from+'|'+src+'|'+lv;
-    if(r.rk!==key){r.rk=key;N.plug('route',k,{from,src,lv})}};
+  /* (v512) an old slot's single track becomes a send; sends are kept only for tracks that exist */
+  const mig=s=>{if(!s)return s;if(s.inp&&String(s.inp).startsWith('track:')){s.sends=s.sends||{};s.sends[s.inp.slice(6)]=1;s.inp='none'}
+    if(!s.sends||typeof s.sends!=='object'||Array.isArray(s.sends))s.sends={};for(const id in s.sends){const v=+s.sends[id];if(!(v>0)||!TRACKS.some(t=>t.id===id))delete s.sends[id];else s.sends[id]=Math.min(1,v)}
+    if(s.mode!=='insert')s.mode='send';return s};
+  const route=k=>{const s=mig(P()[k]),r=RT[k],N=NP();if(!s||!r||!r.nat||!N)return;const ti=id=>TRACKS.findIndex(t=>t.id===id);
+    const from=s.from&&s.from!=='none'?ti(s.from):-1,lv=s.lv??.8,ins=s.mode==='insert',sends=new Array(24).fill(0);
+    for(const id in s.sends){const i=ti(id);if(i>=0&&i<24)sends[i]=+s.sends[id]||0}
+    const key=from+'|'+lv+'|'+ins+'|'+sends.join(',');if(r.rk!==key){r.rk=key;N.plug('route',k,{from,lv,ins,sends})}};
   const post=(k,m)=>{const r=RT[k];if(r&&r.nat){const N=NP();if(N&&m&&m.k==='param')N.plug('param',k,{id:String(m.id),v:+m.v||0});return}   /* notes and transport come from the engine itself */
     if(r&&r.node)try{r.node.port.postMessage(m)}catch(e){globalThis.__el&&globalThis.__el(e)}};
-  function kill(k){const r=RT[k];if(!r)return;if(r.nat){const N=NP()||(window.BLONDA_NATIVE&&BLONDA_NATIVE.native);try{N&&N.plug&&N.plug('kill',k)}catch(e){}RT[k]=null;return}try{post(k,{k:'alloff'});r.src&&r.src.disconnect(r.node)}catch(e){}try{r.node&&r.node.disconnect();r.gain&&r.gain.disconnect()}catch(e){}RT[k]=null}
+  /* (v512) the browser's sends: a gain per sending track into the module; an insert takes the track off its bus */
+  const unwire=r=>{if(!r)return;(r.sn||[]).forEach(x=>{try{x.src.disconnect(x.g);x.g.disconnect()}catch(e){}});r.sn=[];(r.ins||[]).forEach(x=>{try{x.from.connect(x.to)}catch(e){}});r.ins=[]};
+  function kill(k){const r=RT[k];if(!r)return;unwire(r);if(r.nat){const N=NP()||(window.BLONDA_NATIVE&&BLONDA_NATIVE.native);try{N&&N.plug&&N.plug('kill',k)}catch(e){}RT[k]=null;return}try{post(k,{k:'alloff'});r.src&&r.src.disconnect(r.node)}catch(e){}try{r.node&&r.node.disconnect();r.gain&&r.gain.disconnect()}catch(e){}RT[k]=null}
   function midiOut(d){try{if(!midiAcc){if(!navigator.requestMIDIAccess)return;midiAcc=navigator.requestMIDIAccess();midiAcc.then(a=>{midiAcc=a},()=>{midiAcc=null});return}if(midiAcc.outputs)midiAcc.outputs.forEach(o=>{try{o.send(d)}catch(e){}})}catch(e){globalThis.__el&&globalThis.__el(e)}}
   async function wireIn(k){const r=RT[k],s=P()[k];if(!r||!s||!r.node)return;try{r.src&&r.src.disconnect(r.node)}catch(e){}r.src=null;const inp=s.inp||'none';
     if(inp==='input'){try{if(!micP)micP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const ms=await micP;if(RT[k]!==r)return;r.src=ctx.createMediaStreamSource(ms);r.src.connect(r.node)}catch(e){micP=null;r.err='audio input: '+(e&&e.message||e);paint()}}
-    else if(inp.startsWith('track:')&&!nat()){const i=TRACKS.findIndex(t=>t.id===inp.slice(6));if(i>=0&&A.ch&&A.ch[i]){r.src=A.ch[i].g;r.src.connect(r.node)}}}
+    unwire(r);mig(s);
+    for(const id in s.sends){const i=TRACKS.findIndex(t=>t.id===id),c=A.ch&&A.ch[i];if(i<0||!c)continue;const from=c.pan||c.g,g=ctx.createGain();g.gain.value=+s.sends[id]||0;
+      try{from.connect(g);g.connect(r.node);r.sn.push({src:from,g,id})}catch(e){globalThis.__el&&globalThis.__el(e)}
+      if(s.mode==='insert'){const BB=A.buses&&A.buses[TRACKS[i].mel?'sy':'dr'];if(BB&&BB.in){try{from.disconnect(BB.in);r.ins.push({from,to:BB.in})}catch(e){}}}}}
   async function start(k){kill(k);const s=P()[k];if(!s||!s.h)return;const code=lib()[s.h];const N=NP();const r=RT[k]={h:s.h,info:null,err:'',nat:!!N};if(!code){r.err="this module's file is not on this device: load it again";paint();return}
     if(N){N.plug('load',k,{code});route(k);return}   /* (v511) the app's engine runs it; its info comes back through onPlug */
     try{initAudio();const id='blonda-plug-'+(++uid)+'-'+s.h;await wkAdd(ctx,wrap(id,code));if(RT[k]!==r)return;
-      const node=new AudioWorkletNode(ctx,id,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),g=ctx.createGain();g.gain.value=s.lv??.8;node.connect(g);g.connect(ctx.destination);r.node=node;r.gain=g;
+      const node=new AudioWorkletNode(ctx,id,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),g=ctx.createGain();g.gain.value=s.lv??.8;node.connect(g);g.connect(A&&A.pre?A.pre:ctx.destination);r.node=node;r.gain=g;
       node.onprocessorerror=()=>{r.err='the module stopped (an error in its code)';paint()};
       node.port.onmessage=e=>{const x=e.data||{};if(x.t==='info'){r.info=x;s.name=x.name;s.vals=s.vals||{};(x.params||[]).forEach(p=>{const v=typeof s.vals[p.id]==='number'?s.vals[p.id]:p.def;post(k,{k:'param',id:p.id,v})});paint()}
         else if(x.t==='err'){r.err=String(x.m||'error');paint()}else if(x.t==='midi'&&Array.isArray(x.d))midiOut(x.d.map(v=>v&255))};
@@ -23060,7 +23092,7 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
       else if(x.t==='err'){r.err=String(x.m||'error');dirty=true}
       else if(x.t==='stat'){try{const o=JSON.parse(x.m);r.stat=o;const el=body.querySelector('.plg-s[data-k="'+k+'"] .plg-st');if(el)el.textContent=statTxt(o)}catch(e){}}}
     if(dirty)paint()}}
-  const statTxt=o=>o?'app engine · '+(o.ms||0).toFixed(2)+' of '+(o.budget||2.67).toFixed(2)+' ms a block'+(o.under?' · waited '+o.under+'×':'')+' · '+Math.round(1000*(o.lat||0)/48000)+' ms late':'app engine · starting';
+  const statTxt=o=>o?'app engine · '+(o.ms||0).toFixed(2)+' of '+(o.budget||2.67).toFixed(2)+' ms a block'+(o.under?' · waited '+o.under+'×':'')+' · all sound '+Math.round(1000*(o.lat||0)/48000)+' ms later':'app engine · starting';
   /* ---- notes ---- */
   function noteTo(id,on,n,v,at){P().forEach((s,k)=>{if(s&&s.from===id&&RT[k]&&RT[k].node)post(k,on?{k:'on',n,v,at}:{k:'off',n,at})})}
   {const _t=trigger;trigger=function(i,t,vel,note,ls){try{const tr=TRACKS[i];if(tr&&ctx&&P().some(s=>s&&s.from===tr.id)){const n=tr.mel&&note!=null?Math.round(note+((S.params[tr.id]||{}).tune||0)):36+i,len=60/S.bpm/4*(ls||1);noteTo(tr.id,true,n,vel,t);noteTo(tr.id,false,n,0,t+Math.max(.03,len*.9))}}catch(e){globalThis.__el&&globalThis.__el(e)}return _t.apply(this,arguments)}}
@@ -23072,10 +23104,10 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
   let wasP=false;setInterval(()=>{if(!ctx)return;const any=RT.some(r=>r&&r.node);if(!any){wasP=playing;return}const m={k:'transport',playing:!!playing,bpm:S.bpm,step:playing?Math.max(0,gstep):0};RT.forEach((r,k)=>{if(r&&r.node){post(k,m);if(wasP&&!playing)post(k,{k:'alloff'})}});wasP=playing},250);
   /* the project changed under us (another song, undo): the slots follow */
   setInterval(()=>{const L=P();for(let k=0;k<NS;k++){const s=L[k],r=RT[k];if(!s){if(r){kill(k);paint()}continue}if(!r||r.h!==s.h||!!r.nat!==!!NP()){start(k);paint();continue}
-      if(r.nat){route(k);if(r.info&&r.sent!==JSON.stringify(s.vals||{})){r.sent=JSON.stringify(s.vals||{});(r.info.params||[]).forEach(p=>post(k,{k:'param',id:p.id,v:typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def}))}continue}
+      if(r.nat){{const b4=JSON.stringify([s.inp,s.sends,s.mode]);mig(s);if(JSON.stringify([s.inp,s.sends,s.mode])!==b4)paint()}route(k);if(r.info&&r.sent!==JSON.stringify(s.vals||{})){r.sent=JSON.stringify(s.vals||{});(r.info.params||[]).forEach(p=>post(k,{k:'param',id:p.id,v:typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def}))}continue}
       if(r.gain&&Math.abs(r.gain.gain.value-(s.lv??.8))>.004)r.gain.gain.setTargetAtTime(s.lv??.8,ctx.currentTime,.02);
       if(r.info&&r.sent!==JSON.stringify(s.vals||{})){r.sent=JSON.stringify(s.vals||{});(r.info.params||[]).forEach(p=>post(k,{k:'param',id:p.id,v:typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def}))}
-      const want=(s.inp||'none')+'|'+nat();if(r.node&&r.inW!==want){r.inW=want;wireIn(k)}}},400);
+      {const b4=JSON.stringify([s.inp,s.sends,s.mode]);mig(s);if(JSON.stringify([s.inp,s.sends,s.mode])!==b4)paint()}const want=(s.inp||'none')+'|'+nat()+'|'+s.mode+'|'+JSON.stringify(s.sends);if(r.node&&r.inW!==want){r.inW=want;wireIn(k)}}},400);
   /* ---- the two built-in examples (also the SDK's examples) ---- */
   const EX={synth:`// BLONDA module · example synth (a soft saw with a lowpass). Copy it and change it.
 BLONDA.module({name:'Example synth',kind:'synth',version:'1',author:'BLONDA',
@@ -23123,9 +23155,21 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
         const mel=TRACKS.map((t,i)=>({t,i})).filter(x=>x.t.mel),nmOf=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i<0?id:(typeof trkLabel==='function'?trkLabel(i,12):TRACKS[i].name).toLowerCase()};
         const sp=t=>{const x=document.createElement('span');x.textContent=t;return x};
         row.appendChild(sp('notes from'));row.appendChild(btn(s.from&&s.from!=='none'?nmOf(s.from):'none',b=>{const ids=['none'].concat(TRACKS.map(t=>t.id));if(window.pickShow)pickShow(b,['none'].concat(TRACKS.map((t,i)=>nmOf(t.id))),Math.max(0,ids.indexOf(s.from||'none')),i=>{post(k,{k:'alloff'});s.from=ids[i];try{save()}catch(e){}paint()})}));
-        row.appendChild(sp('sound in'));row.appendChild(btn(s.inp==='input'?'audio input'+(NP()?' (browser only)':''):s.inp&&s.inp.startsWith('track:')?nmOf(s.inp.slice(6))+(nat()&&!NP()?' (browser only)':''):'none',b=>{const tr=!nat()||NP(),ids=['none','input'].concat(tr?TRACKS.map(t=>'track:'+t.id):[]),nm=['none','audio input (mic / line)'+(NP()?' · browser only':'')].concat(tr?TRACKS.map(t=>'track · '+nmOf(t.id)):[]);
+        row.appendChild(sp('sound in'));row.appendChild(btn(s.inp==='input'?'audio input'+(NP()?' (browser only)':''):'none',b=>{const ids=['none','input'],nm=['none','audio input (mic / line)'+(NP()?' · browser only':'')];
           if(window.pickShow)pickShow(b,nm,Math.max(0,ids.indexOf(s.inp||'none')),i=>{s.inp=ids[i];try{save()}catch(e){}paint()})}));
         d.appendChild(row);
+        /* (v512) sends: any tracks into the module, each with its amount; send (the tracks stay) or insert (only through the module) */
+        {mig(s);const r2=document.createElement('div');r2.className='plg-r plg-sends';r2.appendChild(sp('sends'));
+          Object.keys(s.sends).forEach(id=>{const c=document.createElement('span');c.className='plg-sd';c.innerHTML='<b></b><small></small><button type="button" aria-label="remove">×</button>';
+            const upd=()=>{c.querySelector('b').textContent=nmOf(id);c.querySelector('small').textContent=Math.round((+s.sends[id]||0)*100)+'%'};upd();let y0=0,v0=0;
+            c.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();c.setPointerCapture(e.pointerId);y0=e.clientY;v0=+s.sends[id]||0;c.classList.add('act')});
+            c.addEventListener('pointermove',e=>{if(!c.hasPointerCapture(e.pointerId))return;s.sends[id]=Math.max(.01,Math.min(1,v0+(y0-e.clientY)/180));const x=RT[k]&&(RT[k].sn||[]).find(q=>q.id===id);if(x)x.g.gain.setTargetAtTime(s.sends[id],ctx.currentTime,.02);route(k);upd()});
+            const up=()=>{if(c.classList.contains('act')){c.classList.remove('act');try{save()}catch(e){}}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+            c.querySelector('button').onclick=e=>{e.stopPropagation();delete s.sends[id];try{save()}catch(er){}route(k);paint()};r2.appendChild(c)});
+          const free=TRACKS.filter(t=>!(t.id in s.sends));
+          if(free.length)r2.appendChild(btn('+ track',b=>{if(window.pickShow)pickShow(b,free.map(t=>nmOf(t.id)),-1,i=>{s.sends[free[i].id]=1;try{save()}catch(e){}route(k);paint()})}));
+          const md=btn(s.mode==='insert'?'insert':'send',()=>{s.mode=s.mode==='insert'?'send':'insert';try{save()}catch(e){}route(k);paint();toast('plug · '+(s.mode==='insert'?'insert: the tracks are heard only through the module':'send: the tracks stay, the module adds to them'))});
+          md.className='plg-mode'+(s.mode==='insert'?' on':'');md.title='send: the tracks stay in the mix · insert: only through the module';r2.appendChild(md);d.appendChild(r2)}
         const ks=document.createElement('div');ks.className='plg-k';
         /* the level is the slot's own, not a module knob */
         {const el=document.createElement('div');el.className='plg-d';el.innerHTML='<small>level</small><b></b><u><s></s></u>';const upd=()=>{const v=s.lv??.8;el.querySelector('b').textContent=Math.round(v*100)+'%';el.querySelector('s').style.width=(v*100)+'%'};upd();let y0=0,v0=0;
@@ -23136,7 +23180,7 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
         if(r&&r.nat){const e=document.createElement('small');e.className='plg-st';e.textContent=statTxt(r.stat);d.appendChild(e)}}
       body.appendChild(d)}
     const f=document.createElement('div');f.className='plg-f';const cp=document.createElement('button');cp.type='button';cp.textContent='copy a module to start from';cp.onclick=()=>{const t=EX.synth;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('plug · the example module is copied: paste it to an AI and ask for your own'),()=>toast('plug · could not copy here'))};
-    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine: through the master and the meters, about 25 ms late · not in an export yet':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
+    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine, through the master and the meters · while one runs, all sound waits for it (about 15–20 ms) so everything stays in time · not in an export yet':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
   window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo};
   paint();
 })();

@@ -73,6 +73,7 @@ function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
   /* (v403) the mixer starts level: every channel at the same fader, in the middle, no echo or space, tone flat */
   if(d.params)for(const id in d.params){const q=d.params[id];if(!q||typeof q!=='object')continue;if('level' in q)q.level=.8;if('pan' in q)q.pan=0;if('echo' in q)q.echo=0;if('space' in q)q.space=0;if('tone' in q)q.tone=.5}
   d.stx=null;   /* (v403) no Starter until it is asked for (opening idea no longer fills the synths of a new project) */
+  d.chord={keys:0,pad:0};   /* (v512) one note plays one note in a new project: the auto-chord on keys / pad is off (switch it on as 'chord · auto' in the synth's notes row) */
   d.bus=null;if(d.master)d.master=Object.assign({},d.master,{vol:.75});
   d.clips=null;d.arr={on:0,loop:1,sel:0,secs:[{nm:'intro',p:0,bars:4,m:[],stx:1,lp:1}]};
   /* (v386) and empty loop slots (the loops of the project before stayed) */

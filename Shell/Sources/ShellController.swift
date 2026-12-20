@@ -249,7 +249,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             case "load": if let c = b["code"] as? String { na.plugLoad(k, code: c) }
             case "kill": na.plugKill(k)
             case "param": if let id = b["id"] as? String { na.plugParam(k, id: id, value: (b["v"] as? NSNumber)?.doubleValue ?? 0) }
-            case "route": na.plugRoute(k, from: (b["from"] as? NSNumber)?.intValue ?? -1, src: (b["src"] as? NSNumber)?.intValue ?? -1, level: (b["lv"] as? NSNumber)?.floatValue ?? 0.8)
+            case "route": na.plugRoute(k, from: (b["from"] as? NSNumber)?.intValue ?? -1, level: (b["lv"] as? NSNumber)?.floatValue ?? 0.8,
+                                       insert: (b["ins"] as? Bool) ?? false, sends: (b["sends"] as? [NSNumber]) ?? [])
             default: break
             }
         case "midi-out":

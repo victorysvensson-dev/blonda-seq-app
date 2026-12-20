@@ -397,6 +397,10 @@ public:
     float bpmNow() const { return P_.bpm; }
 private:
     PlugBus* plug_ = nullptr;
+    static constexpr int kPdcN = 8192; static_assert(kTracks == kPlugTracks, "PLUG tracks");
+    std::vector<float> pdcL_, pdcR_; int pdcW_ = 0, pdcD_ = 0; float plugRL_[kPlugSlots][kPlugBlock] = {}, plugRR_[kPlugSlots][kPlugBlock] = {};
+    static constexpr int kRetN = 1024; float retL_[kPlugSlots][kRetN] = {}, retR_[kPlugSlots][kRetN] = {}; int retW_ = 0;   // each slot's return delayed by what its tracks' path adds (comp look-ahead, drive)
+    int plugPathLat(int k) const;
 
     struct StepMark { long long f; int step; }; std::array<StepMark, 32> marks_{}; int markW_ = 0; int audible_ = -1;
     Project P_; Noise prob_; float sr_ = 48000; long long frame_ = 0; bool playing_ = false; double preroll_ = .06; TapSink* taps_ = nullptr; size_t tapAt_ = 0; long long playF0_ = 0;

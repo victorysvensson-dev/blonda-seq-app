@@ -26,6 +26,13 @@
      on every change and would copy the code each time. A song opened on another device shows "load it again".
    - timing: notes are handed to the module with the time they should sound; it gets them at the next block (2.7 ms steps).
    - iPad / Mac / phone: one card, the slots under each other; knobs are dragged up / down.
+   (v512) Sound in as sends (Victory: "skicka ljud till den som en aux eller som en send"): S.plug.slots[k].sends =
+     {trackId: amount 0..1} – any number of tracks, each after its fader and pan, summed into the module – and .mode =
+     'send' (the tracks stay in the mix, the module adds to them) or 'insert' (the sending tracks leave the mix: heard only
+     through the module). An old slot's inp 'track:<id>' becomes sends {id: 1}. "sound in" keeps none / the audio input.
+     Timing: in the app the engine delays the rest of its mix as much as the module (plug.hpp, PDC), so a kick sent into a
+     filter lands with the dry kick; in the browser the module's return goes into the master's input (A.pre) instead of
+     straight to the speakers, so it passes the same master (and its 6 ms look-ahead) as the dry sound.
    Not yet: a module's own picture, chords spread over voices (it gets the notes the track's steps hold), offline export. */
 (()=>{
   const card=document.querySelector('.card[data-card="plug"]'),body=card&&card.querySelector('.plg');if(!body)return;
@@ -48,6 +55,10 @@
 .plg-d u{display:block;height:2px;background:rgba(232,230,220,.14);margin-top:4px;text-decoration:none}.plg-d u s{display:block;height:100%;background:#ECEAE3}.plg-d.act u s{background:#F2C318}
 .plg-e{margin-top:8px;color:#F2A08A;line-height:1.5;word-break:break-word}
 .plg-st{display:block;margin-top:8px;opacity:.45;letter-spacing:.04em}
+.plg-sd{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 0 0 10px;background:#2A2B2E;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+.plg-sd b{font:500 10px var(--f-mono,ui-monospace,monospace)}.plg-sd small{opacity:.6;min-width:30px}.plg-sd.act small{color:#F2C318;opacity:1}
+.plg .plg-sd button{box-shadow:none;height:26px;padding:0 8px;opacity:.55}.plg .plg-sd button:hover{opacity:1}
+.plg .plg-mode.on{background:#ECEAE3;color:#141516;box-shadow:none}
 .plg-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;opacity:.85}.plg-f small{opacity:.55;line-height:1.5;flex:1 1 180px}`;
   document.head.appendChild(st);
   /* ---- the code library on this device (by hash) ---- */
@@ -83,20 +94,30 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
   const nat=()=>!!(window.NATIVE&&NATIVE.on&&NATIVE.on());
   /* (v511) in the app with native audio on, the slots run in the app's engine (see the header) */
   const NP=()=>{const N=window.BLONDA_NATIVE;return nat()&&N&&N.native&&N.native.plug?N.native:null};
-  const route=k=>{const s=P()[k],r=RT[k],N=NP();if(!s||!r||!r.nat||!N)return;const ti=id=>TRACKS.findIndex(t=>t.id===id);
-    const from=s.from&&s.from!=='none'?ti(s.from):-1,src=s.inp&&s.inp.startsWith('track:')?ti(s.inp.slice(6)):-1,lv=s.lv??.8,key=from+'|'+src+'|'+lv;
-    if(r.rk!==key){r.rk=key;N.plug('route',k,{from,src,lv})}};
+  /* (v512) an old slot's single track becomes a send; sends are kept only for tracks that exist */
+  const mig=s=>{if(!s)return s;if(s.inp&&String(s.inp).startsWith('track:')){s.sends=s.sends||{};s.sends[s.inp.slice(6)]=1;s.inp='none'}
+    if(!s.sends||typeof s.sends!=='object'||Array.isArray(s.sends))s.sends={};for(const id in s.sends){const v=+s.sends[id];if(!(v>0)||!TRACKS.some(t=>t.id===id))delete s.sends[id];else s.sends[id]=Math.min(1,v)}
+    if(s.mode!=='insert')s.mode='send';return s};
+  const route=k=>{const s=mig(P()[k]),r=RT[k],N=NP();if(!s||!r||!r.nat||!N)return;const ti=id=>TRACKS.findIndex(t=>t.id===id);
+    const from=s.from&&s.from!=='none'?ti(s.from):-1,lv=s.lv??.8,ins=s.mode==='insert',sends=new Array(24).fill(0);
+    for(const id in s.sends){const i=ti(id);if(i>=0&&i<24)sends[i]=+s.sends[id]||0}
+    const key=from+'|'+lv+'|'+ins+'|'+sends.join(',');if(r.rk!==key){r.rk=key;N.plug('route',k,{from,lv,ins,sends})}};
   const post=(k,m)=>{const r=RT[k];if(r&&r.nat){const N=NP();if(N&&m&&m.k==='param')N.plug('param',k,{id:String(m.id),v:+m.v||0});return}   /* notes and transport come from the engine itself */
     if(r&&r.node)try{r.node.port.postMessage(m)}catch(e){globalThis.__el&&globalThis.__el(e)}};
-  function kill(k){const r=RT[k];if(!r)return;if(r.nat){const N=NP()||(window.BLONDA_NATIVE&&BLONDA_NATIVE.native);try{N&&N.plug&&N.plug('kill',k)}catch(e){}RT[k]=null;return}try{post(k,{k:'alloff'});r.src&&r.src.disconnect(r.node)}catch(e){}try{r.node&&r.node.disconnect();r.gain&&r.gain.disconnect()}catch(e){}RT[k]=null}
+  /* (v512) the browser's sends: a gain per sending track into the module; an insert takes the track off its bus */
+  const unwire=r=>{if(!r)return;(r.sn||[]).forEach(x=>{try{x.src.disconnect(x.g);x.g.disconnect()}catch(e){}});r.sn=[];(r.ins||[]).forEach(x=>{try{x.from.connect(x.to)}catch(e){}});r.ins=[]};
+  function kill(k){const r=RT[k];if(!r)return;unwire(r);if(r.nat){const N=NP()||(window.BLONDA_NATIVE&&BLONDA_NATIVE.native);try{N&&N.plug&&N.plug('kill',k)}catch(e){}RT[k]=null;return}try{post(k,{k:'alloff'});r.src&&r.src.disconnect(r.node)}catch(e){}try{r.node&&r.node.disconnect();r.gain&&r.gain.disconnect()}catch(e){}RT[k]=null}
   function midiOut(d){try{if(!midiAcc){if(!navigator.requestMIDIAccess)return;midiAcc=navigator.requestMIDIAccess();midiAcc.then(a=>{midiAcc=a},()=>{midiAcc=null});return}if(midiAcc.outputs)midiAcc.outputs.forEach(o=>{try{o.send(d)}catch(e){}})}catch(e){globalThis.__el&&globalThis.__el(e)}}
   async function wireIn(k){const r=RT[k],s=P()[k];if(!r||!s||!r.node)return;try{r.src&&r.src.disconnect(r.node)}catch(e){}r.src=null;const inp=s.inp||'none';
     if(inp==='input'){try{if(!micP)micP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const ms=await micP;if(RT[k]!==r)return;r.src=ctx.createMediaStreamSource(ms);r.src.connect(r.node)}catch(e){micP=null;r.err='audio input: '+(e&&e.message||e);paint()}}
-    else if(inp.startsWith('track:')&&!nat()){const i=TRACKS.findIndex(t=>t.id===inp.slice(6));if(i>=0&&A.ch&&A.ch[i]){r.src=A.ch[i].g;r.src.connect(r.node)}}}
+    unwire(r);mig(s);
+    for(const id in s.sends){const i=TRACKS.findIndex(t=>t.id===id),c=A.ch&&A.ch[i];if(i<0||!c)continue;const from=c.pan||c.g,g=ctx.createGain();g.gain.value=+s.sends[id]||0;
+      try{from.connect(g);g.connect(r.node);r.sn.push({src:from,g,id})}catch(e){globalThis.__el&&globalThis.__el(e)}
+      if(s.mode==='insert'){const BB=A.buses&&A.buses[TRACKS[i].mel?'sy':'dr'];if(BB&&BB.in){try{from.disconnect(BB.in);r.ins.push({from,to:BB.in})}catch(e){}}}}}
   async function start(k){kill(k);const s=P()[k];if(!s||!s.h)return;const code=lib()[s.h];const N=NP();const r=RT[k]={h:s.h,info:null,err:'',nat:!!N};if(!code){r.err="this module's file is not on this device: load it again";paint();return}
     if(N){N.plug('load',k,{code});route(k);return}   /* (v511) the app's engine runs it; its info comes back through onPlug */
     try{initAudio();const id='blonda-plug-'+(++uid)+'-'+s.h;await wkAdd(ctx,wrap(id,code));if(RT[k]!==r)return;
-      const node=new AudioWorkletNode(ctx,id,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),g=ctx.createGain();g.gain.value=s.lv??.8;node.connect(g);g.connect(ctx.destination);r.node=node;r.gain=g;
+      const node=new AudioWorkletNode(ctx,id,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),g=ctx.createGain();g.gain.value=s.lv??.8;node.connect(g);g.connect(A&&A.pre?A.pre:ctx.destination);r.node=node;r.gain=g;
       node.onprocessorerror=()=>{r.err='the module stopped (an error in its code)';paint()};
       node.port.onmessage=e=>{const x=e.data||{};if(x.t==='info'){r.info=x;s.name=x.name;s.vals=s.vals||{};(x.params||[]).forEach(p=>{const v=typeof s.vals[p.id]==='number'?s.vals[p.id]:p.def;post(k,{k:'param',id:p.id,v})});paint()}
         else if(x.t==='err'){r.err=String(x.m||'error');paint()}else if(x.t==='midi'&&Array.isArray(x.d))midiOut(x.d.map(v=>v&255))};
@@ -112,7 +133,7 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
       else if(x.t==='err'){r.err=String(x.m||'error');dirty=true}
       else if(x.t==='stat'){try{const o=JSON.parse(x.m);r.stat=o;const el=body.querySelector('.plg-s[data-k="'+k+'"] .plg-st');if(el)el.textContent=statTxt(o)}catch(e){}}}
     if(dirty)paint()}}
-  const statTxt=o=>o?'app engine · '+(o.ms||0).toFixed(2)+' of '+(o.budget||2.67).toFixed(2)+' ms a block'+(o.under?' · waited '+o.under+'×':'')+' · '+Math.round(1000*(o.lat||0)/48000)+' ms late':'app engine · starting';
+  const statTxt=o=>o?'app engine · '+(o.ms||0).toFixed(2)+' of '+(o.budget||2.67).toFixed(2)+' ms a block'+(o.under?' · waited '+o.under+'×':'')+' · all sound '+Math.round(1000*(o.lat||0)/48000)+' ms later':'app engine · starting';
   /* ---- notes ---- */
   function noteTo(id,on,n,v,at){P().forEach((s,k)=>{if(s&&s.from===id&&RT[k]&&RT[k].node)post(k,on?{k:'on',n,v,at}:{k:'off',n,at})})}
   {const _t=trigger;trigger=function(i,t,vel,note,ls){try{const tr=TRACKS[i];if(tr&&ctx&&P().some(s=>s&&s.from===tr.id)){const n=tr.mel&&note!=null?Math.round(note+((S.params[tr.id]||{}).tune||0)):36+i,len=60/S.bpm/4*(ls||1);noteTo(tr.id,true,n,vel,t);noteTo(tr.id,false,n,0,t+Math.max(.03,len*.9))}}catch(e){globalThis.__el&&globalThis.__el(e)}return _t.apply(this,arguments)}}
@@ -124,10 +145,10 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
   let wasP=false;setInterval(()=>{if(!ctx)return;const any=RT.some(r=>r&&r.node);if(!any){wasP=playing;return}const m={k:'transport',playing:!!playing,bpm:S.bpm,step:playing?Math.max(0,gstep):0};RT.forEach((r,k)=>{if(r&&r.node){post(k,m);if(wasP&&!playing)post(k,{k:'alloff'})}});wasP=playing},250);
   /* the project changed under us (another song, undo): the slots follow */
   setInterval(()=>{const L=P();for(let k=0;k<NS;k++){const s=L[k],r=RT[k];if(!s){if(r){kill(k);paint()}continue}if(!r||r.h!==s.h||!!r.nat!==!!NP()){start(k);paint();continue}
-      if(r.nat){route(k);if(r.info&&r.sent!==JSON.stringify(s.vals||{})){r.sent=JSON.stringify(s.vals||{});(r.info.params||[]).forEach(p=>post(k,{k:'param',id:p.id,v:typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def}))}continue}
+      if(r.nat){{const b4=JSON.stringify([s.inp,s.sends,s.mode]);mig(s);if(JSON.stringify([s.inp,s.sends,s.mode])!==b4)paint()}route(k);if(r.info&&r.sent!==JSON.stringify(s.vals||{})){r.sent=JSON.stringify(s.vals||{});(r.info.params||[]).forEach(p=>post(k,{k:'param',id:p.id,v:typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def}))}continue}
       if(r.gain&&Math.abs(r.gain.gain.value-(s.lv??.8))>.004)r.gain.gain.setTargetAtTime(s.lv??.8,ctx.currentTime,.02);
       if(r.info&&r.sent!==JSON.stringify(s.vals||{})){r.sent=JSON.stringify(s.vals||{});(r.info.params||[]).forEach(p=>post(k,{k:'param',id:p.id,v:typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def}))}
-      const want=(s.inp||'none')+'|'+nat();if(r.node&&r.inW!==want){r.inW=want;wireIn(k)}}},400);
+      {const b4=JSON.stringify([s.inp,s.sends,s.mode]);mig(s);if(JSON.stringify([s.inp,s.sends,s.mode])!==b4)paint()}const want=(s.inp||'none')+'|'+nat()+'|'+s.mode+'|'+JSON.stringify(s.sends);if(r.node&&r.inW!==want){r.inW=want;wireIn(k)}}},400);
   /* ---- the two built-in examples (also the SDK's examples) ---- */
   const EX={synth:`// BLONDA module · example synth (a soft saw with a lowpass). Copy it and change it.
 BLONDA.module({name:'Example synth',kind:'synth',version:'1',author:'BLONDA',
@@ -175,9 +196,21 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
         const mel=TRACKS.map((t,i)=>({t,i})).filter(x=>x.t.mel),nmOf=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i<0?id:(typeof trkLabel==='function'?trkLabel(i,12):TRACKS[i].name).toLowerCase()};
         const sp=t=>{const x=document.createElement('span');x.textContent=t;return x};
         row.appendChild(sp('notes from'));row.appendChild(btn(s.from&&s.from!=='none'?nmOf(s.from):'none',b=>{const ids=['none'].concat(TRACKS.map(t=>t.id));if(window.pickShow)pickShow(b,['none'].concat(TRACKS.map((t,i)=>nmOf(t.id))),Math.max(0,ids.indexOf(s.from||'none')),i=>{post(k,{k:'alloff'});s.from=ids[i];try{save()}catch(e){}paint()})}));
-        row.appendChild(sp('sound in'));row.appendChild(btn(s.inp==='input'?'audio input'+(NP()?' (browser only)':''):s.inp&&s.inp.startsWith('track:')?nmOf(s.inp.slice(6))+(nat()&&!NP()?' (browser only)':''):'none',b=>{const tr=!nat()||NP(),ids=['none','input'].concat(tr?TRACKS.map(t=>'track:'+t.id):[]),nm=['none','audio input (mic / line)'+(NP()?' · browser only':'')].concat(tr?TRACKS.map(t=>'track · '+nmOf(t.id)):[]);
+        row.appendChild(sp('sound in'));row.appendChild(btn(s.inp==='input'?'audio input'+(NP()?' (browser only)':''):'none',b=>{const ids=['none','input'],nm=['none','audio input (mic / line)'+(NP()?' · browser only':'')];
           if(window.pickShow)pickShow(b,nm,Math.max(0,ids.indexOf(s.inp||'none')),i=>{s.inp=ids[i];try{save()}catch(e){}paint()})}));
         d.appendChild(row);
+        /* (v512) sends: any tracks into the module, each with its amount; send (the tracks stay) or insert (only through the module) */
+        {mig(s);const r2=document.createElement('div');r2.className='plg-r plg-sends';r2.appendChild(sp('sends'));
+          Object.keys(s.sends).forEach(id=>{const c=document.createElement('span');c.className='plg-sd';c.innerHTML='<b></b><small></small><button type="button" aria-label="remove">×</button>';
+            const upd=()=>{c.querySelector('b').textContent=nmOf(id);c.querySelector('small').textContent=Math.round((+s.sends[id]||0)*100)+'%'};upd();let y0=0,v0=0;
+            c.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();c.setPointerCapture(e.pointerId);y0=e.clientY;v0=+s.sends[id]||0;c.classList.add('act')});
+            c.addEventListener('pointermove',e=>{if(!c.hasPointerCapture(e.pointerId))return;s.sends[id]=Math.max(.01,Math.min(1,v0+(y0-e.clientY)/180));const x=RT[k]&&(RT[k].sn||[]).find(q=>q.id===id);if(x)x.g.gain.setTargetAtTime(s.sends[id],ctx.currentTime,.02);route(k);upd()});
+            const up=()=>{if(c.classList.contains('act')){c.classList.remove('act');try{save()}catch(e){}}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+            c.querySelector('button').onclick=e=>{e.stopPropagation();delete s.sends[id];try{save()}catch(er){}route(k);paint()};r2.appendChild(c)});
+          const free=TRACKS.filter(t=>!(t.id in s.sends));
+          if(free.length)r2.appendChild(btn('+ track',b=>{if(window.pickShow)pickShow(b,free.map(t=>nmOf(t.id)),-1,i=>{s.sends[free[i].id]=1;try{save()}catch(e){}route(k);paint()})}));
+          const md=btn(s.mode==='insert'?'insert':'send',()=>{s.mode=s.mode==='insert'?'send':'insert';try{save()}catch(e){}route(k);paint();toast('plug · '+(s.mode==='insert'?'insert: the tracks are heard only through the module':'send: the tracks stay, the module adds to them'))});
+          md.className='plg-mode'+(s.mode==='insert'?' on':'');md.title='send: the tracks stay in the mix · insert: only through the module';r2.appendChild(md);d.appendChild(r2)}
         const ks=document.createElement('div');ks.className='plg-k';
         /* the level is the slot's own, not a module knob */
         {const el=document.createElement('div');el.className='plg-d';el.innerHTML='<small>level</small><b></b><u><s></s></u>';const upd=()=>{const v=s.lv??.8;el.querySelector('b').textContent=Math.round(v*100)+'%';el.querySelector('s').style.width=(v*100)+'%'};upd();let y0=0,v0=0;
@@ -188,7 +221,7 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
         if(r&&r.nat){const e=document.createElement('small');e.className='plg-st';e.textContent=statTxt(r.stat);d.appendChild(e)}}
       body.appendChild(d)}
     const f=document.createElement('div');f.className='plg-f';const cp=document.createElement('button');cp.type='button';cp.textContent='copy a module to start from';cp.onclick=()=>{const t=EX.synth;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('plug · the example module is copied: paste it to an AI and ask for your own'),()=>toast('plug · could not copy here'))};
-    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine: through the master and the meters, about 25 ms late · not in an export yet':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
+    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine, through the master and the meters · while one runs, all sound waits for it (about 15–20 ms) so everything stays in time · not in an export yet':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
   window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo};
   paint();
 })();

@@ -75,8 +75,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)plugLoad:(NSInteger)k code:(NSString *)code NS_SWIFT_NAME(plugLoad(_:code:));
 - (void)plugKill:(NSInteger)k NS_SWIFT_NAME(plugKill(_:));
 - (void)plugParam:(NSInteger)k id:(NSString *)pid value:(double)v NS_SWIFT_NAME(plugParam(_:id:value:));
-/// notes from track (−1 none), sound in from track (−1 none), level 0..2
-- (void)plugRoute:(NSInteger)k from:(NSInteger)from src:(NSInteger)src level:(float)lv NS_SWIFT_NAME(plugRoute(_:from:src:level:));
+/// notes from track (−1 none), level 0..2, insert (the sending tracks leave the mix), each track's send 0..1 (24 numbers)
+- (void)plugRoute:(NSInteger)k from:(NSInteger)from level:(float)lv insert:(BOOL)ins sends:(NSArray<NSNumber *> *)sends NS_SWIFT_NAME(plugRoute(_:from:level:insert:sends:));
 /// what the modules said since the last call: [{k, t: info|err|log|stat, m}]
 - (NSArray<NSDictionary *> *)plugTake;
 /// a module's MIDI out: the bytes and when (host clock, mach ticks); called on the PLUG thread
