@@ -126,7 +126,10 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
    process(inL,inR,outL,outR,N){const a=Math.min(.99,(40+P.cut*P.cut*12000)*6.283/sr),g=1+P.drv*6;
     for(let i=0;i<N;i++){zl+=(Math.tanh(inL[i]*g)-zl)*a;zr+=(Math.tanh(inR[i]*g)-zr)*a;outL[i]=zl*P.mix+inL[i]*(1-P.mix);outR[i]=zr*P.mix+inR[i]*(1-P.mix)}}}}});`};
   /* ---- the card ---- */
-  const pickF=k=>{const i=document.createElement('input');i.type='file';i.accept='.js,.mjs,.txt,text/javascript,text/plain';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
+  /* (v509) no accept list on the file input, as in 135 (v360) and 233b (v286): iPadOS greyed out a .js module in the picker
+     (Victory could not choose BLONDA-MORPH.js), because it does not match the file's type to the list. The content decides:
+     load() refuses an empty file, one over 400 kB and one without BLONDA.module( with a toast. */
+  const pickF=k=>{const i=document.createElement('input');i.type='file';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
   const pickU=(k,b)=>{const go=u=>{u=String(u||'').trim();if(!u)return;if(!/^https:\/\//i.test(u)){toast('plug · the link must start with https://');return}toast('plug · fetching…');fetch(u,{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('the link answered '+r.status);return r.text()}).then(t=>load(k,t,u)).catch(e=>toast('plug · could not fetch: '+(e&&e.message||e)))};
     if(window.pickAsk)pickAsk(b,'Link to the module (https://…)','',go);else go(prompt('Link to the module (https://…)'))};
   const dial=(k,p)=>{const s=P()[k],el=document.createElement('div');el.className='plg-d';el.innerHTML='<small></small><b></b><u><s></s></u>';el.querySelector('small').textContent=p.name;
