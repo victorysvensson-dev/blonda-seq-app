@@ -17,6 +17,7 @@
 #include <vector>
 #include <thread>
 #include <chrono>
+#include <atomic>
 
 using namespace blonda;
 static bool ok = true;
@@ -208,6 +209,37 @@ int main(int argc, char** argv) {
         std::string all; for (auto& x : logs) all += x + ";";
         std::printf("      host: %s\n", all.c_str());
         expect(all.find("on 64;off 64;") != std::string::npos && all.find("on 65;") != std::string::npos, "host: live keys reach the module, also after a project update");
+    }
+    {   // 8. stress: a real audio thread renders while the UI thread loads, kills, re-routes, plays, stops and swaps projects
+        const std::string pj = readFile(argc > 2 ? argv[2] : "../App/Resources/default_project.json");
+        const std::string morph = dir.empty() ? std::string(kGainFx) : readFile(dir + "/BLONDA-MORPH.js"), knaster = dir.empty() ? std::string(kSynth) : readFile(dir + "/KNASTER_Sync.js");
+        const std::string mods[] = {kSynth, kGainFx, morph, knaster, "BLONDA.module({name:'bad',create(){return{process(){throw new Error('x')}}}})", "BLONDA.module({name:'nan',create(){return{process(a,b,l,r,n){for(let i=0;i<n;i++){l[i]=NaN;r[i]=1e9}}}}})", "syntax error here ((("};
+        auto h = std::make_unique<Host>(); std::string err; h->load(pj, &err);
+        auto run = std::make_unique<PlugRunner>(h->plugBus()); int midi = 0; run->midiOut = [&](const unsigned char*, int, double) { ++midi; };
+        std::atomic<bool> stop{false}; std::atomic<long long> cbs{0}; std::atomic<int> bad{0}; std::atomic<float> peak{0};
+        std::thread audio([&] { std::vector<float> L(512), R(512); while (!stop) { h->render(L.data(), R.data(), 512);
+            float pk = 0; for (int i = 0; i < 512; ++i) { if (!std::isfinite(L[i]) || !std::isfinite(R[i])) ++bad; pk = std::max(pk, std::fabs(L[i])); } if (pk > peak) peak = pk;
+            h->plugBus().clock(h->blockFrame(), 0); ++cbs; std::this_thread::sleep_for(std::chrono::microseconds(3000)); } });
+        uint32_t rnd = 12345; auto R01 = [&] { rnd = rnd * 1664525u + 1013904223u; return (rnd >> 8) / 16777216.f; };
+        const auto t0 = std::chrono::steady_clock::now(); int ops = 0;
+        while (std::chrono::steady_clock::now() - t0 < std::chrono::seconds(8)) {
+            const int k = (int)(R01() * 4) % 4, op = (int)(R01() * 9) % 9;
+            if (op == 0) run->load(k, mods[(int)(R01() * 7) % 7]);
+            else if (op == 1) run->kill(k);
+            else if (op == 2) { float sd[kPlugTracks] = {}; for (int t = 0; t < kPlugTracks; ++t) if (R01() < .2f) sd[t] = R01(); run->route(k, (int)(R01() * 24) - 2, R01(), R01() < .4f, sd); }
+            else if (op == 3) run->param(k, "cutoff", R01() * 8000);
+            else if (op == 4) h->noteOn((int)(R01() * 24), 40 + (int)(R01() * 40), .8f);
+            else if (op == 5) h->noteOff((int)(R01() * 24), 40 + (int)(R01() * 40));
+            else if (op == 6) h->setPlaying(R01() < .6f);
+            else if (op == 7 && R01() < .15f) h->update(pj, &err);
+            else { PlugRunner::Msg m; while (run->take(m)) {} }
+            ++ops; std::this_thread::sleep_for(std::chrono::milliseconds((int)(R01() * 12)));
+        }
+        const long long before = cbs; std::this_thread::sleep_for(std::chrono::milliseconds(300)); const bool alive = cbs > before;
+        run.reset();   // the worker stops and lets go of every slot while the audio thread still renders
+        std::this_thread::sleep_for(std::chrono::milliseconds(100)); stop = true; audio.join();
+        std::printf("      stress: %d operations in 8 s, %lld audio callbacks, peak %.2f, %d non-finite samples, %d MIDI messages, Lnow at the end %d\n", ops, (long long)cbs, (double)peak, (int)bad, midi, h->plugBus().Lnow.load());
+        expect(alive && bad == 0 && peak < 4.f && !h->plugBus().any.load(), "stress: the engine keeps playing, nothing breaks, the slots are let go at the end");
     }
     std::puts(ok ? "ALL OK" : "SOME FAILED");
     return ok ? 0 : 1;
