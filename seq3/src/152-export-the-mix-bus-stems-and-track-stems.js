@@ -165,7 +165,9 @@ async function runExportNative(paint){const plan=expPlan(),secs=expSecs(),job={c
   const extra=expExtras(N,plan,sr).map(f=>({k:'file',file:f.name,b64:b64(f.data)}));
   const watch=setInterval(()=>{if(job.cancel){clearInterval(watch);try{__blonda.exportCancel()}catch(e){globalThis.__el&&globalThis.__el(e)}}},150);
   const nplan=plan.map(p=>({k:p.k,hide:!!p.hide,file:N.file(p)})).concat(extra);
-  let ok=false;try{await __blonda.exportAudio({json,plan:nplan,secs,song:N.song,tail:!!EXP.tail,name:fn});ok=true}
+  /* (v513) the PLUG modules render into the export too (256zw spec: code, routing, knobs) */
+  const plug=window.__plug&&window.__plug.spec?window.__plug.spec():[];
+  let ok=false;try{await __blonda.exportAudio({json,plan:nplan,secs,song:N.song,tail:!!EXP.tail,name:fn,plug});ok=true}
   catch(e){toast(job.cancel||(e&&e.code==='declined')?'Export cancelled':'Export failed')}
   clearInterval(watch);window.__natExportProgress=null;expRun=null;if(ok){window.__lastExport={native:true,name:fn,files:nplan.filter(p=>!p.hide).map(p=>p.file)};toast('Saved '+fn)}if(expEl)paint()}
 async function runExport(paint){if(globalThis.__natOn&&globalThis.__natOn()&&window.__blonda&&__blonda.exportAudio&&globalThis.__natJson)return runExportNative(paint);

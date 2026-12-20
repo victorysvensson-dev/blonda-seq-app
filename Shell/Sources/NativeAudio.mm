@@ -162,6 +162,24 @@
     auto lastSent = std::make_shared<double>(-1);   // the export thread only
     void (^prog)(double) = [progress copy];
     job->progress = [prog, lastSent](double p) { if (p - *lastSent < .01 && p < 1) return; *lastSent = p; dispatch_async(dispatch_get_main_queue(), ^{ if (prog) prog(p); }); };
+    // (v513) PLUG modules in the export: a worker of their own for the offline engine, the same code, routing and knobs
+    NSArray<NSDictionary *> *spec = self.exportPlug; self.exportPlug = nil;
+    auto runner = std::make_shared<std::unique_ptr<blonda::PlugRunner>>();
+    if (spec.count) {
+        struct PS { int k = 0; std::string code; int from = -1; float lv = .8f; bool ins = false; float sends[blonda::kPlugTracks] = {}; std::vector<std::pair<std::string, double>> vals; };
+        auto specs = std::make_shared<std::vector<PS>>();
+        for (NSDictionary *d in spec) { if (![d isKindOfClass:[NSDictionary class]] || ![d[@"code"] isKindOfClass:[NSString class]]) continue;
+            PS p; p.k = [d[@"k"] intValue]; if (p.k < 0 || p.k >= blonda::kPlugSlots) continue; p.code = [d[@"code"] UTF8String] ?: ""; p.from = d[@"from"] ? [d[@"from"] intValue] : -1; p.lv = d[@"lv"] ? [d[@"lv"] floatValue] : .8f; p.ins = [d[@"ins"] boolValue];
+            NSArray *sd = [d[@"sends"] isKindOfClass:[NSArray class]] ? d[@"sends"] : @[]; for (NSUInteger i = 0; i < sd.count && i < (NSUInteger)blonda::kPlugTracks; ++i) p.sends[i] = [sd[i] floatValue];
+            NSDictionary *vs = [d[@"vals"] isKindOfClass:[NSDictionary class]] ? d[@"vals"] : @{}; for (NSString *key in vs) if ([vs[key] isKindOfClass:[NSNumber class]]) p.vals.push_back({key.UTF8String ?: "", [vs[key] doubleValue]});
+            specs->push_back(std::move(p)); }
+        job->onEngine = [runner, specs](blonda::Host &h) {
+            h.plugBus().sr = h.sampleRate; *runner = std::make_unique<blonda::PlugRunner>(h.plugBus());
+            for (const auto &p : *specs) { (*runner)->load(p.k, p.code); (*runner)->route(p.k, p.from, p.lv, p.ins, p.sends); for (const auto &v : p.vals) (*runner)->param(p.k, v.first, v.second); }
+            (*runner)->settle(5000);
+        };
+        job->afterBlock = [runner] { if (*runner) (*runner)->settle(500); };
+    }
     _export = job;
     // the samples are copied here, on the thread that owns them; the rendering runs on a background queue
     const float sr = _host->sampleRate > 0 ? _host->sampleRate : 48000.f; std::string err;
@@ -170,6 +188,7 @@
     __weak NativeAudio *weakSelf = self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         std::string e2; std::vector<uint8_t> zip = blonda::exportRun(*job, *h, sr, &e2);
+        runner->reset();   // (v513) the export's PLUG worker stops before its engine goes
         NSData *d = (zip.empty() || job->cancel) ? nil : [NSData dataWithBytes:zip.data() length:zip.size()];
         NSString *es = e2.empty() ? nil : [NSString stringWithUTF8String:e2.c_str()];
         dispatch_async(dispatch_get_main_queue(), ^{ NativeAudio *s = weakSelf; if (s && s->_export == job) s->_export = nullptr; done(d, es); });

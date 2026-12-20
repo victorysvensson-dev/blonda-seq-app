@@ -27,6 +27,11 @@ struct ExportJob {
     bool song = false, tail = true;
     std::atomic<bool> cancel{false};
     std::function<void(double)> progress;   // 0..1, from the export thread
+    // (v513) PLUG modules in the export: the app sets these (the JavaScript worker lives outside Core/src). onEngine gets
+    // the offline Host once its engine is there, before it plays (load the modules into its plugBus); afterBlock runs after
+    // every rendered block (let the worker catch up, so the export waits for the modules as the live engine does).
+    std::function<void(Host&)> onEngine;
+    std::function<void()> afterBlock;
 };
 struct ExportFile { std::string name; std::vector<uint8_t> data; };
 

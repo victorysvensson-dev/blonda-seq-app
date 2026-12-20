@@ -19,6 +19,7 @@
 #include <mutex>
 #include <thread>
 #include <deque>
+#include <condition_variable>
 
 namespace blonda {
 
@@ -37,6 +38,7 @@ public:
     std::function<void(const unsigned char* d, int n, double hostSec)> midiOut;
     // for tests: wait until the worker has nothing left to do (frames, commands)
     void settle(int ms);
+    void kick() { cv_.notify_one(); }   // wake the worker now (not from the audio thread)
 
     struct Ctx;   // one module's JavaScript world (plugjs.cpp)
 private:
@@ -49,6 +51,7 @@ private:
     PlugBus& bus_;
     std::thread th_;
     std::mutex mu_;
+    std::condition_variable cv_;
     std::deque<Cmd> cmds_;
     std::deque<Msg> msgs_;
     bool quit_ = false, working_ = false;

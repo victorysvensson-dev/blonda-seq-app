@@ -8,6 +8,7 @@
 #include "blonda/plugjs.hpp"
 #include "blonda/seq3.hpp"
 #include "blonda/host.hpp"
+#include "blonda/exporter.hpp"
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -240,6 +241,23 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100)); stop = true; audio.join();
         std::printf("      stress: %d operations in 8 s, %lld audio callbacks, peak %.2f, %d non-finite samples, %d MIDI messages, Lnow at the end %d\n", ops, (long long)cbs, (double)peak, (int)bad, midi, h->plugBus().Lnow.load());
         expect(alive && bad == 0 && peak < 4.f && !h->plugBus().any.load(), "stress: the engine keeps playing, nothing breaks, the slots are let go at the end");
+    }
+    {   // 9. export: a module in the offline engine (the app's hooks), the mix has it, in time with the stems
+        const std::string pj = readFile(argc > 2 ? argv[2] : "../App/Resources/default_project.json");
+        Host live; std::string err; live.load(pj, &err);
+        auto exp = [&](bool withPlug, double* secs) {
+            ExportJob job; job.json = pj; job.secs = 4; job.tail = false; job.plan = {{"mix", "mix.wav"}, {"trk-kick", "kick.wav"}};
+            auto runner = std::make_shared<std::unique_ptr<PlugRunner>>();
+            if (withPlug) {
+                job.onEngine = [runner](Host& h) { h.plugBus().sr = h.sampleRate; *runner = std::make_unique<PlugRunner>(h.plugBus());
+                    (*runner)->load(0, kSynth); float sd[kPlugTracks] = {}; (*runner)->route(0, 0, 1.f, false, sd); (*runner)->param(0, "g", .3); (*runner)->settle(3000); };
+                job.afterBlock = [runner] { if (*runner) (*runner)->settle(500); };
+            }
+            const auto t0 = std::chrono::steady_clock::now(); auto z = exportZip(job, live, 48000, &err);
+            *secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); runner->reset(); return z; };
+        double t1 = 0, t2 = 0; const auto a = exp(false, &t1), b = exp(true, &t2);
+        std::printf("      export: %zu bytes plain (%.2f s), %zu bytes with a synth module on the kick's notes (%.2f s)\n", a.size(), t1, b.size(), t2);
+        expect(!a.empty() && !b.empty() && a != b && t2 < 30, "export: a module is in the exported mix (the zip differs), in reasonable time");
     }
     std::puts(ok ? "ALL OK" : "SOME FAILED");
     return ok ? 0 : 1;

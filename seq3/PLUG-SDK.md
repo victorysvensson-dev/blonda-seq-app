@@ -50,8 +50,9 @@ BLONDA.module({
   runs a fixed delay ahead of the speakers (about 15–20 ms, what keeps the audio thread safe), and while a module is loaded
   the engine delays the rest of the mix by the same amount, so the module's sound and the dry tracks stay in time.
   "Notes from" a track takes the sequencer's notes and the keys. **Sends**: any tracks can send into a module, each with
-  its own amount, as a send (the tracks stay in the mix) or an insert (only through the module). Not yet: the device's
-  audio input as sound in, and a module in an exported file.
+  its own amount, as a send (the tracks stay in the mix) or an insert (only through the module). An export renders the
+  modules too (in the mix and bus files; the track files are the tracks themselves). Not yet: the device's audio input
+  as sound in.
 - **In the browser version** the module runs as an AudioWorklet and its sound goes into the master's input with the
   slot's level. Sends from tracks (send or insert) as in the app, and "sound in" can be the device's audio input.
 - The module sees the same things in both: no page, no network, no storage — only `host` and the numbers it is given.

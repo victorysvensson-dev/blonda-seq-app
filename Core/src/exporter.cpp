@@ -73,6 +73,7 @@ std::vector<uint8_t> exportRun(ExportJob& job, Host& hh, float sr, std::string* 
     Host* h = &hh; std::vector<float> bl(128), br(128);
     h->render(bl.data(), br.data(), 128);   // the engine arrives (Swap)
     Seq3* e = h->offlineEngine(); if (!e) { if (err) *err = "no engine"; return {}; }
+    if (job.onEngine) job.onEngine(*h);   // (v513) PLUG modules join the offline engine
     TapSink taps; std::vector<float> mixL, mixR; e->setTaps(&taps);
     const long long f0 = e->frame();   // tap index 0 = this engine frame (the mix the same)
     const int isr = (int)std::lround(sr);
@@ -85,7 +86,7 @@ std::vector<uint8_t> exportRun(ExportJob& job, Host& hh, float sr, std::string* 
             first = e->playStartFrame(); need = (first - f0) + len + 4096 + (long long)std::lround(.03 * sr);
             musicEnd = (first - f0) + (long long)std::llround((job.secs - (job.tail ? 2 : 0)) * sr); }
         if (first >= 0 && !stopped && job.tail && done >= musicEnd - (long long)std::lround(.05 * sr)) { stopped = true; h->setPlaying(false); }   // the tail: stop the sequencer, let echo and space ring out
-        const int n = (int)std::min<long long>(128, need - done); h->render(bl.data(), br.data(), n);
+        const int n = (int)std::min<long long>(128, need - done); h->render(bl.data(), br.data(), n); if (job.afterBlock) job.afterBlock();
         mixL.insert(mixL.end(), bl.begin(), bl.begin() + n); mixR.insert(mixR.end(), br.begin(), br.begin() + n); done += n;
         if (job.progress && first >= 0 && (done & 0x3FFF) < 128) job.progress((double)done / need);
     }

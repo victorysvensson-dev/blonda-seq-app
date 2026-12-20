@@ -81,5 +81,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSArray<NSDictionary *> *)plugTake;
 /// a module's MIDI out: the bytes and when (host clock, mach ticks); called on the PLUG thread
 @property (nonatomic, copy, nullable) void (^plugMidi)(NSData *bytes, uint64_t ticks);
+/// (v513) the PLUG slots for the next export: [{k, code, from, lv, ins, sends:[24], vals:{id: v}}] (taken by exportJSON)
+@property (nonatomic, copy, nullable) NSArray<NSDictionary *> *exportPlug;
 @end
 NS_ASSUME_NONNULL_END

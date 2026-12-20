@@ -472,6 +472,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             guard let zip = zip else { self.reply(id, ok: false, code: err == nil ? "declined" : "failed"); return }
             self.saveData(id, name: name, data: zip, export: true)
         }
+        na.exportPlug = b["plug"] as? [[String: Any]]   // (v513) the PLUG modules render into the export too
         na.exportAudio(json: json, plan: items, secs: secs, song: song, tail: tail, progress: progress, done: done)
     }
 

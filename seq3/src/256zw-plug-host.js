@@ -19,7 +19,8 @@
      master, in the meters, about 25 ms late (the delay that keeps the audio thread safe). The engine itself hands it the
      track's notes (sequencer and keys) and a track's sound for "sound in"; its MIDI out is stamped with the time its block
      is heard. This card only sends the code, the knobs and the routing (from / sound in / level) and shows what the module
-     says (info, errors, load). Not there yet: the audio input as sound in, a module in an exported file. A module that
+     says (info, errors, load). (v513) An export in the app renders the slots too: spec() hands their code, routing and knobs
+     to NativeAudio, which runs them in the offline engine (its own worker). Not there yet: the audio input as sound in. A module that
      proves good can still be ported into the engine as a real module (the "inbyggd" road).
    - project: S.plug = four slots {h, name, from, inp, lv, vals} (PKEYS, so it is saved and undo covers the knobs). The code
      itself is kept on this device by its hash (localStorage "blonda.plug.lib"), not in the project: undo copies the project
@@ -221,7 +222,12 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
         if(r&&r.nat){const e=document.createElement('small');e.className='plg-st';e.textContent=statTxt(r.stat);d.appendChild(e)}}
       body.appendChild(d)}
     const f=document.createElement('div');f.className='plg-f';const cp=document.createElement('button');cp.type='button';cp.textContent='copy a module to start from';cp.onclick=()=>{const t=EX.synth;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('plug · the example module is copied: paste it to an AI and ask for your own'),()=>toast('plug · could not copy here'))};
-    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine, through the master and the meters · while one runs, all sound waits for it (about 15–20 ms) so everything stays in time · not in an export yet':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
-  window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo};
+    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine, through the master and the meters · while one runs, all sound waits for it (about 15–20 ms) so everything stays in time · also in an export':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
+  /* (v513) what an export in the app needs to render the slots offline: the code, the routing and the knobs */
+  const spec=()=>{const L=P(),out=[],ti=id=>TRACKS.findIndex(t=>t.id===id);for(let k=0;k<NS;k++){const s=L[k];if(!s||!s.h)continue;const code=lib()[s.h];if(!code)continue;mig(s);
+      const sends=new Array(24).fill(0);for(const id in s.sends){const i=ti(id);if(i>=0&&i<24)sends[i]=+s.sends[id]||0}
+      const vals={};const r=RT[k];((r&&r.info&&r.info.params)||[]).forEach(p=>{vals[p.id]=typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def});
+      out.push({k,code,from:s.from&&s.from!=='none'?ti(s.from):-1,lv:s.lv??.8,ins:s.mode==='insert',sends,vals})}return out};
+  window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo,spec};
   paint();
 })();

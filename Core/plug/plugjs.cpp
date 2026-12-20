@@ -64,10 +64,10 @@ std::string arg0(JSContextRef c, size_t n, const JSValueRef a[]) { return n > 0 
 
 PlugRunner::PlugRunner(PlugBus& bus) : bus_(bus) { th_ = std::thread([this] { loop(); }); }
 PlugRunner::~PlugRunner() {
-    { std::lock_guard<std::mutex> g(mu_); quit_ = true; }
+    { std::lock_guard<std::mutex> g(mu_); quit_ = true; } cv_.notify_one();
     if (th_.joinable()) th_.join();
 }
-void PlugRunner::load(int k, const std::string& code) { if (k < 0 || k >= kPlugSlots) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({1, k, code, 0}); }
+void PlugRunner::load(int k, const std::string& code) { if (k < 0 || k >= kPlugSlots) return; { std::lock_guard<std::mutex> g(mu_); cmds_.push_back({1, k, code, 0}); } cv_.notify_one(); }
 void PlugRunner::kill(int k) { if (k < 0 || k >= kPlugSlots) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({2, k, "", 0}); }
 void PlugRunner::param(int k, const std::string& id, double v) { if (k < 0 || k >= kPlugSlots || !std::isfinite(v)) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({3, k, id, v}); }
 void PlugRunner::route(int k, int from, float level, bool insert, const float* sends) {
@@ -84,7 +84,7 @@ void PlugRunner::settle(int ms) {
         bool busy; { std::lock_guard<std::mutex> g(mu_); busy = !cmds_.empty() || working_; }
         for (int k = 0; k < kPlugSlots && !busy; ++k) busy = ctx_[k] && bus_.slot[k].run.load() && bus_.slot[k].in.avail() >= (uint64_t)kPlugBlock;
         if (!busy) return;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        cv_.notify_one(); std::this_thread::sleep_for(std::chrono::microseconds(100));
     }
 }
 
@@ -116,7 +116,7 @@ void PlugRunner::loop() {
         }
         bool did = false;
         for (int k = 0; k < kPlugSlots; ++k) did = runSlot(k) || did;
-        if (!did) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if (!did) { std::unique_lock<std::mutex> g(mu_); if (!quit_ && cmds_.empty()) cv_.wait_for(g, std::chrono::milliseconds(1)); }
     }
     for (int k = 0; k < kPlugSlots; ++k) doKill(k);
 }
