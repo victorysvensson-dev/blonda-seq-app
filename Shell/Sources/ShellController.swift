@@ -264,7 +264,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             audioIn(b)
         case "pick-audio":
             pickAudio(id: (b["id"] as? NSNumber)?.intValue ?? 0, multi: (b["multi"] as? Bool) ?? true,
-                      json: (b["json"] as? Bool) ?? false, audio: (b["audio"] as? Bool) ?? true)
+                      json: (b["json"] as? Bool) ?? false, audio: (b["audio"] as? Bool) ?? true,
+                      code: (b["code"] as? Bool) ?? false)
         case "lib":   // (v439) the sound library's folders
             libMsg(b)
         case "pick-done":
@@ -595,18 +596,21 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private var importId = 0
     static let audioExt: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "mp3", "m4a", "aac", "flac", "ogg", "caf"]
 
-    /// What the page's file input takes: sounds, and/or .json (BLONDA SAMPLER instruments, BLONDA SYNTHS presets).
-    private var importJson = false, importAudio = true
+    /// What the page's file input takes: sounds, and/or .json (BLONDA SAMPLER instruments, BLONDA SYNTHS presets),
+    /// or (v510) a PLUG module's code (.js / .mjs / .txt), one file, no folders.
+    private var importJson = false, importAudio = true, importCode = false
+    static let codeExt: Set<String> = ["js", "mjs", "txt", "text"]
 
-    private func pickAudio(id: Int, multi: Bool, json: Bool = false, audio: Bool = true) {
+    private func pickAudio(id: Int, multi: Bool, json: Bool = false, audio: Bool = true, code: Bool = false) {
         if let old = importPicker { old.dismiss(animated: false); finishPick([]) }
         importId = id
-        importJson = json; importAudio = audio || !json
-        var types: [UTType] = [.folder]
+        importCode = code
+        importJson = json && !code; importAudio = !code && (audio || !json)
+        var types: [UTType] = code ? [.javaScript, .sourceCode, .plainText, .text] : [.folder]
         if importAudio { types.insert(.audio, at: 0) }
         if importJson { types.insert(.json, at: 0) }
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
-        picker.allowsMultipleSelection = multi
+        picker.allowsMultipleSelection = multi && !code
         picker.shouldShowFileExtensions = true
         picker.delegate = self
         importPicker = picker
@@ -617,7 +621,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         let id = importId
         importPicker = nil
         if urls.isEmpty { call("__blonda.picked", ["id": id, "files": [Any]()]); return }
-        let ext = (importAudio ? Self.audioExt : []).union(importJson ? ["json"] : [])
+        let ext = importCode ? Self.codeExt : (importAudio ? Self.audioExt : []).union(importJson ? ["json"] : [])
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let files = Self.collectAudio(urls, into: BundleScheme.importRoot.appendingPathComponent("\(id)", isDirectory: true), id: id, ext: ext)
             DispatchQueue.main.async { self?.call("__blonda.picked", ["id": id, "files": files]) }

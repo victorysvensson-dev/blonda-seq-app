@@ -8,7 +8,7 @@
      can do to the page is post messages, which are read as plain numbers / short strings here. Its output is clamped.
    - Looks: the module only lists its knobs (name, range, start value); the host draws them, so every module looks BLONDA.
    - Notes in: "notes from" a track (every note the sequencer or the keys play on it – also when the track is muted, so
-     mute the track to hear only the module), or none. Notes out: host.midiOut(status, d1, d2) goes to MIDI out.
+     mute the track to hear only the module), or none. Notes out: host.midiOut(status, d1, d2) goes to MIDI out (v510: sent with the right length for its status, so a clock 0xF8 is one byte).
    - Sound in: none, the device's audio input, or (in the browser version) a track's sound as a send.
    - Sound out: straight to the output with the slot's level.
    Thought through (connections):
@@ -57,7 +57,7 @@ ${code}
 if(!__def)__def={name:'error',create(){throw new Error('the file never calls BLONDA.module({...})')}};
 registerProcessor(${JSON.stringify(id)},class extends AudioWorkletProcessor{
 constructor(){super();const d=__def;this.bad=0;this.q=[];this.z=new Float32Array(128);
- this.h={sampleRate,midiOut:(a,b,c)=>this.port.postMessage({t:'midi',d:[a&255,b&127,c&127]}),log:(...a)=>this.port.postMessage({t:'log',m:a.map(String).join(' ').slice(0,300)})};
+ this.h={sampleRate,midiOut:(a,b,c)=>{a&=255;if(a<0x80)return;const n=a>=0xF8||a===0xF6||a===0xF7?1:(a===0xF1||a===0xF3||(a&0xF0)===0xC0||(a&0xF0)===0xD0)?2:3;this.port.postMessage({t:'midi',d:[a,b&127,c&127].slice(0,n)})},log:(...a)=>this.port.postMessage({t:'log',m:a.map(String).join(' ').slice(0,300)})};
  try{this.m=(d.create&&d.create(this.h))||{}}catch(e){this.m={};this.err(e);this.bad=99}
  this.port.postMessage({t:'info',name:String(d.name||'module').slice(0,40),kind:String(d.kind||'synth').slice(0,12),version:String(d.version||'').slice(0,12),author:String(d.author||'').slice(0,40),
   params:(Array.isArray(d.params)?d.params:[]).slice(0,24).map(p=>({id:String(p.id).slice(0,24),name:String(p.name||p.id).slice(0,24),min:+p.min||0,max:p.max==null?1:+p.max,def:p.def==null?0:+p.def,unit:String(p.unit||'').slice(0,6)}))});
@@ -129,7 +129,10 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
   /* (v509) no accept list on the file input, as in 135 (v360) and 233b (v286): iPadOS greyed out a .js module in the picker
      (Victory could not choose BLONDA-MORPH.js), because it does not match the file's type to the list. The content decides:
      load() refuses an empty file, one over 400 kB and one without BLONDA.module( with a toast. */
-  const pickF=k=>{const i=document.createElement('input');i.type='file';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
+  /* (v510) the input carries data-pick="code": in the app the bridge opens the app's own picker for code files (.js/.mjs/
+     .txt) and hands the file back as if picked here; in a browser it is the ordinary picker. It sits in the page while open
+     (a detached input may never report the choice in WebKit). */
+  const pickF=k=>{const i=document.createElement('input');i.type='file';i.dataset.pick='code';i.hidden=true;document.body.appendChild(i);setTimeout(()=>{try{i.remove()}catch(e){}},600000);i.onchange=()=>{const f=i.files&&i.files[0];try{i.remove()}catch(e){}if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
   const pickU=(k,b)=>{const go=u=>{u=String(u||'').trim();if(!u)return;if(!/^https:\/\//i.test(u)){toast('plug · the link must start with https://');return}toast('plug · fetching…');fetch(u,{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('the link answered '+r.status);return r.text()}).then(t=>load(k,t,u)).catch(e=>toast('plug · could not fetch: '+(e&&e.message||e)))};
     if(window.pickAsk)pickAsk(b,'Link to the module (https://…)','',go);else go(prompt('Link to the module (https://…)'))};
   const dial=(k,p)=>{const s=P()[k],el=document.createElement('div');el.className='plg-d';el.innerHTML='<small></small><b></b><u><s></s></u>';el.querySelector('small').textContent=p.name;

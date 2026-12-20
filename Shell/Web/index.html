@@ -3009,7 +3009,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v509</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v510</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12232,7 +12232,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v509</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v510</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -22949,7 +22949,7 @@ body.ear-off .ear-b svg{opacity:.5}
      can do to the page is post messages, which are read as plain numbers / short strings here. Its output is clamped.
    - Looks: the module only lists its knobs (name, range, start value); the host draws them, so every module looks BLONDA.
    - Notes in: "notes from" a track (every note the sequencer or the keys play on it – also when the track is muted, so
-     mute the track to hear only the module), or none. Notes out: host.midiOut(status, d1, d2) goes to MIDI out.
+     mute the track to hear only the module), or none. Notes out: host.midiOut(status, d1, d2) goes to MIDI out (v510: sent with the right length for its status, so a clock 0xF8 is one byte).
    - Sound in: none, the device's audio input, or (in the browser version) a track's sound as a send.
    - Sound out: straight to the output with the slot's level.
    Thought through (connections):
@@ -22998,7 +22998,7 @@ ${code}
 if(!__def)__def={name:'error',create(){throw new Error('the file never calls BLONDA.module({...})')}};
 registerProcessor(${JSON.stringify(id)},class extends AudioWorkletProcessor{
 constructor(){super();const d=__def;this.bad=0;this.q=[];this.z=new Float32Array(128);
- this.h={sampleRate,midiOut:(a,b,c)=>this.port.postMessage({t:'midi',d:[a&255,b&127,c&127]}),log:(...a)=>this.port.postMessage({t:'log',m:a.map(String).join(' ').slice(0,300)})};
+ this.h={sampleRate,midiOut:(a,b,c)=>{a&=255;if(a<0x80)return;const n=a>=0xF8||a===0xF6||a===0xF7?1:(a===0xF1||a===0xF3||(a&0xF0)===0xC0||(a&0xF0)===0xD0)?2:3;this.port.postMessage({t:'midi',d:[a,b&127,c&127].slice(0,n)})},log:(...a)=>this.port.postMessage({t:'log',m:a.map(String).join(' ').slice(0,300)})};
  try{this.m=(d.create&&d.create(this.h))||{}}catch(e){this.m={};this.err(e);this.bad=99}
  this.port.postMessage({t:'info',name:String(d.name||'module').slice(0,40),kind:String(d.kind||'synth').slice(0,12),version:String(d.version||'').slice(0,12),author:String(d.author||'').slice(0,40),
   params:(Array.isArray(d.params)?d.params:[]).slice(0,24).map(p=>({id:String(p.id).slice(0,24),name:String(p.name||p.id).slice(0,24),min:+p.min||0,max:p.max==null?1:+p.max,def:p.def==null?0:+p.def,unit:String(p.unit||'').slice(0,6)}))});
@@ -23070,7 +23070,10 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
   /* (v509) no accept list on the file input, as in 135 (v360) and 233b (v286): iPadOS greyed out a .js module in the picker
      (Victory could not choose BLONDA-MORPH.js), because it does not match the file's type to the list. The content decides:
      load() refuses an empty file, one over 400 kB and one without BLONDA.module( with a toast. */
-  const pickF=k=>{const i=document.createElement('input');i.type='file';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
+  /* (v510) the input carries data-pick="code": in the app the bridge opens the app's own picker for code files (.js/.mjs/
+     .txt) and hands the file back as if picked here; in a browser it is the ordinary picker. It sits in the page while open
+     (a detached input may never report the choice in WebKit). */
+  const pickF=k=>{const i=document.createElement('input');i.type='file';i.dataset.pick='code';i.hidden=true;document.body.appendChild(i);setTimeout(()=>{try{i.remove()}catch(e){}},600000);i.onchange=()=>{const f=i.files&&i.files[0];try{i.remove()}catch(e){}if(!f)return;const r=new FileReader();r.onload=()=>load(k,r.result,f.name);r.onerror=()=>toast('plug · could not read the file');r.readAsText(f)};i.click()};
   const pickU=(k,b)=>{const go=u=>{u=String(u||'').trim();if(!u)return;if(!/^https:\/\//i.test(u)){toast('plug · the link must start with https://');return}toast('plug · fetching…');fetch(u,{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('the link answered '+r.status);return r.text()}).then(t=>load(k,t,u)).catch(e=>toast('plug · could not fetch: '+(e&&e.message||e)))};
     if(window.pickAsk)pickAsk(b,'Link to the module (https://…)','',go);else go(prompt('Link to the module (https://…)'))};
   const dial=(k,p)=>{const s=P()[k],el=document.createElement('div');el.className='plg-d';el.innerHTML='<small></small><b></b><u><s></s></u>';el.querySelector('small').textContent=p.name;
