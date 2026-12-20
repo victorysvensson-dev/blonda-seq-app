@@ -109,6 +109,43 @@
 #rs .rs-pre-h span,#rs .rs-upper>.rs-side .rs-mat>h5>span{text-transform:uppercase;letter-spacing:.14em!important;font:500 9.5px var(--f-mono,ui-monospace,monospace)!important;color:rgba(232,230,220,.55)!important}
 #rs .rs-pre-h span::before{display:none}
 #rs .rs-pre-l button{font-size:10.5px}
+/* (v508) calmer, closer to the card: no frames around the parts (headings with a line carry the structure), the top row
+   always the same height whatever the number of presets, and the rows above it (tracks, engines, buttons) in the card's
+   own controls: a grey segmented strip, filled square buttons, the engines as a quiet row of names. */
+#rs .rs-upper{grid-auto-rows:172px;gap:28px!important;margin-bottom:18px!important}
+#rs .rs-upper>*{height:100%;max-height:none!important;box-sizing:border-box}
+#rs .rs-upper>.rs-hero,#rs .rs-pre,#rs .rs-upper>.rs-side,#rs .rs-upper>.rs-side .rs-mat{background:transparent!important;box-shadow:none!important}
+#rs .rs-upper>.rs-hero{padding:4px 0 0!important;min-height:0}
+#rs .rs-pre-h{padding:6px 0 8px!important}
+#rs .rs-pre-h span{flex:1;margin-right:4px!important;gap:10px!important}
+#rs .rs-pre-h span::after{content:"";flex:1;height:1px;background:rgba(232,230,220,.1)}
+#rs .rs-pre-h button{box-shadow:none!important;background:#2A2B2E!important;height:26px!important}
+#rs .rs-pre-h button:hover{background:#34363A!important}
+#rs .rs-pre-l{padding:0!important;gap:2px!important}
+#rs .rs-upper>.rs-side{padding:0!important}
+#rs .rs-upper>.rs-side .rs-mat{padding:0!important}
+#rs .rs-upper>.rs-side .rs-mat>h5{padding:6px 0 8px;margin:0;display:flex;align-items:center;gap:10px}
+#rs .rs-upper>.rs-side .rs-mat>h5>span{flex:1;display:flex;align-items:center;gap:10px}
+#rs .rs-upper>.rs-side .rs-mat>h5>span::after{content:"";flex:1;height:1px;background:rgba(232,230,220,.1)}
+#rs .rs-upper>.rs-side .rs-add{box-shadow:none!important;background:#2A2B2E!important;height:26px}
+#rs .rs-eng.pz{column-gap:28px!important;row-gap:10px!important}
+#rs .rs-eng.pz>.rs-sec{background:transparent!important;box-shadow:none!important;margin:0!important;padding:6px 0 14px!important}
+#rs .rs-eng.pz>.rs-sec>h5::after{background:rgba(232,230,220,.1)!important}
+#rs .rs-eng.pz .rk:first-child,#rs .rs-chan .sy-x .ed-k>.knob{padding-left:12px}
+#rs .rs-top{border-bottom:0!important;padding-bottom:6px!important;row-gap:8px!important}
+#rs .rs-trk{box-shadow:none!important;background:#2A2B2E;padding:3px;gap:2px!important}
+#rs .rs-trk button{height:26px!important;padding:0 11px!important;color:rgba(232,230,220,.7)}
+#rs .rs-trk button.on{color:#141516!important}
+#rs .rs-pb{box-shadow:none!important;background:#2A2B2E!important;height:32px!important}
+#rs .rs-pb:hover{background:#34363A!important}
+#rs .rs-x{height:32px!important}
+#rs .rs-dock .rs-src{box-shadow:none!important;background:#232528!important}
+#rs .rs-dock .rs-dk{box-shadow:none!important;background:#2A2B2E!important}
+#rs .rs-eng-sel{gap:2px!important}
+#rs .rs-eng-sel button{background:transparent!important;box-shadow:none!important;height:28px!important;padding:0 10px!important}
+#rs .rs-eng-sel button:hover{background:#232528!important}
+#rs .rs-eng-sel button.on{background:#ECEAE3!important;color:#141516!important}
+@media (max-width:980px){#rs .rs-upper{grid-auto-rows:auto;gap:14px!important}#rs .rs-upper>*{height:auto}#rs .rs-upper>.rs-hero{min-height:150px}#rs .rs-pre{height:150px}#rs .rs-upper>.rs-side{max-height:164px!important}}
 @media (max-width:560px){#rs .rs-upper>.rs-hero .rh-n{font-size:32px!important}#rs .rs-eng.pz .rk{padding:9px 9px 11px}#rs .rs-eng.pz .rk>b{font-size:18px!important}#rs .rs-eng.pz .rk.pz-big>b{font-size:28px!important}}`;
   document.head.appendChild(st);
   const NS='http://www.w3.org/2000/svg',A0=-135,A1=135;
@@ -175,6 +212,8 @@
   pre.querySelector('.rs-pre-h').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;if(p==='all'){const t=R.querySelector('.rs-top [data-a="pre"]');if(t)t.click();return}
     if(!PL.length)return;const cur=(S.rsPre||{})[RS.e],c=PL.findIndex(x=>x.l===cur),n=Math.min(PL.length,200);pickPre(((c<0?(+p>0?-1:0):c)+(+p)+n)%n)});
   setInterval(()=>{if(RS.open)try{paintPre()}catch(e){globalThis.__el&&globalThis.__el(e)}},700);
-  let t=0;new MutationObserver(()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;try{decorate();paintPre()}catch(e){globalThis.__el&&globalThis.__el(e)}})}).observe(box,{childList:true});
+  /* (v508) decorated in the observer itself (it runs before the screen is drawn): waiting for the next frame showed the bare
+     panel for a frame every time 189 rebuilt it – the flicker in Victory's recording when the pattern changed */
+  new MutationObserver(()=>{try{decorate();paintPre()}catch(e){globalThis.__el&&globalThis.__el(e)}}).observe(box,{childList:true});
   try{decorate()}catch(e){globalThis.__el&&globalThis.__el(e)}
 })();
