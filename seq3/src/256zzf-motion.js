@@ -101,7 +101,8 @@
 .mo-box.off .mo-kn .dk:not(:first-child),.mo-box.off .mo-seg,.mo-box.off .mo-lk,.mo-box.off .mo-new{opacity:.4}
 .mo-box .dk-l{color:#ECEAE3!important;opacity:.75}.mo-box .dk-v{color:#ECEAE3}
 .mo-note{margin:10px 0 0;font:400 9.5px/1.45 var(--f-mono);opacity:.5;letter-spacing:.03em}
-#rs .rs-mo .mo-box{max-width:720px}`;document.head.appendChild(st);
+#rs .rs-mo .mo-box{max-width:720px}
+.dk-top .dk-mo.on{background:#E9C54A;color:#17181A;box-shadow:none}`;document.head.appendChild(st);
   /* ---- the synth screen: its own section after fx (256zzc), for the channel shown ---- */
   {const R=document.getElementById('rs');if(R){const sec=document.createElement('section');sec.className='rs-sec rs-mo';sec.innerHTML='<h5>motion</h5><div class="mo-in"></div>';
     const css=document.createElement('style');css.textContent='#rs .rs-eng>.rs-mo{order:2;flex:1 1 100%;min-width:0;grid-column:1/-1}';document.head.appendChild(css);let shown='';
@@ -109,7 +110,7 @@
       const i=typeof synT==='number'?synT:S.sel,t=TRACKS[i];if(!t||!t.mel)return;const k=t.id+'|'+(S.inst&&S.inst[t.id]);if(k!==shown){shown=k;controls(sec.querySelector('.mo-in'),t.id)}else{const b=sec.querySelector('.mo-box');if(b&&b._paint&&!b.querySelector('.dk.active'))b._paint()}}catch(e){globalThis.__el&&globalThis.__el(e)}},300)}}
   /* ---- Orbit: a MOTION button beside FX, for the selected sound ---- */
   {const card=document.querySelector('.card[data-card="dunk"]');if(card){const put=()=>{const fx=card.querySelector('.dk-fx')||card.querySelector('.dk-imp');if(!fx||card.querySelector('.dk-mo'))return;
-      const b=document.createElement('button');b.className='dk-fx dk-mo';b.textContent='MOTION';b.title='Motion on the selected Orbit sound';b.onclick=ev=>{ev.stopPropagation();const d=S.dunk||{},c=d.sel>=0&&d.sel<8?d.sel:0,r=b.getBoundingClientRect();open('o'+c,r.left,r.bottom+28)};fx.before(b)};
+      const b=document.createElement('button');b.className='dk-mo';b.textContent='MOTION';b.title='Motion on the selected Orbit sound';b.onclick=ev=>{ev.stopPropagation();const d=S.dunk||{},c=d.sel>=0&&d.sel<8?d.sel:0,r=b.getBoundingClientRect();open('o'+c,r.left,r.bottom+28)};fx.before(b)};
     const paint=()=>{const b=card.querySelector('.dk-mo');if(!b)return;let n=0;for(let c=0;c<8;c++)if(on(mo('o'+c)))n++;const t=n?'MOTION '+n:'MOTION';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',n>0)};
     put();new MutationObserver(put).observe(card,{childList:true,subtree:true});setInterval(paint,500)}}
   window.MOTION={hit,compute,sweep,open,close,controls,on:key=>on(mo(key)),_rnd:rnd,_fnv:fnv,SWEEP_ENG};
