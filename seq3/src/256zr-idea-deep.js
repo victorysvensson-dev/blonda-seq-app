@@ -132,17 +132,17 @@
     for(let i=todo.length-1;i>=0;i--)if(!ev[todo[i]]||!ev[todo[i]].length)todo.splice(i,1);if(!todo.length)return;
     /* the big synths about as often as an idea uses them (a third of the layers), and always where the idea already chose one:
        with every preset in the choice they won most layers, and the idea lost the Starter's own character and its mix */
-    const C={};let total=0;todo.forEach(l=>{const wasE=String(L[l].snd||'').startsWith('e:'),eng=wasE||R()<.3;C[l]=pool(l,fam,held).filter(c=>eng||!c.e);total+=C[l].length});
+    const C={};let total=0;todo.forEach(l=>{const wasE=String(L[l].snd||'').startsWith('e:'),eng=wasE||R()<.5;   /* (v527) deeper: the big synths in half the layers */C[l]=pool(l,fam,held).filter(c=>eng||!c.e);total+=C[l].length});
     Object.assign(VIS,{on:true,t0:performance.now(),todo:todo.slice(),cur:null,dots:{},pick:{},n:0,total,stage:'finding sounds',end:0});todo.forEach(l=>VIS.dots[l]=[]);visStart();
     /* measure. What is remembered comes at once; new ones are played one by one for about 8 s at most (at least two per
        layer), and a few remembered ones are played again with this idea's part and averaged in, so the memory stays true. */
-    const BUDGET=8000;let n=0,fresh=0;const mix=(a,b)=>{const k=Math.min(6,a.n||1);return {r:+Math.exp((Math.log(a.r)*k+Math.log(b.r))/(k+1)).toFixed(5),c:Math.round(Math.exp((Math.log(a.c)*k+Math.log(b.c))/(k+1))),
+    const BUDGET=20000;let n=0,fresh=0;   /* (v527) deeper: about 20 s of new sounds played (was 8) */const mix=(a,b)=>{const k=Math.min(6,a.n||1);return {r:+Math.exp((Math.log(a.r)*k+Math.log(b.r))/(k+1)).toFixed(5),c:Math.round(Math.exp((Math.log(a.c)*k+Math.log(b.c))/(k+1))),
       b:a.b.map((x,q)=>+((x*k+b.b[q])/(k+1)).toFixed(4)),h:+((a.h*k+b.h)/(k+1)).toFixed(4),s:b.s,p:b.p,n:k+1}};
     const play1=async(l,c)=>{try{return c.e?await engRender(ev[l],l,c.e,c.pn):await ownRender(P,l,c.snd,ev[l].w)}catch(e){log(e);return null}};
     const nameOf=c=>c.e?(c.pn||c.e):c.snd,dot=(l,c)=>{if(c.m)VIS.dots[l].push({a:hash(keyOf(c))*6.2832,f:cl(fit(l,fam,c.m),0,1),t:performance.now(),c})};
     for(let round=0;round<40;round++){let any=false;
       for(const l of todo){const c=C[l][round];if(!c)continue;any=true;const k=l+'|'+keyOf(c),old=MEM[k]&&MEM[k].c?MEM[k]:null;VIS.cur={l,name:nameOf(c)};
-        if(old&&!(fresh<4&&(old.n||1)<3&&performance.now()-t0<BUDGET*.6)){c.m=old;if(round%3===0)await wait(16)}
+        if(old&&!(fresh<10&&(old.n||1)<4&&performance.now()-t0<BUDGET*.6)){c.m=old;if(round%3===0)await wait(16)}
         else if(performance.now()-t0<BUDGET||round<2){await wait(0);const m=await play1(l,c);if(my!==GEN)return;if(old)fresh++;
           if(m){m.n=1;c.m=MEM[k]=old?mix(old,m):m;memSave()}else c.m=old}
         dot(l,c);n++;VIS.n=n;ui.set(n/total,'finding sounds · '+n+' / '+total)}
@@ -162,7 +162,7 @@
         /* its level: only the outliers – under 60 % of its kind it is lifted (at most +30 %), over 190 % it is taken down (at most −20 %).
            In between the level is left alone: evening everything out made the subs thinner (measured against the fast ideas) */
         const n2=cs.filter(x=>!!x.e===!!c.e).length,m=mid(c),q=m>0&&n2>=3?m/loud(c):1;c.k=q>1.66?cl(q*.6,1,1.3):q<.53?cl(q*1.9,.8,1):1});
-      cs.sort((a,b)=>b.sc-a.sc);top[l]=cs.slice(0,5);top[l].all=cs}
+      cs.sort((a,b)=>b.sc-a.sc);top[l]=cs.slice(0,7);top[l].all=cs}   /* (v527) deeper: seven per layer into the combinations (was five) */
     const ls=todo.filter(l=>top[l]&&top[l].length),share=(a,b)=>{let s=0;for(let i=0;i<5;i++)s+=Math.min(a.m.b[i],b.m.b[i]);return s},near=(a,b)=>Math.max(0,1-Math.abs(Math.log2(a.m.c/b.m.c))/1.2);
     const PAIR={'ack|klo':.34,'ack|luft':.2,'klo|luft':.2,'sub|ack':.12,'sub|klo':.04,'sub|luft':.1},pw=(a,b)=>PAIR[a+'|'+b]||PAIR[b+'|'+a]||0;
     let best=null,bs=-1e9;const idx=ls.map(()=>0);
@@ -179,11 +179,17 @@
     VIS.stage='shaping';ui.set(1,'shaping');const shape={};let extra=0;
     const W=l=>WANT[l][fam]||WANT[l].any,oct0=l=>String(L[l].snd||'').startsWith('e:')?0:(L[l].oct|0);
     try{const k=got.klo,a=got.ack;
-      if(k&&a&&!k.e&&Math.abs(Math.log2(k.m.c/a.m.c))<.5&&oct0('klo')<1&&extra<3){extra++;VIS.cur={l:'klo',name:k.snd+' +1 oct'};const m=await ownRender(P,'klo',k.snd,ev.klo.w,{oct:oct0('klo')+1});if(my!==GEN)return;
+      if(k&&a&&!k.e&&Math.abs(Math.log2(k.m.c/a.m.c))<.5&&oct0('klo')<1&&extra<6){extra++;VIS.cur={l:'klo',name:k.snd+' +1 oct'};const m=await ownRender(P,'klo',k.snd,ev.klo.w,{oct:oct0('klo')+1});if(my!==GEN)return;
         if(m&&m.c<=W('klo').c[1]*1.1&&m.h<=W('klo').h&&Math.abs(Math.log2(m.c/a.m.c))>Math.abs(Math.log2(k.m.c/a.m.c))+.25){shape.klo={oct:oct0('klo')+1};k.m2=m}}
       for(const l of ls){const c=got[l];if(!c||c.e||extra>=3||shape[l])continue;const off=oct2(c.m.c,W(l).c);if(off<.15)continue;const t0n=num(L[l].ton,.5),tn=cl(t0n+(c.m.c<W(l).c[0]?.14:-.14),.2,.8);if(tn===t0n)continue;
         extra++;VIS.cur={l,name:c.snd+(tn>t0n?' brighter':' darker')};const m=await ownRender(P,l,c.snd,ev[l].w,{ton:tn});if(my!==GEN)return;
         if(m&&oct2(m.c,W(l).c)<off-.05&&m.h<=W(l).h+.02){shape[l]={ton:tn};c.m2=m}}}catch(e){log(e)}
+    /* (v527) deeper: every chosen sound of the Starter's own that is still outside its role's range is tried an octave towards it
+       (sub and chords down, top and air up), kept only if it then measures inside, not harsher */
+    try{for(const l of ls){const c=got[l];if(!c||c.e||extra>=6||(shape[l]&&shape[l].oct!=null))continue;const w=W(l).c,cm=(c.m2||c.m).c;if(cm>=w[0]*.92&&cm<=w[1]*1.08)continue;
+        const up=cm<w[0],o2=oct0(l)+(up?1:-1);if(o2<-2||o2>2)continue;extra++;VIS.cur={l,name:c.snd+(up?' +1 oct':' -1 oct')};
+        const m=await ownRender(P,l,c.snd,ev[l].w,Object.assign({},shape[l]||{},{oct:o2}));if(my!==GEN)return;
+        if(m&&oct2(m.c,w)<oct2(cm,w)-.1&&m.h<=W(l).h+.02){shape[l]=Object.assign({},shape[l]||{},{oct:o2});c.m2=m}}}catch(e){log(e)}
     VIS.cur=null;
     /* a second sound under the chords, chosen to fill what the first lacks (its weight at least half an octave away, not harsh) –
        an idea doubles its chords now and then by chance; here by measure */
@@ -259,7 +265,9 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
     vcv.style.display='block';vcv.style.left=base.offsetLeft+'px';vcv.style.top=base.offsetTop+'px';vcv.style.width=vcv.style.height=sz+'px';if(vcv.width!==Math.round(sz*d)){vcv.width=vcv.height=Math.round(sz*d)}
     const c=vcv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,sz,sz);ringPaint(c,sz,now,vfade);return VIS.on||vfade>0}
   /* (v493) the picture itself, in a square of sz at 0,0 – the idea screen draws it over its rings, the whole-app view (appDraw) in the middle of the screen */
-  function ringPaint(c,sz,now,vfade){const Rr=sz/2*.9,o=sz/2,t=(now-(VIS.t0||now))/1000,TAU=6.2832;
+  /* (v527) only: one layer – a card's own ring in the whole-app view, that layer's search alone, its name in the middle */
+  const LNAME={sub:'sub',ack:'chords',klo:'top',luft:'air'};
+  function ringPaint(c,sz,now,vfade,only,ph){const Rr=sz/2*.9,o=sz/2,t=(now-(VIS.t0||now))/1000+(ph||0),TAU=6.2832;
     const found=VIS.stage==='found',fe=found?Math.min(1,(now-VIS.end)/500):0;
     c.globalAlpha=vfade;
     /* the idea's own rings dim */
@@ -271,7 +279,7 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
       c.globalAlpha=vfade*(1-fe)*.7;c.strokeStyle='#E9C54A';c.lineWidth=1.5;c.beginPath();c.moveTo(o+Math.cos(head)*r1,o+Math.sin(head)*r1);c.lineTo(o+Math.cos(head)*r0,o+Math.sin(head)*r0);c.stroke()}
     /* the layers' rings */
     const s0=Rr*.56,s1=Rr*.34,sdr=(s0-s1)/6;
-    (VIS.todo||[]).forEach((l,qi)=>{const r=s0-sdr*(RK[l]+.5),col=LCOL[l],cur=VIS.cur&&VIS.cur.l===l,pk=VIS.pick&&VIS.pick[l];
+    (VIS.todo||[]).filter(l=>!only||l===only).forEach((l,qi)=>{const r=only?(s0+s1)/2:s0-sdr*(RK[l]+.5),col=LCOL[l],cur=VIS.cur&&VIS.cur.l===l,pk=VIS.pick&&VIS.pick[l];
       c.globalAlpha=vfade*.16;c.strokeStyle=col;c.lineWidth=sdr*.55;c.beginPath();c.arc(o,o,r,0,TAU);c.stroke();
       /* measured sounds */
       (VIS.dots[l]||[]).forEach(dt=>{const age=Math.min(1,(now-dt.t)/260),win=pk&&dt.c===undefined;const a=dt.a-Math.PI/2;c.globalAlpha=vfade*(.25+.6*dt.f)*(pk?.35:1);c.fillStyle=col;c.beginPath();c.arc(o+Math.cos(a)*r,o+Math.sin(a)*r,sdr*(.14+.12*dt.f)*(1+(1-age)*1.4),0,TAU);c.fill()});
@@ -287,7 +295,15 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
         c.globalAlpha=vfade;c.fillStyle='#fff';c.beginPath();c.arc(o+Math.cos(head)*r,o+Math.sin(head)*r,sdr*.22,0,TAU);c.fill()}});
     /* the middle: what is being done, how far, and the sound being played – then the chosen sounds, each in its layer's colour */
     c.globalAlpha=vfade;c.fillStyle='rgba(12,13,14,.94)';c.beginPath();c.arc(o,o,s1-5,0,TAU);c.fill();
-    c.textAlign='center';const pkl=(VIS.todo||[]).filter(l=>VIS.pick&&VIS.pick[l]),small=fs=>{c.font='500 '+fs+'px "BLONDA Mono",monospace'},mw=(s1-14)*1.8;
+    c.textAlign='center';
+    if(only!==undefined){const sm=fs=>{c.font='500 '+fs+'px "BLONDA Mono",monospace'},mw=(s1-12)*1.8,fit=(txt,f0)=>{let fs=f0;sm(fs);while(fs>7&&c.measureText(txt).width>mw){fs--;sm(fs)}};
+      c.fillStyle='rgba(236,232,220,.5)';sm(Math.max(8,Math.round(Rr*.075)));try{c.letterSpacing='1px'}catch(_){}c.fillText(String(only?LNAME[only]||only:(VIS.stage||'')).toUpperCase(),o,o-Rr*.13);try{c.letterSpacing='0px'}catch(_){}
+      const pk=only&&VIS.pick&&VIS.pick[only],cu=VIS.cur&&VIS.cur.l===only?VIS.cur:null,col=only?LCOL[only]:'#ECE8DC';
+      if(pk){fit(pk.name,Math.max(8,Math.round(Rr*.09)));c.globalAlpha=vfade*Math.min(1,(now-pk.t)/200);c.fillStyle=col;c.fillText(pk.name,o,o+Rr*.04)}
+      else{c.fillStyle='#ECE8DC';c.font='400 '+Math.round(Rr*.17)+'px "BLONDA Dot","BLONDA Mono",monospace';c.fillText(only?String((VIS.dots[only]||[]).length):VIS.n+'/'+VIS.total,o,o+Rr*.07)}
+      if(cu){c.globalAlpha=vfade;fit(cu.name,Math.max(8,Math.round(Rr*.07)));c.fillStyle=col;c.fillText(cu.name,o,o+Rr*.2)}
+      c.globalAlpha=1;return}
+    const pkl=(VIS.todo||[]).filter(l=>VIS.pick&&VIS.pick[l]),small=fs=>{c.font='500 '+fs+'px "BLONDA Mono",monospace'},mw=(s1-14)*1.8;
     c.fillStyle='rgba(236,232,220,.5)';small(Math.max(8,Math.round(Rr*.05)));c.fillText(String(VIS.stage||'').toUpperCase(),o,o-Rr*.15);
     if(pkl.length){const lh=Rr*.068,y0=o-Rr*.055+(4-pkl.length)*lh*.5;pkl.forEach((l,i)=>{let fs=Math.max(8,Math.round(Rr*.055));small(fs);const txt=VIS.pick[l].name;while(fs>7&&c.measureText(txt).width>mw){fs--;small(fs)}
         c.globalAlpha=vfade*Math.min(1,(now-VIS.pick[l].t)/200);c.fillStyle=LCOL[l];c.fillText(txt,o,y0+i*lh)});c.globalAlpha=vfade}
@@ -301,6 +317,10 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
      card on screen gets a light running round its edge, a band sweeps down the screen, and the ring in the middle shows
      the search (the sweep, a comet per layer, a dot per measured sound, the winners' names). A tap anywhere stops the
      search and plays the idea as it is.
+     (v527) Victory: "att alla får en egen i den stilen": the ring is no longer one in the middle – every card on screen gets
+     its own ring in that style, the searched layers shared out over the cards (each card: that layer's dots, comet, winner and
+     name), and a line at the bottom says the stage, the count and "tap to stop". Deeper search (v527): ~20 s of new sounds,
+     the big synths in half the layers, seven per layer into the combinations, and up to six shaping tries (octave towards the role).
      Connections: it is the idea screen's own search (search / go / HOLD), only allowed to run while that screen is closed
      (APP); the idea is made with duoAct('idea'), as the synth card's dice does – so "a new idea starts clean" (256zn),
      undo, likes and the native engine behave exactly as for an idea made in the idea screen. Nothing new is saved. The
@@ -326,9 +346,16 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
       const dir=i%2?-1:1,head=dir*(t*(380+(i%4)*85))+i*311,col=i%3===0?'#E9C54A':'#ECE8DC',N=28,seg=9;c.strokeStyle=col;c.lineWidth=2;c.lineCap='round';
       for(let j=0;j<N;j++){const a=perim(r,head-dir*j*seg),b=perim(r,head-dir*(j+1)*seg);if(Math.abs(a[0]-b[0])>seg*2||Math.abs(a[1]-b[1])>seg*2)continue;c.globalAlpha=afade*(found?.35:.9)*Math.pow(1-j/N,1.6);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
       c.lineCap='butt';const hp=perim(r,head);c.globalAlpha=afade*(found?.4:1);c.fillStyle='#fff';c.beginPath();c.arc(hp[0],hp[1],2,0,6.2832);c.fill()});
-    /* the search itself, in the middle */
-    const sz=Math.max(240,Math.min(620,Math.min(W,H)*.64));c.save();c.translate(W/2-sz/2,H/2-sz/2);ringPaint(c,sz,now,afade);c.restore();
-    c.globalAlpha=afade*.5;c.fillStyle='#ECE8DC';c.textAlign='center';c.font='500 10px "BLONDA Mono",monospace';try{c.letterSpacing='2px'}catch(e){}c.fillText('TAP TO STOP',W/2,Math.min(H-14,H/2+sz/2+22));try{c.letterSpacing='0px'}catch(e){}
+    /* (v527) the search itself, in every card: each card gets its own ring in the same style – the layers being searched shared out
+       over the cards (sub, chords, top, air, then round again), each showing that layer's sounds as they are measured, its comet
+       and, when chosen, its winner. Too small a card keeps only its running edge. */
+    {const lay=(VIS.todo&&VIS.todo.length)?VIS.todo:[null];let k=0;
+      ARECT.forEach((r0,i)=>{/* the part of the card that is on screen */const x0=Math.max(0,r0.x),y0=Math.max(0,r0.y),r={x:x0,y:y0,w:Math.min(W,r0.x+r0.w)-x0,h:Math.min(H-28,r0.y+r0.h)-y0};
+        const sz=Math.min(r.w*.9,r.h*.86,560);if(sz<110)return;const l=lay[k%lay.length];k++;
+        c.save();c.beginPath();c.rect(r.x,r.y,r.w,r.h);c.clip();c.globalAlpha=afade*.55;c.fillStyle='rgba(12,13,14,.75)';c.fillRect(r.x,r.y,r.w,r.h);
+        c.translate(r.x+r.w/2-sz/2,r.y+r.h/2-sz/2);ringPaint(c,sz,now,afade,l,i*.37);c.restore()});
+      if(!k){const sz=Math.max(240,Math.min(620,Math.min(W,H)*.64));c.save();c.translate(W/2-sz/2,H/2-sz/2);ringPaint(c,sz,now,afade);c.restore()}}   /* no card big enough: the one ring in the middle, as before */
+    c.globalAlpha=afade*.6;c.fillStyle='#ECE8DC';c.textAlign='center';c.font='500 10px "BLONDA Mono",monospace';try{c.letterSpacing='2px'}catch(e){}c.fillText((String(VIS.stage||'')+' · '+VIS.n+' / '+VIS.total+' · tap to stop').toUpperCase(),W/2,H-16);try{c.letterSpacing='0px'}catch(e){}
     c.globalAlpha=1;return live||afade>0}
   function appRun(){if(RUN||HOLD)return false;try{if(window.__duo&&__duo.open)return false}catch(e){}if(typeof window.duoAct!=='function')return false;
     try{initAudio();ctx.resume()}catch(e){log(e)}

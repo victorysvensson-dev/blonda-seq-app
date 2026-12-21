@@ -183,7 +183,30 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         let f = k.modifierFlags
         // ⌘-shortcuts belong to macOS and the menus (⌘Q, ⌘W, ⌘H …) – only ⌘Z / ⇧⌘Z (undo / redo) are the page's own
         if f.contains(.command) && code != "KeyZ" { return false }
-        let args: [Any] = [type, key, code, f.contains(.shift), f.contains(.alternate), f.contains(.control), f.contains(.command), k.characters]
+        return send(type: type, key: key, code: code, shift: f.contains(.shift), alt: f.contains(.alternate), ctrl: f.contains(.control), cmd: f.contains(.command), chars: k.characters)
+    }
+
+    /// (v527) The spacebar (play / stop) as a key command of the app, so it reaches the page whoever has the keyboard: after a
+    /// native sheet (the file picker of PLUG, a share sheet, the MIDI / Bluetooth panels) the web view no longer had it, and on
+    /// iPadOS the web view's scroll view takes a free space for its own keyboard scrolling – space then did nothing. The press is
+    /// handed to the page as the same keydown / keyup (a focused text field still gets its space, see send). Held space repeats
+    /// as key commands do: a repeat within 0.3 s is ignored, so holding it does not start and stop over and over.
+    override var keyCommands: [UIKeyCommand]? {
+        let c = UIKeyCommand(input: " ", modifierFlags: [], action: #selector(spaceKey))
+        if #available(iOS 15.0, *) { c.wantsPriorityOverSystemBehavior = true }
+        return [c]
+    }
+    private var lastSpace = Date.distantPast
+    @objc private func spaceKey() {
+        let now = Date(); let rep = now.timeIntervalSince(lastSpace) < 0.3; lastSpace = now
+        if rep { return }
+        _ = send(type: "keydown", key: " ", code: "Space", shift: false, alt: false, ctrl: false, cmd: false, chars: " ")
+        _ = send(type: "keyup", key: " ", code: "Space", shift: false, alt: false, ctrl: false, cmd: false, chars: " ")
+        if web != nil, !web.isFirstResponder { focusPage("space") }
+    }
+
+    private func send(type: String, key: String, code: String, shift: Bool, alt: Bool, ctrl: Bool, cmd: Bool, chars: String) -> Bool {
+        let args: [Any] = [type, key, code, shift, alt, ctrl, cmd, chars]
         guard let data = try? JSONSerialization.data(withJSONObject: args), let json = String(data: data, encoding: .utf8) else { return false }
         web.evaluateJavaScript("""
             ((a)=>{if(a[0]==='keydown'&&window.__undoTouch)window.__undoTouch();const el=(document.activeElement&&document.activeElement!==document.documentElement)?document.activeElement:document.body;

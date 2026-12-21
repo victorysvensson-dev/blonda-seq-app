@@ -20,7 +20,10 @@ function setView(v,anim){tabBtns.forEach((b,i)=>{const on=b.dataset.v===v;b.clas
   if(anim&&!RM){panes.scrollTop=0;let i=0;cards().forEach(c=>{if(!c.offsetParent)return;c.classList.remove('enter');void c.offsetWidth;c.style.setProperty('--i',i++);c.classList.add('enter')})}}
 tabBtns.forEach(b=>b.onclick=()=>setView(b.dataset.v,true));
 document.addEventListener('animationend',e=>{if(e.animationName==='enter')e.target.classList.remove('enter')});
-const typing=e=>{const t=e.target;return !!(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))};
+/* (v527) only a visible field you type text into counts: a slider, checkbox or list (select) that kept the focus after a click, or a
+   field that is hidden or gone, no longer swallows space (play / stop) and the other keys */
+const typing=e=>{const t=e.target;if(!t||!t.tagName)return false;const txt=t.isContentEditable||t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(button|checkbox|radio|range|submit|reset|color|file|image)$/i.test(t.type||''));
+  if(!txt)return false;if(!t.isConnected||!t.getClientRects().length||t.closest('[hidden],[aria-hidden="true"]')){try{t.blur()}catch(_){}return false}return true};
 document.addEventListener('keydown',e=>{if(typing(e))return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(e.code==='Space'){e.preventDefault();play()}if(/^[0-9]$/.test(e.key)&&!e.metaKey&&!e.ctrlKey){const k=e.key==='0'?9:+e.key-1,j=window.trkKey?trkKey(k):k;if(j>=0&&j<TRACKS.length)hitPad(j)}});
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1500)}
 $('#startBtn').onclick=()=>{initAudio();ctx.resume();$('#start').classList.add('out');setTimeout(()=>{$('#start').hidden=true},650);
