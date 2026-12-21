@@ -326,110 +326,64 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
      (APP); the idea is made with duoAct('idea'), as the synth card's dice does – so "a new idea starts clean" (256zn),
      undo, likes and the native engine behave exactly as for an idea made in the idea screen. Nothing new is saved. The
      overlay is a canvas above the page that takes the taps while it shows; it is gone when the search ends. */
-  let acv=null,araf=0,afade=0,alast=0,ARECT=[];
-  const perim=(r,p)=>{const per=2*(r.w+r.h);p=((p%per)+per)%per;if(p<r.w)return [r.x+p,r.y];p-=r.w;if(p<r.h)return [r.x+r.w,r.y+p];p-=r.h;if(p<r.w)return [r.x+r.w-p,r.y+r.h];p-=r.w;return [r.x,r.y+r.h-p]};
-  function appRects(){try{ARECT=[...document.querySelectorAll('#panes .card[data-card]')].map(c=>c.getBoundingClientRect()).filter(r=>r.width>60&&r.height>40&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth).map(r=>({x:r.left,y:r.top,w:r.width,h:r.height}))}catch(e){ARECT=[]}}
-  /* (v529) every card on screen with its type and its parts (measured again every 300 ms), for its own picture (CARDP) */
-  let ACARD=[],acardT=0;const rr=el=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
-  const vis=el=>{if(!el)return false;const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight};
-  const PARTS={dunk:el=>({cv:el.querySelector('.ob-orb canvas')}),starter:el=>({cv:el.querySelector('.sx-orb canvas')}),
-    grid:el=>({rows:[...el.querySelectorAll('.row')].filter(vis).map(r=>({ti:+r.dataset.ti,cells:[...r.querySelectorAll('.cell')].map(rr)}))}),
-    synths:el=>({rows:[...el.querySelectorAll('.row')].filter(vis).map(r=>({ti:+r.dataset.ti,cells:[...r.querySelectorAll('.cell')].map(rr)}))}),
-    pads:el=>({pads:[...el.querySelectorAll('.pad')].filter(vis).map(rr)}),editor:el=>({cv:el.querySelector('.ed-wave'),knobs:[...el.querySelectorAll('.knob .face')].filter(vis).map(rr)}),
-    synth:el=>({cv:el.querySelector('.syn-cv'),knobs:[...el.querySelectorAll('.knob .face')].filter(vis).map(rr)}),scope:el=>({cv:el.querySelector('canvas')}),
-    loops:el=>({ws:[...el.querySelectorAll('canvas.w,.w canvas,canvas')].filter(vis).map(rr)}),chop:el=>({cv:el.querySelector('canvas')}),sampler:el=>({tiles:[...el.querySelectorAll('.sm')].filter(vis).map(rr)}),
-    perform:el=>({cv:el.querySelector('.xy canvas,canvas.xy,.xy')}),glitch:el=>({q:[...el.querySelectorAll('.q')].filter(vis).map(rr)}),song:el=>({slots:[...el.querySelectorAll('.slot')].filter(vis).map(rr)}),
-    master:el=>({eq:el.querySelector('.pq-cv'),pk:el.querySelector('.m2-pk'),vis:[...el.querySelectorAll('canvas.m2-vis,.m2-vis canvas')].filter(vis).map(rr),knobs:[...el.querySelectorAll('.knob .face')].filter(vis).slice(0,24).map(rr)}),
-    mixer:el=>({mt:[...el.querySelectorAll('.mt')].filter(vis).map(rr)}),plugins:el=>({cv:el.querySelector('.an-sp')}),plug:el=>({})};
-  function acards(){const now=performance.now();if(now-acardT<300&&ACARD.length)return;acardT=now;try{ACARD=[...document.querySelectorAll('#panes .card[data-card]')].filter(vis).map((el,i)=>{const type=el.dataset.card,P=PARTS[type];let parts={};try{parts=P?P(el):{}}catch(e){}
-      for(const k in parts){const v=parts[k];if(v&&v.getBoundingClientRect){parts[k]=vis(v)?rr(v):null}}return {el,type,i,r:rr(el),p:parts}})}catch(e){ACARD=[]}}
-  /* ---- the pictures ---- */
-  const TAU2=6.2832,Y='#E9C54A',INK='#ECE8DC',LOFT={bass:'sub',keys:'ack',lead:'klo',pad:'luft'};
-  const layOfTi=ti=>{const t=TRACKS[ti];return t?LOFT[t.id]||null:null};
-  const ring=(c,x,y,r,a0,a1,col,w,al)=>{c.globalAlpha=al;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,r,a0,a1);c.stroke()};
-  const dotAt=(c,x,y,r,col,al)=>{c.globalAlpha=al;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU2);c.fill()};
-  const comet=(c,x,y,r,head,dir,len,col,w,al)=>{c.lineCap='round';c.lineWidth=w;c.strokeStyle=col;for(let i=0;i<20;i++){const a0=head-dir*len*(i/20),a1=head-dir*len*((i+1)/20);c.globalAlpha=al*Math.pow(1-i/20,1.5);c.beginPath();c.arc(x,y,r,Math.min(a0,a1),Math.max(a0,a1));c.stroke()}c.lineCap='butt';dotAt(c,x+Math.cos(head)*r,y+Math.sin(head)*r,w*.55,'#fff',al)};
-  const scan=(c,cells,t,speed,col,al)=>{if(!cells.length)return;const n=cells.length,pos=(t*speed)%n;cells.forEach((q,k)=>{const d=Math.min(Math.abs(k-pos),n-Math.abs(k-pos)),w=Math.max(0,1-d/2.2);if(w<=0)return;c.globalAlpha=al*w*.55;c.fillStyle=col;c.fillRect(q.x+1,q.y+1,q.w-2,q.h-2)})};
-  const hash1=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
-  const CARDP={
-    /* Orbit: its own eight rings, exactly where it draws them (233b orbGeo): a light runs round each ring at its own speed, and the hand sweeps */
-    dunk(o,d){const q=o.p.cv;if(!q)return;const {c,t,fade}=d,cx=q.x+q.w/2,cy=q.y+q.h/2,cc=q.w/2,R0=cc*.3,R1=cc*.94,gap=(R1-R0)/7,OC=(window.__orbx&&__orbx.OCOL)||[];
-      for(let k=0;k<8;k++){const r=R1-k*gap,col=OC[k]||Y,dir=k%2?-1:1;ring(c,cx,cy,r,0,TAU2,col,1,fade*.12);comet(c,cx,cy,r,dir*t*(1.1+k*.23)+k*.8,dir,1.1,col,Math.min(gap*.42,5),fade*.9);
-        for(let s=0;s<16;s++){const a=s/16*TAU2-Math.PI/2,w=hash1(k,s+Math.floor(t*3))>.8?1:0;if(w)dotAt(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r,Math.min(gap*.3,4),col,fade*.8)}}
-      const h=t*1.6-Math.PI/2;c.globalAlpha=fade*.7;c.strokeStyle=Y;c.lineWidth=1.5;c.beginPath();c.moveTo(cx+Math.cos(h)*R0*.9,cy+Math.sin(h)*R0*.9);c.lineTo(cx+Math.cos(h)*R1,cy+Math.sin(h)*R1);c.stroke()},
-    /* the Starter: its four layer rings (168: chords .8, top .71, sub .62, air .53 of its radius), each with that layer's search – its measured
-       sounds as dots, a comet while it is played, and the ring closing round the winner; the middle says what it does */
-    starter(o,d){const q=o.p.cv;if(!q)return;const {c,t,now,fade}=d,cx=q.x+q.w/2,cy=q.y+q.h/2,R0=q.w/2,RF={ack:.8,klo:.71,sub:.62,luft:.53};
-      c.globalAlpha=fade*.55;c.fillStyle='rgba(12,13,14,.8)';c.beginPath();c.arc(cx,cy,R0*.86,0,TAU2);c.fill();
-      ['ack','klo','sub','luft'].forEach((l,qi)=>{const r=R0*RF[l],col=LCOL[l],dots=(VIS.dots&&VIS.dots[l])||[],pk=VIS.pick&&VIS.pick[l],cur=VIS.cur&&VIS.cur.l===l,inS=(VIS.todo||[]).includes(l);
-        ring(c,cx,cy,r,0,TAU2,col,1,fade*(inS?.22:.07));
-        dots.forEach(dt=>{const a=dt.a-Math.PI/2,age=Math.min(1,(now-dt.t)/260);dotAt(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r,Math.max(1.6,R0*.012)*(1+(1-age)*1.4)*(.7+.5*dt.f),col,fade*(.3+.6*dt.f)*(pk?.4:1))});
-        if(pk){const e=Math.min(1,(now-pk.t)/420),a=pk.a-Math.PI/2;c.lineCap='round';ring(c,cx,cy,r,a-Math.PI*e,a+Math.PI*e,col,Math.max(2,R0*.014),fade*(.4+.5*e));c.lineCap='butt';dotAt(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r,R0*.016,'#fff',fade)}
-        else if(inS){const dir=qi%2?-1:1;comet(c,cx,cy,r,dir*t*(2.2+qi*.5)+qi*1.7,dir,cur?1.4:.8,col,Math.max(2,R0*(cur?.016:.011)),fade*(cur?.95:.5))}});
-      c.globalAlpha=fade;c.textAlign='center';c.fillStyle='rgba(236,232,220,.55)';c.font='500 '+Math.max(9,Math.round(R0*.05))+'px "BLONDA Mono",monospace';c.fillText(String(VIS.stage||'').toUpperCase(),cx,cy-R0*.12);
-      c.fillStyle=INK;c.font='400 '+Math.round(R0*.13)+'px "BLONDA Dot","BLONDA Mono",monospace';c.fillText((VIS.n||0)+'/'+(VIS.total||0),cx,cy+R0*.05);
-      if(VIS.cur){c.fillStyle=LCOL[VIS.cur.l]||INK;c.font='500 '+Math.max(9,Math.round(R0*.05))+'px "BLONDA Mono",monospace';c.fillText(VIS.cur.name,cx,cy+R0*.18)}},
-    /* the pattern: a light scans its steps, and steps here and there are tried */
-    grid(o,d){const {c,t,fade}=d;(o.p.rows||[]).forEach((rw,k)=>{scan(c,rw.cells,t+k*.06,7,Y,fade);rw.cells.forEach((q,s)=>{if(hash1(k*17+s,Math.floor(t*5))>.93){c.globalAlpha=fade*.5;c.strokeStyle=INK;c.lineWidth=1;c.strokeRect(q.x+1.5,q.y+1.5,q.w-3,q.h-3)}})})},
-    /* the synth lanes: each lane is its layer – its measured sounds fill its steps, a comet runs while it is played, the winner lights it */
-    synths(o,d){const {c,t,now,fade}=d;(o.p.rows||[]).forEach((rw,k)=>{const l=layOfTi(rw.ti),cells=rw.cells;if(!cells.length)return;const col=l?LCOL[l]:INK;
-        if(!l||!(VIS.todo||[]).includes(l)){scan(c,cells,t+k*.1,4,'rgba(236,232,220,.5)',fade*.5);return}
-        const n=((VIS.dots&&VIS.dots[l])||[]).length,pk=VIS.pick&&VIS.pick[l],cur=VIS.cur&&VIS.cur.l===l;
-        cells.forEach((q,s)=>{if(s<Math.min(cells.length,n)){c.globalAlpha=fade*(pk?.55:.35);c.fillStyle=col;c.fillRect(q.x+2,q.y+2,q.w-4,q.h-4)}});
-        if(cur&&!pk)scan(c,cells,t,10,col,fade*1.2);
-        if(pk){const a=cells[0],b=cells[cells.length-1],e=Math.min(1,(now-pk.t)/420);c.globalAlpha=fade*.9*e;c.strokeStyle=col;c.lineWidth=2;c.strokeRect(a.x,a.y,(b.x+b.w-a.x)*e,a.h);
-          c.globalAlpha=fade*e;c.fillStyle='#fff';c.font='500 11px "BLONDA Mono",monospace';c.textAlign='left';c.fillText(pk.name,a.x+8,a.y+a.h/2+4)}})},
-    /* the pads: a ripple runs across them */
-    pads(o,d){const {c,t,fade}=d;const ps=o.p.pads||[];if(!ps.length)return;const cx=ps.reduce((a,q)=>a+q.x+q.w/2,0)/ps.length,cy=ps.reduce((a,q)=>a+q.y+q.h/2,0)/ps.length;
-      ps.forEach((q,k)=>{const dd=Math.hypot(q.x+q.w/2-cx,q.y+q.h/2-cy)/120,w=Math.max(0,Math.sin(dd*2.4-t*4));c.globalAlpha=fade*w*w*.45;c.strokeStyle=k%3?INK:Y;c.lineWidth=1.5;c.strokeRect(q.x+1,q.y+1,q.w-2,q.h-2)})},
-    /* a wave in a display: a trace that keeps changing its shape (the synth card, the drum editor, the scope, the chop) */
-    synth(o,d){waveIn(o.p.cv,d,(()=>{const ti=typeof synT==='number'?synT:S.sel,l=layOfTi(ti);return l?LCOL[l]:Y})());knobsIn(o.p.knobs,d)},
-    editor(o,d){waveIn(o.p.cv,d,Y);knobsIn(o.p.knobs,d)},scope(o,d){waveIn(o.p.cv,d,INK)},chop(o,d){waveIn(o.p.cv,d,Y,true)},
-    loops(o,d){const {c,t,fade}=d;(o.p.ws||[]).forEach((q,k)=>{const x=q.x+((t*(.22+k*.07)+k*.3)%1)*q.w;c.globalAlpha=fade*.8;c.fillStyle=k%2?INK:Y;c.fillRect(x,q.y,2,q.h);c.globalAlpha=fade*.12;c.fillRect(q.x,q.y,x-q.x,q.h)})},
-    sampler(o,d){const {c,t,fade}=d;(o.p.tiles||[]).forEach((q,k)=>{const w=Math.max(0,Math.sin(t*3-k*.9));c.globalAlpha=fade*w*.6;c.strokeStyle=Y;c.lineWidth=1.5;c.strokeRect(q.x+1,q.y+1,q.w-2,q.h-2)})},
-    perform(o,d){const q=o.p.cv;if(!q)return;const {c,t,fade}=d;for(let i=0;i<24;i++){const tt=t-i*.03,x=q.x+q.w*(.5+.42*Math.sin(tt*1.3)*Math.cos(tt*.7)),y=q.y+q.h*(.5+.42*Math.sin(tt*.9+1));dotAt(c,x,y,i?3*(1-i/24):5,i?Y:'#fff',fade*(i?.5*(1-i/24):1))}},
-    glitch(o,d){const {c,t,fade}=d;(o.p.q||[]).forEach((q,k)=>{if(hash1(k,Math.floor(t*6))>.82){c.globalAlpha=fade*.5;c.fillStyle=k%2?Y:INK;c.fillRect(q.x+1,q.y+1,q.w-2,q.h-2)}})},
-    song(o,d){const {c,t,fade}=d;const sl=o.p.slots||[];sl.forEach((q,k)=>{const w=Math.max(0,1-Math.abs(((t*2)%sl.length)-k));c.globalAlpha=fade*w*.6;c.strokeStyle=Y;c.lineWidth=2;c.strokeRect(q.x+1,q.y+1,q.w-2,q.h-2)})},
-    master(o,d){const {c,t,fade}=d,q=o.p.eq;if(q){c.globalAlpha=fade*.9;c.strokeStyle=Y;c.lineWidth=1.6;c.beginPath();for(let x=0;x<=q.w;x+=3){const u=x/q.w,f=Math.exp(-Math.pow((u-(.5+.4*Math.sin(t*.8)))*7,2)),g=Math.exp(-Math.pow((u-(.5+.4*Math.sin(t*1.3+2)))*9,2));const y=q.y+q.h/2-(f*.32-g*.22)*q.h*Math.sin(t*1.1+.5);x?c.lineTo(q.x+x,y):c.moveTo(q.x+x,y)}c.stroke()}
-      if(o.p.pk){const p=o.p.pk,v=.5+.45*Math.sin(t*5)*Math.sin(t*1.7);c.globalAlpha=fade*.5;c.fillStyle=Y;c.fillRect(p.x,p.y,p.w*v,p.h)}
-      (o.p.vis||[]).forEach((q,k)=>{for(let b=0;b<12;b++){const v=Math.abs(Math.sin(t*(2+k*.4)+b*.7));c.globalAlpha=fade*.5;c.fillStyle=b%3?INK:Y;const bw=q.w/12;c.fillRect(q.x+b*bw+1,q.y+q.h*(1-v),bw-2,q.h*v)}});knobsIn(o.p.knobs,d)},
-    mixer(o,d){const {c,t,fade}=d;(o.p.mt||[]).forEach((q,k)=>{const v=.35+.6*Math.abs(Math.sin(t*(2.4+(k%5)*.5)+k)*Math.sin(t*.9+k*.3));c.globalAlpha=fade*.7;c.fillStyle=k%4?'#6BE28C':Y;if(q.h>=q.w)c.fillRect(q.x,q.y+q.h*(1-v),q.w,q.h*v);else c.fillRect(q.x,q.y,q.w*v,q.h)})},
-    plugins(o,d){const q=o.p.cv;if(!q)return;const {c,t,fade}=d,n=48,bw=q.w/n;for(let b=0;b<n;b++){const v=Math.pow(Math.abs(Math.sin(t*1.7+b*.35)*Math.cos(t*.6+b*.11)),.8)*(1-b/n*.5);c.globalAlpha=fade*.55;c.fillStyle=b%6?INK:Y;c.fillRect(q.x+b*bw+.5,q.y+q.h*(1-v),bw-1,q.h*v)}}};
-  function waveIn(q,d,col,marks){if(!q)return;const {c,t,fade}=d;c.globalAlpha=fade*.5;c.fillStyle='rgba(12,13,14,.7)';c.fillRect(q.x,q.y,q.w,q.h);c.globalAlpha=fade*.95;c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
-    const m=(Math.sin(t*.7)+1)/2;for(let x=0;x<=q.w;x+=2){const ph=x/q.w*TAU2*(3+2*Math.sin(t*.4))+t*6,sn=Math.sin(ph),sw=((ph/TAU2)%1)*2-1,v=sn*(1-m)+sw*m;const y=q.y+q.h/2-v*q.h*.36*(.6+.4*Math.sin(x/q.w*3.14));x?c.lineTo(q.x+x,y):c.moveTo(q.x+x,y)}c.stroke();
-    if(marks)for(let k=0;k<8;k++){const x=q.x+q.w*k/8;c.globalAlpha=fade*(hash1(k,Math.floor(t*4))>.6?.8:.15);c.fillStyle=Y;c.fillRect(x,q.y,1.5,q.h)}}
-  function knobsIn(ks,d){if(!ks||!ks.length)return;const {c,t,fade}=d;const n=ks.length,pos=(t*3)%n;ks.forEach((q,k)=>{const dd=Math.min(Math.abs(k-pos),n-Math.abs(k-pos)),w=Math.max(0,1-dd/1.5);if(w<=0)return;const cx=q.x+q.w/2,cy=q.y+q.h/2,r=Math.min(q.w,q.h)/2+3;c.lineCap='round';ring(c,cx,cy,r,-Math.PI*1.25,-Math.PI*1.25+Math.PI*1.5*((t*.9+k*.13)%1),Y,2,fade*w);c.lineCap='butt'})}
+  let acv=null,araf=0,afade=0,alast=0;
   function appStart(){if(!acv){acv=document.createElement('canvas');acv.id='deepApp';acv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9000;display:none;cursor:pointer;touch-action:none';document.body.appendChild(acv);
-      acv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();halt(true)});addEventListener('resize',()=>{if(APP)appRects()})}
-    appRects();if(araf)return;const tick=()=>{araf=0;let more=false;try{more=appDraw()}catch(e){log(e)}if(more)araf=requestAnimationFrame(tick);else if(acv)acv.style.display='none'};araf=requestAnimationFrame(tick)}
+      acv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();halt(true)})}
+    if(araf)return;const tick=()=>{araf=0;let more=false;try{more=appDraw()}catch(e){log(e)}if(more)araf=requestAnimationFrame(tick);else if(acv)acv.style.display='none'};araf=requestAnimationFrame(tick)}
+  /* ---- (v530) the deep box: yellow, BLONDA Mono, a dot matrix and a typed log ----
+     The log follows the search (VIS): the idea (style, tempo, key), its chords, each stage, the sound being played for each layer
+     (one live line that changes in place), the winners, the shaping, done. New lines are typed at about 110 characters a second;
+     the newest six show. The matrix (36 × 9 dots, dark on yellow) shows the stage: while sounds are measured, the five bands the
+     current one measured (its weight, low to high) as rising bars; while choosing, columns that settle; shaping, a wave; done, a
+     filled block that empties from the left. */
+  const LNAME2={sub:'sub',ack:'chords',klo:'top',luft:'air'};
+  const BX={lines:[],live:'',typed:[],last:{stage:'',cur:'',pick:{}},t0:0,cols:new Float32Array(36)};
+  function bxPush(txt){BX.lines.push({txt:String(txt).toLowerCase(),t:performance.now()});if(BX.lines.length>14)BX.lines.shift()}
+  function bxIdea(){try{const P=stx(),pl=stxPlanCached(),st=(S.dice&&typeof S.dice.si==='number'&&STX_PRE[S.dice.si])?STX_PRE[S.dice.si].nm:'free';
+      const NOTE=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'],key=typeof P.root==='number'?NOTE[((P.root%12)+12)%12]+' '+(P.mode||''):'';
+      bxPush('new idea · '+st+' · '+Math.round(S.bpm)+' bpm'+(key?' · '+key:''));
+      const ch=(pl&&pl.ch||[]).map(x=>x.name).filter(Boolean);if(ch.length)bxPush('finding chords · '+ch.slice(0,8).join(' '))}catch(e){log(e)}}
+  function bxFollow(){const L=BX.last;
+    if(VIS.stage!==L.stage){L.stage=VIS.stage;const m={'finding sounds':'finding sounds · '+(VIS.todo||[]).map(l=>LNAME2[l]).join(', '),'choosing':'choosing · the layers must sit apart','shaping':'shaping · octaves and tone','found':'done · it plays'};if(m[VIS.stage])bxPush(m[VIS.stage])}
+    const cu=VIS.cur?(LNAME2[VIS.cur.l]||VIS.cur.l)+' · '+VIS.cur.name:'';if(cu!==L.cur){L.cur=cu;BX.live=cu?cu.toLowerCase():''}
+    for(const l in (VIS.pick||{}))if(!L.pick[l]){L.pick[l]=1;bxPush((LNAME2[l]||l)+' → '+VIS.pick[l].name)}}
+  function bxReset(){BX.lines=[];BX.live='';BX.last={stage:'',cur:'',pick:{}};BX.t0=performance.now();BX.cols.fill(0)}
+  function boxDraw(c,W,H,now,fade){if(APP)bxFollow();const bw=Math.min(520,W-32),pad=Math.round(bw*.045),mH=Math.round(bw*.2),lh=17,bh=pad*2+22+mH+16+lh*7+18,x=Math.round((W-bw)/2),y=Math.round((H-bh)/2),Yel='#E9C54A',Ink='#17181A';
+    c.globalAlpha=fade;c.fillStyle=Yel;c.beginPath();if(c.roundRect)c.roundRect(x,y,bw,bh,14);else c.rect(x,y,bw,bh);c.fill();
+    c.fillStyle=Ink;c.textAlign='left';c.textBaseline='alphabetic';c.font='600 10px "BLONDA Mono",monospace';try{c.letterSpacing='2px'}catch(_){}c.fillText('BLONDA · DEEP',x+pad,y+pad+10);
+    c.textAlign='right';c.fillText(VIS.total?(VIS.n+' / '+VIS.total):'',x+bw-pad,y+pad+10);try{c.letterSpacing='0px'}catch(_){}c.textAlign='left';
+    /* the dot matrix */
+    const NX=36,NY=9,mx=x+pad,my=y+pad+22,cw=(bw-pad*2)/NX,ch=mH/NY,r=Math.min(cw,ch)*.32,t=(now-BX.t0)/1000,st=VIS.stage,cur=VIS.cur,b=cur&&VIS.dots&&VIS.dots[cur.l]&&VIS.dots[cur.l].length?(VIS.dots[cur.l][VIS.dots[cur.l].length-1].c||{}).m:null;
+    for(let i=0;i<NX;i++){let tgt;
+      if(st==='finding sounds'){const bands=b&&b.b?b.b:null;if(bands){const k=Math.min(4,Math.floor(i/NX*5));tgt=Math.pow(bands[k],.45)*(.75+.25*Math.sin(t*9+i*.7))}else tgt=.5+.4*Math.sin(t*6+i*.5)}
+      else if(st==='choosing'){tgt=.2+.75*Math.abs(Math.sin(i*1.7+Math.floor(t*8)*.9))*Math.max(.15,1-(t%1.2))}
+      else if(st==='shaping'){tgt=.5+.42*Math.sin(t*5+i*.35)}
+      else if(st==='found'){const e=Math.min(1,(now-(VIS.end||now))/700);tgt=i/NX<e?0:1}
+      else tgt=(Math.sin(t*4+i*.6)>.6)?1:.15;
+      BX.cols[i]+=(tgt-BX.cols[i])*.25;const n=Math.round(BX.cols[i]*NY);
+      for(let j=0;j<NY;j++){const on=(NY-1-j)<n;c.globalAlpha=fade*(on?.92:.13);c.fillStyle=Ink;c.beginPath();c.arc(mx+cw*(i+.5),my+ch*(j+.5),r,0,6.2832);c.fill()}}
+    /* the log, typed */
+    const ly=my+mH+16;c.font='500 12px "BLONDA Mono",monospace';c.globalAlpha=fade;c.fillStyle=Ink;
+    const CPS=110,shown=BX.lines.slice(-6);let yy=ly+lh*.8;
+    shown.forEach((ln,k)=>{const n=Math.max(0,Math.floor((now-ln.t)/1000*CPS));let txt=ln.txt.slice(0,n);const typing=n<ln.txt.length;
+      let tx=txt;while(tx.length>4&&c.measureText(tx).width>bw-pad*2-10)tx=tx.slice(0,-2);c.globalAlpha=fade*(k===shown.length-1?1:.62);c.fillText(tx+(typing&&Math.floor(now/120)%2?'▌':''),x+pad,yy);yy+=lh});
+    if(BX.live&&st!=='found'){let tx='> '+BX.live;while(tx.length>4&&c.measureText(tx).width>bw-pad*2-10)tx=tx.slice(0,-2);c.globalAlpha=fade;c.font='600 12px "BLONDA Mono",monospace';c.fillText(tx+(Math.floor(now/400)%2?' _':''),x+pad,yy)}
+    c.globalAlpha=fade*.6;c.font='500 9px "BLONDA Mono",monospace';try{c.letterSpacing='2px'}catch(_){}c.textAlign='center';c.fillText('TAP TO STOP',x+bw/2,y+bh-10);try{c.letterSpacing='0px'}catch(_){}c.textAlign='left';c.globalAlpha=1}
   function appDraw(){const now=performance.now();if(APP&&!(VIS.on||HOLD))APP=false;   /* (v494) the search is over: from here it only fades – a search started in the idea screen right after must not light it again */
     const live=APP,dt=Math.min(100,now-(alast||now));alast=now;if(live)afade=Math.min(1,afade+dt/300);else afade=Math.max(0,afade-dt/450);   /* by the clock, so it is as quick on a slow screen */
     if(afade<=0&&!live)return false;const W=innerWidth,H=innerHeight,d=Math.min(2,devicePixelRatio||1);acv.style.display='block';acv.style.pointerEvents=live?'auto':'none';   /* while it fades out the app is already free */
     if(acv.width!==Math.round(W*d)||acv.height!==Math.round(H*d)){acv.width=Math.round(W*d);acv.height=Math.round(H*d)}
-    const c=acv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);const t=(now-(VIS.t0||now))/1000,found=VIS.stage==='found';acards();
+    const c=acv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);const t=(now-(VIS.t0||now))/1000,found=VIS.stage==='found';
     /* the app dims */
     c.globalAlpha=afade;c.fillStyle='rgba(12,13,14,.6)';c.fillRect(0,0,W,H);
-    /* a band sweeps down the screen */
-    {const y=((t*.2)%1)*(H+160)-80,g=c.createLinearGradient(0,y-80,0,y);g.addColorStop(0,'rgba(233,197,74,0)');g.addColorStop(1,'rgba(233,197,74,.10)');c.globalAlpha=afade*(found?.3:1);c.fillStyle=g;c.fillRect(0,y-80,W,80);
-      c.fillStyle='rgba(233,197,74,.35)';c.fillRect(0,y,W,1)}
-    /* every card: its edge, and a light running round it */
-    ARECT.forEach((r,i)=>{c.globalAlpha=afade*.2;c.strokeStyle='#ECE8DC';c.lineWidth=1;c.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
-      const dir=i%2?-1:1,head=dir*(t*(380+(i%4)*85))+i*311,col=i%3===0?'#E9C54A':'#ECE8DC',N=28,seg=9;c.strokeStyle=col;c.lineWidth=2;c.lineCap='round';
-      for(let j=0;j<N;j++){const a=perim(r,head-dir*j*seg),b=perim(r,head-dir*(j+1)*seg);if(Math.abs(a[0]-b[0])>seg*2||Math.abs(a[1]-b[1])>seg*2)continue;c.globalAlpha=afade*(found?.35:.9)*Math.pow(1-j/N,1.6);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
-      c.lineCap='butt';const hp=perim(r,head);c.globalAlpha=afade*(found?.4:1);c.fillStyle='#fff';c.beginPath();c.arc(hp[0],hp[1],2,0,6.2832);c.fill()});
-    /* (v529) the search itself, in every card – each module its own picture, laid exactly on its own parts (Victory: "inte just den
-       animeringen på alla, utan att alla har en egen … orbit har sin egen som ligger exakt för den"): Orbit's eight rings, the
-       Starter's four layer rings, the pattern's cells, the synth lanes (each lane its layer's search), the pads, the mixer's meters,
-       the master's curve, the waves of the loops, the chop and the scope, the XY, the song's slots … – see CARDP. A card without
-       one keeps its running edge. */
-    {const ctxd={c,t,now,fade:afade,found};ACARD.forEach(o=>{const f=CARDP[o.type];if(!f)return;const r=o.r,x0=Math.max(0,r.x),y0=Math.max(0,r.y),x1=Math.min(W,r.x+r.w),y1=Math.min(H-28,r.y+r.h);if(x1-x0<40||y1-y0<30)return;
-      c.save();c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();try{f(o,ctxd)}catch(e){log(e)}c.restore()})}
-    c.globalAlpha=afade*.6;c.fillStyle='#ECE8DC';c.textAlign='center';c.font='500 10px "BLONDA Mono",monospace';try{c.letterSpacing='2px'}catch(e){}c.fillText((String(VIS.stage||'')+' · '+VIS.n+' / '+VIS.total+' · tap to stop').toUpperCase(),W/2,H-16);try{c.letterSpacing='0px'}catch(e){}
+    /* (v530) Victory: "en gul ruta … det står vad den gör … blonda stil, inget färglatt, snabb text som skriver vad den gör … animationer som i dot":
+       one yellow box in the middle – a dot-matrix picture of what it is doing, and its log typed out fast */
+    boxDraw(c,W,H,now,afade);
     c.globalAlpha=1;return live||afade>0}
   function appRun(){if(RUN||HOLD)return false;try{if(window.__duo&&__duo.open)return false}catch(e){}if(typeof window.duoAct!=='function')return false;
     try{initAudio();ctx.resume()}catch(e){log(e)}
     try{window.duoAct('idea')}catch(e){log(e);return false}
-    APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;alast=0;appStart();
+    APP=true;Object.assign(VIS,{on:false,t0:performance.now(),todo:[],cur:null,dots:{},pick:{},n:0,total:0,stage:'new idea',end:0});afade=0;alast=0;bxReset();bxIdea();appStart();
     HOLD=true;try{if(playing)stop()}catch(e){log(e)}setTimeout(()=>{if(HOLD)go('idea')},30);return true}
   /* the button: (v495) in the top row, right after "idea" – one press from anywhere. On a phone the calmer header (228)
      moves it into the menu with idea, studio and lib, as it does with those. */
