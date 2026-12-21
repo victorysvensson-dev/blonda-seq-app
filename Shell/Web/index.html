@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v524</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v525</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -6432,7 +6432,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
       el.addEventListener('pointerup',()=>{if(x0!=null&&!mv)setI((vals.indexOf(C[k])+1)%vals.length);x0=null});el.addEventListener('pointercancel',()=>{x0=null})})}
   function paintNow(){const nb=$('#kcName');if(!nb)return;if(!cur){nb.textContent='–';return}nb.textContent=cur.name;$('#kcNotes').textContent=[...cur.notes].sort((a,b)=>a-b).map(n=>nm(n).toLowerCase()).join(' ');
     const root=cur.notes.length?((Math.min(...cur.notes)%12)+12)%12:-1;const pr=parse(cur.name);const rr=pr?pr.r:root;kc.querySelectorAll('#kcDial i').forEach(i=>{const pc=+i.dataset.pc;i.classList.toggle('on',cur.pcs.has(pc));i.classList.toggle('rt',pc===rr)})}
-  MEL.forEach(j=>{const b=document.createElement('button');b.dataset.i=j;b.innerHTML='<i></i><span></span>';b.onclick=()=>{allOff();kt=j;if(S.sel!==j)select(j);layout()};$('#kbTrk').appendChild(b)});
+  MEL.forEach(j=>{const b=document.createElement('button');b.dataset.i=j;b.dataset.ti=j;/* (v525) hidden while the track is off (157) */b.innerHTML='<i></i><span></span>';b.onclick=()=>{allOff();kt=j;if(S.sel!==j)select(j);layout()};$('#kbTrk').appendChild(b)});
   /* ---------------- pointer ---------------- */
   const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y),k=el&&el.closest('.kk,.cp');return k&&keysEl.contains(k)?k:null};
   const velOf=(k,y)=>{const r=k.getBoundingClientRect();return clamp(.4+.6*(y-r.top)/r.height,.3,1)};
@@ -11348,8 +11348,8 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   let docked=null,dockMark=null;
   const undock=()=>{if(docked&&dockMark&&dockMark.parentNode)dockMark.replaceWith(docked);docked=null;dockMark=null};
   /* (v272) all eight synth tracks, and the one chosen last (synT) – also when it was chosen in a front panel */
-  const SYT=()=>TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel&&S.inst[TRACKS[i].id]!=null);
-  const cur=()=>{const Y=SYT(),i=Y.includes(synT)?synT:Y.includes(S.sel)?S.sel:6;RS.id=TRACKS[i].id;RS.e=S.inst[RS.id]||'analog';return RS.e};
+  const SYT=()=>TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel&&S.inst[TRACKS[i].id]!=null&&(typeof trkOn!=='function'||trkOn(i)));   /* (v525) only the synth tracks the project has (155 trkOn): a new project has 4, the others are off and silent */
+  const cur=()=>{const Y=SYT(),i=Y.includes(synT)?synT:Y.includes(S.sel)?S.sel:(Y[0]??6);RS.id=TRACKS[i].id;RS.e=S.inst[RS.id]||'analog';return RS.e};
   const prevNote=force=>{/* (v524) the header's ♪ (prevOn, 170) turns every preview off – also here; only "▶ tone" (force) still plays */if(force!==1&&typeof prevOn==='function'&&!prevOn())return;try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,defN(TRACKS[i].id),4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   /* --- knob --- */
@@ -11458,7 +11458,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* --- header --- */
   function header(e){const D=ENG[e]||{};R.querySelector('.rs-name').textContent=e==='analog'?'Analog':D.name||e;R.querySelector('.rs-tag').textContent=D.tag||'';R.style.setProperty('--ac',D.dot||'#B8F23A');
     selBox.innerHTML=ENG_ORDER.concat(ENG.enkel?['enkel']:[]).map(k=>`<button data-e="${k}" class="${k===e?'on':''}"><i style="--d:${ENG[k].dot}"></i>${ENG[k].name}</button>`).join('');
-    trkBox.innerHTML=SYT().map(j=>{const id=TRACKS[j].id,en=S.inst[id]||'analog',E=ENG[en]||{};return `<button data-j="${j}" class="${id===RS.id?'on':''}" title="track ${TRACKS[j].name.toLowerCase()} · plays ${E.name||en}"><i style="--d:${E.dot||'#888'}"></i>${TRACKS[j].name.toLowerCase()}</button>`}).join('');
+    trkBox.innerHTML=SYT().map(j=>{const id=TRACKS[j].id,en=S.inst[id]||'analog',E=ENG[en]||{};return `<button data-j="${j}" data-ti="${j}" class="${id===RS.id?'on':''}" title="track ${TRACKS[j].name.toLowerCase()} · plays ${E.name||en}"><i style="--d:${E.dot||'#888'}"></i>${TRACKS[j].name.toLowerCase()}</button>`}).join('');
     const st=e==='wave'?((S.wv||{})[RS.id]||{}).name:e==='msx'&&window.TEX?((TEX.instruments.get((S.ms||{})[RS.id])||{meta:{name:'–'}}).meta.name):(S.rsPre||{})[e];R.querySelector('.rs-pn').textContent=e==='grime'?(GR_PRE[engE('grime').pre]||['–'])[0]:st||'–';R.querySelector('.rs-mn').textContent=modOf(e).rows.length?modOf(e).rows.length+' länkar':'ingen'}
   selBox.onclick=ev=>{const b=ev.target.closest('[data-e]');if(!b)return;pushHist();S.inst[RS.id]=b.dataset.e;try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}save();build();prevNote()};
   trkBox.onclick=ev=>{const b=ev.target.closest('[data-j]');if(!b)return;try{select(+b.dataset.j)}catch(_){globalThis.__el&&globalThis.__el(_)}build()};
@@ -11525,7 +11525,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       L.push({l:'starter decides',g:'simple',f:()=>{try{SIMPLE.free()}catch(_){globalThis.__el&&globalThis.__el(_)}}})}
     if(e==='msx'&&window.TEX&&TEX.list)TEX.list().forEach(I=>L.push({l:I.meta.name,g:I.meta.dev||'sample+',f:()=>TEX.use(RS.id,I.meta.id)}));
     /* (v269) sounds from BLONDA SYNTHS (every project) */((typeof synImp==='function'?synImp():{})[e]||[]).forEach(u=>{if(u&&u.p)L.push({l:u.n,g:'synths',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass):DEFS.eng[e])),JSON.parse(JSON.stringify(u.p)));S.mods[e]=u.m?JSON.parse(JSON.stringify(u.m)):null;modOf(e);if(e==='bris'){try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}})});
-    ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e);/* (v524) a saved sound brings its effects (256zzd) */if(window.__fxPre&&Array.isArray(u.x))__fxPre.set(RS.id,u.x)}}));
+    ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e);/* (v524) a saved sound brings its effects (256zzd), (v525) and its voice */if(window.__fxPre&&Array.isArray(u.x))__fxPre.set(RS.id,u.x);if(u.v&&typeof u.v==='object'){if(!S.vm)S.vm={};S.vm[RS.id]=JSON.parse(JSON.stringify(u.v))}}}));
     /* (v450) Wave: the Serum folder and your own Wave sounds (256zf), no "init" (a Wave sound is always a preset) */
     if(e==='wave'){if(window.__wave&&__wave.items)__wave.items().forEach(x=>L.push(x));return L}
     L.push({l:'init',g:'grund',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?DEFS.synth[RS.id]:DEFS.eng[e])));S.mods[e]=null;modOf(e)}});
@@ -11545,7 +11545,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     else if(a==='mpre'){if(window.pickShow)pickShow(b,MOD_PRE.map(p=>p[0]),-1,i=>{modApplyPre(e,i);build();toast('Modulation: '+MOD_PRE[i][0])})}
     else if(a==='save'&&e==='wave'&&window.__wave){__wave.saveMine(b)}   /* (v450) a Wave sound: the preset + your changes, in "my sounds" */
     else if(a==='save'){if(window.pickAsk)pickAsk(b,'Namn på ljudet',(ENG[e]?ENG[e].name:'ljud').toLowerCase()+' '+(((S.userPre||{})[e]||[]).length+1),n=>{if(!n)return;if(!S.userPre)S.userPre={};const L=S.userPre[e]=S.userPre[e]||[];
-      const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e))),x:window.__fxPre?__fxPre.get(RS.id):undefined});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
+      const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e))),x:window.__fxPre?__fxPre.get(RS.id):undefined,v:S.vm&&S.vm[RS.id]?JSON.parse(JSON.stringify(S.vm[RS.id])):undefined});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
 
   /* --- open / close / live --- */
   function build(){const e=cur();header(e);buildEng(e);paintMat();buildMod(e);paintClone();RS.arm=null;paintArm()}
@@ -12259,7 +12259,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v524</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v525</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -23718,17 +23718,32 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
    change goes through it) and twice a second for engine changes that don't. An old project without rackE adopts its rack for
    the engine it plays. The rack array keeps its identity (emptied and refilled), so the mixer's slots (256n), the fx window and
    the synth screen's cards (256zzc) see the change; 213 changed() rebuilds the browser chain and the native engine (C++ reads
-   only tfx.<id>.rack, the put-away sets are ignored there). The per-track knobs of TFX0 (drive, filter …) stay with the track.
-   Drum tracks and buses are not touched. ================= */
+   only tfx.<id>.rack, the put-away sets are ignored there). Drum tracks and buses are not touched.
+   (v525) Victory: "voices följer också med när man byter synth … dom ska vara ensamstående". Each synth now also keeps its own
+   voice (S.vm[id]: poly / mono / legato and glide – native reads it per track, so a swap reaches the app engine through save →
+   234c sync) and the track's colour knobs (TFX0 drive, filter, reso, crush, comp, pump, applied with applyTfx). A synth that has
+   never been on the track starts clean: no effects, poly, no glide, knobs at zero. What stays with the TRACK (the mixer
+   channel, the same for every synth on it): level, pan, tone, echo and space (S.params), the note tools (scale, chord, arp,
+   strum, human – they change the pattern, not the sound), mute / solo and the track's name. ================= */
 (()=>{const uid=()=>Math.random().toString(36).slice(2,9);
   const copy=A=>(Array.isArray(A)?A:[]).filter(e=>e&&e.t).map(e=>{const c=JSON.parse(JSON.stringify(e));c.id=uid();delete c.auto;return c});
+  /* (v525) what belongs to the synth, not the track: its effects (rack), its voice (S.vm: poly / mono / legato, glide) and the
+     track's colour knobs (TFX0: drive, filter, reso, crush, comp, pump). Kept per engine in S.tfx[id].byE[engine] = {r, vm, k};
+     v524's plain arrays there are read as {r}. */
+  const KN=()=>Object.keys(typeof TFX0==='object'?TFX0:{});
+  function kit(id,F,A){const k={};let any=A.length>0;KN().forEach(n=>{k[n]=F[n];if(F[n]!==TFX0[n])any=true});const vm=S.vm&&S.vm[id];
+    if(vm&&((vm.m|0)!==0||+vm.gl>0))any=true;return any?{r:A.slice(),vm:vm?JSON.parse(JSON.stringify(vm)):null,k}:null}
   function sync(){const r=window.__rk;if(!r||typeof tfxOf!=='function')return;
-    TRACKS.forEach(t=>{if(!t||!t.mel)return;const id=t.id,e=S.inst&&S.inst[id];if(!e)return;const F=tfxOf(id);
+    TRACKS.forEach((t,i)=>{if(!t||!t.mel)return;const id=t.id,e=S.inst&&S.inst[id];if(!e)return;const F=tfxOf(id);
       if(F.rackE===undefined){F.rackE=e;return}if(F.rackE===e)return;
       if(!F.byE||typeof F.byE!=='object'||Array.isArray(F.byE))F.byE={};
-      const A=r.arrOf('c:'+id);if(A.length)F.byE[F.rackE]=A.slice();else delete F.byE[F.rackE];
-      const nx=Array.isArray(F.byE[e])?F.byE[e]:[];delete F.byE[e];A.length=0;nx.forEach(x=>A.push(x));F.rackE=e;
-      if(!Object.keys(F.byE).length)delete F.byE;
+      const A=r.arrOf('c:'+id),put=kit(id,F,A);if(put)F.byE[F.rackE]=put;else delete F.byE[F.rackE];
+      let nx=F.byE[e];delete F.byE[e];if(Array.isArray(nx))nx={r:nx};if(!nx||typeof nx!=='object')nx={};
+      A.length=0;(Array.isArray(nx.r)?nx.r:[]).forEach(x=>A.push(x));
+      if(!S.vm||typeof S.vm!=='object')S.vm={};if(nx.vm&&typeof nx.vm==='object')S.vm[id]=nx.vm;else delete S.vm[id];
+      KN().forEach(n=>{F[n]=nx.k&&typeof nx.k[n]==='number'?nx.k[n]:TFX0[n]});
+      F.rackE=e;if(!Object.keys(F.byE).length)delete F.byE;
+      try{typeof applyTfx==='function'&&applyTfx(i)}catch(err){globalThis.__el&&globalThis.__el(err)}
       r.changed(null,true,'c:'+id)})}
   window.__fxPre={
     get:id=>{try{sync();return copy(window.__rk.arrOf('c:'+id))}catch(e){globalThis.__el&&globalThis.__el(e);return undefined}},

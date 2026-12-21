@@ -13,17 +13,32 @@
    change goes through it) and twice a second for engine changes that don't. An old project without rackE adopts its rack for
    the engine it plays. The rack array keeps its identity (emptied and refilled), so the mixer's slots (256n), the fx window and
    the synth screen's cards (256zzc) see the change; 213 changed() rebuilds the browser chain and the native engine (C++ reads
-   only tfx.<id>.rack, the put-away sets are ignored there). The per-track knobs of TFX0 (drive, filter …) stay with the track.
-   Drum tracks and buses are not touched. ================= */
+   only tfx.<id>.rack, the put-away sets are ignored there). Drum tracks and buses are not touched.
+   (v525) Victory: "voices följer också med när man byter synth … dom ska vara ensamstående". Each synth now also keeps its own
+   voice (S.vm[id]: poly / mono / legato and glide – native reads it per track, so a swap reaches the app engine through save →
+   234c sync) and the track's colour knobs (TFX0 drive, filter, reso, crush, comp, pump, applied with applyTfx). A synth that has
+   never been on the track starts clean: no effects, poly, no glide, knobs at zero. What stays with the TRACK (the mixer
+   channel, the same for every synth on it): level, pan, tone, echo and space (S.params), the note tools (scale, chord, arp,
+   strum, human – they change the pattern, not the sound), mute / solo and the track's name. ================= */
 (()=>{const uid=()=>Math.random().toString(36).slice(2,9);
   const copy=A=>(Array.isArray(A)?A:[]).filter(e=>e&&e.t).map(e=>{const c=JSON.parse(JSON.stringify(e));c.id=uid();delete c.auto;return c});
+  /* (v525) what belongs to the synth, not the track: its effects (rack), its voice (S.vm: poly / mono / legato, glide) and the
+     track's colour knobs (TFX0: drive, filter, reso, crush, comp, pump). Kept per engine in S.tfx[id].byE[engine] = {r, vm, k};
+     v524's plain arrays there are read as {r}. */
+  const KN=()=>Object.keys(typeof TFX0==='object'?TFX0:{});
+  function kit(id,F,A){const k={};let any=A.length>0;KN().forEach(n=>{k[n]=F[n];if(F[n]!==TFX0[n])any=true});const vm=S.vm&&S.vm[id];
+    if(vm&&((vm.m|0)!==0||+vm.gl>0))any=true;return any?{r:A.slice(),vm:vm?JSON.parse(JSON.stringify(vm)):null,k}:null}
   function sync(){const r=window.__rk;if(!r||typeof tfxOf!=='function')return;
-    TRACKS.forEach(t=>{if(!t||!t.mel)return;const id=t.id,e=S.inst&&S.inst[id];if(!e)return;const F=tfxOf(id);
+    TRACKS.forEach((t,i)=>{if(!t||!t.mel)return;const id=t.id,e=S.inst&&S.inst[id];if(!e)return;const F=tfxOf(id);
       if(F.rackE===undefined){F.rackE=e;return}if(F.rackE===e)return;
       if(!F.byE||typeof F.byE!=='object'||Array.isArray(F.byE))F.byE={};
-      const A=r.arrOf('c:'+id);if(A.length)F.byE[F.rackE]=A.slice();else delete F.byE[F.rackE];
-      const nx=Array.isArray(F.byE[e])?F.byE[e]:[];delete F.byE[e];A.length=0;nx.forEach(x=>A.push(x));F.rackE=e;
-      if(!Object.keys(F.byE).length)delete F.byE;
+      const A=r.arrOf('c:'+id),put=kit(id,F,A);if(put)F.byE[F.rackE]=put;else delete F.byE[F.rackE];
+      let nx=F.byE[e];delete F.byE[e];if(Array.isArray(nx))nx={r:nx};if(!nx||typeof nx!=='object')nx={};
+      A.length=0;(Array.isArray(nx.r)?nx.r:[]).forEach(x=>A.push(x));
+      if(!S.vm||typeof S.vm!=='object')S.vm={};if(nx.vm&&typeof nx.vm==='object')S.vm[id]=nx.vm;else delete S.vm[id];
+      KN().forEach(n=>{F[n]=nx.k&&typeof nx.k[n]==='number'?nx.k[n]:TFX0[n]});
+      F.rackE=e;if(!Object.keys(F.byE).length)delete F.byE;
+      try{typeof applyTfx==='function'&&applyTfx(i)}catch(err){globalThis.__el&&globalThis.__el(err)}
       r.changed(null,true,'c:'+id)})}
   window.__fxPre={
     get:id=>{try{sync();return copy(window.__rk.arrOf('c:'+id))}catch(e){globalThis.__el&&globalThis.__el(e);return undefined}},

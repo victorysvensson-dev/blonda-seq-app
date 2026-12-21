@@ -207,7 +207,7 @@
       el.addEventListener('pointerup',()=>{if(x0!=null&&!mv)setI((vals.indexOf(C[k])+1)%vals.length);x0=null});el.addEventListener('pointercancel',()=>{x0=null})})}
   function paintNow(){const nb=$('#kcName');if(!nb)return;if(!cur){nb.textContent='–';return}nb.textContent=cur.name;$('#kcNotes').textContent=[...cur.notes].sort((a,b)=>a-b).map(n=>nm(n).toLowerCase()).join(' ');
     const root=cur.notes.length?((Math.min(...cur.notes)%12)+12)%12:-1;const pr=parse(cur.name);const rr=pr?pr.r:root;kc.querySelectorAll('#kcDial i').forEach(i=>{const pc=+i.dataset.pc;i.classList.toggle('on',cur.pcs.has(pc));i.classList.toggle('rt',pc===rr)})}
-  MEL.forEach(j=>{const b=document.createElement('button');b.dataset.i=j;b.innerHTML='<i></i><span></span>';b.onclick=()=>{allOff();kt=j;if(S.sel!==j)select(j);layout()};$('#kbTrk').appendChild(b)});
+  MEL.forEach(j=>{const b=document.createElement('button');b.dataset.i=j;b.dataset.ti=j;/* (v525) hidden while the track is off (157) */b.innerHTML='<i></i><span></span>';b.onclick=()=>{allOff();kt=j;if(S.sel!==j)select(j);layout()};$('#kbTrk').appendChild(b)});
   /* ---------------- pointer ---------------- */
   const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y),k=el&&el.closest('.kk,.cp');return k&&keysEl.contains(k)?k:null};
   const velOf=(k,y)=>{const r=k.getBoundingClientRect();return clamp(.4+.6*(y-r.top)/r.height,.3,1)};

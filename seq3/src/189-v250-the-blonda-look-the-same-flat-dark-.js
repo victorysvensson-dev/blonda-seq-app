@@ -101,8 +101,8 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   let docked=null,dockMark=null;
   const undock=()=>{if(docked&&dockMark&&dockMark.parentNode)dockMark.replaceWith(docked);docked=null;dockMark=null};
   /* (v272) all eight synth tracks, and the one chosen last (synT) – also when it was chosen in a front panel */
-  const SYT=()=>TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel&&S.inst[TRACKS[i].id]!=null);
-  const cur=()=>{const Y=SYT(),i=Y.includes(synT)?synT:Y.includes(S.sel)?S.sel:6;RS.id=TRACKS[i].id;RS.e=S.inst[RS.id]||'analog';return RS.e};
+  const SYT=()=>TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel&&S.inst[TRACKS[i].id]!=null&&(typeof trkOn!=='function'||trkOn(i)));   /* (v525) only the synth tracks the project has (155 trkOn): a new project has 4, the others are off and silent */
+  const cur=()=>{const Y=SYT(),i=Y.includes(synT)?synT:Y.includes(S.sel)?S.sel:(Y[0]??6);RS.id=TRACKS[i].id;RS.e=S.inst[RS.id]||'analog';return RS.e};
   const prevNote=force=>{/* (v524) the header's ♪ (prevOn, 170) turns every preview off – also here; only "▶ tone" (force) still plays */if(force!==1&&typeof prevOn==='function'&&!prevOn())return;try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,defN(TRACKS[i].id),4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   /* --- knob --- */
@@ -211,7 +211,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* --- header --- */
   function header(e){const D=ENG[e]||{};R.querySelector('.rs-name').textContent=e==='analog'?'Analog':D.name||e;R.querySelector('.rs-tag').textContent=D.tag||'';R.style.setProperty('--ac',D.dot||'#B8F23A');
     selBox.innerHTML=ENG_ORDER.concat(ENG.enkel?['enkel']:[]).map(k=>`<button data-e="${k}" class="${k===e?'on':''}"><i style="--d:${ENG[k].dot}"></i>${ENG[k].name}</button>`).join('');
-    trkBox.innerHTML=SYT().map(j=>{const id=TRACKS[j].id,en=S.inst[id]||'analog',E=ENG[en]||{};return `<button data-j="${j}" class="${id===RS.id?'on':''}" title="track ${TRACKS[j].name.toLowerCase()} · plays ${E.name||en}"><i style="--d:${E.dot||'#888'}"></i>${TRACKS[j].name.toLowerCase()}</button>`}).join('');
+    trkBox.innerHTML=SYT().map(j=>{const id=TRACKS[j].id,en=S.inst[id]||'analog',E=ENG[en]||{};return `<button data-j="${j}" data-ti="${j}" class="${id===RS.id?'on':''}" title="track ${TRACKS[j].name.toLowerCase()} · plays ${E.name||en}"><i style="--d:${E.dot||'#888'}"></i>${TRACKS[j].name.toLowerCase()}</button>`}).join('');
     const st=e==='wave'?((S.wv||{})[RS.id]||{}).name:e==='msx'&&window.TEX?((TEX.instruments.get((S.ms||{})[RS.id])||{meta:{name:'–'}}).meta.name):(S.rsPre||{})[e];R.querySelector('.rs-pn').textContent=e==='grime'?(GR_PRE[engE('grime').pre]||['–'])[0]:st||'–';R.querySelector('.rs-mn').textContent=modOf(e).rows.length?modOf(e).rows.length+' länkar':'ingen'}
   selBox.onclick=ev=>{const b=ev.target.closest('[data-e]');if(!b)return;pushHist();S.inst[RS.id]=b.dataset.e;try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}save();build();prevNote()};
   trkBox.onclick=ev=>{const b=ev.target.closest('[data-j]');if(!b)return;try{select(+b.dataset.j)}catch(_){globalThis.__el&&globalThis.__el(_)}build()};
@@ -278,7 +278,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       L.push({l:'starter decides',g:'simple',f:()=>{try{SIMPLE.free()}catch(_){globalThis.__el&&globalThis.__el(_)}}})}
     if(e==='msx'&&window.TEX&&TEX.list)TEX.list().forEach(I=>L.push({l:I.meta.name,g:I.meta.dev||'sample+',f:()=>TEX.use(RS.id,I.meta.id)}));
     /* (v269) sounds from BLONDA SYNTHS (every project) */((typeof synImp==='function'?synImp():{})[e]||[]).forEach(u=>{if(u&&u.p)L.push({l:u.n,g:'synths',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass):DEFS.eng[e])),JSON.parse(JSON.stringify(u.p)));S.mods[e]=u.m?JSON.parse(JSON.stringify(u.m)):null;modOf(e);if(e==='bris'){try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}})});
-    ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e);/* (v524) a saved sound brings its effects (256zzd) */if(window.__fxPre&&Array.isArray(u.x))__fxPre.set(RS.id,u.x)}}));
+    ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e);/* (v524) a saved sound brings its effects (256zzd), (v525) and its voice */if(window.__fxPre&&Array.isArray(u.x))__fxPre.set(RS.id,u.x);if(u.v&&typeof u.v==='object'){if(!S.vm)S.vm={};S.vm[RS.id]=JSON.parse(JSON.stringify(u.v))}}}));
     /* (v450) Wave: the Serum folder and your own Wave sounds (256zf), no "init" (a Wave sound is always a preset) */
     if(e==='wave'){if(window.__wave&&__wave.items)__wave.items().forEach(x=>L.push(x));return L}
     L.push({l:'init',g:'grund',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?DEFS.synth[RS.id]:DEFS.eng[e])));S.mods[e]=null;modOf(e)}});
@@ -298,7 +298,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     else if(a==='mpre'){if(window.pickShow)pickShow(b,MOD_PRE.map(p=>p[0]),-1,i=>{modApplyPre(e,i);build();toast('Modulation: '+MOD_PRE[i][0])})}
     else if(a==='save'&&e==='wave'&&window.__wave){__wave.saveMine(b)}   /* (v450) a Wave sound: the preset + your changes, in "my sounds" */
     else if(a==='save'){if(window.pickAsk)pickAsk(b,'Namn på ljudet',(ENG[e]?ENG[e].name:'ljud').toLowerCase()+' '+(((S.userPre||{})[e]||[]).length+1),n=>{if(!n)return;if(!S.userPre)S.userPre={};const L=S.userPre[e]=S.userPre[e]||[];
-      const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e))),x:window.__fxPre?__fxPre.get(RS.id):undefined});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
+      const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e))),x:window.__fxPre?__fxPre.get(RS.id):undefined,v:S.vm&&S.vm[RS.id]?JSON.parse(JSON.stringify(S.vm[RS.id])):undefined});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
 
   /* --- open / close / live --- */
   function build(){const e=cur();header(e);buildEng(e);paintMat();buildMod(e);paintClone();RS.arm=null;paintArm()}
