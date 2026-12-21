@@ -41,6 +41,14 @@
      `options` (names for its whole-number values, e.g. ['Dubstep', 'Grime', …]: tap the tile to pick, drag to step) and
      `step`. The picture's data: in the browser an analyser on the slot's gain; in the app the engine's peak per slot and the
      worker's MIDI count, sent 4× a second (NativeAudio plugActivity → __blonda.plugAct).
+   (v516) Not only tracks (Victory: "att man kan skicka bussar eller enstaka ljud eller hela mixen dit"): a bus ('b:dr' drums,
+     'b:sy' synths, 'b:lp' loops, 'b:or' orbit – after its pump / duck, where it joins the mix) or the whole mix ('mix': all
+     buses + echo + space, before beat repeat, glitch and the master) sends too, with the same send / insert. The modules'
+     returns join at that same mix point (browser: A.rp.dry + A.rp.inp, where A.bus goes; app: Seq3::render before beat repeat),
+     so beat repeat, glitch and the master take them too, and a mix insert leaves only the modules. App: sources 0..23 tracks,
+     24..27 buses, 28 the mix (plug.hpp kPlugSrc). Saved projects: new keys in S.plug.slots[k].sends; an older SEQ.3 drops
+     them (it keeps only track ids). Connects to: 104 (A.bus, A.rp, A.duck, A.dry, A.buses), 148 (mkBus pg), the native
+     route (NativeAudio plugRoute), export (native spec: the same sends), NATIVE.md.
    Not yet: chords spread over voices (it gets the notes the track's steps hold). */
 (()=>{
   const card=document.querySelector('.card[data-card="plug"]'),body=card&&card.querySelector('.plg');if(!body)return;
@@ -120,7 +128,7 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
  const q=this.q;if(q.length){const t1=currentTime+n/sampleRate;let k=0;for(let i=0;i<q.length;i++){if(q[i].at<t1)this.run(q[i]);else q[k++]=q[i]}q.length=k}
  const i=I[0],iL=(i&&i[0])||this.z,iR=(i&&(i[1]||i[0]))||this.z,oR=o[1]||o[0];
  try{if(this.m.process)this.m.process(iL,iR,o[0],oR,n)}catch(e){this.err(e);o[0].fill(0);oR.fill(0)}
- for(let c=0;c<o.length;c++){const b=o[c];for(let s=0;s<n;s++){const v=b[s];if(!(v>-1&&v<1))b[s]=v!==v?0:(v>0?1:-1)}}
+ for(let c=0;c<o.length;c++){const b=o[c];for(let s=0;s<n;s++){const v=b[s];if(!(v>-8&&v<8))b[s]=v!==v?0:(v>0?8:-8)}}
  return true}});})();`;
   /* ---- the running slots ---- */
   const RT=[];   /* per slot: {h, node, gain, info, err, src} */
@@ -129,12 +137,15 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
   /* (v511) in the app with native audio on, the slots run in the app's engine (see the header) */
   const NP=()=>{const N=window.BLONDA_NATIVE;return nat()&&N&&N.native&&N.native.plug?N.native:null};
   /* (v512) an old slot's single track becomes a send; sends are kept only for tracks that exist */
+  const BK={'b:dr':0,'b:sy':1,'b:lp':2,'b:or':3},BN={'b:dr':'drums bus','b:sy':'synths bus','b:lp':'loops bus','b:or':'orbit bus',mix:'whole mix'};
+  const okSrc=id=>id==='mix'||id in BK||TRACKS.some(t=>t.id===id);   /* (v516) a track, a bus or the whole mix */
   const mig=s=>{if(!s)return s;if(s.inp&&String(s.inp).startsWith('track:')){s.sends=s.sends||{};s.sends[s.inp.slice(6)]=1;s.inp='none'}
-    if(!s.sends||typeof s.sends!=='object'||Array.isArray(s.sends))s.sends={};for(const id in s.sends){const v=+s.sends[id];if(!(v>0)||!TRACKS.some(t=>t.id===id))delete s.sends[id];else s.sends[id]=Math.min(1,v)}
+    if(!s.sends||typeof s.sends!=='object'||Array.isArray(s.sends))s.sends={};for(const id in s.sends){const v=+s.sends[id];if(!(v>0)||!okSrc(id))delete s.sends[id];else s.sends[id]=Math.min(1,v)}
     if(s.mode!=='insert')s.mode='send';return s};
+  /* (v516) the engine's source order: 0..23 tracks, 24..27 buses (dr sy lp or), 28 the mix (plug.hpp kPlugSrc) */
+  const srcArr=(s,ti)=>{const a=new Array(29).fill(0);for(const id in s.sends){const i=id==='mix'?28:id in BK?24+BK[id]:ti(id);if(i>=0&&i<29)a[i]=+s.sends[id]||0}return a};
   const route=k=>{const s=mig(P()[k]),r=RT[k],N=NP();if(!s||!r||!r.nat||!N)return;const ti=id=>TRACKS.findIndex(t=>t.id===id);
-    const from=s.from&&s.from!=='none'?ti(s.from):-1,lv=s.lv??.8,ins=s.mode==='insert',sends=new Array(24).fill(0);
-    for(const id in s.sends){const i=ti(id);if(i>=0&&i<24)sends[i]=+s.sends[id]||0}
+    const from=s.from&&s.from!=='none'?ti(s.from):-1,lv=s.lv??.8,ins=s.mode==='insert',sends=srcArr(s,ti);
     const key=from+'|'+lv+'|'+ins+'|'+sends.join(',');if(r.rk!==key){r.rk=key;N.plug('route',k,{from,lv,ins,sends})}};
   const post=(k,m)=>{const r=RT[k];if(r&&r.nat){const N=NP();if(N&&m&&m.k==='param')N.plug('param',k,{id:String(m.id),v:+m.v||0});return}   /* notes and transport come from the engine itself */
     if(r&&r.node)try{r.node.port.postMessage(m)}catch(e){globalThis.__el&&globalThis.__el(e)}};
@@ -145,13 +156,18 @@ process(I,O){const o=O[0],n=o[0].length;if(this.bad>20)return true;
   async function wireIn(k){const r=RT[k],s=P()[k];if(!r||!s||!r.node)return;try{r.src&&r.src.disconnect(r.node)}catch(e){}r.src=null;const inp=s.inp||'none';
     if(inp==='input'){try{if(!micP)micP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const ms=await micP;if(RT[k]!==r)return;r.src=ctx.createMediaStreamSource(ms);r.src.connect(r.node)}catch(e){micP=null;r.err='audio input: '+(e&&e.message||e);paint()}}
     unwire(r);mig(s);
-    for(const id in s.sends){const i=TRACKS.findIndex(t=>t.id===id),c=A.ch&&A.ch[i];if(i<0||!c)continue;const from=c.pan||c.g,g=ctx.createGain();g.gain.value=+s.sends[id]||0;
+    for(const id in s.sends){
+      /* (v516) a bus: where it joins the mix (the synth bus after its duck); the whole mix: A.bus (an insert takes it off beat repeat's inputs) */
+      if(id==='mix'||id in BK){let from=null,cut=[];if(id==='mix'){from=A.bus;if(A.rp)cut=[A.rp.dry,A.rp.inp]}else{const bk=id.slice(2),BB=A.buses&&A.buses[bk];if(!BB)continue;from=bk==='sy'&&A.duck?A.duck:BB.pg;cut=[A.dry]}
+        if(!from)continue;const g=ctx.createGain();g.gain.value=+s.sends[id]||0;try{from.connect(g);g.connect(r.node);r.sn.push({src:from,g,id})}catch(e){globalThis.__el&&globalThis.__el(e)}
+        if(s.mode==='insert')cut.forEach(to=>{if(!to)return;try{from.disconnect(to);r.ins.push({from,to})}catch(e){}});continue}
+      const i=TRACKS.findIndex(t=>t.id===id),c=A.ch&&A.ch[i];if(i<0||!c)continue;const from=c.pan||c.g,g=ctx.createGain();g.gain.value=+s.sends[id]||0;
       try{from.connect(g);g.connect(r.node);r.sn.push({src:from,g,id})}catch(e){globalThis.__el&&globalThis.__el(e)}
       if(s.mode==='insert'){const BB=A.buses&&A.buses[TRACKS[i].mel?'sy':'dr'];if(BB&&BB.in){try{from.disconnect(BB.in);r.ins.push({from,to:BB.in})}catch(e){}}}}}
   async function start(k){kill(k);const s=P()[k];if(!s||!s.h)return;const code=lib()[s.h];const N=NP();const r=RT[k]={h:s.h,info:null,err:'',nat:!!N};if(!code){r.err="this module's file is not on this device: load it again";paint();return}
     if(N){N.plug('load',k,{code});route(k);return}   /* (v511) the app's engine runs it; its info comes back through onPlug */
     try{initAudio();const id='blonda-plug-'+(++uid)+'-'+s.h;await wkAdd(ctx,wrap(id,code));if(RT[k]!==r)return;
-      const node=new AudioWorkletNode(ctx,id,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),g=ctx.createGain();g.gain.value=s.lv??.8;node.connect(g);g.connect(A&&A.pre?A.pre:ctx.destination);r.node=node;r.gain=g;try{r.an=ctx.createAnalyser();r.an.fftSize=512;g.connect(r.an)}catch(e){}
+      const node=new AudioWorkletNode(ctx,id,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),g=ctx.createGain();g.gain.value=s.lv??.8;node.connect(g);if(A&&A.rp){g.connect(A.rp.dry);g.connect(A.rp.inp)}else g.connect(A&&A.pre?A.pre:ctx.destination);/* (v516) the return joins the mix point (as A.bus), so beat repeat, glitch and the master take it */r.node=node;r.gain=g;try{r.an=ctx.createAnalyser();r.an.fftSize=512;g.connect(r.an)}catch(e){}
       node.onprocessorerror=()=>{r.err='the module stopped (an error in its code)';paint()};
       node.port.onmessage=e=>{const x=e.data||{};if(x.t==='info'){r.info=x;s.name=x.name;s.vals=s.vals||{};(x.params||[]).forEach(p=>{const v=typeof s.vals[p.id]==='number'?s.vals[p.id]:p.def;post(k,{k:'param',id:p.id,v})});paint()}
         else if(x.t==='err'){r.err=String(x.m||'error');paint()}else if(x.t==='midi'&&Array.isArray(x.d)){r.mo=(r.mo||0)+1;midiOut(x.d.map(v=>v&255))}};
@@ -261,7 +277,7 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
       d.appendChild(h);
       if(s){const cv=document.createElement('canvas');cv.className='plg-viz';cv.dataset.k=k;d.appendChild(cv)}
       if(s){const row=document.createElement('div');row.className='plg-r';
-        const mel=TRACKS.map((t,i)=>({t,i})).filter(x=>x.t.mel),nmOf=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i<0?id:(typeof trkLabel==='function'?trkLabel(i,12):TRACKS[i].name).toLowerCase()};
+        const mel=TRACKS.map((t,i)=>({t,i})).filter(x=>x.t.mel),nmOf=id=>{if(BN[id])return BN[id];const i=TRACKS.findIndex(t=>t.id===id);return i<0?id:(typeof trkLabel==='function'?trkLabel(i,12):TRACKS[i].name).toLowerCase()};
         const sp=t=>{const x=document.createElement('span');x.textContent=t;return x};
         row.appendChild(sp('notes from'));row.appendChild(btn(s.from&&s.from!=='none'?nmOf(s.from):'none',b=>{const ids=['none'].concat(TRACKS.map(t=>t.id));if(window.pickShow)pickShow(b,['none'].concat(TRACKS.map((t,i)=>nmOf(t.id))),Math.max(0,ids.indexOf(s.from||'none')),i=>{post(k,{k:'alloff'});s.from=ids[i];try{save()}catch(e){}paint()})}));
         row.appendChild(sp('sound in'));row.appendChild(btn(s.inp==='input'?'audio input'+(NP()?' (browser only)':''):'none',b=>{const ids=['none','input'],nm=['none','audio input (mic / line)'+(NP()?' · browser only':'')];
@@ -275,10 +291,10 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
             c.addEventListener('pointermove',e=>{if(!c.hasPointerCapture(e.pointerId))return;s.sends[id]=Math.max(.01,Math.min(1,v0+(y0-e.clientY)/180));const x=RT[k]&&(RT[k].sn||[]).find(q=>q.id===id);if(x)x.g.gain.setTargetAtTime(s.sends[id],ctx.currentTime,.02);route(k);upd()});
             const up=()=>{if(c.classList.contains('act')){c.classList.remove('act');try{save()}catch(e){}}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
             c.querySelector('button').onclick=e=>{e.stopPropagation();delete s.sends[id];try{save()}catch(er){}route(k);paint()};r2.appendChild(c)});
-          const free=TRACKS.filter(t=>!(t.id in s.sends));
-          if(free.length)r2.appendChild(btn('+ track',b=>{if(window.pickShow)pickShow(b,free.map(t=>nmOf(t.id)),-1,i=>{s.sends[free[i].id]=1;try{save()}catch(e){}route(k);paint()})}));
-          const md=btn(s.mode==='insert'?'insert':'send',()=>{s.mode=s.mode==='insert'?'send':'insert';try{save()}catch(e){}route(k);paint();toast('plug · '+(s.mode==='insert'?'insert: the tracks are heard only through the module':'send: the tracks stay, the module adds to them'))});
-          md.className='plg-mode'+(s.mode==='insert'?' on':'');md.title='send: the tracks stay in the mix · insert: only through the module';r2.appendChild(md);d.appendChild(r2)}
+          const free=[['mix','mix'],...Object.keys(BK).map(b=>[b,'bus']),...TRACKS.map(t=>[t.id,'track'])].filter(x=>!(x[0] in s.sends));   /* (v516) tracks, buses, the whole mix */
+          if(free.length)r2.appendChild(btn('+ sound',b=>{if(window.pickShow)pickShow(b,free.map(x=>nmOf(x[0])),-1,i=>{s.sends[free[i][0]]=1;try{save()}catch(e){}route(k);paint()},free.map(x=>x[1]))}));
+          const md=btn(s.mode==='insert'?'insert':'send',()=>{s.mode=s.mode==='insert'?'send':'insert';try{save()}catch(e){}route(k);paint();toast('plug · '+(s.mode==='insert'?'insert: what sends is heard only through the module':'send: what sends stays, the module adds to it'))});
+          md.className='plg-mode'+(s.mode==='insert'?' on':'');md.title='send: what sends stays in the mix · insert: only through the module';r2.appendChild(md);d.appendChild(r2)}
         const ks=document.createElement('div');ks.className='plg-k';
         /* the level is the slot's own, not a module knob */
         {const el=document.createElement('div');el.className='plg-d lvl';el.innerHTML='<small>level</small><b></b><u><s></s></u>';const upd=()=>{const v=s.lv??.8;el.querySelector('b').innerHTML=Math.round(v*100)+'<em>%</em>';el.querySelector('s').style.width=(v*100)+'%'};upd();let y0=0,v0=0;
@@ -290,10 +306,10 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
       body.appendChild(d)}
     const f=document.createElement('div');f.className='plg-f';const cp=document.createElement('button');cp.type='button';cp.textContent='copy a module to start from';cp.onclick=()=>{const t=EX.synth;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('plug · the example module is copied: paste it to an AI and ask for your own'),()=>toast('plug · could not copy here'))};
     vizKick();
-    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine, through the master and the meters · while one runs, all sound waits for it (about 15–20 ms) so everything stays in time · also in an export':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module sounds beside the master: not in the meters or an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
+    const sm=document.createElement('small');sm.textContent=NP()?'a module plays in the app engine, through the master and the meters · while one runs, all sound waits for it (about 15–20 ms) so everything stays in time · also in an export':nat()?'a module sounds beside the app engine: not through the master, the meters or an export':'a module joins the mix before the master · in the browser: not in an export';f.appendChild(cp);f.appendChild(sm);body.appendChild(f)}
   /* (v513) what an export in the app needs to render the slots offline: the code, the routing and the knobs */
   const spec=()=>{const L=P(),out=[],ti=id=>TRACKS.findIndex(t=>t.id===id);for(let k=0;k<NS;k++){const s=L[k];if(!s||!s.h)continue;const code=lib()[s.h];if(!code)continue;mig(s);
-      const sends=new Array(24).fill(0);for(const id in s.sends){const i=ti(id);if(i>=0&&i<24)sends[i]=+s.sends[id]||0}
+      const sends=srcArr(s,ti);   /* (v516) tracks, buses, the mix – as route() */
       const vals={};const r=RT[k];((r&&r.info&&r.info.params)||[]).forEach(p=>{vals[p.id]=typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def});
       out.push({k,code,from:s.from&&s.from!=='none'?ti(s.from):-1,lv:s.lv??.8,ins:s.mode==='insert',sends,vals})}return out};
   window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo,spec,pickTest};

@@ -73,7 +73,7 @@ void PlugRunner::param(int k, const std::string& id, double v) { if (k < 0 || k 
 void PlugRunner::route(int k, int from, float level, bool insert, const float* sends) {
     if (k < 0 || k >= kPlugSlots) return; PlugSlot& s = bus_.slot[k];
     s.from.store(from, std::memory_order_relaxed); s.insert.store(insert, std::memory_order_relaxed);
-    for (int t = 0; t < kPlugTracks; ++t) { const float v = sends && std::isfinite(sends[t]) ? std::max(0.f, std::min(2.f, sends[t])) : 0.f; s.send[t].store(v, std::memory_order_relaxed); }
+    for (int t = 0; t < kPlugSrc; ++t) { const float v = sends && std::isfinite(sends[t]) ? std::max(0.f, std::min(2.f, sends[t])) : 0.f; s.send[t].store(v, std::memory_order_relaxed); }
     s.level.store(std::isfinite(level) ? std::max(0.f, std::min(2.f, level)) : 0.f, std::memory_order_relaxed);
 }
 bool PlugRunner::take(Msg& m) { std::lock_guard<std::mutex> g(mu_); if (msgs_.empty()) return false; m = std::move(msgs_.front()); msgs_.pop_front(); return true; }
@@ -201,8 +201,9 @@ bool PlugRunner::runSlot(int k) {
         const uint64_t w = s.out.w.load(std::memory_order_relaxed);
         for (int i = 0; i < kPlugBlock; ++i) {
             float l = ok ? x->oL[i] : 0.f, rr = ok ? x->oR[i] : 0.f;
-            if (!(l > -1.f && l < 1.f)) l = l != l ? 0.f : (l > 0 ? 1.f : -1.f);
-            if (!(rr > -1.f && rr < 1.f)) rr = rr != rr ? 0.f : (rr > 0 ? 1.f : -1.f);
+            // (v516) ±8 (18 dB headroom), not ±1: a bus or the whole mix before the master often peaks above 1, and a module that passes it on must not clip it
+            if (!(l > -8.f && l < 8.f)) l = l != l ? 0.f : (l > 0 ? 8.f : -8.f);
+            if (!(rr > -8.f && rr < 8.f)) rr = rr != rr ? 0.f : (rr > 0 ? 8.f : -8.f);
             const uint64_t j = (w + i) & (PlugSlot::kRing - 1); s.out.L[j] = l; s.out.R[j] = rr;
         }
         s.out.w.store(w + kPlugBlock, std::memory_order_release);

@@ -143,7 +143,7 @@
 - (void)plugKill:(NSInteger)k { if (_plug) _plug->kill((int)k); }
 - (void)plugParam:(NSInteger)k id:(NSString *)pid value:(double)v { if (_plug) _plug->param((int)k, std::string(pid.UTF8String ?: ""), v); }
 - (void)plugRoute:(NSInteger)k from:(NSInteger)from level:(float)lv insert:(BOOL)ins sends:(NSArray<NSNumber *> *)sends {
-    float sd[blonda::kPlugTracks] = {}; for (NSUInteger i = 0; i < sends.count && i < (NSUInteger)blonda::kPlugTracks; ++i) sd[i] = sends[i].floatValue;
+    float sd[blonda::kPlugSrc] = {}; for (NSUInteger i = 0; i < sends.count && i < (NSUInteger)blonda::kPlugSrc; ++i) sd[i] = sends[i].floatValue;
     [self plug]->route((int)k, (int)from, lv, ins, sd);
 }
 - (NSArray<NSArray<NSNumber *> *> *)plugActivity {
@@ -171,11 +171,11 @@
     NSArray<NSDictionary *> *spec = self.exportPlug; self.exportPlug = nil;
     auto runner = std::make_shared<std::unique_ptr<blonda::PlugRunner>>();
     if (spec.count) {
-        struct PS { int k = 0; std::string code; int from = -1; float lv = .8f; bool ins = false; float sends[blonda::kPlugTracks] = {}; std::vector<std::pair<std::string, double>> vals; };
+        struct PS { int k = 0; std::string code; int from = -1; float lv = .8f; bool ins = false; float sends[blonda::kPlugSrc] = {}; std::vector<std::pair<std::string, double>> vals; };
         auto specs = std::make_shared<std::vector<PS>>();
         for (NSDictionary *d in spec) { if (![d isKindOfClass:[NSDictionary class]] || ![d[@"code"] isKindOfClass:[NSString class]]) continue;
             PS p; p.k = [d[@"k"] intValue]; if (p.k < 0 || p.k >= blonda::kPlugSlots) continue; p.code = [d[@"code"] UTF8String] ?: ""; p.from = d[@"from"] ? [d[@"from"] intValue] : -1; p.lv = d[@"lv"] ? [d[@"lv"] floatValue] : .8f; p.ins = [d[@"ins"] boolValue];
-            NSArray *sd = [d[@"sends"] isKindOfClass:[NSArray class]] ? d[@"sends"] : @[]; for (NSUInteger i = 0; i < sd.count && i < (NSUInteger)blonda::kPlugTracks; ++i) p.sends[i] = [sd[i] floatValue];
+            NSArray *sd = [d[@"sends"] isKindOfClass:[NSArray class]] ? d[@"sends"] : @[]; for (NSUInteger i = 0; i < sd.count && i < (NSUInteger)blonda::kPlugSrc; ++i) p.sends[i] = [sd[i] floatValue];
             NSDictionary *vs = [d[@"vals"] isKindOfClass:[NSDictionary class]] ? d[@"vals"] : @{}; for (NSString *key in vs) if ([vs[key] isKindOfClass:[NSNumber class]]) p.vals.push_back({key.UTF8String ?: "", [vs[key] doubleValue]});
             specs->push_back(std::move(p)); }
         job->onEngine = [runner, specs](blonda::Host &h) {

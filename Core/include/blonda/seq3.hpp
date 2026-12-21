@@ -397,8 +397,8 @@ public:
     float bpmNow() const { return P_.bpm; }
 private:
     PlugBus* plug_ = nullptr;
-    static constexpr int kPdcN = 8192; static_assert(kTracks == kPlugTracks, "PLUG tracks");
-    std::vector<float> pdcL_, pdcR_; int pdcW_ = 0, pdcD_ = 0; float plugRL_[kPlugSlots][kPlugBlock] = {}, plugRR_[kPlugSlots][kPlugBlock] = {};
+    static constexpr int kPdcN = 8192; static_assert(kTracks == kPlugTracks && kBuses == kPlugBuses, "PLUG tracks and buses");
+    std::vector<float> pdcL_, pdcR_, pdcKL_, pdcKR_; int pdcW_ = 0, pdcD_ = 0; float plugRL_[kPlugSlots][kPlugBlock] = {}, plugRR_[kPlugSlots][kPlugBlock] = {};   // pdcK: (v516) the glitch's keep copy waits with the mix
     static constexpr int kRetN = 1024; float retL_[kPlugSlots][kRetN] = {}, retR_[kPlugSlots][kRetN] = {}; int retW_ = 0;   // each slot's return delayed by what its tracks' path adds (comp look-ahead, drive)
     int plugPathLat(int k) const;
 

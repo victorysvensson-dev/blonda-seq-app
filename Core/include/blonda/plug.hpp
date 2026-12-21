@@ -21,6 +21,10 @@
 // its own amount, after its fader and pan; summed into the slot's input. A slot is a send (the tracks stay in the mix as
 // well, the module adds to them) or an insert (the tracks that send to it leave the mix: you hear them only through the
 // module). Their echo / space sends stay as they are.
+// (v516) Not only tracks: a bus (after its pump / duck, as it goes into the mix) or the whole mix (all buses + echo + space,
+// before beat repeat, glitch and master) can send too – the same send / insert. Sources: 0..23 tracks, 24..27 buses
+// (dr sy lp or), 28 the mix. The returns join at that same point (Seq3::render "PDC"), so a module's sound goes through
+// beat repeat, glitch and the master like everything else, and a mix insert leaves only the modules' returns.
 // Notes reach it on their own frame (in 128-frame steps, as in the browser). If the worker falls behind the engine plays
 // silence for that slot (counted: "under"); a backlog larger than needed is skipped so the delay stays Lnow. Nothing here
 // allocates, locks or throws on the audio side.
@@ -40,6 +44,9 @@ namespace blonda {
 constexpr int kPlugSlots = 4;
 constexpr int kPlugBlock = 128;
 constexpr int kPlugTracks = 24;   // = kTracks (seq3.hpp checks it)
+constexpr int kPlugBuses = 4;     // = kBuses
+constexpr int kPlugMix = kPlugTracks + kPlugBuses;   // (v516) source index of the whole mix
+constexpr int kPlugSrc = kPlugMix + 1;               // sources: tracks, buses, the mix
 
 struct PlugEv { long long f = 0; int type = 0; int a = 0, b = 0; float v = 0; };   // type: 0 on (a note, v vel), 1 off (a note), 2 transport (a playing, b step, v bpm), 3 all off
 
@@ -64,8 +71,8 @@ struct PlugSlot {
     // set by the page (UI thread) – read once a block by the audio thread
     std::atomic<int> from{-1};             // notes from track (0..23 / -1)
     std::atomic<float> level{.8f};
-    std::atomic<float> send[kPlugTracks] = {};   // each track's send into the module (0 = none)
-    std::atomic<bool> insert{false};       // insert: the sending tracks leave the mix
+    std::atomic<float> send[kPlugSrc] = {};   // each source's send into the module (0 = none): tracks, buses, the mix
+    std::atomic<bool> insert{false};       // insert: the sending sources leave the mix
     // the worker's switch: the audio thread only touches the rings while `on`; it answers with `run`
     std::atomic<bool> on{false}, run{false};
     std::atomic<long long> startF{0};      // engine frame of ring position 0 (written by the audio thread when it starts)
@@ -75,7 +82,7 @@ struct PlugSlot {
     PlugRing<kRing> in, out;
     PlugQ<1024> ev;
     // audio thread only
-    bool live = false, insB = false, anySend = false; uint64_t pend = 0; float lv = .8f; int fromB = -1; float sendB[kPlugTracks] = {};
+    bool live = false, insB = false, anySend = false; uint64_t pend = 0; float lv = .8f; int fromB = -1; float sendB[kPlugSrc] = {};
     float tapL[kPlugBlock] = {}, tapR[kPlugBlock] = {};
 };
 
@@ -92,9 +99,10 @@ struct PlugBus {
 
     // ---------------- audio thread ----------------
     // once per Seq3 block, before the strips: which tracks are tapped
-    bool tapping(int track) const { if (track < 0 || track >= kPlugTracks) return false; for (const auto& s : slot) if (s.live && s.sendB[track] > 0) return true; return false; }
-    bool inserted(int track) const { if (track < 0 || track >= kPlugTracks) return false; for (const auto& s : slot) if (s.live && s.insB && s.sendB[track] > 0) return true; return false; }
-    void tap(int track, int x, float l, float r) { for (auto& s : slot) if (s.live && s.sendB[track] > 0) { s.tapL[x] += l * s.sendB[track]; s.tapR[x] += r * s.sendB[track]; } }
+    // `src`: a source index (a track, kPlugTracks + bus, kPlugMix)
+    bool tapping(int src) const { if (src < 0 || src >= kPlugSrc) return false; for (const auto& s : slot) if (s.live && s.sendB[src] > 0) return true; return false; }
+    bool inserted(int src) const { if (src < 0 || src >= kPlugSrc) return false; for (const auto& s : slot) if (s.live && s.insB && s.sendB[src] > 0) return true; return false; }
+    void tap(int src, int x, float l, float r) { for (auto& s : slot) if (s.live && s.sendB[src] > 0) { s.tapL[x] += l * s.sendB[src]; s.tapR[x] += r * s.sendB[src]; } }
     void blockStart(long long b0) {
         if (!any.load(std::memory_order_relaxed)) { for (auto& s : slot) if (s.live) stopSlot(s); return; }
         for (auto& s : slot) {
@@ -102,7 +110,7 @@ struct PlugBus {
             if (!on) { if (s.live) stopSlot(s); continue; }
             if (!s.live) { s.live = true; s.pend = 0; s.lv = s.level.load(std::memory_order_relaxed); s.startF.store(b0, std::memory_order_relaxed); s.run.store(true, std::memory_order_release); }
             s.fromB = s.from.load(std::memory_order_relaxed); s.insB = s.insert.load(std::memory_order_relaxed); s.anySend = false;
-            for (int t = 0; t < kPlugTracks; ++t) { const float v = s.send[t].load(std::memory_order_relaxed); s.sendB[t] = v > 0 && v <= 2 ? v : 0; s.anySend = s.anySend || s.sendB[t] > 0; }
+            for (int t = 0; t < kPlugSrc; ++t) { const float v = s.send[t].load(std::memory_order_relaxed); s.sendB[t] = v > 0 && v <= 2 ? v : 0; s.anySend = s.anySend || s.sendB[t] > 0; }
         }
     }
     // after the dry mix is summed: the taps into the in rings, each slot's out ring into its own return (ret[k], added)

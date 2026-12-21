@@ -39,9 +39,12 @@ BLONDA.module({
   `document`, `fetch`, storage or network. Keep all state in variables inside `create`.
 - `process` runs about 375 times a second on the audio thread. **Do not create objects or arrays in it** (no `new`,
   no `[]`, no `{}`, no string work): allocate everything in `create` and reuse it. Do not throw.
-- Write every sample of `outL` and `outR` on every call (silence = fill with 0). The host clamps the output to ±1 and
-  turns `NaN` into 0. After 20 errors the module is silenced.
+- Write every sample of `outL` and `outR` on every call (silence = fill with 0). The host clamps the output to ±8 (v516: room for a
+  whole mix before the master, which often peaks above 1) and turns `NaN` into 0. After 20 errors the module is silenced.
 - A synth ignores `inL` / `inR`. An effect reads them; with nothing connected they are silence.
+- (v516) What reaches `inL` / `inR` is chosen on the card ('+ sound'): tracks, a bus (drums, synths, loops, orbit) or the
+  whole mix, each with an amount; as a send (the sound stays in the mix) or an insert (only through the module). A module
+  that is an insert on the whole mix should pass its input on (a silent one leaves only the other modules).
 - Notes arrive at the block they should sound in (2.7 ms steps). Chords: you get the notes the steps hold.
 - Maximum file size 400 kB.
 

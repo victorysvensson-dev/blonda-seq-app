@@ -465,7 +465,7 @@ void Seq3::prepare(float sampleRate) {
         ocV_[c].snap(P_.orb.chV[c]); ocP_[c].snap(P_.orb.chP[c]); ocG_[c].snap(P_.orb.chOn[c] ? 1.f : 0.f); ocPk_[c] = ocMs_[c] = 0; } std::memset(orbZ_, 0, sizeof orbZ_); orbF_ = 1; orbFc_ = -1;
     orbLv_ = P_.orb.lv; orbMu_ = P_.orb.mute ? 0.f : 1.f;
     for (auto* v : {&busL_, &busR_, &dInL_, &dInR_, &rInL_, &rInR_, &tmpL_, &tmpR_}) v->assign(maxB, 0);
-    pdcL_.assign(kPdcN, 0.f); pdcR_.assign(kPdcN, 0.f); pdcW_ = 0; pdcD_ = 0;   // (v512) PLUG: the delay that keeps the mix with the modules
+    pdcL_.assign(kPdcN, 0.f); pdcR_.assign(kPdcN, 0.f); pdcKL_.assign(kPdcN, 0.f); pdcKR_.assign(kPdcN, 0.f); pdcW_ = 0; pdcD_ = 0;   // (v512) PLUG: the delay that keeps the mix with the modules
     for (auto& b : bus_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
     for (auto& b : kb_) { b.L.assign(maxB, 0); b.R.assign(maxB, 0); b.comp.prepare(sr_); b.comp.attack = .01f; b.comp.release = .2f; b.comp.knee = 8; }
     keepL_.assign(maxB, 0); keepR_.assign(maxB, 0);
@@ -1300,14 +1300,14 @@ void Seq3::liveDue(long long end) {   // the queued live notes that fall before 
 // (v512) PLUG: what the path of a slot's tracks adds before the PDC point, so its return lands with them. Every channel
 // strip and every bus has a compressor with the web's 6 ms look-ahead, and a drive adds 112 frames (2x shaper). A send
 // is tapped after its strip, so only its bus counts; a module that only plays a track's notes counts both (as that track's
-// own synth would).
+// own synth would). (v516) A bus or the mix is tapped where it joins the mix, so it adds nothing.
 int Seq3::plugPathLat(int k) const {
     if (!plug_) return 0;
     const PlugSlot& s = plug_->slot[k]; if (!s.live) return 0;
     const int la = std::min(1023, (int)(0.006f * sr_));
     auto busOf = [&](int i) { return isMelT(i) ? 1 : 0; };
     auto busLat = [&](int b) { return la + (bus_[b].driveOn ? 112 : 0); };
-    if (s.anySend) { int m = 0; for (int i = 0; i < kTracks; ++i) if (s.sendB[i] > 0) m = std::max(m, busLat(busOf(i))); return m; }
+    if (s.anySend) { int m = 0; for (int i = 0; i < kTracks; ++i) if (s.sendB[i] > 0) m = std::max(m, busLat(busOf(i))); return m; }   // buses / the mix: 0
     const int t = s.fromB >= 0 && s.fromB < kTracks ? s.fromB : melT(0);
     return la + (strips_[t].driveOn ? 112 : 0) + busLat(busOf(t));
 }
@@ -1437,8 +1437,14 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float d = duck_.valueAt(t) * penv_[1].at(t), dl = lpDuck_.valueAt(t) * penv_[2].at(t), dor = orDuck_.valueAt(t) * penv_[3].at(t);
             busL_[x] = bus_[0].L[x] + bus_[3].L[x] * dor + bus_[2].L[x] * dl + bus_[1].L[x] * d; busR_[x] = bus_[0].R[x] + bus_[3].R[x] * dor + bus_[2].R[x] * dl + bus_[1].R[x] * d;
             if (gxKeep_) { keepL_[x] = kb_[0].L[x] + kb_[2].L[x] * dl + kb_[1].L[x] * d; keepR_[x] = kb_[0].R[x] + kb_[2].R[x] * dl + kb_[1].R[x] * d; } }
+        if (plug_) {   // (v516) PLUG: a bus sends to a module as it joins the mix (after its pump / duck); an insert takes it out of the mix
+            bool bt[kBuses], bi[kBuses], anyB = false;
+            for (int b = 0; b < kBuses; ++b) { bt[b] = plug_->tapping(kPlugTracks + b); bi[b] = bt[b] && plug_->inserted(kPlugTracks + b); anyB = anyB || bt[b]; }
+            if (anyB) for (int x = 0; x < n; ++x) { const double t = (double)(b0 + x) / sr_; const float g[kBuses] = {1.f, duck_.valueAt(t) * penv_[1].at(t), lpDuck_.valueAt(t) * penv_[2].at(t), orDuck_.valueAt(t) * penv_[3].at(t)};
+                for (int b = 0; b < kBuses; ++b) if (bt[b]) { const float l = bus_[b].L[x] * g[b], r = bus_[b].R[x] * g[b]; plug_->tap(kPlugTracks + b, x, l, r);
+                    if (bi[b]) { busL_[x] -= l; busR_[x] -= r; if (gxKeep_ && b < 3) { keepL_[x] -= kb_[b].L[x] * g[b]; keepR_[x] -= kb_[b].R[x] * g[b]; } } } }
+        }
         for (int x = 0; x < n; ++x) { busL_[x] += audL_[x]; busR_[x] += audR_[x]; }   // the library preview (web A.dry) and DUNK auditions past the tracks
-        if (plug_) { std::memset(plugRL_, 0, sizeof(plugRL_)); std::memset(plugRR_, 0, sizeof(plugRR_)); plug_->exchange(n, plugRL_, plugRR_); }   // (v511) PLUG: the modules' returns (added after the PDC below)
         std::memcpy(tmpL_.data(), busL_.data(), sizeof(float) * n); std::memcpy(tmpR_.data(), busR_.data(), sizeof(float) * n);
         stm_.process(busL_.data(), busR_.data(), n, (double)b0 / sr_);   // Stämmor: its own bus into the dry mix (web mkBus(A.dry))
         measureAdd(tmpL_.data(), tmpR_.data(), busL_.data(), busR_.data(), n, stmPo_, stmMo_);   // meters: Stämmor's bus
@@ -1462,6 +1468,26 @@ void Seq3::render(float* L, float* R, int frames) {
         for (int x = 0; x < n; ++x) { const float g = rRet_.next(); busL_[x] += tmpL_[x] * g; busR_[x] += tmpR_[x] * g; if (taps_) { taps_->fx[0][tapAt_ + x] += tmpL_[x] * g; taps_->fx[1][tapAt_ + x] += tmpR_[x] * g; } }
         if (dbgInBus) for (int x = 0; x < n; ++x) { busL_[x] = dbgInPos + 1 < dbgInBus->size() ? (*dbgInBus)[dbgInPos] : 0.f; busR_[x] = dbgInPos + 1 < dbgInBus->size() ? (*dbgInBus)[dbgInPos + 1] : 0.f; dbgInPos += 2; }
         if (dbgBus) for (int x = 0; x < n; ++x) { dbgBus->push_back(busL_[x]); dbgBus->push_back(busR_[x]); }
+        if (plug_) {   // (v516) PLUG: the mix point – all buses, echo and space, before beat repeat, glitch and the master (web A.bus)
+            const bool mt = plug_->tapping(kPlugMix), mi = mt && plug_->inserted(kPlugMix);
+            if (mt) for (int x = 0; x < n; ++x) plug_->tap(kPlugMix, x, busL_[x], busR_[x]);   // the whole mix into a module
+            if (mi) { std::memset(busL_.data(), 0, sizeof(float) * n); std::memset(busR_.data(), 0, sizeof(float) * n); if (gxKeep_) { std::memset(keepL_.data(), 0, sizeof(float) * n); std::memset(keepR_.data(), 0, sizeof(float) * n); } }   // a mix insert: only the modules
+            std::memset(plugRL_, 0, sizeof(plugRL_)); std::memset(plugRR_, 0, sizeof(plugRR_)); plug_->exchange(n, plugRL_, plugRR_);   // the taps in, the returns out
+        }
+        if (plug_) {   // (v512) PLUG: while a module runs the mix waits for it (its delay, Lnow), then its return joins (v516: here, before beat repeat and glitch, so they take the modules too)
+            const int D = std::min(kPdcN - kPlugBlock, plug_->pdc());
+            if (D > 0) {
+                if (pdcD_ == 0) { std::fill(pdcL_.begin(), pdcL_.end(), 0.f); std::fill(pdcR_.begin(), pdcR_.end(), 0.f); std::fill(pdcKL_.begin(), pdcKL_.end(), 0.f); std::fill(pdcKR_.begin(), pdcKR_.end(), 0.f); }
+                pdcD_ = D;
+                int lat[kPlugSlots]; for (int k = 0; k < kPlugSlots; ++k) lat[k] = std::min(kRetN - 1, plugPathLat(k));
+                for (int x = 0; x < n; ++x) { pdcL_[pdcW_] = busL_[x]; pdcR_[pdcW_] = busR_[x]; const int r = (pdcW_ - D + kPdcN) & (kPdcN - 1);
+                    float aL = 0, aR = 0;
+                    for (int k = 0; k < kPlugSlots; ++k) { retL_[k][retW_] = plugRL_[k][x]; retR_[k][retW_] = plugRR_[k][x]; const int q = (retW_ - lat[k] + kRetN) & (kRetN - 1); aL += retL_[k][q]; aR += retR_[k][q]; }
+                    busL_[x] = pdcL_[r] + aL; busR_[x] = pdcR_[r] + aR;
+                    if (gxKeep_) { pdcKL_[pdcW_] = keepL_[x]; pdcKR_[pdcW_] = keepR_[x]; keepL_[x] = pdcKL_[r]; keepR_[x] = pdcKR_[r]; }   // (v516) the glitch's keep copy stays with the mix
+                    pdcW_ = (pdcW_ + 1) & (kPdcN - 1); retW_ = (retW_ + 1) & (kRetN - 1); }
+            } else { if (pdcD_) { std::memset(retL_, 0, sizeof(retL_)); std::memset(retR_, 0, sizeof(retR_)); } pdcD_ = 0; }
+        }
         // beat repeat (web: bus -> rpDry -> pre, bus -> rpIn -> delay(fb) -> rpWet -> pre)
         if (rpPh_ || rpLoop_ || rpWet_.target > 0 || rpDry_.v < .9999f) {
             for (int x = 0; x < n; ++x) {
@@ -1484,18 +1510,6 @@ void Seq3::render(float* L, float* R, int frames) {
             }
         }
         glitch_.process(busL_.data(), busR_.data(), n, (long long)b0, gxKeep_ ? keepL_.data() : nullptr, gxKeep_ ? keepR_.data() : nullptr);   // BLONDA GLITCH (hold pads / auto)
-        if (plug_) {   // (v512) PLUG: while a module runs the mix waits for it (its delay, Lnow), then its return joins – before the master
-            const int D = std::min(kPdcN - kPlugBlock, plug_->pdc());
-            if (D > 0) {
-                if (pdcD_ == 0) { std::fill(pdcL_.begin(), pdcL_.end(), 0.f); std::fill(pdcR_.begin(), pdcR_.end(), 0.f); }
-                pdcD_ = D;
-                int lat[kPlugSlots]; for (int k = 0; k < kPlugSlots; ++k) lat[k] = std::min(kRetN - 1, plugPathLat(k));
-                for (int x = 0; x < n; ++x) { pdcL_[pdcW_] = busL_[x]; pdcR_[pdcW_] = busR_[x]; const int r = (pdcW_ - D + kPdcN) & (kPdcN - 1);
-                    float aL = 0, aR = 0;
-                    for (int k = 0; k < kPlugSlots; ++k) { retL_[k][retW_] = plugRL_[k][x]; retR_[k][retW_] = plugRR_[k][x]; const int q = (retW_ - lat[k] + kRetN) & (kRetN - 1); aL += retL_[k][q]; aR += retR_[k][q]; }
-                    busL_[x] = pdcL_[r] + aL; busR_[x] = pdcR_[r] + aR; pdcW_ = (pdcW_ + 1) & (kPdcN - 1); retW_ = (retW_ + 1) & (kRetN - 1); }
-            } else { if (pdcD_) { std::memset(retL_, 0, sizeof(retL_)); std::memset(retR_, 0, sizeof(retR_)); } pdcD_ = 0; }
-        }
         // master: pre -> tape drive (2x shaper, 128 latency) -> post -> tape LP -> crush -> filter -> comp -> limiter -> out
         mfxBlock((double)b0 / sr_);   // (v349) the master fx modulation moves the targets below and the master rack's knobs
         const float dr = P_.fx.tapeOn ? mfxDrive_ : 0.f, k = 1 + dr * 6, kn = 1.f / std::tanh(k);

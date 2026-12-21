@@ -32,7 +32,7 @@ public:
     void load(int k, const std::string& code);           // (re)starts slot k with this module
     void kill(int k);
     void param(int k, const std::string& id, double v);
-    void route(int k, int from, float level, bool insert, const float* sends);   // notes from track (−1: none), level, insert, each track's send (kPlugTracks, may be null)
+    void route(int k, int from, float level, bool insert, const float* sends);   // notes from track (−1: none), level, insert, each source's send (kPlugSrc: tracks, buses, the mix; may be null)
     bool take(Msg& m);
     // the platform's MIDI out (called on the worker thread): bytes, and when they should sound (host clock, seconds)
     std::function<void(const unsigned char* d, int n, double hostSec)> midiOut;
