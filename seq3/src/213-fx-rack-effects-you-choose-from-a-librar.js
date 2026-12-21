@@ -157,6 +157,22 @@
     /* only move tiles when the order really changed: moving an element while it is being dragged drops the drag */
     const want=[...rack.map(e=>tiles.get(e.id)),addTile],have=[...grid.children].filter(x=>x.classList.contains('rk')||x===addTile);
     if(want.length!==have.length||want.some((x,i)=>x!==have[i]))want.forEach(x=>grid.appendChild(x))}
+  /* (v523) the effect cards of one target, built the same wherever they show: the fx window, and the synth screen (256zzc).
+     after(full): repaint the place they are in (a card added, moved or taken away rebuilds it; on / bypass only updates). */
+  function cardsInto(box,tg,rack,after){
+  rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
+        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
+        const kb=card.querySelector('.rk-k');
+        d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;
+          /* (v401) an off / on choice (delta, listen) is a button, not a knob */
+          if(q.opts&&q.opts.length===2&&q.opts[0]==='off'){const b=document.createElement('button');b.className='rk-tgl'+(e.p[q.k]?' on':'');b.textContent=q.l;b.title=q.k==='delta'?'Hear only what it takes away':'Hear only the band';b.onclick=()=>{e.p[q.k]=e.p[q.k]?0:1;b.classList.toggle('on',!!e.p[q.k]);changed(e,false,tg)};kb.appendChild(b);return}
+          const k=__dknob(kb,{light:q.k==='mix',label:q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(box.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync')after(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
+        card.querySelector('.rk-on').onclick=()=>{e.on=e.on?0:1;changed(e,false,tg);after(false)};
+        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='x'){r.splice(j,1);changed(null,true,tg);after(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);after(true)});
+        if(window.__rkView)try{window.__rkView(card,e,tg,()=>changed(e,false,tg))}catch(err){globalThis.__el&&globalThis.__el(err)}
+        box.appendChild(card)});
+  }
+  function cardState(box,rack){box.querySelectorAll('.rk-card').forEach(card=>{const e=rack.find(x=>x.id===card.dataset.id);if(!e)return;card.classList.toggle('off',!e.on);const b=card.querySelector('.rk-on');b.textContent=e.on?'on':'bypass';b.classList.toggle('on',!!e.on)})}
   /* ---------- the fx tab in the mastering window ---------- */
   let pane=null,lib=null,chainEl=null,tgEl=null,libOpen=false,curT='m';
   const tgName=tg=>tg==='m'?'master':tg==='b:ch'?'chop':tg==='b:lp'?'loops':lpK(tg)>=0?'loop '+(lpK(tg)+1):tg==='b:or'?'orbit':orK(tg)>=0?'orbit · '+(window.__orbx?__orbx.name(orK(tg)):'').toLowerCase():(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
@@ -166,25 +182,17 @@
     lib.innerHTML=Object.keys(CAT).map(c=>`<div class="rk-cat" style="--cc:${CAT[c].c}"><b>${CAT[c].n}</b>${ORDER.filter(t=>DEFS[t].cat===c).map(t=>`<button data-t="${t}">${DEFS[t].n}</button>`).join('')}</div>`).join('');
     lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const A2=arrOf(curT);if(A2.length>=MAX){toast('Max '+MAX+' effects');return}initAudio();const t=b.dataset.t,e={id:uid(),t,on:1,p:defP(t)};A2.push(e);libOpen=false;changed(e,true,curT);paintWin(true);toast(DEFS[t].n+' · '+tgName(curT))})}
   /* (v390) the mixer's insert slots and their knobs use the rack directly */
-  window.__rk={arrOf,DEFS,CAT,changed,fmt,rebuild,openWin:(...a)=>openWin(...a)};
+  /* (v523) add an effect to a target from elsewhere (the synth screen's "+ add effect") */
+  const addFx=(tg,t)=>{const A2=arrOf(tg);if(A2.length>=MAX){toast('Max '+MAX+' effects');return null}initAudio();const e={id:uid(),t,on:1,p:defP(t)};A2.push(e);changed(e,true,tg);toast(DEFS[t].n+' · '+tgName(tg));return e};
+  window.__rk={arrOf,DEFS,CAT,ORDER,MAX,changed,fmt,rebuild,openWin:(...a)=>openWin(...a),cardsInto,cardState,addFx,paint:()=>{try{paint()}catch(e){globalThis.__el&&globalThis.__el(e)}}};
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
     const lpOn=(Array.isArray(S.loops)&&S.loops.some(l=>l&&(l.id||l.sid||l.name)))||arrOf('b:lp').length||curT==='b:lp';
     if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[]),...[0,1,2,3].filter(k=>(S.loops&&S.loops[k]&&S.loops[k].sid)||arrOf('l:'+k).length||curT==='l:'+k).map(k=>'l:'+k),...(()=>{const on=!!(window.__orbx&&__orbx.active());return ['b:or',...[0,1,2,3,4,5,6,7].map(c=>'o:'+c)].filter(t=>on||arrOf(t).length||curT===t)})(),...((window.__chp&&__chp.active())||arrOf('b:ch').length||curT==='b:ch'?['b:ch']:[])].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
-    if(full){chainEl.innerHTML='';rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
-        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
-        const kb=card.querySelector('.rk-k');
-        d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;
-          /* (v401) an off / on choice (delta, listen) is a button, not a knob */
-          if(q.opts&&q.opts.length===2&&q.opts[0]==='off'){const b=document.createElement('button');b.className='rk-tgl'+(e.p[q.k]?' on':'');b.textContent=q.l;b.title=q.k==='delta'?'Hear only what it takes away':'Hear only the band';b.onclick=()=>{e.p[q.k]=e.p[q.k]?0:1;b.classList.toggle('on',!!e.p[q.k]);changed(e,false,tg)};kb.appendChild(b);return}
-          const k=__dknob(kb,{light:q.k==='mix',label:q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(pane.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync')paintWin(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
-        card.querySelector('.rk-on').onclick=()=>{e.on=e.on?0:1;changed(e,false,tg);paintWin()};
-        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='x'){r.splice(j,1);changed(null,true,tg);paintWin(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);paintWin(true)});
-        if(window.__rkView)try{window.__rkView(card,e,tg,()=>changed(e,false,tg))}catch(err){globalThis.__el&&globalThis.__el(err)}
-        chainEl.appendChild(card)});
+    if(full){chainEl.innerHTML='';cardsInto(chainEl,tg,rack,f=>paintWin(f));
       const add=document.createElement('button');add.className='rk-addc';add.innerHTML='<b>+</b><span>add effect</span>';add.hidden=rack.length>=MAX;add.onclick=()=>{libOpen=!libOpen;paintWin()};chainEl.appendChild(add);
       if(!rack.length){const em=document.createElement('div');em.className='rk-empty';em.textContent=(tg==='m'?'Master':tgName(tg))+' · no effects yet · pick one below';chainEl.prepend(em)}}
-    chainEl.querySelectorAll('.rk-card').forEach(card=>{const e=rack.find(x=>x.id===card.dataset.id);if(!e)return;card.classList.toggle('off',!e.on);const b=card.querySelector('.rk-on');b.textContent=e.on?'on':'bypass';b.classList.toggle('on',!!e.on)});
+    cardState(chainEl,rack);
     lib.hidden=!libOpen}
   function paint(){paintTiles();paintWin();paintStrips()}
   /* the mixer: an fx button on every channel strip (how many inserts it has; lit when it has any) */

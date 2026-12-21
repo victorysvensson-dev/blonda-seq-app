@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v522</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v523</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12259,7 +12259,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v522</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v523</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -14184,6 +14184,22 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
     /* only move tiles when the order really changed: moving an element while it is being dragged drops the drag */
     const want=[...rack.map(e=>tiles.get(e.id)),addTile],have=[...grid.children].filter(x=>x.classList.contains('rk')||x===addTile);
     if(want.length!==have.length||want.some((x,i)=>x!==have[i]))want.forEach(x=>grid.appendChild(x))}
+  /* (v523) the effect cards of one target, built the same wherever they show: the fx window, and the synth screen (256zzc).
+     after(full): repaint the place they are in (a card added, moved or taken away rebuilds it; on / bypass only updates). */
+  function cardsInto(box,tg,rack,after){
+  rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
+        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
+        const kb=card.querySelector('.rk-k');
+        d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;
+          /* (v401) an off / on choice (delta, listen) is a button, not a knob */
+          if(q.opts&&q.opts.length===2&&q.opts[0]==='off'){const b=document.createElement('button');b.className='rk-tgl'+(e.p[q.k]?' on':'');b.textContent=q.l;b.title=q.k==='delta'?'Hear only what it takes away':'Hear only the band';b.onclick=()=>{e.p[q.k]=e.p[q.k]?0:1;b.classList.toggle('on',!!e.p[q.k]);changed(e,false,tg)};kb.appendChild(b);return}
+          const k=__dknob(kb,{light:q.k==='mix',label:q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(box.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync')after(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
+        card.querySelector('.rk-on').onclick=()=>{e.on=e.on?0:1;changed(e,false,tg);after(false)};
+        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='x'){r.splice(j,1);changed(null,true,tg);after(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);after(true)});
+        if(window.__rkView)try{window.__rkView(card,e,tg,()=>changed(e,false,tg))}catch(err){globalThis.__el&&globalThis.__el(err)}
+        box.appendChild(card)});
+  }
+  function cardState(box,rack){box.querySelectorAll('.rk-card').forEach(card=>{const e=rack.find(x=>x.id===card.dataset.id);if(!e)return;card.classList.toggle('off',!e.on);const b=card.querySelector('.rk-on');b.textContent=e.on?'on':'bypass';b.classList.toggle('on',!!e.on)})}
   /* ---------- the fx tab in the mastering window ---------- */
   let pane=null,lib=null,chainEl=null,tgEl=null,libOpen=false,curT='m';
   const tgName=tg=>tg==='m'?'master':tg==='b:ch'?'chop':tg==='b:lp'?'loops':lpK(tg)>=0?'loop '+(lpK(tg)+1):tg==='b:or'?'orbit':orK(tg)>=0?'orbit · '+(window.__orbx?__orbx.name(orK(tg)):'').toLowerCase():(TRACKS.find(t=>'c:'+t.id===tg)||{name:'?'}).name.toLowerCase();
@@ -14193,25 +14209,17 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
     lib.innerHTML=Object.keys(CAT).map(c=>`<div class="rk-cat" style="--cc:${CAT[c].c}"><b>${CAT[c].n}</b>${ORDER.filter(t=>DEFS[t].cat===c).map(t=>`<button data-t="${t}">${DEFS[t].n}</button>`).join('')}</div>`).join('');
     lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;const A2=arrOf(curT);if(A2.length>=MAX){toast('Max '+MAX+' effects');return}initAudio();const t=b.dataset.t,e={id:uid(),t,on:1,p:defP(t)};A2.push(e);libOpen=false;changed(e,true,curT);paintWin(true);toast(DEFS[t].n+' · '+tgName(curT))})}
   /* (v390) the mixer's insert slots and their knobs use the rack directly */
-  window.__rk={arrOf,DEFS,CAT,changed,fmt,rebuild,openWin:(...a)=>openWin(...a)};
+  /* (v523) add an effect to a target from elsewhere (the synth screen's "+ add effect") */
+  const addFx=(tg,t)=>{const A2=arrOf(tg);if(A2.length>=MAX){toast('Max '+MAX+' effects');return null}initAudio();const e={id:uid(),t,on:1,p:defP(t)};A2.push(e);changed(e,true,tg);toast(DEFS[t].n+' · '+tgName(tg));return e};
+  window.__rk={arrOf,DEFS,CAT,ORDER,MAX,changed,fmt,rebuild,openWin:(...a)=>openWin(...a),cardsInto,cardState,addFx,paint:()=>{try{paint()}catch(e){globalThis.__el&&globalThis.__el(e)}}};
   function openWin(withLib,focus,tg){if(!window.__pqOv)return;curT=tg||'m';libOpen=!!withLib||!arrOf(curT).length;__pqOv.open('fx');paintWin(true);if(focus){const c=chainEl.querySelector(`[data-id="${focus}"]`);if(c)c.scrollIntoView({inline:'center',block:'nearest'})}}
   function paintWin(full){if(!pane||pane.hidden)return;const rack=arrOf(curT),tg=curT;
     const lpOn=(Array.isArray(S.loops)&&S.loops.some(l=>l&&(l.id||l.sid||l.name)))||arrOf('b:lp').length||curT==='b:lp';
     if(full)tgEl.innerHTML=['m',...(window.trkList?trkList():TRACKS.map((_,i)=>i)).map(i=>'c:'+TRACKS[i].id),...(lpOn?['b:lp']:[]),...[0,1,2,3].filter(k=>(S.loops&&S.loops[k]&&S.loops[k].sid)||arrOf('l:'+k).length||curT==='l:'+k).map(k=>'l:'+k),...(()=>{const on=!!(window.__orbx&&__orbx.active());return ['b:or',...[0,1,2,3,4,5,6,7].map(c=>'o:'+c)].filter(t=>on||arrOf(t).length||curT===t)})(),...((window.__chp&&__chp.active())||arrOf('b:ch').length||curT==='b:ch'?['b:ch']:[])].map(t=>{const n=arrOf(t).length;return `<button data-tg="${t}" class="${t===curT?'on':''}${n?' has':''}">${tgName(t)}${n?`<sup>${n}</sup>`:''}</button>`}).join('');
-    if(full){chainEl.innerHTML='';rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
-        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
-        const kb=card.querySelector('.rk-k');
-        d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;
-          /* (v401) an off / on choice (delta, listen) is a button, not a knob */
-          if(q.opts&&q.opts.length===2&&q.opts[0]==='off'){const b=document.createElement('button');b.className='rk-tgl'+(e.p[q.k]?' on':'');b.textContent=q.l;b.title=q.k==='delta'?'Hear only what it takes away':'Hear only the band';b.onclick=()=>{e.p[q.k]=e.p[q.k]?0:1;b.classList.toggle('on',!!e.p[q.k]);changed(e,false,tg)};kb.appendChild(b);return}
-          const k=__dknob(kb,{light:q.k==='mix',label:q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(pane.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync')paintWin(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
-        card.querySelector('.rk-on').onclick=()=>{e.on=e.on?0:1;changed(e,false,tg);paintWin()};
-        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='x'){r.splice(j,1);changed(null,true,tg);paintWin(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);paintWin(true)});
-        if(window.__rkView)try{window.__rkView(card,e,tg,()=>changed(e,false,tg))}catch(err){globalThis.__el&&globalThis.__el(err)}
-        chainEl.appendChild(card)});
+    if(full){chainEl.innerHTML='';cardsInto(chainEl,tg,rack,f=>paintWin(f));
       const add=document.createElement('button');add.className='rk-addc';add.innerHTML='<b>+</b><span>add effect</span>';add.hidden=rack.length>=MAX;add.onclick=()=>{libOpen=!libOpen;paintWin()};chainEl.appendChild(add);
       if(!rack.length){const em=document.createElement('div');em.className='rk-empty';em.textContent=(tg==='m'?'Master':tgName(tg))+' · no effects yet · pick one below';chainEl.prepend(em)}}
-    chainEl.querySelectorAll('.rk-card').forEach(card=>{const e=rack.find(x=>x.id===card.dataset.id);if(!e)return;card.classList.toggle('off',!e.on);const b=card.querySelector('.rk-on');b.textContent=e.on?'on':'bypass';b.classList.toggle('on',!!e.on)});
+    cardState(chainEl,rack);
     lib.hidden=!libOpen}
   function paint(){paintTiles();paintWin();paintStrips()}
   /* the mixer: an fx button on every channel strip (how many inserts it has; lit when it has any) */
@@ -23632,6 +23640,68 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
     if(NAT())try{NATIVE.knob('mw.'+melK(i),m)}catch(e){globalThis.__el&&globalThis.__el(e)}else webSet(tr.id);return true}
   /* a new keys track or the app engine switched on/off: the wheels start at rest there (as a synth does after a program change) */
   window.WHEELS={bend,cc,state:st,_node:node,get connected(){return CN},get cur(){return CUR}};
+})();
+/* ================= (v523) the track's effects as cards in the full synth screen =================
+   Victory: "går det att få fx att lägga sig här, man ser att dom är där, men mer så som dom ser ut i fx".
+   In the full synth screen (#rs) the track's insert effects were small name buttons (tape · overdrive · room · + fx, 256q) that
+   opened the fx window. Now the same cards as in the fx window (name in the top line, on/bypass, ◀ ▶ ✕, every knob) sit in an
+   "fx" section of their own right after the mix section, with an "add effect" tile that opens the effect list in place.
+   How: 213 builds its cards with cardsInto(box,target,rack,after) – the fx window and this section share that one function, so a
+   card here is the fx window's card (same knobs, same __rkView pictures, same save/undo through changed()). The fx window's
+   studio look (214, scoped to .pq-ov) is copied once to this section by rewriting those CSS rules' scope, so the look follows any
+   later change in 214 by itself; the section takes the same look classes (studio / dots) as the fx window.
+   Connects to / checked:
+   - the rack (S.fx…, 213 arrOf / changed): nothing new is saved; adding, moving, removing and bypass go through the same calls as
+     the fx window, so saved projects, undo, the native engine (changed → rebuild / NATIVE fx) and the mixer's fx slots (256n)
+     stay as they were. The fx window and this section repaint each other's changes (a 300 ms check of the rack: structure →
+     rebuild, on/bypass → state, values → knob refresh, never while a knob is being turned).
+   - 256q's small synth card keeps its name buttons; only inside #rs they are hidden (the cards replace them).
+   - 256zz columns: the section spans the middle column like the mix section and comes after it (order:1); in the smaller screen it takes a full row and the
+     cards wrap (no sideways scroll inside the page's scroll). iPhone: one card per row.
+   - track rename (v518): the target name comes from 213 tgName → the track's own name. */
+(()=>{const R=document.getElementById('rs');if(!R)return;
+  const TI=()=>{const i=typeof synT==='number'?synT:S.sel;return TRACKS[i]&&TRACKS[i].mel?i:TRACKS.findIndex(t=>t.mel)};
+  /* the fx window's look, re-scoped to this section */
+  let cssDone=false;
+  function copyLook(){if(cssDone)return;cssDone=true;const out=[];
+    const scope=sel=>sel.replace(/\.pq-ov(?![\w-])/g,'.rs-fxc');
+    const walk=rules=>{for(const r of rules){try{
+      if(r.cssRules&&r.media){const inner=[];const save=out.length;walk(r.cssRules);const got=out.splice(save);if(got.length)out.push('@media '+r.media.mediaText+'{'+got.join('\n')+'}');continue}
+      if(!r.selectorText||r.selectorText.indexOf('.pq-ov')<0)continue;if(!/rk-|\.dk/.test(r.selectorText))continue;
+      out.push(scope(r.selectorText)+'{'+r.style.cssText+'}')}catch(e){}}};
+    for(const sh of document.styleSheets){try{walk(sh.cssRules)}catch(e){}}
+    const st=document.createElement('style');st.textContent=out.join('\n');document.head.appendChild(st)}
+  const st=document.createElement('style');st.textContent=`
+#rs .rs-chan .sy-x .ed-row{display:none!important}
+#rs .rs-eng>.rs-fxc{order:1;flex:1 1 100%;min-width:0;grid-column:1/-1;--dm-bg:#1B1B1C;--dm-ink:#E8E6E0;--dm-dim:rgba(232,230,224,.5);--dm-edge:#55555A;--dm-led:#FF3B30;color:var(--dm-ink)}
+#rs .rs-fxc .rk-chain{flex-wrap:wrap;overflow:visible;min-height:0;padding-top:12px;gap:18px 14px}
+#rs .rs-fxc .rk-card{min-width:250px;max-width:none;flex:0 1 auto}
+#rs .rs-fxc .rk-addc{min-height:150px;flex:0 0 130px;color:var(--dm-dim)}
+#rs .rs-fxc .rk-lib{margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#rs .rs-fxc .rk-empty{display:none}
+@media (max-width:600px){#rs .rs-fxc .rk-card{flex:1 1 100%;min-width:0}#rs .rs-fxc .rk-k{grid-template-columns:repeat(4,minmax(0,1fr))}}`;document.head.appendChild(st);
+  const sec=document.createElement('section');sec.className='rs-sec rs-fxc';sec.innerHTML='<h5>fx</h5><div class="rk-chain"></div><div class="rk-lib" hidden></div>';
+  const chain=sec.querySelector('.rk-chain'),lib=sec.querySelector('.rk-lib');let libOpen=false,sKey='',vKey='',tg='';
+  function look(){const b=document.body.classList;sec.classList.toggle('dots',b.contains('look-dots'));sec.classList.toggle('studio',b.contains('look-studio')||(b.contains('daw-on')&&!b.contains('look-dots')))}
+  function bg(){let el=sec.parentNode;while(el&&el!==document.documentElement){const c=getComputedStyle(el).backgroundColor;if(c&&c!=='transparent'&&!/rgba\(.*,\s*0\)$/.test(c)){sec.style.setProperty('--dm-bg',c);return}el=el.parentNode}}
+  function fillLib(r){if(lib.childElementCount)return;
+    lib.innerHTML=Object.keys(r.CAT).map(c=>`<div class="rk-cat" style="--cc:${r.CAT[c].c}"><b>${r.CAT[c].n}</b>${r.ORDER.filter(t=>r.DEFS[t].cat===c).map(t=>`<button data-t="${t}">${r.DEFS[t].n}</button>`).join('')}</div>`).join('');
+    lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b||!tg)return;const e=window.__rk.addFx(tg,b.dataset.t);if(e){libOpen=false;build()}})}
+  function build(){const r=window.__rk;if(!r||!r.cardsInto)return;const t=TRACKS[TI()];if(!t)return;tg='c:'+t.id;const A=r.arrOf(tg);
+    chain.innerHTML='';r.cardsInto(chain,tg,A,full=>{if(full)build();else r.cardState(chain,A)});
+    const add=document.createElement('button');add.className='rk-addc';add.innerHTML='<b>+</b><span>add effect</span>';add.hidden=A.length>=r.MAX;add.onclick=()=>{libOpen=!libOpen;lib.hidden=!libOpen};chain.appendChild(add);
+    r.cardState(chain,A);fillLib(r);lib.hidden=!libOpen;sKey=key(A);vKey=vals(A);r.paint&&r.paint()}
+  const key=A=>tg+'|'+A.map(e=>e.id+':'+e.t+':'+(e.p&&e.p.sync)).join(',');
+  const vals=A=>JSON.stringify(A.map(e=>[e.on,e.p]));
+  /* appended once; CSS order puts it after the mix section (256v keeps .rs-chan as the last child, so moving it would fight that) */
+  function place(){const eng=R.querySelector('.rs-eng');if(eng&&sec.parentNode!==eng)eng.appendChild(sec)}
+  function tick(){if(!document.body.classList.contains('rs-on')){if(sec.parentNode)sec.remove();return}
+    const r=window.__rk;if(!r||!r.cardsInto)return;copyLook();place();look();
+    const t=TRACKS[TI()];if(!t)return;const A=r.arrOf('c:'+t.id);
+    if(!sec.isConnected)return;if('c:'+t.id!==tg||key(A)!==sKey){bg();build();return}
+    const v=vals(A);if(v!==vKey&&!sec.querySelector('.dk.active')){vKey=v;r.cardState(chain,A);chain.querySelectorAll('.rk-card .dk').forEach(k=>k.refresh&&k.refresh())}}
+  setInterval(()=>{try{tick()}catch(e){globalThis.__el&&globalThis.__el(e)}},300);
+  try{new MutationObserver(()=>{try{tick()}catch(e){}}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
