@@ -31,6 +31,8 @@ const TRACKS=[
 /* melodic channels are named after what is actually loaded on them */
 const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',strak:'Strings',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
 let _mnKey='',_mn={};
+/* (v518) a name the user gave a track (S.tname[id], hold or right-click its name → rename) wins everywhere: rows, mixer, pads, tabs, exports */
+function uName(id){try{const n=S&&S.tname&&S.tname[id];return typeof n==='string'&&n.trim()?n.trim().slice(0,24):''}catch(e){return ''}}
 function melNames(){let inst;try{inst=S.inst}catch(e){return null}if(!inst)return null;const k=JSON.stringify(inst);if(k===_mnKey)return _mn;_mnKey=k;_mn={};const used={};
   TRACKS.forEach(t=>{if(!t.mel)used[t.base.toLowerCase()]=1});
   TRACKS.forEach(t=>{if(!t.mel)return;const e=inst[t.id]||DEF_INST[t.id];let n=(e===DEF_INST[t.id])?t.base:(ROLE[e]||t.base);
@@ -38,6 +40,6 @@ function melNames(){let inst;try{inst=S.inst}catch(e){return null}if(!inst)retur
     if(used[tk]||clash){let c=2;while(used[tk+' '+c])c++;n=n+' '+c}used[n.toLowerCase()]=1;_mn[t.id]=n});return _mn}
 TRACKS.forEach(t=>{t.base=t.name;t.baseSub=t.sub;if(!t.mel)return;
   t.baseHex=t.hex;Object.defineProperty(t,'hex',{get(){try{const e=S.inst[t.id];return (typeof ENG!=='undefined'&&ENG[e]&&ENG[e].dot)||t.baseHex}catch(x){return t.baseHex}},set(v){t.baseHex=v},configurable:true});
-  Object.defineProperty(t,'name',{get(){const m=melNames();return (m&&m[t.id])||t.base},set(v){t.base=v},configurable:true});
+  Object.defineProperty(t,'name',{get(){const u=uName(t.id);if(u)return u;const m=melNames();return (m&&m[t.id])||t.base},set(v){t.base=v},configurable:true});
   Object.defineProperty(t,'sub',{get(){try{const e=S.inst[t.id];return (typeof ENG!=='undefined'&&ENG[e])?ENG[e].name:t.baseSub}catch(x){return t.baseSub}},set(v){t.baseSub=v},configurable:true})});
 

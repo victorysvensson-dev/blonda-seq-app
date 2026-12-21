@@ -5,7 +5,10 @@
    (v433) Track: also clear in all patterns. Module (hold the pattern card's or the synths card's title): clear its drums / synths in
    this pattern or in all four. Undo takes it back (pushHist); synth notes (S.roll) are cleared too, and a starter layer that writes
    a cleared synth track turns off, or it would fill it again.
-   Pattern: copy, paste, clear, duplicate to the next pattern. A tap still does what it did; only a held press opens the menu. */
+   Pattern: copy, paste, clear, duplicate to the next pattern. A tap still does what it did; only a held press opens the menu.
+   (v518) A right-click (Mac, a mouse) opens the same menu at once – also on the synth card's track tabs and the piano roll's
+   tracks. "rename" in a track's menu: its own name (S.tname, 101 uName) shows everywhere – rows, mixer, pads, tabs, menus,
+   exports; empty or "original name" gives back the automatic one. Undo takes it back; it is saved with the project. */
 /* (v408) the dice on a synth track (long press) rolls only that synth: new notes in the dice's style and chords, the drums
    and the other synths stay as they are (before, it rolled the whole pattern's drums) */
 function diceSynth(i){const t=TRACKS[i];if(!t||!t.mel)return;const pi=S.pat;if(!S.roll[pi])return;pushHist();const d=dState(),G={bass:genBassS,keys:genKeysS,pad:genPadS,lead:genLeadS},src=G[t.id]?t.id:'lead';
@@ -29,6 +32,9 @@ function diceSynth(i){const t=TRACKS[i];if(!t||!t.mel)return;const pi=S.pat;if(!
 .lpm button.warn{color:#F2A08A}
 .lpm hr{border:0;height:1px;background:rgba(255,255,255,.08);margin:4px 6px}
 .lpm-bg{position:fixed;inset:0;z-index:399}
+.lpm input{display:block;width:100%;box-sizing:border-box;height:38px;margin:4px 0 6px;padding:0 10px;border:0;border-radius:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#ECEAE3;font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);outline:none}
+.lpm input:focus{box-shadow:inset 0 0 0 1px #F2C318}
+.lpm .lpm-row{display:flex;gap:6px}.lpm .lpm-row button{justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}.lpm .lpm-row button.go{background:#ECEAE3;color:#111211}
 html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}`;document.head.appendChild(st);
   let clipTrack=null,clipPat=null;
   function close(){document.querySelectorAll('.lpm,.lpm-bg').forEach(e=>e.remove())}
@@ -67,7 +73,18 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       {l:'mute',on:!!S.mute[i],k:S.mute[i]?'on':'off',f:()=>{S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save()}},
       {l:'solo',on:!!(S.solos&&S.solos[i]),k:S.solos&&S.solos[i]?'on':'off',f:()=>{const s=strip(i);if(s&&s.querySelector('.s'))s.querySelector('.s').click();else{soloTog(i);applyAll();renderSel();save()}}},
       ...(lockEl?[{l:'lock from the dice',on:locked,k:locked?'on':'off',f:()=>lockEl.click()}]:[]),'-',
+      {l:'rename',k:uName(t.id)?'own name':'',f:()=>renameDlg(i,x,y)},
       {l:t.mel?'open synth':'open editor',k:'full screen',f:()=>{select(i);const c=document.querySelector(`.card[data-card="${card}"]`);const fb=c&&c.querySelector('.cfull');if(fb&&!c.closest('.fullhost'))fb.click()}}])}
+  /* (v518) rename a track */
+  function renameDlg(i,x,y){const t=TRACKS[i];if(!t)return;close();const bg=document.createElement('div');bg.className='lpm-bg';bg.addEventListener('pointerdown',e=>{e.preventDefault();close()});
+    const m=document.createElement('div');m.className='lpm';m.innerHTML=`<div class="lpm-h"><i style="--c:${t.hex||'#F2C318'}"></i><b>rename</b><small>${t.mel?'synth':'drum'}</small></div><input maxlength="24" spellcheck="false" autocomplete="off"><div class="lpm-row"><button class="go">save</button><button class="og">original name</button></div>`;
+    const inp=m.querySelector('input');inp.value=uName(t.id)||nm(i);
+    const set=v=>{v=String(v||'').trim().slice(0,24);const had=uName(t.id);if(v===had)return close();pushHist();if(!S.tname||typeof S.tname!=='object')S.tname={};if(v)S.tname[t.id]=v;else delete S.tname[t.id];close();
+      try{renderCells();renderAll()}catch(e){}try{if(t.mel)refreshInst()}catch(e){}try{typeof relabel==='function'&&relabel()}catch(e){}save();toast(v?'renamed · '+v.toLowerCase():'original name · '+nm(i))};
+    m.querySelector('.go').onclick=e=>{e.stopPropagation();set(inp.value)};m.querySelector('.og').onclick=e=>{e.stopPropagation();set('')};
+    inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();set(inp.value)}else if(e.key==='Escape')close()});
+    document.body.append(bg,m);const r=m.getBoundingClientRect(),W=innerWidth,H=innerHeight;let L=x+12,T=y-20;if(L+r.width>W-8)L=x-r.width-12;if(L<8)L=8;if(T+r.height>H-8)T=H-r.height-8;if(T<8)T=8;
+    m.style.left=L+'px';m.style.top=T+'px';setTimeout(()=>{inp.focus();inp.select()},30)}
   function patMenu(k,x,y){const P='ABCD'[k],has=S.pats[k].some(r=>r.some(c=>c.v));
     open(x,y,{t:'pattern '+P,c:getComputedStyle(document.querySelector(`.patseg .pat[data-p="${k}"]`)).getPropertyValue('--c')||'#F2C318',s:has?'':'empty'},[
       {l:'copy pattern',f:()=>{clipPat=JSON.parse(JSON.stringify(S.pats[k]));toast('pattern '+P+' copied')}},
@@ -75,13 +92,16 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       ...(k<3?[{l:'duplicate to '+'ABCD'[k+1],warn:true,f:()=>{pushHist();S.pats[k+1]=JSON.parse(JSON.stringify(S.pats[k]));renderAll();save();toast(P+' copied to '+'ABCD'[k+1])}}]:[]),'-',
       {l:'clear pattern '+P,warn:true,f:()=>{pushHist();S.pats[k].forEach(r=>r.forEach(clrStep));renderCells();renderAll();save();toast('pattern '+P+' cleared')}}])}
   /* the gesture: 480 ms held without moving; the click after it is swallowed */
-  const SEL='.row[data-ti] .rl,.ms[data-ti] .mlab,.ms[data-ti] .nm,.pads [data-ti],.patseg .pat,.card[data-card="grid"]>.cap,.card[data-card="synths"]>.cap';
+  const SEL='.row[data-ti] .rl,.ms[data-ti] .mlab,.ms[data-ti] .nm,.pads [data-ti],.patseg .pat,.card[data-card="grid"]>.cap,.card[data-card="synths"]>.cap,#synSeg button[data-t],.rtk[data-t]';
   let T=0,sx=0,sy=0,el=null,fired=false;
   document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t||e.button>0)return;if(t.matches('.cap')&&e.target.closest('button,input,select'))return;el=t;fired=false;sx=e.clientX;sy=e.clientY;clearTimeout(T);
     T=setTimeout(()=>{if(!el)return;fired=true;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){globalThis.__el&&globalThis.__el(_)}
-      if(el.matches('.patseg .pat'))patMenu(+el.dataset.p,sx,sy);else if(el.matches('.cap'))moduleMenu(el.closest('.card').dataset.card,sx,sy);else{const host=el.closest('[data-ti]');trackMenu(+host.dataset.ti,sx,sy)}},480)},true);
+      openFor(el,sx,sy)},480)},true);
+  function openFor(el,x,y){if(el.matches('.patseg .pat'))patMenu(+el.dataset.p,x,y);else if(el.matches('.cap'))moduleMenu(el.closest('.card').dataset.card,x,y);else{const host=el.closest('[data-ti]'),ti=host?+host.dataset.ti:+el.dataset.t;if(TRACKS[ti])trackMenu(ti,x,y)}}
   document.addEventListener('pointermove',e=>{if(el&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){clearTimeout(T);el=null}},true);
   const end=()=>{clearTimeout(T);el=null};document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
   document.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
-  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(SEL))e.preventDefault()},true);
-  window.__lpm={open,close,trackMenu,patMenu,moduleMenu}})();
+  /* (v518) right-click: the same menu at once (a mouse or trackpad; on touch the held press already opened it) */
+  let lastPT='mouse';document.addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse'},true);
+  document.addEventListener('contextmenu',e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t)return;e.preventDefault();if(lastPT==='touch'||fired||document.querySelector('.lpm'))return;clearTimeout(T);el=null;try{openFor(t,e.clientX,e.clientY)}catch(err){globalThis.__el&&globalThis.__el(err)}},true);
+  window.__lpm={open,close,trackMenu,patMenu,moduleMenu,renameDlg}})();

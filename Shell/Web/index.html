@@ -3002,6 +3002,11 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 .dw-tabs button.on{background:rgb(var(--dk-ink));color:var(--dk-on);box-shadow:none}
 .dw-slot{min-height:0;display:flex;flex-direction:column;gap:10px}
 .daw .card .grab{display:none}
+
+/* (v518) no scroll bars anywhere (Victory: a dark bar showed in the Starter while scrolling on the Mac). Every scrolling box here
+   already asks for none with `scrollbar-width:none`, but WebKit (the app, Safari) does not read that on all of them and drew its
+   own; ::-webkit-scrollbar is what WebKit reads. Chrome already shows none (it reads scrollbar-width). */
+*::-webkit-scrollbar{display:none;width:0;height:0;background:transparent}
 </style>
 
 <div id="dotsTint" aria-hidden="true"></div>
@@ -3011,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v517</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v518</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3442,6 +3447,8 @@ const TRACKS=[
 /* melodic channels are named after what is actually loaded on them */
 const ROLE={grime:'Grime',analog:'Synth',acid:'Acid',sub:'808',fm:'FM',pluck:'Pluck',super:'Pad',strak:'Strings',sh101:'101',mini:'Moog',chip:'Chip',bris:'Bris',smp:'Sampler',msx:'Sample+'},DEF_INST={bass:'analog',keys:'analog',lead:'pluck',pad:'super',syn5:'bris',syn6:'fm',syn7:'sh101',syn8:'acid'};
 let _mnKey='',_mn={};
+/* (v518) a name the user gave a track (S.tname[id], hold or right-click its name → rename) wins everywhere: rows, mixer, pads, tabs, exports */
+function uName(id){try{const n=S&&S.tname&&S.tname[id];return typeof n==='string'&&n.trim()?n.trim().slice(0,24):''}catch(e){return ''}}
 function melNames(){let inst;try{inst=S.inst}catch(e){return null}if(!inst)return null;const k=JSON.stringify(inst);if(k===_mnKey)return _mn;_mnKey=k;_mn={};const used={};
   TRACKS.forEach(t=>{if(!t.mel)used[t.base.toLowerCase()]=1});
   TRACKS.forEach(t=>{if(!t.mel)return;const e=inst[t.id]||DEF_INST[t.id];let n=(e===DEF_INST[t.id])?t.base:(ROLE[e]||t.base);
@@ -3449,7 +3456,7 @@ function melNames(){let inst;try{inst=S.inst}catch(e){return null}if(!inst)retur
     if(used[tk]||clash){let c=2;while(used[tk+' '+c])c++;n=n+' '+c}used[n.toLowerCase()]=1;_mn[t.id]=n});return _mn}
 TRACKS.forEach(t=>{t.base=t.name;t.baseSub=t.sub;if(!t.mel)return;
   t.baseHex=t.hex;Object.defineProperty(t,'hex',{get(){try{const e=S.inst[t.id];return (typeof ENG!=='undefined'&&ENG[e]&&ENG[e].dot)||t.baseHex}catch(x){return t.baseHex}},set(v){t.baseHex=v},configurable:true});
-  Object.defineProperty(t,'name',{get(){const m=melNames();return (m&&m[t.id])||t.base},set(v){t.base=v},configurable:true});
+  Object.defineProperty(t,'name',{get(){const u=uName(t.id);if(u)return u;const m=melNames();return (m&&m[t.id])||t.base},set(v){t.base=v},configurable:true});
   Object.defineProperty(t,'sub',{get(){try{const e=S.inst[t.id];return (typeof ENG!=='undefined'&&ENG[e])?ENG[e].name:t.baseSub}catch(x){return t.baseSub}},set(v){t.baseSub=v},configurable:true})});
 
 /* ---------------- drum models (alternative voices per drum) ---------------- */
@@ -5025,7 +5032,7 @@ function m4Frame(){engTint();relabel();if(!gridEl||!gridEl.offsetParent)return;c
 function euclid(k,n,r){const a=[];for(let i=0;i<n;i++)a.push(k>0&&((i*k)%n)<k?1:0);if(!r)return a;const m=((r%n)+n)%n;return a.slice(n-m).concat(a.slice(0,n-m))}
 
 /* refresh every static label when a melodic channel changes engine */
-let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.stringify(m);if(k===_lblKey)return;_lblKey=k;
+let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.stringify(m)+JSON.stringify((S&&S.tname)||0);if(k===_lblKey)return;   /* (v518) a rename too */_lblKey=k;
   TRACKS.forEach((t,i)=>{if(!t.mel)return;const nm=t.name,lo=nm.toLowerCase();
     const row=trkRowEl(i);if(row){const e=row.querySelector('.rl .nm');if(e)e.textContent=nm}
     const tg=tagsEl.children[i];if(tg)tg.innerHTML=`<span class="d">${trkNo(i)}</span>${nm}<small>${t.sub}</small>`,tagDots[i]=tg.querySelector('.d');
@@ -5507,7 +5514,7 @@ $('#sinsX').onclick=closeInsp;$('#sinsScrim').onclick=closeInsp;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sins)closeInsp()});
 
 /* ---------------- project library ---------------- */
-const PKEYS=['mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
+const PKEYS=['tname'/* (v518) track names the user gave (101 uName) */,'mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
 const LIBK=KEY+'-lib',CURK=KEY+'-cur';
 const pjData=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))};
 const pjId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -5558,7 +5565,7 @@ function loadProject(p,data){if(playing)stop();
   try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{globalThis.__liveNat&&globalThis.__liveNat.rpt(0,0);window.__natHalf&&window.__natHalf(0);window.__natPerfReset&&window.__natPerfReset()}catch(e){globalThis.__el&&globalThis.__el(e)}
 const d=JSON.parse(JSON.stringify(data||p.data));
-  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};/* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
+  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};if(!d.tname||typeof d.tname!=='object')S.tname={};if(!d.mid||typeof d.mid!=='object')S.mid={};/* (v518) names and MIDI synth settings belong to their project *//* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
@@ -7272,7 +7279,8 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
    name (t.base). TRACKS[i].name itself is that name (a getter, below), so every list, tab, mixer strip, menu and export follows
    when the sound changes – no fixed names like conga or clave for a track that plays something else. Synth tracks already follow their instrument (101). */
 const TRK_INSTR=new Set(['conga','cowbell','clave','tom','rim','shaker','tick','snap']);
-function trkLabel(i,mx){mx=mx||12;const t=TRACKS[i],base=t.mel?t.name:(t.base||t.name),dm=(S&&S.dk&&S.dk[t.id])||'';let n='';
+function trkLabel(i,mx){mx=mx||12;{const u=uName(TRACKS[i].id);if(u)return u.length>mx?u.slice(0,mx-1)+'…':u}   /* (v518) the user's own name */
+  const t=TRACKS[i],base=t.mel?t.name:(t.base||t.name),dm=(S&&S.dk&&S.dk[t.id])||'';let n='';
   if(dm.startsWith('smp:')){const sm=SMP.get(dm.slice(4));if(sm)n=String(sm.name||'').replace(/\.(wav|wave|aif|aiff|mp3|m4a|flac|ogg|caf)$/i,'').replace(/[_]+/g,' ').trim()}
   else if(dm.startsWith('dk:')){try{const c=+dm.slice(3),d=S.dunk;n=d&&Array.isArray(d.p)&&d.p[c]&&typeof d.p[c].name==='string'?d.p[c].name.trim():''}catch(e){n=''}}
   else{/* a drum model other than the track's own (a Conga track set to cowbell is a Cowbell, a Kick set to 808 a Kick 808) */
@@ -12249,7 +12257,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v517</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v518</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -18763,7 +18771,10 @@ body:not(.ed-classic) .card[data-card="sound"],body:not(.ed-classic) .card[data-
    (v433) Track: also clear in all patterns. Module (hold the pattern card's or the synths card's title): clear its drums / synths in
    this pattern or in all four. Undo takes it back (pushHist); synth notes (S.roll) are cleared too, and a starter layer that writes
    a cleared synth track turns off, or it would fill it again.
-   Pattern: copy, paste, clear, duplicate to the next pattern. A tap still does what it did; only a held press opens the menu. */
+   Pattern: copy, paste, clear, duplicate to the next pattern. A tap still does what it did; only a held press opens the menu.
+   (v518) A right-click (Mac, a mouse) opens the same menu at once – also on the synth card's track tabs and the piano roll's
+   tracks. "rename" in a track's menu: its own name (S.tname, 101 uName) shows everywhere – rows, mixer, pads, tabs, menus,
+   exports; empty or "original name" gives back the automatic one. Undo takes it back; it is saved with the project. */
 /* (v408) the dice on a synth track (long press) rolls only that synth: new notes in the dice's style and chords, the drums
    and the other synths stay as they are (before, it rolled the whole pattern's drums) */
 function diceSynth(i){const t=TRACKS[i];if(!t||!t.mel)return;const pi=S.pat;if(!S.roll[pi])return;pushHist();const d=dState(),G={bass:genBassS,keys:genKeysS,pad:genPadS,lead:genLeadS},src=G[t.id]?t.id:'lead';
@@ -18787,6 +18798,9 @@ function diceSynth(i){const t=TRACKS[i];if(!t||!t.mel)return;const pi=S.pat;if(!
 .lpm button.warn{color:#F2A08A}
 .lpm hr{border:0;height:1px;background:rgba(255,255,255,.08);margin:4px 6px}
 .lpm-bg{position:fixed;inset:0;z-index:399}
+.lpm input{display:block;width:100%;box-sizing:border-box;height:38px;margin:4px 0 6px;padding:0 10px;border:0;border-radius:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#ECEAE3;font:400 15px var(--f-linje,'BLONDA Linje'),var(--f-mono,monospace);outline:none}
+.lpm input:focus{box-shadow:inset 0 0 0 1px #F2C318}
+.lpm .lpm-row{display:flex;gap:6px}.lpm .lpm-row button{justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}.lpm .lpm-row button.go{background:#ECEAE3;color:#111211}
 html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}`;document.head.appendChild(st);
   let clipTrack=null,clipPat=null;
   function close(){document.querySelectorAll('.lpm,.lpm-bg').forEach(e=>e.remove())}
@@ -18825,7 +18839,18 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       {l:'mute',on:!!S.mute[i],k:S.mute[i]?'on':'off',f:()=>{S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save()}},
       {l:'solo',on:!!(S.solos&&S.solos[i]),k:S.solos&&S.solos[i]?'on':'off',f:()=>{const s=strip(i);if(s&&s.querySelector('.s'))s.querySelector('.s').click();else{soloTog(i);applyAll();renderSel();save()}}},
       ...(lockEl?[{l:'lock from the dice',on:locked,k:locked?'on':'off',f:()=>lockEl.click()}]:[]),'-',
+      {l:'rename',k:uName(t.id)?'own name':'',f:()=>renameDlg(i,x,y)},
       {l:t.mel?'open synth':'open editor',k:'full screen',f:()=>{select(i);const c=document.querySelector(`.card[data-card="${card}"]`);const fb=c&&c.querySelector('.cfull');if(fb&&!c.closest('.fullhost'))fb.click()}}])}
+  /* (v518) rename a track */
+  function renameDlg(i,x,y){const t=TRACKS[i];if(!t)return;close();const bg=document.createElement('div');bg.className='lpm-bg';bg.addEventListener('pointerdown',e=>{e.preventDefault();close()});
+    const m=document.createElement('div');m.className='lpm';m.innerHTML=`<div class="lpm-h"><i style="--c:${t.hex||'#F2C318'}"></i><b>rename</b><small>${t.mel?'synth':'drum'}</small></div><input maxlength="24" spellcheck="false" autocomplete="off"><div class="lpm-row"><button class="go">save</button><button class="og">original name</button></div>`;
+    const inp=m.querySelector('input');inp.value=uName(t.id)||nm(i);
+    const set=v=>{v=String(v||'').trim().slice(0,24);const had=uName(t.id);if(v===had)return close();pushHist();if(!S.tname||typeof S.tname!=='object')S.tname={};if(v)S.tname[t.id]=v;else delete S.tname[t.id];close();
+      try{renderCells();renderAll()}catch(e){}try{if(t.mel)refreshInst()}catch(e){}try{typeof relabel==='function'&&relabel()}catch(e){}save();toast(v?'renamed · '+v.toLowerCase():'original name · '+nm(i))};
+    m.querySelector('.go').onclick=e=>{e.stopPropagation();set(inp.value)};m.querySelector('.og').onclick=e=>{e.stopPropagation();set('')};
+    inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();set(inp.value)}else if(e.key==='Escape')close()});
+    document.body.append(bg,m);const r=m.getBoundingClientRect(),W=innerWidth,H=innerHeight;let L=x+12,T=y-20;if(L+r.width>W-8)L=x-r.width-12;if(L<8)L=8;if(T+r.height>H-8)T=H-r.height-8;if(T<8)T=8;
+    m.style.left=L+'px';m.style.top=T+'px';setTimeout(()=>{inp.focus();inp.select()},30)}
   function patMenu(k,x,y){const P='ABCD'[k],has=S.pats[k].some(r=>r.some(c=>c.v));
     open(x,y,{t:'pattern '+P,c:getComputedStyle(document.querySelector(`.patseg .pat[data-p="${k}"]`)).getPropertyValue('--c')||'#F2C318',s:has?'':'empty'},[
       {l:'copy pattern',f:()=>{clipPat=JSON.parse(JSON.stringify(S.pats[k]));toast('pattern '+P+' copied')}},
@@ -18833,16 +18858,19 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       ...(k<3?[{l:'duplicate to '+'ABCD'[k+1],warn:true,f:()=>{pushHist();S.pats[k+1]=JSON.parse(JSON.stringify(S.pats[k]));renderAll();save();toast(P+' copied to '+'ABCD'[k+1])}}]:[]),'-',
       {l:'clear pattern '+P,warn:true,f:()=>{pushHist();S.pats[k].forEach(r=>r.forEach(clrStep));renderCells();renderAll();save();toast('pattern '+P+' cleared')}}])}
   /* the gesture: 480 ms held without moving; the click after it is swallowed */
-  const SEL='.row[data-ti] .rl,.ms[data-ti] .mlab,.ms[data-ti] .nm,.pads [data-ti],.patseg .pat,.card[data-card="grid"]>.cap,.card[data-card="synths"]>.cap';
+  const SEL='.row[data-ti] .rl,.ms[data-ti] .mlab,.ms[data-ti] .nm,.pads [data-ti],.patseg .pat,.card[data-card="grid"]>.cap,.card[data-card="synths"]>.cap,#synSeg button[data-t],.rtk[data-t]';
   let T=0,sx=0,sy=0,el=null,fired=false;
   document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t||e.button>0)return;if(t.matches('.cap')&&e.target.closest('button,input,select'))return;el=t;fired=false;sx=e.clientX;sy=e.clientY;clearTimeout(T);
     T=setTimeout(()=>{if(!el)return;fired=true;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){globalThis.__el&&globalThis.__el(_)}
-      if(el.matches('.patseg .pat'))patMenu(+el.dataset.p,sx,sy);else if(el.matches('.cap'))moduleMenu(el.closest('.card').dataset.card,sx,sy);else{const host=el.closest('[data-ti]');trackMenu(+host.dataset.ti,sx,sy)}},480)},true);
+      openFor(el,sx,sy)},480)},true);
+  function openFor(el,x,y){if(el.matches('.patseg .pat'))patMenu(+el.dataset.p,x,y);else if(el.matches('.cap'))moduleMenu(el.closest('.card').dataset.card,x,y);else{const host=el.closest('[data-ti]'),ti=host?+host.dataset.ti:+el.dataset.t;if(TRACKS[ti])trackMenu(ti,x,y)}}
   document.addEventListener('pointermove',e=>{if(el&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){clearTimeout(T);el=null}},true);
   const end=()=>{clearTimeout(T);el=null};document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
   document.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
-  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(SEL))e.preventDefault()},true);
-  window.__lpm={open,close,trackMenu,patMenu,moduleMenu}})();
+  /* (v518) right-click: the same menu at once (a mouse or trackpad; on touch the held press already opened it) */
+  let lastPT='mouse';document.addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse'},true);
+  document.addEventListener('contextmenu',e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t)return;e.preventDefault();if(lastPT==='touch'||fired||document.querySelector('.lpm'))return;clearTimeout(T);el=null;try{openFor(t,e.clientX,e.clientY)}catch(err){globalThis.__el&&globalThis.__el(err)}},true);
+  window.__lpm={open,close,trackMenu,patMenu,moduleMenu,renameDlg}})();
 /* ================= (v394) the synth module: simple when small, everything in full screen =================
    - small: the track tabs, the engine's own picture and knobs (as before), and under them the track's SOUND (level, tone,
      pan, echo, space) and FX (drive, filter, insert effects) in the same layout as the drum editor. The row of every engine is
@@ -23210,7 +23238,7 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
     midi:{c:'#F2C318',i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2.5"/><circle cx="12" cy="3" r="1" fill="currentColor" stroke="none"/></svg>'}};
   const kindOf=r=>{const k=String(r&&r.info&&r.info.kind||'synth').toLowerCase();return KIND[k]?k:/fx|effect|filter/.test(k)?'fx':/midi|sync|clock/.test(k)?'midi':'synth'};
   /* (v515) the live picture: level history (synth / fx) or MIDI pulses (midi), drawn as BLONDA dots */
-  const ACT=[0,0,0,0].map(()=>({lv:0,mi:0,pulse:0,hist:new Array(64).fill(0)}));
+  const ACT=[0,0,0,0].map(()=>({lv:0,mi:0,pulse:0,hist:new Array(512).fill(0)}));   /* (v518) 512, not 64: a wide card has more dot columns than 64, and the rest showed the oldest value flat (half the row) */
   {const N=window.BLONDA_NATIVE;if(N)N.onPlugAct=a=>{(a||[]).forEach((x,k)=>{if(!ACT[k]||!Array.isArray(x))return;const A=ACT[k];A.lv=Math.max(A.lv,+x[0]||0);const m=+x[1]||0;if(m!==A.mi){A.pulse=1;A.mi=m}})}}
   let vizT=0;const vizLoop=()=>{vizT=0;let any=false;
     body.querySelectorAll('canvas.plg-viz').forEach(cv=>{const k=+cv.dataset.k,A=ACT[k],r=RT[k];if(!A||!r)return;any=true;

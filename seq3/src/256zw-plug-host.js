@@ -230,7 +230,7 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
     midi:{c:'#F2C318',i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2.5"/><circle cx="12" cy="3" r="1" fill="currentColor" stroke="none"/></svg>'}};
   const kindOf=r=>{const k=String(r&&r.info&&r.info.kind||'synth').toLowerCase();return KIND[k]?k:/fx|effect|filter/.test(k)?'fx':/midi|sync|clock/.test(k)?'midi':'synth'};
   /* (v515) the live picture: level history (synth / fx) or MIDI pulses (midi), drawn as BLONDA dots */
-  const ACT=[0,0,0,0].map(()=>({lv:0,mi:0,pulse:0,hist:new Array(64).fill(0)}));
+  const ACT=[0,0,0,0].map(()=>({lv:0,mi:0,pulse:0,hist:new Array(512).fill(0)}));   /* (v518) 512, not 64: a wide card has more dot columns than 64, and the rest showed the oldest value flat (half the row) */
   {const N=window.BLONDA_NATIVE;if(N)N.onPlugAct=a=>{(a||[]).forEach((x,k)=>{if(!ACT[k]||!Array.isArray(x))return;const A=ACT[k];A.lv=Math.max(A.lv,+x[0]||0);const m=+x[1]||0;if(m!==A.mi){A.pulse=1;A.mi=m}})}}
   let vizT=0;const vizLoop=()=>{vizT=0;let any=false;
     body.querySelectorAll('canvas.plg-viz').forEach(cv=>{const k=+cv.dataset.k,A=ACT[k],r=RT[k];if(!A||!r)return;any=true;

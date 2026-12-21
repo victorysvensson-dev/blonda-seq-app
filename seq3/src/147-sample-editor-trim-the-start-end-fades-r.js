@@ -270,7 +270,8 @@ const SE={open:false,i:-1,tid:'',sm:null,v0:0,v1:1,drag:null,play:null,raf:0};
    name (t.base). TRACKS[i].name itself is that name (a getter, below), so every list, tab, mixer strip, menu and export follows
    when the sound changes – no fixed names like conga or clave for a track that plays something else. Synth tracks already follow their instrument (101). */
 const TRK_INSTR=new Set(['conga','cowbell','clave','tom','rim','shaker','tick','snap']);
-function trkLabel(i,mx){mx=mx||12;const t=TRACKS[i],base=t.mel?t.name:(t.base||t.name),dm=(S&&S.dk&&S.dk[t.id])||'';let n='';
+function trkLabel(i,mx){mx=mx||12;{const u=uName(TRACKS[i].id);if(u)return u.length>mx?u.slice(0,mx-1)+'…':u}   /* (v518) the user's own name */
+  const t=TRACKS[i],base=t.mel?t.name:(t.base||t.name),dm=(S&&S.dk&&S.dk[t.id])||'';let n='';
   if(dm.startsWith('smp:')){const sm=SMP.get(dm.slice(4));if(sm)n=String(sm.name||'').replace(/\.(wav|wave|aif|aiff|mp3|m4a|flac|ogg|caf)$/i,'').replace(/[_]+/g,' ').trim()}
   else if(dm.startsWith('dk:')){try{const c=+dm.slice(3),d=S.dunk;n=d&&Array.isArray(d.p)&&d.p[c]&&typeof d.p[c].name==='string'?d.p[c].name.trim():''}catch(e){n=''}}
   else{/* a drum model other than the track's own (a Conga track set to cowbell is a Cowbell, a Kick set to 808 a Kick 808) */

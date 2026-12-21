@@ -64,3 +64,8 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 .dw-tabs button.on{background:rgb(var(--dk-ink));color:var(--dk-on);box-shadow:none}
 .dw-slot{min-height:0;display:flex;flex-direction:column;gap:10px}
 .daw .card .grab{display:none}
+
+/* (v518) no scroll bars anywhere (Victory: a dark bar showed in the Starter while scrolling on the Mac). Every scrolling box here
+   already asks for none with `scrollbar-width:none`, but WebKit (the app, Safari) does not read that on all of them and drew its
+   own; ::-webkit-scrollbar is what WebKit reads. Chrome already shows none (it reads scrollbar-width). */
+*::-webkit-scrollbar{display:none;width:0;height:0;background:transparent}

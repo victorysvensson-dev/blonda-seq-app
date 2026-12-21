@@ -2,7 +2,7 @@
 function euclid(k,n,r){const a=[];for(let i=0;i<n;i++)a.push(k>0&&((i*k)%n)<k?1:0);if(!r)return a;const m=((r%n)+n)%n;return a.slice(n-m).concat(a.slice(0,n-m))}
 
 /* refresh every static label when a melodic channel changes engine */
-let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.stringify(m);if(k===_lblKey)return;_lblKey=k;
+let _lblKey='';function relabel(){const m=melNames();if(!m)return;const k=JSON.stringify(m)+JSON.stringify((S&&S.tname)||0);if(k===_lblKey)return;   /* (v518) a rename too */_lblKey=k;
   TRACKS.forEach((t,i)=>{if(!t.mel)return;const nm=t.name,lo=nm.toLowerCase();
     const row=trkRowEl(i);if(row){const e=row.querySelector('.rl .nm');if(e)e.textContent=nm}
     const tg=tagsEl.children[i];if(tg)tg.innerHTML=`<span class="d">${trkNo(i)}</span>${nm}<small>${t.sub}</small>`,tagDots[i]=tg.querySelector('.d');
