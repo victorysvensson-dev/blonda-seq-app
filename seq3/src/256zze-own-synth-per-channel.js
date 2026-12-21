@@ -57,7 +57,10 @@
     PM.forEach(e=>{const o=obj(M)?M[e]:undefined;if(o===PTR.m[e])return;if(obj(o))(obj(S.mt[PT])?S.mt[PT]:(S.mt[PT]={}))[e]=o;else if(obj(S.mt[PT]))delete S.mt[PT][e];PTR.m[e]=obj(o)?o:undefined});
     if(S.rsPre!==PTR.r&&obj(S.rsPre)){S.rp[PT]=S.rsPre;PTR.r=S.rsPre}}
   const isFresh=()=>!GEN||GEN.s!==S||GEN.et!==S.et||GEN.mt!==S.mt||GEN.rp!==S.rp||!obj(S.et)||!obj(S.mt)||!obj(S.rp);
-  function ensure(){try{if(isFresh()){migrate();heal();SCR={};PT=null}
+  /* a borrowed engine (the idea's offline previews, 256zr): nothing is pointed or adopted meanwhile, and afterwards everything is
+     pointed afresh, so what it did to S.eng / S.mods / S.rsPre never reaches a channel */
+  let BOX=0;function sandbox(f){BOX++;try{return f()}finally{BOX--;if(!BOX){PT=null;GEN=null;ensure()}}}
+  function ensure(){if(BOX)return;try{if(isFresh()){migrate();heal();SCR={};PT=null}
       if(VS.length){const T=VS[VS.length-1];if(T!==PT||!GEN||GEN.s!==S)point(T);return}
       if(PT)adopt();const T=editT();if(T&&(T!==PT||!GEN))point(T)}catch(e){globalThis.__el&&globalThis.__el(e)}}
   function pushV(id){ensure();VS.push(id);try{point(id)}catch(e){globalThis.__el&&globalThis.__el(e)}}
@@ -72,14 +75,14 @@
   function chanOf(k){const T=VS.length?VS[VS.length-1]:editT();if(!T||inst(T)===k||k==='analog')return T;
     const on=i=>typeof trkOn!=='function'||trkOn(i);let f=null;TRACKS.forEach((t,i)=>{if(!f&&t.mel&&S.inst[t.id]===k&&on(i))f=t.id});return f||T}
   const _engE=engE;
-  engE=function(k,id){ensure();if(!PE.includes(k))return _engE(k);if(id&&!isMel(id))id=null;if(!id&&!VS.length)id=chanOf(k);const T=id||PT;if(!T)return _engE(k);
+  engE=function(k,id){if(BOX)return _engE(k);ensure();if(!PE.includes(k))return _engE(k);if(id&&!isMel(id))id=null;if(!id&&!VS.length)id=chanOf(k);const T=id||PT;if(!T)return _engE(k);
     if(T===PT){let o=S.eng[k];if(obj(o)&&o!==SCR[k])return o;o=slot(T,k,true);S.eng[k]=o;PTR.e[k]=o;return o}
     return slot(T,k,true)};
   const _mo=modOf;modOf=function(e){ensure();const M=_mo.apply(this,arguments);if(!VS.length&&PM.includes(e))adopt();return M};
-  {const _mv=melVoice;melVoice=function(id){if(!isMel(id))return _mv.apply(this,arguments);pushV(id);try{return _mv.apply(this,arguments)}finally{popV()}}}
+  {const _mv=melVoice;melVoice=function(id){if(BOX||!isMel(id))return _mv.apply(this,arguments);pushV(id);try{return _mv.apply(this,arguments)}finally{popV()}}}
   if(typeof window.__rsPresets==='function'){const _rp=window.__rsPresets;window.__rsPresets=(e,id)=>_rp(e,id).map(x=>{const f=x.f;return Object.assign({},x,{f:()=>id?withEdit(id,f):f()})})}
-  if(typeof engLoad==='function'){const _el=engLoad;engLoad=function(e,name,id){const ids=id?[id]:TRACKS.filter(t=>t.mel&&S.inst[t.id]===e).map(t=>t.id);if(!ids.length)return _el(e,name);ids.forEach(t=>withEdit(t,()=>_el(e,name)))};window.__engLoad=engLoad}
+  if(typeof engLoad==='function'){const _el=engLoad;engLoad=function(e,name,id){if(BOX)return _el(e,name);const ids=id?[id]:TRACKS.filter(t=>t.mel&&S.inst[t.id]===e).map(t=>t.id);if(!ids.length)return _el(e,name);ids.forEach(t=>withEdit(t,()=>_el(e,name)))};window.__engLoad=engLoad}
   setInterval(ensure,100);
-  window.__syn={ensure,all,pushV,popV,withEdit,editT,chanOf,PE,PM,track:()=>PT};
+  window.__syn={ensure,all,pushV,popV,withEdit,editT,chanOf,sandbox,PE,PM,track:()=>PT};
   ensure();
 })();

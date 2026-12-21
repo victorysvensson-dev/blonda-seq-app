@@ -79,10 +79,12 @@
   async function engRender(ev,l,e,pn){const sd=60/S.bpm/4,len=Math.ceil((BARS*16*sd+.6)*SR),oc=once(len);
     const real=ctx,kE=JSON.stringify(S.eng[e]),kR=S.rsPre?JSON.stringify(S.rsPre):null,kC=S.clP?JSON.stringify(S.clP):null,hadI=Object.prototype.hasOwnProperty.call(S.inst,AID),kV=VOIC1,oct=l==='klo'?Math.min(0,octOf(e,l,pn)):octOf(e,l,pn);
     const p=Object.assign({},S.params[ROLE_TRK[l]]||{tone:.5,tune:0,decay:.5});let ok=true;
-    try{if(pn)engLoad(e,pn);S.inst[AID]=e;ctx=oc;VOIC1=true;
+    /* (v526) in a sandbox (256zze): the borrowed engine is a copy, never a channel's own synth */
+    const run=f=>window.__syn&&__syn.sandbox?__syn.sandbox(f):f();
+    run(()=>{try{S.eng[e]=JSON.parse(kE);if(pn)engLoad(e,pn);S.inst[AID]=e;ctx=oc;VOIC1=true;
       ev.forEach(([t,ns,vel,dur])=>ns.forEach(n=>melVoice(AID,t,Math.min(1,vel),p,oc.destination,n+12*oct,Math.max(.03,dur))))}
     catch(err){ok=false;log(err)}
-    finally{ctx=real;VOIC1=kV;if(!hadI)delete S.inst[AID];S.eng[e]=JSON.parse(kE);if(kR)S.rsPre=JSON.parse(kR);else delete S.rsPre;if(kC)S.clP=JSON.parse(kC);else delete S.clP;try{delete VMS[AID]}catch(_){}}
+    finally{ctx=real;VOIC1=kV;if(!hadI)delete S.inst[AID];S.eng[e]=JSON.parse(kE);if(kR)S.rsPre=JSON.parse(kR);else delete S.rsPre;if(kC)S.clP=JSON.parse(kC);else delete S.clP;try{delete VMS[AID]}catch(_){}}});
     oc.__end();if(!ok){oc.startRendering().catch(log);return null}const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1))}
   /* ---- the choice ---- */
   const FAMS=['club','vibe','synth','any'],PALS=window.__ideaPal||null;if(!PALS)return;
