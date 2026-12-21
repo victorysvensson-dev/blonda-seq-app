@@ -193,7 +193,7 @@
     /* set them, the way an idea sets its sounds (256k vary) */
     const names=[];
     for(const l of ls){const c=got[l];if(!c)continue;const Ly=L[l],was=String(Ly.snd||''),id=ROLE_TRK[l];
-      if(c.e){Ly.snd='e:'+c.e;Ly.ch=id;S.inst[id]=c.e;Ly.lv=+cl((BIG_LV[c.e]||.7)*c.k,.1,1).toFixed(2);Ly.oct=l==='klo'?Math.min(0,octOf(c.e,l,c.pn)):octOf(c.e,l,c.pn);engLoad(c.e,c.pn);delete Ly.st}
+      if(c.e){Ly.snd='e:'+c.e;Ly.ch=id;S.inst[id]=c.e;Ly.lv=+cl((BIG_LV[c.e]||.7)*c.k,.1,1).toFixed(2);Ly.oct=l==='klo'?Math.min(0,octOf(c.e,l,c.pn)):octOf(c.e,l,c.pn);engLoad(c.e,c.pn,id);delete Ly.st}
       else{Ly.snd=c.snd;delete Ly.ch;if(was.startsWith('e:')){Ly.oct=0;if(l==='klo'&&S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel'}
         Ly.lv=+cl((was.startsWith('e:')||!(Ly.lv>0)?OWN_LV[l]:Ly.lv)*c.k,.15,.95).toFixed(2);if(Ly.st&&Ly.st.snd===c.snd)delete Ly.st;
         if(shape[l]){if(shape[l].oct!=null)Ly.oct=shape[l].oct;if(shape[l].ton!=null)Ly.ton=+shape[l].ton.toFixed(2)}

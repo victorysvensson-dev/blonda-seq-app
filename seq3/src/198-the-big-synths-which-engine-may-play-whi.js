@@ -45,7 +45,7 @@ function bigSounds(P,sty,p){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
     const e=wpick(okE,fav);if(!e)return;used.add(e);got.push([l,e])});
   /* never an idea without a big synth: if the dice gave none, the bass or the chords get one */
   if(!got.length){const l=['sub','ack'].find(l=>P.lay[l]&&free(l));if(l){const okE=Object.keys(BIG[l]),fav=((st.eng||{})[ROLE_TRK[l]]||[]).filter(e=>okE.includes(e));const e=wpick(okE,fav);used.add(e);got.push([l,e])}}
-  got.forEach(([l,e])=>{const id=ROLE_TRK[l],pre=BIG[l][e];L[l].snd='e:'+e;L[l].ch=id;S.inst[id]=e;L[l].lv=BIG_LV[e]||.7;const pn=favPick(e,l,pre)||(pre?pk(pre):null);L[l].oct=octOf(e,l,pn);if(pn)engLoad(e,pn)});
+  got.forEach(([l,e])=>{const id=ROLE_TRK[l],pre=BIG[l][e];L[l].snd='e:'+e;L[l].ch=id;S.inst[id]=e;L[l].lv=BIG_LV[e]||.7;const pn=favPick(e,l,pre)||(pre?pk(pre):null);L[l].oct=octOf(e,l,pn);if(pn)engLoad(e,pn,id)/* (v526) on that channel only */});
   engRefresh();return got.map(([l,e])=>e)}
 /* (v464) Wave: in the app, once the Serum folder has been read, a layer of a new idea now and then gets a Serum 2 preset of its
    own kind (bass for the sub, keys / pluck / chord / organ for the chords, lead / pluck / bell / arp for the top line, pad /

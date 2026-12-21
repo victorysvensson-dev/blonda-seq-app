@@ -39,12 +39,12 @@
         const keepTop=(cur==='e:wave'&&R()<.7)||(styled&&!cur.startsWith('e:')&&cur!=='röst'&&cur!=='sinus'&&R()>=.4);
         const engs=Object.keys(BK).filter(e=>BK[e]&&BIG.klo[e]&&!used.has(e));
         if(keepTop){remember('klo',cur)}
-        else if(engs.length&&R()<F.bigP){const e=pk(engs),pn=pk(BK[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=Math.min(0,octOf(e,'klo',pn));engLoad(e,pn);used.add(e);remember('klo','e:'+e+':'+pn)}
+        else if(engs.length&&R()<F.bigP){const e=pk(engs),pn=pk(BK[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=Math.min(0,octOf(e,'klo',pn));engLoad(e,pn,'lead');used.add(e);remember('klo','e:'+e+':'+pn)}
         else{const opts=F.klo.filter(s=>!recent.klo.includes(s)&&s!==L.ack.snd);const s=pk(opts.length?opts:F.klo);
           L.klo.snd=s;delete L.klo.ch;if(S.inst.lead!=='enkel'&&S.inst.lead!=='smp')S.inst.lead='enkel';L.klo.oct=0;L.klo.lv=+(.66+R()*.14).toFixed(2);remember('klo',s)}}
       /* (v479) the air now and then on Stråk (the string ensemble, 105s), with a preset that suits the family */
       if(P.lay.luft&&L.luft&&trkFree('luft')&&!String(L.luft.snd||'').startsWith('e:')&&!used.has('strak')&&typeof STRAK_PRE!=='undefined'){const F=famOf();
-        if(R()<(F.strakP||0)){const pn=pk(F.strak);L.luft.snd='e:strak';L.luft.ch=ROLE_TRK.luft;S.inst[ROLE_TRK.luft]='strak';L.luft.lv=BIG_LV.strak||.7;L.luft.oct=octOf('strak','luft',pn);engLoad('strak',pn);used.add('strak');remember('luft','e:strak:'+pn)}}
+        if(R()<(F.strakP||0)){const pn=pk(F.strak);L.luft.snd='e:strak';L.luft.ch=ROLE_TRK.luft;S.inst[ROLE_TRK.luft]='strak';L.luft.lv=BIG_LV.strak||.7;L.luft.oct=octOf('strak','luft',pn);engLoad('strak',pn,ROLE_TRK.luft);used.add('strak');remember('luft','e:strak:'+pn)}}
       /* the chords, the sub and the air: their own sounds change more often (a big synth chosen by the style stays) */
       ['ack','sub','luft'].forEach(l=>{const c=L[l];if(!P.lay[l]||!c||!trkFree(l))return;const sn=String(c.snd||'');if(sn.startsWith('e:'))return;
         const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number');
