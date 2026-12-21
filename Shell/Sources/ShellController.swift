@@ -53,6 +53,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         }
         uc.add(MessageProxy(self), name: "blonda")
 
+        _ = UIScrollView.blondaNoIndicators   // (v522) before the web view makes any scroll view
         web = WKWebView(frame: .zero, configuration: cfg)
         web.isOpaque = false
         let bg = UIColor(red: 23 / 255, green: 24 / 255, blue: 26 / 255, alpha: 1)
@@ -124,6 +125,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     /// areas get no indicator, as on the web; the scroll areas come and go with the page, so this runs again regularly.
     private var indicatorTimer: Timer?
     private func hideScrollIndicators() {
+        _ = UIScrollView.blondaNoIndicators   // (v522) every scroll view, from its first layout (see the extension at the end)
         func walk(_ v: UIView) {
             for sub in v.subviews {
                 if let sv = sub as? UIScrollView { sv.showsVerticalScrollIndicator = false; sv.showsHorizontalScrollIndicator = false }
@@ -802,3 +804,34 @@ private final class MessageProxy: NSObject, WKScriptMessageHandler {
         target?.handle(message.body)
     }
 }
+
+// MARK: - (v522) no scroll indicators, ever
+/// Victory still saw a bar at the side of a column while scrolling (v518's CSS and the 1 s timer above were not enough):
+/// WebKit makes a native scroll view for a scroll area the moment it can scroll, and sets its indicators again as the page
+/// changes, so the indicator showed before the timer came round. Here every UIScrollView hides its indicators at each
+/// layout (which runs before anything is drawn, also while scrolling), a request to show them is turned into "hide", and
+/// the flash WebKit asks for after a scroll does nothing. Only the page's web view has scroll views in this app.
+extension UIScrollView {
+    static let blondaNoIndicators: Void = {
+        func swizzle(_ orig: Selector, _ new: Selector) {
+            let cls: AnyClass = UIScrollView.self
+            guard let o = class_getInstanceMethod(cls, orig), let n = class_getInstanceMethod(cls, new) else { return }
+            if class_addMethod(cls, orig, method_getImplementation(n), method_getTypeEncoding(n)) {
+                class_replaceMethod(cls, new, method_getImplementation(o), method_getTypeEncoding(o))   // UIScrollView had no own method: it now has ours, calling UIView's
+            } else { method_exchangeImplementations(o, n) }
+        }
+        swizzle(#selector(UIScrollView.layoutSubviews), #selector(UIScrollView.blonda_layoutSubviews))
+        swizzle(#selector(setter: UIScrollView.showsVerticalScrollIndicator), #selector(UIScrollView.blonda_setShowsV(_:)))
+        swizzle(#selector(setter: UIScrollView.showsHorizontalScrollIndicator), #selector(UIScrollView.blonda_setShowsH(_:)))
+        swizzle(#selector(UIScrollView.flashScrollIndicators), #selector(UIScrollView.blonda_flash))
+    }()
+    @objc func blonda_layoutSubviews() {
+        blonda_layoutSubviews()   // the original (exchanged)
+        if showsVerticalScrollIndicator { blonda_setShowsV(false) }
+        if showsHorizontalScrollIndicator { blonda_setShowsH(false) }
+    }
+    @objc func blonda_setShowsV(_ on: Bool) { blonda_setShowsV(false) }
+    @objc func blonda_setShowsH(_ on: Bool) { blonda_setShowsH(false) }
+    @objc func blonda_flash() {}
+}
+
