@@ -104,7 +104,8 @@
   const OWN_LV={sub:.65,ack:.55,klo:.55,luft:.3};
   const keyOf=c=>c.e?'e:'+c.e+(c.pn?':'+c.pn:''):c.snd,likeKey=c=>c.e?('e:'+c.e)+(c.pn?' · '+c.pn:''):c.snd;
   const recent={sub:[],ack:[],klo:[],luft:[]};
-  function taste(){const t={};try{const a=window.__likes?__likes.all():[];a.forEach(x=>Object.values(x.lay||{}).forEach(L=>{if(!L||!L.snd)return;const k=L.pre?L.snd+' · '+L.pre:L.snd;t[k]=(t[k]||0)+(x.v>0?1:-1)}))}catch(e){log(e)}return t}
+  /* (v530) the taste: every liked / not liked idea counts for its sounds, and per layer too (a sound liked as top need not be good as chords); a rating of a deep idea (the thumbs) counts double */
+  function taste(){const t={};try{const a=window.__likes?__likes.all():[];a.forEach(x=>{const w=(x.v>0?1:-1)*(x.deep?2:1);Object.entries(x.lay||{}).forEach(([l,L])=>{if(!L||!L.snd)return;const k=L.pre?L.snd+' · '+L.pre:L.snd;t[k]=(t[k]||0)+w;t[l+'|'+k]=(t[l+'|'+k]||0)+w})})}catch(e){log(e)}return t}
   function pool(l,fam,used){const own=new Set(),pri=new Set();
     if(PALS){FAMS.forEach(f=>(PALS[f][l]||[]).forEach(s=>{own.add(s);if(f===fam)pri.add(s)}))}
     if(l==='klo'){own.delete('röst');own.delete('sinus')}
@@ -156,7 +157,7 @@
       const mOwn=med(cs.filter(c=>!c.e).map(loud)),mEng=med(cs.filter(c=>c.e).map(loud)),mid=c=>(c.e?mEng:mOwn)||0;
       /* too weak to carry the layer (some presets measure 12 dB under their kind): out, when there are others */
       {const strong=cs.filter(c=>!(mid(c)>0&&loud(c)<mid(c)*.4));if(strong.length>=2){cs.length=0;strong.forEach(c=>cs.push(c))}}
-      cs.forEach(c=>{let s=fit(l,fam,c.m)+(c.pri?.14:0)+cl(T[likeKey(c)]||0,-2,3)*.08+R()*.2;if(recent[l].includes(keyOf(c)))s-=.5;
+      cs.forEach(c=>{let s=fit(l,fam,c.m)+(c.pri?.14:0)+cl(T[likeKey(c)]||0,-2,3)*.05+cl(T[l+'|'+likeKey(c)]||0,-4,6)*.1+R()*.2;   /* (v530) the taste, per layer counting most */if(recent[l].includes(keyOf(c)))s-=.5;
         if(l==='ack')s-=Math.max(0,c.m.b[0]-.3)*.8;   /* chords heavy in the lows fight the sub */
         c.sc=s;
         /* its level: only the outliers – under 60 % of its kind it is lifted (at most +30 %), over 190 % it is taken down (at most −20 %).
@@ -207,7 +208,7 @@
       Ly.tw=Math.floor(R()*1e6);const r=recent[l];r.push(keyOf(c));if(r.length>3)r.shift();names.push(nameOf(c)+(l==='ack'&&stack&&!c.e?' + '+stack.snd:''))}
     try{engRefresh()}catch(e){log(e)}
     try{if(window.__duoCommit)__duoCommit();else{save();if(STX.E)STX.E.apply(stx());renderAll()}}catch(e){log(e)}
-    window.__deepLast={ms:Math.round(performance.now()-t0),n,total,fam,shape,stack:stack?stack.snd:null,got:Object.fromEntries(Object.entries(got).map(([l,c])=>[l,{key:keyOf(c),m:c.m,sc:+c.sc.toFixed(3),k:+c.k.toFixed(2)}]))};
+    window.__deepLast={at:Date.now(),sig:(()=>{try{const q=stx();return JSON.stringify(['ack','klo','sub','luft'].map(l=>q.ls&&q.ls[l]&&q.lay&&q.lay[l]?String(q.ls[l].snd||''):''))}catch(e){return ''}})(),ms:Math.round(performance.now()-t0),n,total,fam,shape,stack:stack?stack.snd:null,got:Object.fromEntries(Object.entries(got).map(([l,c])=>[l,{key:keyOf(c),m:c.m,sc:+c.sc.toFixed(3),k:+c.k.toFixed(2)}]))};
     VIS.stage='found';VIS.end=performance.now();await wait(520);
     if(names.length&&my===GEN)toast('deep · '+names.join(' · '))}
   /* halt: a new idea, undo, a memory, the switch – the search is given up (what is held back stays stopped unless told to play) */

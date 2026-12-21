@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v530</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v531</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12269,7 +12269,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v530</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v531</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -21454,14 +21454,17 @@ pattern is enough. Say what you did with the patterns.
   const store=a=>{try{localStorage.setItem(K,JSON.stringify(a.slice(-MAX)))}catch(e){globalThis.__el&&globalThis.__el(e)}};
   const styleName=()=>{try{const si=S.dice&&S.dice.si;return typeof si==='number'&&STX_PRE[si]?STX_PRE[si].nm:'free'}catch(e){return 'free'}};
   function record(){const P=(typeof stx==='function'&&stx())||{},o={t:Date.now(),style:styleName(),drums:(S.dice&&S.dice.style)||'',bpm:Math.round(S.bpm),
-      root:P.root,mode:P.mode,ch:P.ch||P.custom||P.prog,lay:{},kit:{},fx:{},k:P.k||null,ver:((document.querySelector('.ver')||{}).textContent||'').trim()};
+      root:P.root,mode:P.mode,ch:P.ch||P.custom||P.prog,lay:{},kit:{},fx:{},k:P.k||null,sigS:(()=>{try{return JSON.stringify(['ack','klo','sub','luft'].map(l=>P.ls&&P.ls[l]&&P.lay&&P.lay[l]?String(P.ls[l].snd||''):''))}catch(e){return ''}})(),ver:((document.querySelector('.ver')||{}).textContent||'').trim()};
     ['ack','klo','sub','luft'].forEach(l=>{const L=P.ls&&P.ls[l];if(!L||!(P.lay&&P.lay[l]))return;const sn=String(L.snd||''),e=sn.startsWith('e:')?sn.slice(2):null,id={ack:'keys',klo:'lead',sub:'bass',luft:'pad'}[l];
-      o.lay[l]={snd:sn,pre:e==='wave'?(S.wv&&S.wv[id]&&S.wv[id].name)||'':e?(S.rsPre&&S.rsPre[e])||'':'',lv:L.lv}});
+      o.lay[l]={snd:sn,pre:e==='wave'?(S.wv&&S.wv[id]&&S.wv[id].name)||'':e?((S.rp&&S.rp[id]&&S.rp[id][e])||(S.rsPre&&S.rsPre[e]))||'':'',lv:L.lv}});   /* (v530) the channel's own preset name (256zze) */
     ['kick','snare','clap','hat','ohat','perc'].forEach(id=>{const d=S.dk&&S.dk[id];if(d)o.kit[id]=String(d).startsWith('smp:')?((SMP.get(String(d).slice(4))||{}).name||d):d;
       const r=S.tfx&&S.tfx[id]&&S.tfx[id].rack;if(r&&r.length)o.fx[id]=r.filter(e=>e.on).map(e=>e.t)});
+    /* (v530) a deep idea: marked, with what each chosen sound measured, so the deep search can learn from the rating (256zr taste) */
+    try{const D=window.__deepLast;if(D&&D.at&&Date.now()-D.at<30*60000&&D.sig===o.sigS){o.deep=1;o.dm={};for(const l in (D.got||{}))o.dm[l]={key:D.got[l].key,m:D.got[l].m}}}catch(e){}
     o.sig=[o.style,o.drums,o.bpm,o.root,o.mode,JSON.stringify(o.ch),JSON.stringify(o.lay)].join('|');return o}
-  function rate(v){try{const o=record();o.v=v;const a=load(),i=a.findIndex(x=>x.sig===o.sig);if(i>=0)a.splice(i,1);a.push(o);store(a);
-      const n=a.filter(x=>x.v>0).length;if(v>0){toast('liked · '+o.style+' · '+n+' liked so far');flash(1)}else{flash(-1);const b=document.querySelector('.duo [data-a="idea"]');if(b)b.click()}}
+  function rate(v,quiet){try{const o=record();o.v=v;const a=load(),i=a.findIndex(x=>x.sig===o.sig);if(i>=0)a.splice(i,1);a.push(o);store(a);
+      const n=a.filter(x=>x.v>0).length;if(quiet){toast((v>0?'thumbs up':'thumbs down')+(o.deep?' · deep learns from it':'')+' · '+n+' liked, '+a.filter(x=>x.v<0).length+' not');return o}
+      if(v>0){toast('liked · '+o.style+' · '+n+' liked so far');flash(1)}else{flash(-1);const b=document.querySelector('.duo [data-a="idea"]');if(b)b.click()}}
     catch(e){globalThis.__el&&globalThis.__el(e)}}
   /* score per style: likes − skips */
   function scores(){const s={};load().forEach(x=>{s[x.style]=(s[x.style]||0)+(x.v>0?1:-1)});return s}
@@ -21499,8 +21502,19 @@ pattern is enough. Say what you did with the patterns.
   mount();setTimeout(mount,500);
   addEventListener('keydown',e=>{const d=document.querySelector('.duo');if(!d||d.hidden||getComputedStyle(d).display==='none'||e.metaKey||e.ctrlKey||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;
     const k=e.key.toLowerCase();if(k==='l'){e.preventDefault();rate(1)}else if(k==='x'){e.preventDefault();rate(-1)}});
-})();
-/* ================= (v468) Orbit's eight sounds get their own channels in the mixer, and Orbit gets fx =================
+
+  /* (v530, for now – to be taken away later) thumbs up / down in the top row, after deep: rate what plays now (above all a deep idea)
+     without opening the idea screen; a deep idea's rating teaches the deep search (256zr taste: the sound in its layer counts more) */
+  try{const deep=document.getElementById('deepBtn'),mk=(id,v,path,tip)=>{const b=document.createElement('button');b.id=id;b.setAttribute('data-noi18n','');b.title=tip;
+      b.className=(deep&&deep.className)||'gbtn';b.innerHTML='<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+      b.addEventListener('click',()=>{rate(v,true);b.classList.add('thumb-hit');setTimeout(()=>b.classList.remove('thumb-hit'),450)});return b};
+    const UP='<path d="M5.2 7.2 7.6 2.4c.9 0 1.6.7 1.5 1.6L8.8 6.2h3.6c.9 0 1.5.8 1.3 1.6l-1.1 4.6c-.2.7-.8 1.2-1.5 1.2H5.2z"/><rect x="2" y="7.2" width="3.2" height="6.4" rx=".6"/>';
+    const DN='<g transform="rotate(180 8 8)"><path d="M5.2 7.2 7.6 2.4c.9 0 1.6.7 1.5 1.6L8.8 6.2h3.6c.9 0 1.5.8 1.3 1.6l-1.1 4.6c-.2.7-.8 1.2-1.5 1.2H5.2z"/><rect x="2" y="7.2" width="3.2" height="6.4" rx=".6"/></g>';
+    const bu=mk('thumbUp',1,UP,'Thumbs up: the deep idea learns that this is good'),bd=mk('thumbDown',-1,DN,'Thumbs down: the deep idea learns that this is not good');
+    const at=deep||document.getElementById('duoBtn');if(at&&at.parentNode){at.after(bu);bu.after(bd)}
+    const st=document.createElement('style');st.textContent='#thumbUp,#thumbDown{padding-left:9px;padding-right:9px}#thumbUp.thumb-hit{background:#E9C54A;color:#17181A}#thumbDown.thumb-hit{background:#FF6B5B;color:#17181A}';document.head.appendChild(st);
+    try{window.__hdrRefresh&&__hdrRefresh()}catch(e){}}catch(e){globalThis.__el&&globalThis.__el(e)}
+})();/* ================= (v468) Orbit's eight sounds get their own channels in the mixer, and Orbit gets fx =================
    One strip per Orbit sound ("orbit" group, after the loops, before the buses), shown while Orbit plays something (a ring with a
    hit) or a sound has effects:
    - fader = S.orb.ch[c].v (0–2, 1 = 0 dB), pan = S.orb.ch[c].p, M = S.orb.ch[c].m, S = solo S.solos[60 + c] (a sound's solo
@@ -22375,7 +22389,8 @@ pattern is enough. Say what you did with the patterns.
   const OWN_LV={sub:.65,ack:.55,klo:.55,luft:.3};
   const keyOf=c=>c.e?'e:'+c.e+(c.pn?':'+c.pn:''):c.snd,likeKey=c=>c.e?('e:'+c.e)+(c.pn?' · '+c.pn:''):c.snd;
   const recent={sub:[],ack:[],klo:[],luft:[]};
-  function taste(){const t={};try{const a=window.__likes?__likes.all():[];a.forEach(x=>Object.values(x.lay||{}).forEach(L=>{if(!L||!L.snd)return;const k=L.pre?L.snd+' · '+L.pre:L.snd;t[k]=(t[k]||0)+(x.v>0?1:-1)}))}catch(e){log(e)}return t}
+  /* (v530) the taste: every liked / not liked idea counts for its sounds, and per layer too (a sound liked as top need not be good as chords); a rating of a deep idea (the thumbs) counts double */
+  function taste(){const t={};try{const a=window.__likes?__likes.all():[];a.forEach(x=>{const w=(x.v>0?1:-1)*(x.deep?2:1);Object.entries(x.lay||{}).forEach(([l,L])=>{if(!L||!L.snd)return;const k=L.pre?L.snd+' · '+L.pre:L.snd;t[k]=(t[k]||0)+w;t[l+'|'+k]=(t[l+'|'+k]||0)+w})})}catch(e){log(e)}return t}
   function pool(l,fam,used){const own=new Set(),pri=new Set();
     if(PALS){FAMS.forEach(f=>(PALS[f][l]||[]).forEach(s=>{own.add(s);if(f===fam)pri.add(s)}))}
     if(l==='klo'){own.delete('röst');own.delete('sinus')}
@@ -22427,7 +22442,7 @@ pattern is enough. Say what you did with the patterns.
       const mOwn=med(cs.filter(c=>!c.e).map(loud)),mEng=med(cs.filter(c=>c.e).map(loud)),mid=c=>(c.e?mEng:mOwn)||0;
       /* too weak to carry the layer (some presets measure 12 dB under their kind): out, when there are others */
       {const strong=cs.filter(c=>!(mid(c)>0&&loud(c)<mid(c)*.4));if(strong.length>=2){cs.length=0;strong.forEach(c=>cs.push(c))}}
-      cs.forEach(c=>{let s=fit(l,fam,c.m)+(c.pri?.14:0)+cl(T[likeKey(c)]||0,-2,3)*.08+R()*.2;if(recent[l].includes(keyOf(c)))s-=.5;
+      cs.forEach(c=>{let s=fit(l,fam,c.m)+(c.pri?.14:0)+cl(T[likeKey(c)]||0,-2,3)*.05+cl(T[l+'|'+likeKey(c)]||0,-4,6)*.1+R()*.2;   /* (v530) the taste, per layer counting most */if(recent[l].includes(keyOf(c)))s-=.5;
         if(l==='ack')s-=Math.max(0,c.m.b[0]-.3)*.8;   /* chords heavy in the lows fight the sub */
         c.sc=s;
         /* its level: only the outliers – under 60 % of its kind it is lifted (at most +30 %), over 190 % it is taken down (at most −20 %).
@@ -22478,7 +22493,7 @@ pattern is enough. Say what you did with the patterns.
       Ly.tw=Math.floor(R()*1e6);const r=recent[l];r.push(keyOf(c));if(r.length>3)r.shift();names.push(nameOf(c)+(l==='ack'&&stack&&!c.e?' + '+stack.snd:''))}
     try{engRefresh()}catch(e){log(e)}
     try{if(window.__duoCommit)__duoCommit();else{save();if(STX.E)STX.E.apply(stx());renderAll()}}catch(e){log(e)}
-    window.__deepLast={ms:Math.round(performance.now()-t0),n,total,fam,shape,stack:stack?stack.snd:null,got:Object.fromEntries(Object.entries(got).map(([l,c])=>[l,{key:keyOf(c),m:c.m,sc:+c.sc.toFixed(3),k:+c.k.toFixed(2)}]))};
+    window.__deepLast={at:Date.now(),sig:(()=>{try{const q=stx();return JSON.stringify(['ack','klo','sub','luft'].map(l=>q.ls&&q.ls[l]&&q.lay&&q.lay[l]?String(q.ls[l].snd||''):''))}catch(e){return ''}})(),ms:Math.round(performance.now()-t0),n,total,fam,shape,stack:stack?stack.snd:null,got:Object.fromEntries(Object.entries(got).map(([l,c])=>[l,{key:keyOf(c),m:c.m,sc:+c.sc.toFixed(3),k:+c.k.toFixed(2)}]))};
     VIS.stage='found';VIS.end=performance.now();await wait(520);
     if(names.length&&my===GEN)toast('deep · '+names.join(' · '))}
   /* halt: a new idea, undo, a memory, the switch – the search is given up (what is held back stays stopped unless told to play) */
