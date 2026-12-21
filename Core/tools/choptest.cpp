@@ -59,7 +59,8 @@ int main(int argc, char** argv) {
     const auto mu = run("{\"sid\":\"tst1\"," + cuts + ",\"len\":8," + two + ",\"mu\":1}", true);
     expect(rms(mu) < rms(y) * .01, "mute is silent");
     const auto soft = run("{\"sid\":\"tst1\"," + cuts + ",\"len\":8," + st("{\"p\":2,\"v\":1}", "{\"p\":5,\"v\":1}") + "}", true);
-    expect(rms(soft) < rms(y) * .9 && rms(soft) > rms(y) * .5, "a step without accent is softer");
+    std::printf("     accent rms %.4f  soft rms %.4f (x%.3f)\n", rms(y), rms(soft), rms(soft) / rms(y));
+    expect(rms(soft) < rms(y) * .95 && rms(soft) > rms(y) * .5, "a step without accent is softer");   // (v521) .95: the master limiter (not the tape stage any more) evens the loud hits
     const auto gate = run("{\"sid\":\"tst1\"," + cuts + ",\"len\":8,\"gate\":0," + two + "}", true);
     std::printf("     gate 0 rms %.4f\n", rms(gate));
     expect(rms(gate) < rms(y) * .9 && rms(gate) > 0, "a short gate cuts the part");

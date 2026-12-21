@@ -1,3 +1,4 @@
+#include <complex>
 // (v511) PLUG modules in the engine: the bus (plug.hpp) and the JavaScript worker (plugjs.hpp) with real modules.
 // Run from Core/: plugtest [dir with BLONDA-MORPH.js and KNASTER_Sync.js] [project.json] (CI: tools/fixtures/plug).
 //  1. a synth module plays a live note L frames later (L = the bus's delay), and stops after the note off
@@ -22,6 +23,17 @@
 
 using namespace blonda;
 static bool ok = true;
+
+// (v521) the share of new frequencies (distortion and intermodulation) in x that are not in ref: bins 50 dB under ref's peak
+static std::vector<double> magspec(const std::vector<float>& x, size_t a, size_t N) { std::vector<std::complex<double>> v(N);
+    for (size_t i = 0; i < N; ++i) v[i] = x[a + i] * (.5 - .5 * std::cos(6.283185307 * i / (N - 1)));
+    for (size_t i = 1, j = 0; i < N; ++i) { size_t bit = N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) std::swap(v[i], v[j]); }
+    for (size_t len = 2; len <= N; len <<= 1) { const double ang = -6.283185307 / len; const std::complex<double> wl(std::cos(ang), std::sin(ang));
+        for (size_t i = 0; i < N; i += len) { std::complex<double> w(1); for (size_t j = 0; j < len / 2; ++j) { auto u = v[i + j], t = v[i + j + len / 2] * w; v[i + j] = u + t; v[i + j + len / 2] = u - t; w *= wl; } } }
+    std::vector<double> m(N / 2); for (size_t i = 0; i < N / 2; ++i) m[i] = std::norm(v[i]); return m; }
+static double newFreqDb(const std::vector<float>& x, const std::vector<float>& ref) { const size_t N = 16384, st = 14400; auto A = magspec(x, st, N), B = magspec(ref, st, N);
+    double pa = 0, mx = 0; for (size_t i = 2; i < N / 2; ++i) pa += A[i]; for (double v : B) mx = std::max(mx, v); double e = 0;
+    for (size_t i = 4; i < N / 2 - 4; ++i) { bool low = true; for (int k = -4; k <= 4; ++k) if (B[i + k] > mx * 1e-5) low = false; if (low) e += A[i] / pa; } return 10 * std::log10(e + 1e-20); }
 static void expect(bool c, const char* what) { std::printf("%s  %s\n", c ? "ok  " : "FAIL", what); ok &= c; }
 static void R(PlugRunner& r, int k, int from, int src, float lv, bool ins = false) { float sd[kPlugSrc] = {}; if (src >= 0) sd[src] = 1; r.route(k, from, lv, ins, sd); }
 static std::string readFile(const std::string& p) { std::ifstream f(p); std::stringstream s; s << f.rdbuf(); return s.str(); }
@@ -123,6 +135,37 @@ int main(int argc, char** argv) {
             std::printf("      %s: wheel +200 cents → x%.4f (want x1.1225), mod wheel vibrato x%.3f..x%.3f\n", eng, b, lo, hi);
             expect(std::fabs(b - 1.12246) < .006, (std::string("pitch wheel: a held note on ") + eng + " bends up 2 semitones").c_str());
             expect(hi / lo > 1.02 && hi / lo < 1.09 && lo > .95 && hi < 1.05, (std::string("mod wheel: vibrato on ") + eng + " (about ±45 cents)").c_str());
+        }
+    }
+    {   // 1e. (v521) the synth screen's voice row in the engine: mono plays one note (a new key cuts the last), poly keeps both
+        std::ifstream f(argc > 2 ? argv[2] : "../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
+        Project p; std::string err; p.loadJSON(ss.str(), &err);
+        for (const char* eng : {"analog", "acid", "fm", "pluck", "chip", "super", "strak", "bris"}) {   // SH-101, Moog, Sub 808 and Grime are one note at a time already (as on the web)
+            auto go = [&](int vm, bool both) { Project q = p; q.inst[1] = eng; q.vmM[1] = vm; auto sp = std::make_unique<Seq3>(); Seq3& s = *sp; s.prepare(48000); s.load(q);
+                std::vector<float> L(48000), Rr(48000); int pos = 0; auto run = [&](int n) { for (int i = 0; i < n; i += 512) { s.render(&L[pos], &Rr[pos], 512); pos += 512; } };
+                run(4096); if (both) s.liveNote(7, 60, .9f, true); run(9728); s.liveNote(7, 67, .9f, true); run(48000 - pos - 512); return L; };
+            // the first note's own pitch (C4, 261.6 Hz: no partial of G4 or of a sub an octave under it) after the second note came
+            auto c4 = [](const std::vector<float>& x) { const double w = 6.283185307 * 261.63 / 48000.0, c = 2 * std::cos(w); double s1 = 0, s2 = 0;
+                for (size_t i = 26000; i < 46000; ++i) { const double h = .5 - .5 * std::cos(6.283185307 * (i - 26000) / 19999.0); const double s0 = x[i] * h + c * s1 - s2; s2 = s1; s1 = s0; }
+                return 10 * std::log10(s1 * s1 + s2 * s2 - c * s1 * s2 + 1e-20); };
+            const auto mono = go(1, true), poly = go(0, true), leg = go(2, true);
+            const double dm = c4(mono) - c4(poly), dl = c4(leg) - c4(poly);
+            std::printf("      %s: the first note after the second one came – mono %.1f dB, legato %.1f dB (against poly)\n", eng, dm, dl);
+            expect(dm < -15 && dl < -15, (std::string("voice: mono and legato on ") + eng + " let go of the first note when the next one comes (poly keeps both)").c_str());
+        }
+    }
+    {   // 1f. (v521) a chord through the master: the tape stage and limiter add no audible distortion at a raised synth level
+        std::ifstream f(argc > 2 ? argv[2] : "../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
+        Project p; std::string err; p.loadJSON(ss.str(), &err);
+        auto go = [&](float lv, const std::vector<int>& notes) { Project q = p; q.inst[1] = "analog"; q.params[7].level = lv; auto sp = std::make_unique<Seq3>(); Seq3& s = *sp; s.prepare(48000); s.load(q);
+            std::vector<float> L(48000), Rr(48000), t(512), tr(512); for (int i = 0; i < 4800; i += 512) s.render(t.data(), tr.data(), 512);
+            for (int n : notes) s.liveNote(7, n, 1.f, true); for (int i = 0; i + 512 <= 48000; i += 512) s.render(&L[i], &Rr[i], 512); return L; };
+        for (float lv : {.34f, .6f}) {
+            const std::vector<int> ch = {60, 64, 67, 71}; const auto C = go(lv, ch); std::vector<float> sum(48000, 0);
+            for (int n : ch) { const auto one = go(lv, {n}); for (int i = 0; i < 48000; ++i) sum[i] += one[i]; }
+            const double d = newFreqDb(C, sum), floor = newFreqDb(sum, sum);
+            std::printf("      analog 4-note chord at level %.2f: new frequencies %.1f dB (the measure's floor %.1f dB)\n", lv, d, floor);
+            expect(d < floor + 2.5, "master: a chord comes out without distortion of its own (the tape stage has room, v521)");
         }
     }
     {   // 2. effect on a track's sound

@@ -43,6 +43,10 @@ static void designAP(float f, float q, float sr, float* c) {
 }
 static inline float runBQ(const float* c, float* z, float x) { const float y = c[0] * x + z[0]; z[0] = c[1] * x - c[3] * y + z[1]; z[1] = c[2] * x - c[4] * y; return y; }
 // web driveCurve(amt) = tanh(k·x·DRV_H) / tanh(k) / DRV_H on x in [-1, 1] (DRV_H = 4, the page's headroom); kn = 1/tanh(k)
+// (v521) how much of the mix goes into the master tape stage (web 104 TAPE_IN), made up after it: .25 = 12 dB under the old
+// full level (v<521: .5). A full mix with chords drove the tanh into clear distortion (intermodulation – Victory: "analog distar
+// när man spelar ackord"); the small-signal gain and the drive knob's colour stay the same, only the clean range is 6 dB larger.
+static constexpr float kTapeIn = .25f;
 static inline float driveCurve(float x, float k, float kn) { x = clampf(x, -1.f, 1.f); return std::tanh(k * x * kDriveH) * kn * (1.f / kDriveH); }
 static float crushCurve(float x, int bits) {   // 2048-point staircase, linearly interpolated like a WaveShaper
     const float st = (float)(1 << std::min(24, std::max(0, bits))) / 2.f; x = clampf(x, -1.f, 1.f);
@@ -619,7 +623,7 @@ void Seq3::masterTargets(const MasterParams& m, const FxParams& X) {
     lpF_.setTau(.03f, sr_); lpF_.target = m.filter < 0 ? 200.f * std::pow(100.f, 1 + m.filter) : 20000.f;
     hpF_.setTau(.03f, sr_); hpF_.target = m.filter > 0 ? 20.f * std::pow(100.f, m.filter * 1.15f) : 20.f;
     // as the page: 6 dB less into the tape stage and the curve's headroom taken out, both given back after it
-    const float dr = X.tapeOn ? m.drive : 0.f; pre_.setTau(.03f, sr_); pre_.target = (1 + dr * .8f) * .5f / kDriveH; post_.setTau(.03f, sr_); post_.target = kDriveH / (1 + dr * .75f) / .5f;
+    const float dr = X.tapeOn ? m.drive : 0.f; pre_.setTau(.03f, sr_); pre_.target = (1 + dr * .8f) * kTapeIn / kDriveH; post_.setTau(.03f, sr_); post_.target = kDriveH / (1 + dr * .75f) / kTapeIn;
     mfxDrive_ = m.drive; mfxBits_ = (int)X.crushBits;
     tapeF_.setTau(.05f, sr_); tapeF_.target = X.tapeOn ? 3500.f * std::pow(5.5f, X.tapeColor) : 20000.f;
     crushWet_.setTau(.03f, sr_); crushWet_.target = X.crushOn ? X.crushMix : 0.f; crushDry_.setTau(.03f, sr_); crushDry_.target = X.crushOn ? 1 - X.crushMix : 1.f;   // (v423) a true mix, as the page

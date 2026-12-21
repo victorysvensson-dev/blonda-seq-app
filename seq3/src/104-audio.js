@@ -10,7 +10,8 @@ function applyTfx(i){const c=A.ch&&A.ch[i];if(!c||!c.inp)return;const F=tfxOf(TR
   c.cr.curve=F.crush>.01?crushCurve(Math.round(14-F.crush*11)):null;
   c.cp.threshold.setTargetAtTime(-F.comp*34,t,.03);c.cp.ratio.setTargetAtTime(1+F.comp*9,t,.03);c.mk.gain.setTargetAtTime(1+F.comp*.55,t,.03)}
 function crushCurve(bits){const n=2048,c=new Float32Array(n),st=Math.pow(2,bits)/2;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.round(x*st)/st}return c}
-const DRV_H=4;function driveCurve(amt){const n=8192,c=new Float32Array(n),k=1+amt*6;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x*DRV_H)/Math.tanh(k)/DRV_H}return c}
+const DRV_H=4,TAPE_IN=.25;   /* (v521) TAPE_IN: the share of the mix into the master tape stage (was .5): 6 dB more clean range – chords on a full mix drove it into distortion; the low-level sound and the drive knob stay (seq3.cpp kTapeIn) */
+function driveCurve(amt){const n=8192,c=new Float32Array(n),k=1+amt*6;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x*DRV_H)/Math.tanh(k)/DRV_H}return c}
 /* AudioWorklet modules, each loaded once per context (v322). WebKit restarts audio rendering when a worklet processor registers,
    and that restart can deadlock the page's thread if the context is rendering right then (seen on the iPhone simulator: the page
    froze after the start tap). So a running realtime context is held suspended while its modules load and resumed after them;
@@ -81,7 +82,7 @@ function applyTrack(i){if(!ctx)return;const p=S.params[TRACKS[i].id],c=A.ch[i],t
 function applyMaster(){if(!ctx)return;const m=S.master,t=ctx.currentTime,f=m.filter;
   A.lp.frequency.setTargetAtTime(f<0?200*Math.pow(100,1+f):20000,t,.03);
   A.hp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):20,t,.03);
-  const X=S.fx,dr=X.tape.on?m.drive:0;A.shaper.curve=driveCurve(dr);/* 6 dB less into the tape stage (the mix peaks above 0 dBFS), made up after it – the compressor and limiter catch the peaks cleanly */A.pre.gain.setTargetAtTime((1+dr*.8)*.5/DRV_H,t,.03);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/.5,t,.03);
+  const X=S.fx,dr=X.tape.on?m.drive:0;A.shaper.curve=driveCurve(dr);/* 6 dB less into the tape stage (the mix peaks above 0 dBFS), made up after it – the compressor and limiter catch the peaks cleanly */A.pre.gain.setTargetAtTime((1+dr*.8)*TAPE_IN/DRV_H,t,.03);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/TAPE_IN,t,.03);
   A.tapeLp.frequency.setTargetAtTime(X.tape.on?3500*Math.pow(5.5,X.tape.color):20000,t,.05);A.crush.curve=crushCurve(X.crush.bits);
   A.crushWet.gain.setTargetAtTime(X.crush.on?X.crush.mix:0,t,.03);A.crushDry.gain.setTargetAtTime(X.crush.on?1-X.crush.mix:1,t,.03)/* (v423) a true mix: at 100 % only the crushed sound */;A.fb.gain.setTargetAtTime(X.echo.fb,t,.05);
   A.dRet.gain.setTargetAtTime(X.echo.on?m.echo:0,t,.03);A.rRet.gain.setTargetAtTime(X.space.on?m.space*.7:0,t,.03);

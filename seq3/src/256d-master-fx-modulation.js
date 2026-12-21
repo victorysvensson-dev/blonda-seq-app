@@ -28,7 +28,7 @@
   function apply(acc){if(!ctx||!A||!A.dRet)return;const t=ctx.currentTime,m=S.master,X=S.fx,g=k=>{const tt=CL.find(c=>c.k===k);return acc[k]==null?tt.get():fromN(tt,toN(tt,tt.get())+acc[k])};
     const echo=g('m.echo'),space=g('m.space'),drive=g('m.drive'),fb=g('f.echo.fb'),color=g('f.tape.color'),cmix=g('f.crush.mix'),bits=g('f.crush.bits'),f=g('m.filter');
     A.dRet.gain.setTargetAtTime(X.echo.on?echo:0,t,TC);A.rRet.gain.setTargetAtTime(X.space.on?space*.7:0,t,TC);A.fb.gain.setTargetAtTime(fb,t,TC);
-    const dr=X.tape.on?drive:0;if(acc['m.drive']!=null){A.shaper.curve=driveCurve(dr);A.pre.gain.setTargetAtTime((1+dr*.8)*.5/DRV_H,t,TC);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/.5,t,TC)}
+    const dr=X.tape.on?drive:0;if(acc['m.drive']!=null){A.shaper.curve=driveCurve(dr);A.pre.gain.setTargetAtTime((1+dr*.8)*TAPE_IN/DRV_H,t,TC);A.post.gain.setTargetAtTime(DRV_H/(1+dr*.75)/TAPE_IN,t,TC)}
     A.tapeLp.frequency.setTargetAtTime(X.tape.on?3500*Math.pow(5.5,color):20000,t,TC);
     A.crushWet.gain.setTargetAtTime(X.crush.on?cmix:0,t,TC);A.crushDry.gain.setTargetAtTime(X.crush.on?1-cmix:1,t,TC);if(bits!==lastBits){lastBits=bits;A.crush.curve=crushCurve(bits)}
     if(acc['m.filter']!=null){A.lp.frequency.setTargetAtTime(f<0?200*Math.pow(100,1+f):20000,t,TC);A.hp.frequency.setTargetAtTime(f>0?20*Math.pow(100,f*1.15):20,t,TC)}
