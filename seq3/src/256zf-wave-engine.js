@@ -80,7 +80,7 @@
     if(want&&ST.loaded[k]!==want&&ST.loading[k]!==want)load(k,want);
     else if(!want&&S.inst[id]==='wave'&&ST.loaded[k]&&ST.loading[k]==null){ST.loaded[k]=null;delete ST.info[k];N().call('wave-clear',{tr:k}).catch(()=>{})}})}   /* a project without a preset on this track: silence, not the last one */
   setInterval(()=>{try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}},700);
-  function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
+  function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';if(window.__fxPre&&Array.isArray(m.x))__fxPre.set(id,m.x);/* (v524) your sound's effects */save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
     load(k,f.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   async function browse(anchor){if(window.presetBrowser)return browse2(anchor);const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
@@ -94,11 +94,11 @@
   const packOf=rel=>{const p=String(rel).split('/').slice(1,-1);if(!p.length)return 'presets';if(p[0]==='Factory')return 'Factory';if(/^(Packs|User|Splice)$/.test(p[0]))return p.slice(1).join(' · ')||p[0];return p.join(' · ')};
   function items(){const L=(ST.idx||[]).map(f=>({l:f.name,g:f.grp,key:f.rel,pack:packOf(f.rel),type:window.presetType?presetType(f.name):'',f:()=>choose(RS.id,f)}));
     mine().forEach(m=>L.unshift({l:m.n,g:'my sounds',key:'mine:'+m.n,pack:'my sounds',type:window.presetType?presetType(m.name||m.n):'',f:()=>chooseMine(RS.id,m)}));return L}
-  function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
+  function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';if(window.__fxPre&&Array.isArray(m.x))__fxPre.set(id,m.x);/* (v524) your sound's effects */save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
     load(k,m.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   function saveMine(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id,W=wv()[id];if(!W||!W.rel){toast('Pick a Serum preset first');return}
-    const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),at:Date.now()});
+    const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),x:window.__fxPre?__fxPre.get(id):undefined,at:Date.now()});
       try{localStorage.setItem(MINE,JSON.stringify(L))}catch(e){globalThis.__el&&globalThis.__el(e);toast('Could not save');return}W.name=n;save();toast('Saved: '+n+' · in my sounds');try{refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}};
     if(window.pickAsk)pickAsk(anchor||document.body,'Name of the sound',(W.name||'wave')+(W.e&&Object.keys(W.e).length?' · mine':''),ask);else ask(W.name)}
   async function browse2(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id;if(!await roots()){pickFolder();return}

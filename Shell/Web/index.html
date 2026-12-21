@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v523</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v524</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -11350,7 +11350,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* (v272) all eight synth tracks, and the one chosen last (synT) – also when it was chosen in a front panel */
   const SYT=()=>TRACKS.map((t,i)=>i).filter(i=>TRACKS[i].mel&&S.inst[TRACKS[i].id]!=null);
   const cur=()=>{const Y=SYT(),i=Y.includes(synT)?synT:Y.includes(S.sel)?S.sel:6;RS.id=TRACKS[i].id;RS.e=S.inst[RS.id]||'analog';return RS.e};
-  const prevNote=()=>{try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,defN(TRACKS[i].id),4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
+  const prevNote=force=>{/* (v524) the header's ♪ (prevOn, 170) turns every preview off – also here; only "▶ tone" (force) still plays */if(force!==1&&typeof prevOn==='function'&&!prevOn())return;try{initAudio();ctx.resume();const i=TRACKS.findIndex(t=>t.id===RS.id);trigger(i,ctx.currentTime+.02,.9,defN(TRACKS[i].id),4)}catch(e){globalThis.__el&&globalThis.__el(e)}};
 
   /* --- knob --- */
   const A0=-135,A1=135,arcP=(r,a0,a1)=>{const p=a=>[Math.sin(a*Math.PI/180)*r,-Math.cos(a*Math.PI/180)*r];if(Math.abs(a1-a0)<.5)a1=a0+.5;const [x0,y0]=p(Math.min(a0,a1)),[x1,y1]=p(Math.max(a0,a1));return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1-a0)>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
@@ -11525,7 +11525,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
       L.push({l:'starter decides',g:'simple',f:()=>{try{SIMPLE.free()}catch(_){globalThis.__el&&globalThis.__el(_)}}})}
     if(e==='msx'&&window.TEX&&TEX.list)TEX.list().forEach(I=>L.push({l:I.meta.name,g:I.meta.dev||'sample+',f:()=>TEX.use(RS.id,I.meta.id)}));
     /* (v269) sounds from BLONDA SYNTHS (every project) */((typeof synImp==='function'?synImp():{})[e]||[]).forEach(u=>{if(u&&u.p)L.push({l:u.n,g:'synths',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass):DEFS.eng[e])),JSON.parse(JSON.stringify(u.p)));S.mods[e]=u.m?JSON.parse(JSON.stringify(u.m)):null;modOf(e);if(e==='bris'){try{brisApplyAll()}catch(_){globalThis.__el&&globalThis.__el(_)}}}})});
-    ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e)}}));
+    ((S.userPre||{})[e]||[]).forEach(u=>L.push({l:u.n,g:'sparade',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(u.p)));if(u.m)S.mods[e]=JSON.parse(JSON.stringify(u.m));modOf(e);/* (v524) a saved sound brings its effects (256zzd) */if(window.__fxPre&&Array.isArray(u.x))__fxPre.set(RS.id,u.x)}}));
     /* (v450) Wave: the Serum folder and your own Wave sounds (256zf), no "init" (a Wave sound is always a preset) */
     if(e==='wave'){if(window.__wave&&__wave.items)__wave.items().forEach(x=>L.push(x));return L}
     L.push({l:'init',g:'grund',f:()=>{const o=rsObj(e);if(o)Object.assign(o,JSON.parse(JSON.stringify(e==='analog'?DEFS.synth[RS.id]:DEFS.eng[e])));S.mods[e]=null;modOf(e)}});
@@ -11536,7 +11536,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
   /* (v245) the keyboard's sound picker and MIDI program change use the same list, for any synth track */
   window.__rsPresets=(e,id)=>presetList(e).map(x=>({l:x.l,g:x.g,key:x.key||x.l,pack:x.pack,type:x.type,f:()=>{const o=RS.id;RS.id=id||o;if(!S.mods)S.mods={};try{x.f()}finally{RS.id=o}}}));
   R.querySelector('.rs-top').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,e=RS.e;
-    if(a==='close')close();else if(a==='prev')prevNote();
+    if(a==='close')close();else if(a==='prev')prevNote(1);
     else if(a==='pre'){/* (v450) the preset browser (256zi): search, categories, favorites; Wave opens its own (Serum folder by pack / type) */
       if(e==='wave'&&window.__wave){__wave.browse(b);return}
       const L=presetList(e),done=x=>{x.f();if(!S.rsPre)S.rsPre={};S.rsPre[e]=x.l;save();build();if(!window.__ear||__ear.on())prevNote()/* (v497) the ear beside PRESET: change silently when it is off (256zu) */};
@@ -11545,7 +11545,7 @@ body.rs-dragging #rs .drop{outline:2px solid var(--dc,#F2C318)!important;outline
     else if(a==='mpre'){if(window.pickShow)pickShow(b,MOD_PRE.map(p=>p[0]),-1,i=>{modApplyPre(e,i);build();toast('Modulation: '+MOD_PRE[i][0])})}
     else if(a==='save'&&e==='wave'&&window.__wave){__wave.saveMine(b)}   /* (v450) a Wave sound: the preset + your changes, in "my sounds" */
     else if(a==='save'){if(window.pickAsk)pickAsk(b,'Namn på ljudet',(ENG[e]?ENG[e].name:'ljud').toLowerCase()+' '+(((S.userPre||{})[e]||[]).length+1),n=>{if(!n)return;if(!S.userPre)S.userPre={};const L=S.userPre[e]=S.userPre[e]||[];
-      const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e)))});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
+      const o=rsObj(e);L.push({n,p:JSON.parse(JSON.stringify(o||{})),m:JSON.parse(JSON.stringify(modOf(e))),x:window.__fxPre?__fxPre.get(RS.id):undefined});if(!S.rsPre)S.rsPre={};S.rsPre[e]=n;save();header(e);toast('Sparat: '+n)})}});
 
   /* --- open / close / live --- */
   function build(){const e=cur();header(e);buildEng(e);paintMat();buildMod(e);paintClone();RS.arm=null;paintArm()}
@@ -12259,7 +12259,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v523</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v524</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -20949,7 +20949,7 @@ pattern is enough. Say what you did with the patterns.
     if(want&&ST.loaded[k]!==want&&ST.loading[k]!==want)load(k,want);
     else if(!want&&S.inst[id]==='wave'&&ST.loaded[k]&&ST.loading[k]==null){ST.loaded[k]=null;delete ST.info[k];N().call('wave-clear',{tr:k}).catch(()=>{})}})}   /* a project without a preset on this track: silence, not the last one */
   setInterval(()=>{try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}},700);
-  function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
+  function choose(id,f){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();const old=(wv()[id]&&wv()[id].c)||{},keep={};OWN.forEach(o=>{if(typeof old[o[0]]==='number')keep[o[0]]=old[o[0]]});wv()[id]={rel:f.rel,name:f.name,c:keep};if(S.inst[id]!=='wave')S.inst[id]='wave';if(window.__fxPre&&Array.isArray(m.x))__fxPre.set(id,m.x);/* (v524) your sound's effects */save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
     load(k,f.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   async function browse(anchor){if(window.presetBrowser)return browse2(anchor);const id=TRACKS[synT].id;if(!await roots()){pickFolder();return}
@@ -20963,11 +20963,11 @@ pattern is enough. Say what you did with the patterns.
   const packOf=rel=>{const p=String(rel).split('/').slice(1,-1);if(!p.length)return 'presets';if(p[0]==='Factory')return 'Factory';if(/^(Packs|User|Splice)$/.test(p[0]))return p.slice(1).join(' · ')||p[0];return p.join(' · ')};
   function items(){const L=(ST.idx||[]).map(f=>({l:f.name,g:f.grp,key:f.rel,pack:packOf(f.rel),type:window.presetType?presetType(f.name):'',f:()=>choose(RS.id,f)}));
     mine().forEach(m=>L.unshift({l:m.n,g:'my sounds',key:'mine:'+m.n,pack:'my sounds',type:window.presetType?presetType(m.name||m.n):'',f:()=>chooseMine(RS.id,m)}));return L}
-  function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';save();
+  function chooseMine(id,m){const k=MEL_IDS.indexOf(id);if(k<0)return;pushHist();wv()[id]={rel:m.rel,name:m.n,c:JSON.parse(JSON.stringify(m.c||{})),e:JSON.parse(JSON.stringify(m.e||{}))};if(S.inst[id]!=='wave')S.inst[id]='wave';if(window.__fxPre&&Array.isArray(m.x))__fxPre.set(id,m.x);/* (v524) your sound's effects */save();
     if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn){__natSetOn(true);toast('App engine on: Wave plays there')}
     load(k,m.rel).then(ok=>{try{if(ok&&(!window.__ear||__ear.on()))synPreview()}catch(e){globalThis.__el&&globalThis.__el(e)}})}
   function saveMine(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id,W=wv()[id];if(!W||!W.rel){toast('Pick a Serum preset first');return}
-    const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),at:Date.now()});
+    const ask=n=>{n=String(n||'').trim().slice(0,60);if(!n)return;const L=mine().filter(m=>m.n!==n);L.push({n,rel:W.rel,name:W.name,c:JSON.parse(JSON.stringify(W.c||{})),e:JSON.parse(JSON.stringify(W.e||{})),x:window.__fxPre?__fxPre.get(id):undefined,at:Date.now()});
       try{localStorage.setItem(MINE,JSON.stringify(L))}catch(e){globalThis.__el&&globalThis.__el(e);toast('Could not save');return}W.name=n;save();toast('Saved: '+n+' · in my sounds');try{refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}};
     if(window.pickAsk)pickAsk(anchor||document.body,'Name of the sound',(W.name||'wave')+(W.e&&Object.keys(W.e).length?' · mine':''),ask);else ask(W.name)}
   async function browse2(anchor){const id=(typeof RS!=='undefined'&&RS.open)?RS.id:TRACKS[synT].id;if(!await roots()){pickFolder();return}
@@ -23702,6 +23702,40 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
     const v=vals(A);if(v!==vKey&&!sec.querySelector('.dk.active')){vKey=v;r.cardState(chain,A);chain.querySelectorAll('.rk-card .dk').forEach(k=>k.refresh&&k.refresh())}}
   setInterval(()=>{try{tick()}catch(e){globalThis.__el&&globalThis.__el(e)}},300);
   try{new MutationObserver(()=>{try{tick()}catch(e){}}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
+})();
+/* ================= (v524) effects per synth, and saved with a sound =================
+   Victory: "det blir samma fx på alla synthar då, det ska vara att det är fx per synth, så dom kan ha olika, och fx måste sparas
+   med presets".
+   - Per synth: a synth track's insert effects (its rack, S.tfx[id].rack, 213 'c:<id>') belong to the engine it plays. When the
+     track changes engine (Analog → Wave …) the effects it had are put away with the old engine and the new engine's own come
+     back (none the first time). Going back to Analog brings Analog's effects back. Each track keeps its own set per engine.
+   - Saved with a sound: "save sound" (189) and Wave's "my sounds" (256zf) keep the effects too (x: a copy of the rack); picking
+     that sound again puts them on the track. Factory presets have no effects of their own, so they leave the track's effects
+     as they are (only your saved sounds carry effects).
+   How (and why it is safe): the bookkeeping is in the project's own data – S.tfx[id].rackE (the engine the rack belongs to) and
+   S.tfx[id].byE {engine: rack} – so a project load, undo and redo always bring rack, engine and the put-away sets back together
+   and nothing has to guess what changed. sync() compares rackE with S.inst[id]; it runs after every refreshInst() (every engine
+   change goes through it) and twice a second for engine changes that don't. An old project without rackE adopts its rack for
+   the engine it plays. The rack array keeps its identity (emptied and refilled), so the mixer's slots (256n), the fx window and
+   the synth screen's cards (256zzc) see the change; 213 changed() rebuilds the browser chain and the native engine (C++ reads
+   only tfx.<id>.rack, the put-away sets are ignored there). The per-track knobs of TFX0 (drive, filter …) stay with the track.
+   Drum tracks and buses are not touched. ================= */
+(()=>{const uid=()=>Math.random().toString(36).slice(2,9);
+  const copy=A=>(Array.isArray(A)?A:[]).filter(e=>e&&e.t).map(e=>{const c=JSON.parse(JSON.stringify(e));c.id=uid();delete c.auto;return c});
+  function sync(){const r=window.__rk;if(!r||typeof tfxOf!=='function')return;
+    TRACKS.forEach(t=>{if(!t||!t.mel)return;const id=t.id,e=S.inst&&S.inst[id];if(!e)return;const F=tfxOf(id);
+      if(F.rackE===undefined){F.rackE=e;return}if(F.rackE===e)return;
+      if(!F.byE||typeof F.byE!=='object'||Array.isArray(F.byE))F.byE={};
+      const A=r.arrOf('c:'+id);if(A.length)F.byE[F.rackE]=A.slice();else delete F.byE[F.rackE];
+      const nx=Array.isArray(F.byE[e])?F.byE[e]:[];delete F.byE[e];A.length=0;nx.forEach(x=>A.push(x));F.rackE=e;
+      if(!Object.keys(F.byE).length)delete F.byE;
+      r.changed(null,true,'c:'+id)})}
+  window.__fxPre={
+    get:id=>{try{sync();return copy(window.__rk.arrOf('c:'+id))}catch(e){globalThis.__el&&globalThis.__el(e);return undefined}},
+    set:(id,x)=>{try{sync();const r=window.__rk,A=r.arrOf('c:'+id);A.length=0;copy(x).forEach(e=>A.push(e));r.changed(null,true,'c:'+id)}catch(e){globalThis.__el&&globalThis.__el(e)}},
+    sync};
+  if(typeof refreshInst==='function'){const o=refreshInst;refreshInst=function(){const v=o.apply(this,arguments);try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}return v}}
+  setInterval(()=>{try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}},500);
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */
