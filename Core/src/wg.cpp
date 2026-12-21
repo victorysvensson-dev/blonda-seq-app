@@ -41,6 +41,7 @@ const float* noiseBuffer(int& length, float sampleRate) {
 
 // ---------------------------------------------------------------- graph building
 void Graph::reset(float sampleRate) {
+    pr_ = 1.f;
     sr_ = sampleRate; n_ = 0; nOut_ = 0; decUsed_ = latUsed_ = dlUsed_ = ringUsed_ = histUsed_ = curveUsed_ = 0; active_ = false; end_ = 0; master_.reset(1.f);
 }
 
@@ -174,7 +175,8 @@ void Graph::processNode(Node& nd, double t) {
                        f0 = mtof(nd.arpBase + nd.arp[k % nd.arpN]); for (int m = 0; m < nd.nMod[0]; ++m) f0 += srcOut(nd.mod[0][m], 0, (nd.delayedMod >> m) & 1u); }
         else if (t < nd.qEnd) f0 = nd.p[0].valueAt(nd.qStart);
         else f0 = evalParam(nd, 0, t);
-        const float f = f0 * std::exp2((t < nd.qEnd ? nd.p[1].valueAt(nd.qStart) : evalParam(nd, 1, t)) * (1.f / 1200.f));
+        float f = f0 * std::exp2((t < nd.qEnd ? nd.p[1].valueAt(nd.qStart) : evalParam(nd, 1, t)) * (1.f / 1200.f));
+        if (pr_ != 1.f && std::fabs(f0) > 15.f) f *= pr_;   // (v520) pitch wheel / vibrato; an LFO keeps its rate
         const float inc = f / sr_;
         nd.out[0] = !nd.wv ? std::sin(kTwoPi * nd.phase) : nd.wv->read(nd.phase, std::fabs(inc));
         nd.phase += inc; nd.phase -= std::floor(nd.phase);
@@ -260,7 +262,7 @@ void Graph::processNode(Node& nd, double t) {
     case N_KS: {
         if (t < nd.start || !nd.ringN || nd.pos >= nd.len) { nd.out[0] = 0; break; }
         // playbackRate resampling of the generated string (rate 1 = sample by sample)
-        const float rate = std::max(0.01f, evalParam(nd, 0, t));
+        const float rate = std::max(0.01f, evalParam(nd, 0, t) * pr_);   // (v520) pitch wheel / vibrato
         nd.ksFrac += rate;
         while (nd.ksFrac >= 1.f) {
             nd.ksFrac -= 1.f; nd.ksPrev = nd.ksCur;

@@ -80,7 +80,7 @@
      then a note off for every note sent on and "all notes off" (CC 123) on each channel in use */
   function panic(soft){const sent=new Set();if(!soft&&midIds().some(id=>cfg(id).to==='out'))outs().forEach(o=>{try{o.clear&&o.clear()}catch(e){}});
     midIds().forEach(id=>{const c=cfg(id);if(c.to!=='out')return;const key=c.port+'|'+c.ch;
-      const now=performance.now();ON.forEach((at,k)=>{const [ch,n]=k.split(':').map(Number);if(ch===c.ch&&at>now-2)raw(id,[0x80|ch,n,0])});if(!sent.has(key)){sent.add(key);raw(id,[0xB0|c.ch,123,0])}});ON.clear()}
+      const now=performance.now();ON.forEach((at,k)=>{const [ch,n]=k.split(':').map(Number);if(ch===c.ch&&at>now-2)raw(id,[0x80|ch,n,0])});if(!sent.has(key)){sent.add(key);raw(id,[0xB0|c.ch,123,0]);raw(id,[0xE0|c.ch,0,64])}   /* (v520) and the pitch wheel back to the middle */});ON.clear()}
   if(window.MIDIX){const X=MIDIX,_s=X.start,_e=X.stop;X.start=function(t){const r=_s.apply(this,arguments);try{midIds().forEach(id=>setup(id,Math.max(0,(t||0)-.02)))}catch(e){globalThis.__el&&globalThis.__el(e)}return r};
     X.stop=function(){const r=_e.apply(this,arguments);try{panic()}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
   /* a stop while nothing else stops MIDIX (110 calls MIDIX.stop only while playing): the notes held by a key are let go by 140 */
@@ -157,5 +157,9 @@
   const css=document.createElement('style');css.textContent='#rs .rs-md{flex:1 1 100%!important;order:-1}#rs .rs-md-hide{display:none!important}#rs .rs-md .md-opts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#rs .rs-md .md-opts .eopt{height:30px;padding:0 12px;border:0;background:#1C1E20;box-shadow:inset 0 0 0 1px #2E3032;color:rgba(232,230,220,.75);font:500 10.5px var(--f-mono);cursor:pointer}#rs .rs-md .md-dials{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0}#rs .rs-md .edial{padding:10px 12px 12px;box-shadow:inset 1px 0 0 rgba(232,230,220,.08);cursor:ns-resize;touch-action:none}#rs .rs-md .edial small{font:500 9px var(--f-mono);opacity:.55;letter-spacing:.06em}#rs .rs-md .edial b{display:block;font:400 20px/1.2 var(--f-linje,\'BLONDA Linje\'),var(--f-mono);margin:6px 0 8px}#rs .rs-md .edial .bar{height:2px;background:rgba(232,230,220,.12)}#rs .rs-md .edial .bar i{display:block;height:100%;background:#ECEAE3}.md-sum{display:none!important}.md-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}.edial.md-off b span{opacity:.45}.edial sup{font:500 8px var(--f-mono,monospace);opacity:.5;margin-left:4px}';document.head.appendChild(css);
   /* a project with MIDI tracks: connect once so the first notes are not lost */
   setTimeout(()=>{try{if(midIds().some(id=>cfg(id).to==='out'))access()}catch(e){}},1200);
-  window.MIDSYN={is,voice,on,off,setup,panic,cfg,outs,access,raw,ccName,refresh,get acc(){return acc}};
+  /* (v520) the MIDI keyboard's wheels and knobs (256zzb): pitch bend and every CC straight on to the external synth on this
+     track's channel; to a PLUG module the CCs (module.cc) – the module SDK has no pitch bend yet */
+  function bend(i,v14){const id=TRACKS[i].id,c=cfg(id);if(c.to!=='out')return;const v=Math.max(0,Math.min(16383,Math.round(v14)+8192));raw(id,[0xE0|c.ch,v&127,v>>7])}
+  function thru(i,n,v){const id=TRACKS[i].id,c=cfg(id);if(c.to==='out')raw(id,[0xB0|c.ch,n&127,v&127]);else ccPlug(c,n,v)}
+  window.MIDSYN={is,voice,on,off,setup,panic,cfg,outs,access,raw,ccName,refresh,bend,thru,get acc(){return acc}};
 })();

@@ -88,6 +88,7 @@ public:
     const ModSet* mod = nullptr;   // S.mods[engine], or none
     double modT0 = 0;              // web MOD_T0: free LFOs and the steps follow the song position from play
     float testRnd = 9;             // tests only: a fixed per-note random value (-1..1); outside that range = random
+    float bendC = 0, vibC = 0;     // (v520) the pitch wheel (cents) and the mod wheel's vibrato depth (cents, 5.5 Hz) on every sounding note
     int vmM = 0; float vmGl = 0;   // (v452) the synth screen's voice row for this track: 0 poly, 1 mono, 2 legato; glide 0..1
     // intervals = chord voicing (semitones from note), len = note length in seconds (sequencer step length * steps)
     void trigger(float velocity, int note, float lenSec, const int* intervals, int nIntervals, int offset = 0, const Glide* glide = nullptr, bool live = false);
@@ -113,7 +114,7 @@ private:
     float liveQ(const Live& L) const;
 
     std::array<wg::Graph, kGraphs> g_; std::array<Live, kGraphs> live_{}; std::array<int, kGraphs> liveNote_{}; int lastGraph_ = -1; std::array<uint32_t, kGraphs> age_{}; uint32_t ages_ = 0;
-    float sr_ = 48000; double now_ = 0; bool bass_ = false; Noise rng_;
+    float sr_ = 48000; double now_ = 0; bool bass_ = false; Noise rng_; float prLast_ = 1.f;
     std::array<Pending, 16> pend_{}; int nPend_ = 0;
     // mono state, like acidLast / subLast / shLast / mgLast
     struct Last { bool has = false; double t = 0; float f = 0, gate = 0, key = 0; int graph = -1; int gnode = -1; uint32_t age = 0; float f0r = 1; double end = 0; };

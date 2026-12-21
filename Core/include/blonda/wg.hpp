@@ -95,6 +95,9 @@ public:
         Node& nd = nodes_[node]; nd.arpN = (uint8_t)std::min(n, 6); for (int i = 0; i < nd.arpN; ++i) nd.arp[i] = semis[i]; nd.arpBase = baseNote; nd.arpT0 = t0; nd.arpStep = step; nd.arpEnd = tEnd; }
     void setLiveQ(int node, float q) { nodes_[node].qLive = q; }
     void setLiveDetune(int node, float cents) { nodes_[node].p[2].setDefault(cents); }
+    // (v520) the track's pitch wheel and vibrato (mod wheel): every audio oscillator's frequency (and a string's rate) times
+    // this ratio this frame; an oscillator under 15 Hz is an LFO and keeps its rate
+    void pitchRatio(float r) { pr_ = r; }
     float outL(int node) const { return nodes_[node].out[0]; }
     void finalize(double endTime);   // sort nodes; the graph stays alive until endTime
     bool active() const { return active_; }
@@ -140,7 +143,7 @@ private:
 
     std::array<Node, kNodes> nodes_; int n_ = 0;
     std::array<int16_t, kNodes> order_{}; std::array<int16_t, 16> outs_{}; int nOut_ = 0;
-    float sr_ = 48000; double end_ = 0; bool active_ = false; WebParamN<6> master_{1.f};
+    float sr_ = 48000; double end_ = 0; bool active_ = false; WebParamN<6> master_{1.f}; float pr_ = 1.f;
     // pooled state memory
     std::array<HalfbandDecimator, 24> decPool_; int decUsed_ = 0;
     std::array<float, 8 * 256> latPool_{}; int latUsed_ = 0;

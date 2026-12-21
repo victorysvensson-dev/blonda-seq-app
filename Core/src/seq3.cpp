@@ -1583,6 +1583,11 @@ bool Seq3::motSet(const char* key, float v) {
     const char* s = key; char a[8], b[24], c[24]; part(s, a, sizeof a); part(s, b, sizeof b); const char* rest = s; part(s, c, sizeof c);
     auto track = [&](const char* id) { for (int i = 0; i < kTracks; ++i) if (!std::strcmp(id, kTrackIds[i])) return i; return -1; };
     auto setF = [&](float& f) { if (std::fabs(f - v) < 1e-6f) return false; f = v; return true; };
+    if (!std::strcmp(a, "pb") || !std::strcmp(a, "mw")) {   // (v520) the MIDI keyboard's pitch wheel (cents) / mod wheel (0..1) on a synth track (melK index)
+        const int k = std::atoi(b); if (k < 0 || k >= kMel) return false;
+        if (a[0] == 'p') { mel_[k].bendC = v; bris_[k].bendC = v; if (wav_[k]) wav_[k]->setBend(v / 100.f); }
+        else { const float vib = std::max(0.f, std::min(1.f, v)) * 45.f; mel_[k].vibC = vib; bris_[k].vibC = vib; if (wav_[k]) wav_[k]->setModWheel(std::max(0.f, std::min(1.f, v))); }   // Wave: its presets' own mod wheel
+        return false; }
     if (!std::strcmp(a, "w")) { const int k = std::atoi(b); if (k >= 0 && k < kMel && wav_[k]) wav_[k]->setUser(rest, v); return false; }   // (v448) the rest of the key whole: editor keys have dots ("p:o0.pos")   // (v445) BLONDA WAVE: w.<track>.<macro m0–m7 | cut res atk rel fx gain>
     if (!std::strcmp(a, "o")) {   // (v500) o.<engine>.<cut|res|drv|pan|amp>: the efter chain's knobs (the synth screen's filter after the engine), live under a sounding note
         static const char* en[13] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "msx", "grime", "strak"};

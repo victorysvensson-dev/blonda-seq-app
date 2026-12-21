@@ -173,6 +173,7 @@ float Bris::renderVoice(Voice& v) {
     float f = v.freq;
     if (v.glideLeft > 0) { float t = 1.f - (float)v.glideLeft / (float)v.glideLen; f = v.glideFrom * std::pow(v.freq / v.glideFrom, t); --v.glideLeft; }
     if (!v.gr.empty()) f *= v.gr.valueAt(v.t);
+    f *= pr_;   // (v520) pitch wheel / vibrato
     const float pitchC = (E.lfoAmt > 0.01f && dest == 0) ? lfo * a2 * 120.f : 0.f;
 
     // ---- oscillators
@@ -215,6 +216,7 @@ float Bris::renderVoice(Voice& v) {
 
 void Bris::process(float* L, float* R, int frames) {
     const BrisParams& E = params;
+    if (bendC != 0.f || vibC != 0.f) { pr_ = std::exp2((bendC + vibC * (float)std::sin(vibPh_)) * (1.f / 1200.f)); vibPh_ = std::fmod(vibPh_ + 6.283185307 * 5.5 * frames / sr, 6.283185307); } else pr_ = 1.f;   // (v520)
     if (mod) for (auto& c : chs) if (c.on) modChainKnobs(c, *mod);   // (v500) the efter chain of a sounding note follows its knobs
     // effect targets
     const float m = E.cho > 0.5f ? E.choMix : 0.f; const bool II = E.cho > 1.5f;

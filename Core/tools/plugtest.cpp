@@ -100,6 +100,31 @@ int main(int argc, char** argv) {
         std::printf("      a live key on keys: analog %.1f dB, midi %.1f dB\n", an, mi);
         expect(an > -40 && mi < -120, "midi synth: a live key on a MIDI synth track is silent in the engine (the same key on analog sounds)");
     }
+    {   // 1d. (v520) the MIDI keyboard's pitch wheel and mod wheel on a held note (analog = MelodicTrack graphs, bris)
+        std::ifstream f(argc > 2 ? argv[2] : "../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
+        Project p; std::string err; p.loadJSON(ss.str(), &err);
+        // the pitch ratio between two windows: the stretch k that best lines up their spectra (any timbre, no octave errors)
+        auto spec = [](const std::vector<float>& x, size_t a, size_t n) { std::vector<double> m(2001, 0);
+            for (int fq = 40; fq <= 2000; ++fq) { const double w = 6.283185307 * fq / 48000.0, c = 2 * std::cos(w); double s1 = 0, s2 = 0;
+                for (size_t i = 0; i < n; ++i) { const double h = .5 - .5 * std::cos(6.283185307 * i / (n - 1)); const double s0 = x[a + i] * h + c * s1 - s2; s2 = s1; s1 = s0; }
+                m[fq] = std::sqrt(std::max(0.0, s1 * s1 + s2 * s2 - c * s1 * s2)); } return m; };
+        auto ratio = [&](const std::vector<double>& A, const std::vector<double>& B) { double bk = 1, bc = -1;
+            for (double k = .85; k <= 1.30; k += .0005) { double c = 0, ea = 0, eb = 0; for (int fq = 60; fq <= 1500; ++fq) { const double g = fq * k; const int i0 = (int)g; if (i0 + 1 > 2000) break; const double bv = B[i0] + (B[i0 + 1] - B[i0]) * (g - i0); c += A[fq] * bv; ea += A[fq] * A[fq]; eb += bv * bv; }
+                const double r = c / std::sqrt(ea * eb + 1e-30); if (r > bc) { bc = r; bk = k; } } return bk; };
+        for (const char* eng : {"analog", "bris"}) {
+            Project q = p; q.inst[1] = eng; auto sp = std::make_unique<Seq3>(); Seq3& s = *sp; s.prepare(48000); s.load(q);
+            std::vector<float> L(48000 * 3), Rr(48000 * 3); const int kt = 7;
+            s.liveNote(kt, 57, .9f, true);
+            int pos = 0; auto run = [&](int n) { for (int i = 0; i < n; i += 512) { s.render(&L[pos], &Rr[pos], 512); pos += 512; } };
+            run(24064); const auto A = spec(L, 12000, 8192);
+            s.motSet("pb.1", 200.f); run(24064); const double b = ratio(A, spec(L, 24064 + 12000, 8192));
+            s.motSet("pb.1", 0.f); s.motSet("mw.1", 1.f); run(48128);
+            double lo = 9, hi = 0; for (int w = 0; w < 8; ++w) { const double k = ratio(A, spec(L, 48128 + 4000 + w * 5000, 2048)); lo = std::min(lo, k); hi = std::max(hi, k); }
+            std::printf("      %s: wheel +200 cents → x%.4f (want x1.1225), mod wheel vibrato x%.3f..x%.3f\n", eng, b, lo, hi);
+            expect(std::fabs(b - 1.12246) < .006, (std::string("pitch wheel: a held note on ") + eng + " bends up 2 semitones").c_str());
+            expect(hi / lo > 1.02 && hi / lo < 1.09 && lo > .95 && hi < 1.05, (std::string("mod wheel: vibrato on ") + eng + " (about ±45 cents)").c_str());
+        }
+    }
     {   // 2. effect on a track's sound
         Rig r; r.track[3] = [](int f, float& l, float& rr) { l = .4f * std::sin(f * .05f); rr = l; };
         r.run.load(1, kGainFx); R(r.run, 1, -1, 3, 1.f); std::string info; expect(r.waitInfo(1, &info), "fx: loads");

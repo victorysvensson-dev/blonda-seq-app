@@ -63,6 +63,7 @@ struct Synth {
     void allNotesOff();
     void setTempo(float bpm) { bpm_ = bpm > 20 ? bpm : 120; }
     void setModWheel(float v) { modWheel_ = v; }
+    void setBend(float semis) { bend_ = semis; }   // (v520) the pitch wheel, on every sounding voice
     // (v445) what the player changes on the card (written from the audio thread through Seq3::motSet, plain floats)
     struct User { float macro[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, cut = 0, res = 0, atk = 0, rel = 0, fx = 1, gain = 1;
                   int vm = 0; float glide = 0, tone = .5f; } user;   // macro -1 = the preset's value. (v451) vm / glide: SEQ.3's voice row (0 = the preset's own, 1 mono, 2 legato; glide 0 = the preset's); tone: the track's tone (.5 = as the preset)
@@ -121,7 +122,7 @@ struct Synth {
         float ph[3][16] = {}; double spos[3][16] = {}; signed char sdir[3][16] = {}; int sreg[3] = {-1, -1, -1}; double gStart[3][12] = {}; float gRate[3][12] = {}, gPl[3][12] = {}, gPr[3][12] = {}; int gAge[3][12] = {}, gLenS[3][12] = {}; double gNext = 0; float gDc[3][2] = {}; float subPh = 0, npos = 0; float nz = 0, nzb[3] = {}; EnvState env[4]; float lfoPh[10] = {}, lfoT = 0, lfoOut[10] = {};
         float rnd1 = 0, rnd2 = 0, alt = 0; float f1[2][4] = {}, f2[2][4] = {}; float lastSrc[64] = {};
     };
-    float sr_ = 48000, bpm_ = 120, modWheel_ = 0; uint32_t age_ = 0; uint32_t rng_ = 22222; float alt_ = 0;
+    float sr_ = 48000, bpm_ = 120, modWheel_ = 0, bend_ = 0; uint32_t age_ = 0; uint32_t rng_ = 22222; float alt_ = 0;
     std::vector<std::shared_ptr<const Table>> tables_;
     struct FxMod { int src = 0, aux = 0, slot = -1, param = -100; float amount = 0, range = 1, base = 0; bool bipolar = false, auxInv = false, logHz = false; Curve curve; };
     std::vector<FxMod> fxMods_; float trim_ = 1; int newest_ = -1;

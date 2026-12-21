@@ -43,6 +43,7 @@ public:
     float bpm = 120.0f;         // for synced LFO and delay
     float trackTone = 0.5f;     // the track's "tone" parameter (scales cutoff like the web version)
     float trackTune = 0.0f;     // semitones
+    float bendC = 0, vibC = 0;  // (v520) pitch wheel (cents) and mod wheel vibrato depth (cents, 5.5 Hz) on every sounding voice
 
     float trackDecay = 0.25f;
     // the page's "efter" chain (web 187 modChain on every voice, before Bris's chorus / delay): set by the host per block
@@ -64,6 +65,7 @@ public:
     // Adds into L/R.
     void process(float* L, float* R, int frames);
     int activeVoices() const;
+    float pr_ = 1.f; double vibPh_ = 0;   // (v520) this block's pitch ratio (wheel + vibrato)
 
 private:
     enum Stage : uint8_t { Off, Attack, Decay, Release };

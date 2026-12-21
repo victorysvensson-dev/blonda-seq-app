@@ -12,7 +12,8 @@
     if(st===0xFA||st===0xFB){if(cfg.follow){if(!playing)play();extRun=true;tickN=0}return}if(st===0xFC){extRun=false;if(cfg.follow&&playing)play();return}
     if((st&0xF0)===0x90||(st&0xF0)===0x80){if((st&15)===9&&window.orbMidi&&orbMidi(d[1],.25+.75*d[2]/127,(st&0xF0)===0x90&&d[2]>0)){liveDot();return}}   /* (v339) channel 10: the drum map (piece 233b) */
     if(window.KEYSX&&KEYSX.midi(st,d))return;const ty=st&0xF0;if(ty===0x90&&d[2]>0){window.__kb&&__kb.midiNote(d[1],.25+.75*d[2]/127,true);liveDot()}else if(ty===0x80||(ty===0x90&&d[2]===0)){window.__kb&&__kb.midiNote(d[1],0,false)}
-    else if(ty===0xB0){liveDot();if(window.MLX&&MLX.cc(st&15,d[1],d[2]))return;if(d[1]===64)window.__kb&&__kb.sustain(d[2]>=64)}}
+    else if(ty===0xB0){liveDot();if(window.MLX&&MLX.cc(st&15,d[1],d[2]))return;if(window.WHEELS&&WHEELS.cc(d[1],d[2]))return;if(d[1]===64)window.__kb&&__kb.sustain(d[2]>=64)}
+    else if(ty===0xE0){liveDot();window.WHEELS&&WHEELS.bend(((d[2]<<7)|d[1])-8192)}}   /* (v520) the pitch wheel and the mod wheel (CC 1) play the keys' synth track (256zzb); a MIDI-learned CC goes to its knob first */
   let ld=0;function liveDot(){const b=$('#midiBtn');if(!b)return;b.classList.add('live');clearTimeout(ld);ld=setTimeout(()=>b.classList.remove('live'),400)}
   function status(){const b=$('#midiBtn');if(b)b.classList.toggle('sync',!!(acc&&(cfg.follow||cfg.clockOut)));const kbm=$('#kbMidi');if(kbm)kbm.classList.toggle('on',!!acc)}
   const X={get notesOut(){return !!(out&&cfg.notesOut)},

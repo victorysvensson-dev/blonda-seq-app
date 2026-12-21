@@ -285,6 +285,6 @@
     if(C.on&&C.mode==='split'&&n<60){const el=document.createElement('div');el.dataset.k=n<48?'m':'M';el.dataset.n=n<48?n:n-12;press(id,el,v);return}
     const el=document.createElement('div');el.dataset.k='n';el.dataset.n=n;press(id,el,v)}
   function sustain(onv){if(onv!==hold)$('#kbHold').click()}
-  window.__kb={arp:AR,arpNotes,touching:()=>pEl.size>0,open:()=>setOpen(true),close:()=>setOpen(false),press,release,voices:vc,layout,isOpen:()=>open,midiNote,sustain,BANKS,nameOf,diatonic,fromSym,voice,cur:()=>cur,allOff};
+  window.__kb={arp:AR,arpNotes,touching:()=>pEl.size>0,open:()=>setOpen(true),close:()=>setOpen(false),press,release,voices:vc,layout,isOpen:()=>open,midiNote,sustain,BANKS,nameOf,diatonic,fromSym,voice,cur:()=>cur,allOff,track:()=>kTrack()};   /* (v520) track: the synth track the keys play (the MIDI wheels follow it, 256zzb) */
   $('#kbMidi').onclick=()=>window.MIDIX&&MIDIX.panel();
 })();

@@ -432,7 +432,7 @@ void Synth::renderVoice(Voice& v, float* outL, float* outR, float* xL, float* xR
         std::memcpy(v.lastSrc, src, sizeof v.lastSrc);   // (v445) the effects follow the newest voice's sources
         // modulation sums per destination
         float oVol[5] = {}, oPan[5] = {}, oFine[5] = {}, oCoarse[5] = {}, oOct[5] = {}, oSemi[5] = {}, oDet[5] = {}, oWid[5] = {}, oBl[5] = {}, wPos[3] = {}, wW[3] = {}, wW2[3] = {}, fF[2] = {}, fR[2] = {}, fD[2] = {}, fWet[2] = {},
-              eA[4] = {}, eD[4] = {}, eS[4] = {}, eR[4] = {}, gVol = 0, gAmp = 0, gTune = 0;
+              eA[4] = {}, eD[4] = {}, eS[4] = {}, eR[4] = {}, gVol = 0, gAmp = 0, gTune = bend_;   // (v520) the pitch wheel
         for (const Mod& M : mods) {
             float s = src[std::min(63, M.src)]; if (!M.curve.empty()) s = M.curve.value(std::min(1.f, std::max(0.f, s))); if (M.bipolar) s = s * 2 - 1;
             if (M.aux > 0) { float a = src[std::min(63, M.aux)]; if (M.auxInv) a = 1 - a; s *= a; }
