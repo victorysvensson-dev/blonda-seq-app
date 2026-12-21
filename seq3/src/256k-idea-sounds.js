@@ -14,13 +14,13 @@
   const FAMILY={techhouse:'club',house:'club',techno:'club',afro:'club',disco:'club',garage:'club',electro:'club',brk:'club',
     vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
   const PAL={
-    club:{klo:['glas','dx-mallet','plock','klocka','dx-klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
+    club:{klo:['glas','dx-mallet','plock','klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
       big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25,strak:['Dark ensemble','Solina','Ensemble'],strakP:.3},
     vibe:{klo:['rhodes','dx-mallet','vibrafon','kalimba','marimba','gitarr','flygel','mallet','glas'],ack:['rhodes','dx-piano','flygel','gitarr','juno','keys','mjuk','korn'],sub:['808','sinus','fingerbas','kort'],luft:['mjuk','moln','korn','kör'],
       big:{bris:['Glaspluck']},bigP:.12,strak:['Ensemble','Dark ensemble','Chamber','Solina'],strakP:.35},
-    synth:{klo:['glas','plock','klocka','dx-klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
+    synth:{klo:['glas','plock','klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
       big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4,strak:['Solina','Glass strings','Ensemble'],strakP:.35},
-    any:{klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
+    any:{klo:['dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
       big:null,bigP:.3,strak:['Ensemble','Solina','Dark ensemble','Glass strings'],strakP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';window.__ideaPal=PAL;   /* (v483) the palettes, for the deep search (256zr) */
   const CHANGE={ack:.6,sub:.5,luft:.55};
@@ -52,7 +52,7 @@
         const opts=F[l].filter(s=>s!==sn&&!recent[l].includes(s)&&(l!=='ack'||s!==L.klo.snd));if(!opts.length)return;const s=pk(opts);c.snd=s;remember(l,s)});
       /* the chords and the top line never on the same sound, and a doubling never doubles with the same sound */
       if(P.lay.klo&&P.lay.ack&&L.klo&&L.ack&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=famOf().klo.filter(s=>s!==L.ack.snd&&!recent.klo.includes(s));if(o.length)L.klo.snd=pk(o)}
-      ['klo','ack'].forEach(l=>{const c=L[l];if(c&&c.st&&c.st.snd===c.snd){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(s=>s!==c.snd);c.st.snd=pk(o)}});
+      ['klo','ack'].forEach(l=>{const c=L[l];if(c&&c.st&&c.st.snd===c.snd){const o=['korn','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(s=>s!==c.snd);c.st.snd=pk(o)}});
       for(const l in L)if(L[l])L[l].tw=Math.floor(R()*1e6);
       engRefresh()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   ['idea','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);try{vary(stx())}catch(e){globalThis.__el&&globalThis.__el(e)}return m}});

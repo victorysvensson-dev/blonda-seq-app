@@ -277,7 +277,7 @@ function stxDiceAll(P){const R=Math.random,ri=n=>Math.floor(R()*n),pick=a=>a[ri(
   P.vc=R()<.5?'vid':'tät';P.subLo=pick([28,30,31,33,35,36]);
   /* sounds */
   const L=P.ls;L.ack.snd=wp({'dx-piano':5,rhodes:4,flygel:3,gitarr:2,juno:2,keys:1,plock:1,mjuk:1,stack:1,vibrafon:1,moln:1,korn:1});
-  L.klo.snd=wp({'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
+  L.klo.snd=wp({'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
   for(const l in L){L[l].tw=ri(1e6);L[l].len=rng(.3,.72);L[l].ton=rng(.42,.72);L[l].lv=l==='klo'?rng(.62,.82):rng(.66,.82)}
   L.ack.oct=+wp({'-1':1,'0':6,'1':1});L.klo.oct=+wp({'0':3,'1':1});L.luft.oct=+wp({'0':3,'-1':1});L.sub.oct=0;
   /* which layers; never fewer than two */

@@ -8,9 +8,9 @@ const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällsk
 /* the styles before 'berghain' are the original ones, built from Komorebi "Reconnecting" (Hanz x Sem0r) */
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
 const SC7={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
-const REAL={keys:['dx-piano','rhodes','flygel'],juno:['dx-piano','rhodes','korn'],stack:['dx-piano','rhodes','flygel','gitarr'],mjuk:['rhodes','dx-piano'],mallet:['dx-mallet','marimba','vibrafon','kalimba'],plock:['gitarr','kalimba','dx-mallet'],glas:['dx-klocka','kalimba','vibrafon'],klocka:['dx-klocka','vibrafon'],'röst':['dx-klocka','vibrafon'],sinus:['fingerbas','dx-bas'],kort:['fingerbas','dx-bas'],moog:['fingerbas','dx-bas'],moln:['korn'],'kör':['korn']};
+const REAL={keys:['dx-piano','rhodes','flygel'],juno:['dx-piano','rhodes','korn'],stack:['dx-piano','rhodes','flygel','gitarr'],mjuk:['rhodes','dx-piano'],mallet:['dx-mallet','marimba','vibrafon','kalimba'],plock:['gitarr','kalimba','dx-mallet'],glas:['kalimba','vibrafon'],klocka:['vibrafon'],'röst':['vibrafon'],sinus:['fingerbas','dx-bas'],kort:['fingerbas','dx-bas'],moog:['fingerbas','dx-bas'],moln:['korn'],'kör':['korn']};
 /* (v475) no swap into the vowel voice ("röst": a → o, like a miaow) or onto a plain sine for the top line */
-const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['kör','moln','korn'],['glas','klocka','dx-klocka']];
+const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['kör','moln','korn'],['glas','klocka']];
 const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
@@ -63,7 +63,7 @@ function stySounds(P,R0,fresh){const L=P.ls;
     else if(REAL[sn]&&sRnd()<(styCore(R0)?(l==='sub'?.15:l==='luft'?.15:.25):(l==='sub'?.3:l==='luft'?.3:.45))){L[l].snd=sPk(REAL[sn]);if(l==='ack'&&(L[l].oct||0)<-0)L[l].oct=0}
     else if(sRnd()<(styCore(R0)?.15:(l==='sub'?.2:.3))){const g=FAM.filter(g=>g.includes(sn));if(g.length){const o=sPk(g).filter(x=>x!==sn&&(l!=='sub'||['sinus','kort','808','moog'].includes(x)));if(o.length)L[l].snd=sPk(o)}}});
   /* the chords and the top line never on the same instrument */
-  if(P.lay.ack&&P.lay.klo&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=['dx-klocka','dx-mallet','marimba','vibrafon','kalimba','gitarr'].filter(x=>x!==L.ack.snd);L.klo.snd=sPk(o)}
+  if(P.lay.ack&&P.lay.klo&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=['dx-mallet','marimba','vibrafon','kalimba','gitarr'].filter(x=>x!==L.ack.snd);L.klo.snd=sPk(o)}
   for(const l in L)L[l].tw=sRi(1e6);
   engRefresh()}
 /* the knobs and levels: close to the style, a little different every time */
@@ -101,8 +101,8 @@ function smpIdea(P,own){const Q=P.smp;if(!Array.isArray(Q))return;const R=Math.r
 /* calmer ideas (v212): one gentle fx at most, no sample slots (voice chops) unless you turn them on, a top line that leaves room */
 function calm(P,R0){const core=styCore(R0),own=R0?(R0.smp||[]).map(q=>!!(q&&q.on)):[];delete P._kmx;delete P._ksrc;for(const l in P.ls||{})if(P.ls[l]){delete P.ls[l]._mx;delete P.ls[l]._src}/* stacks (v212): now and then a second instrument doubles the top line, or puts a shimmer over the chords */
   if(P.ls&&P.lay){const R=Math.random,pk=x=>x[Math.floor(R()*x.length)];if(P.ls.klo)delete P.ls.klo.st;if(P.ls.ack)delete P.ls.ack.st;
-    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk(window.__ideaFam&&['club','vibe'].includes(__ideaFam())?[0,0,-1]:[0,1,1,-1]),   /* (v475) no doubling an octave up in club / vibe: too thin and shrill on top */lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
-    if(P.lay.ack&&P.ls.ack&&R()<(core?.15:.3)){const o=['korn','vibrafon','dx-klocka'].filter(x=>x!==P.ls.ack.snd);P.ls.ack.st={snd:pk(o),oct:1,lv:+(.22+R()*.15).toFixed(2),pan:0,tw:Math.floor(R()*1e6)}}}
+    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk(window.__ideaFam&&['club','vibe'].includes(__ideaFam())?[0,0,-1]:[0,1,1,-1]),   /* (v475) no doubling an octave up in club / vibe: too thin and shrill on top */lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
+    if(P.lay.ack&&P.ls.ack&&R()<(core?.15:.3)){const o=['korn','vibrafon'].filter(x=>x!==P.ls.ack.snd);P.ls.ack.st={snd:pk(o),oct:1,lv:+(.22+R()*.15).toFixed(2),pan:0,tw:Math.floor(R()*1e6)}}}
 if(P.k){if(Math.random()<(core?.45:.3)){P.k.atm=+(.2+Math.random()*.25).toFixed(2);P.atmK=Math.random()<.8?'vinyl':'rum'}else P.k.atm=0}
   const fw={allt:2,levande:3,'fråga-svar':2,gles:2,andning:1};if(!(R0&&Math.random()<(core?.6:.4))){let tt=0;for(const k in fw)tt+=fw[k];let x=Math.random()*tt;for(const k in fw){x-=fw[k];if(x<=0){P.form=k;break}}}
   if(P.lay&&!P.lay.luft&&P.ls&&P.ls.luft&&Math.random()<.4){P.lay.luft=1;if(!String(P.ls.luft.snd).startsWith('e:'))P.ls.luft.snd=sPk(['mjuk','moln']);P.ls.luft.lv=.42;P.ls.luft.oct=0}

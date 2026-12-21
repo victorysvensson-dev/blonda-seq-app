@@ -21,7 +21,8 @@ const INS={
   'dx-mallet':{nm:'dx-mallet',kind:'poly',rel:.06,pk:.36},
   korn:{nm:'korn',kind:'poly',rel:.9,pk:.34},
   'dx-bas':{nm:'dx-bas',kind:'sub',rel:.05,pk:.82}};
-const INS_POLY=['rhodes','flygel','gitarr','marimba','vibrafon','kalimba','dx-piano','dx-klocka','dx-mallet','korn'],INS_SUB=['fingerbas','dx-bas'];
+/* (v530) 'dx-klocka' (dx bell) is no longer offered or picked (Victory: "den kommer rätt ofta och den är fruktansvärt jobbig"); it stays in INS so a project that has it still plays */
+const INS_POLY=['rhodes','flygel','gitarr','marimba','vibrafon','kalimba','dx-piano','dx-mallet','korn'],INS_SUB=['fingerbas','dx-bas'];
 /* seeded numbers 0..1 for a timbre */
 function insR(seed,i){let h=(Math.imul((seed|0)+1,2654435761)^Math.imul(i+7,40503))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return (h>>>0)/4294967296}
 function insTw(name,seed){const r=i=>insR(seed,i);switch(name){

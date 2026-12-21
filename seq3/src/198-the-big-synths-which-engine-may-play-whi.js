@@ -32,7 +32,7 @@ function engLoad(e,name){try{if(!name)return;
   if(!S.rsPre)S.rsPre={};S.rsPre[e]=name}catch(err){globalThis.__el&&globalThis.__el(err)}}
 /* pick sounds for the Starter's layers: the big synths with a preset now and then (p = how often), the Starter's own otherwise */
 function bigSounds(P,sty,p){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)],L=P.ls,st=STY[sty]||{},used=new Set(),got=[];
-  const own={ack:{'dx-piano':5,rhodes:4,flygel:3,gitarr:2,vibrafon:1,juno:2,keys:1,stack:1,korn:1},klo:{'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1},sub:{fingerbas:3,'dx-bas':2,sinus:3,kort:2,'808':2,moog:2},luft:{korn:4,mjuk:2,moln:2,'kör':1}};
+  const own={ack:{'dx-piano':5,rhodes:4,flygel:3,gitarr:2,vibrafon:1,juno:2,keys:1,stack:1,korn:1},klo:{'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1},sub:{fingerbas:3,'dx-bas':2,sinus:3,kort:2,'808':2,moog:2},luft:{korn:4,mjuk:2,moln:2,'kör':1}};
   const wp=o=>{let t=0;for(const k in o)t+=o[k];let x=R()*t;for(const k in o){x-=o[k];if(x<=0)return k}return Object.keys(o)[0]};
   const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* the big ones are picked more often; the style's own favourites count double */

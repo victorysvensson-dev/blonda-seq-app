@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v529</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v530</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -8053,7 +8053,8 @@ const INS={
   'dx-mallet':{nm:'dx-mallet',kind:'poly',rel:.06,pk:.36},
   korn:{nm:'korn',kind:'poly',rel:.9,pk:.34},
   'dx-bas':{nm:'dx-bas',kind:'sub',rel:.05,pk:.82}};
-const INS_POLY=['rhodes','flygel','gitarr','marimba','vibrafon','kalimba','dx-piano','dx-klocka','dx-mallet','korn'],INS_SUB=['fingerbas','dx-bas'];
+/* (v530) 'dx-klocka' (dx bell) is no longer offered or picked (Victory: "den kommer rätt ofta och den är fruktansvärt jobbig"); it stays in INS so a project that has it still plays */
+const INS_POLY=['rhodes','flygel','gitarr','marimba','vibrafon','kalimba','dx-piano','dx-mallet','korn'],INS_SUB=['fingerbas','dx-bas'];
 /* seeded numbers 0..1 for a timbre */
 function insR(seed,i){let h=(Math.imul((seed|0)+1,2654435761)^Math.imul(i+7,40503))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return (h>>>0)/4294967296}
 function insTw(name,seed){const r=i=>insR(seed,i);switch(name){
@@ -8542,7 +8543,7 @@ function stxDiceAll(P){const R=Math.random,ri=n=>Math.floor(R()*n),pick=a=>a[ri(
   P.vc=R()<.5?'vid':'tät';P.subLo=pick([28,30,31,33,35,36]);
   /* sounds */
   const L=P.ls;L.ack.snd=wp({'dx-piano':5,rhodes:4,flygel:3,gitarr:2,juno:2,keys:1,plock:1,mjuk:1,stack:1,vibrafon:1,moln:1,korn:1});
-  L.klo.snd=wp({'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
+  L.klo.snd=wp({'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1});L.sub.snd=wp({sinus:3,kort:2,'808':2,moog:2,fingerbas:3,'dx-bas':2});L.luft.snd=wp({korn:4,mjuk:2,moln:2,'kör':1});L.luft.snd=wp({mjuk:3,moln:3,'kör':2,juno:1});
   for(const l in L){L[l].tw=ri(1e6);L[l].len=rng(.3,.72);L[l].ton=rng(.42,.72);L[l].lv=l==='klo'?rng(.62,.82):rng(.66,.82)}
   L.ack.oct=+wp({'-1':1,'0':6,'1':1});L.klo.oct=+wp({'0':3,'1':1});L.luft.oct=+wp({'0':3,'-1':1});L.sub.oct=0;
   /* which layers; never fewer than two */
@@ -12268,7 +12269,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v529</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v530</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12350,7 +12351,7 @@ function engLoad(e,name){try{if(!name)return;
   if(!S.rsPre)S.rsPre={};S.rsPre[e]=name}catch(err){globalThis.__el&&globalThis.__el(err)}}
 /* pick sounds for the Starter's layers: the big synths with a preset now and then (p = how often), the Starter's own otherwise */
 function bigSounds(P,sty,p){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)],L=P.ls,st=STY[sty]||{},used=new Set(),got=[];
-  const own={ack:{'dx-piano':5,rhodes:4,flygel:3,gitarr:2,vibrafon:1,juno:2,keys:1,stack:1,korn:1},klo:{'dx-klocka':3,'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1},sub:{fingerbas:3,'dx-bas':2,sinus:3,kort:2,'808':2,moog:2},luft:{korn:4,mjuk:2,moln:2,'kör':1}};
+  const own={ack:{'dx-piano':5,rhodes:4,flygel:3,gitarr:2,vibrafon:1,juno:2,keys:1,stack:1,korn:1},klo:{'dx-mallet':2,marimba:2,kalimba:2,vibrafon:2,gitarr:1,rhodes:1,glas:1},sub:{fingerbas:3,'dx-bas':2,sinus:3,kort:2,'808':2,moog:2},luft:{korn:4,mjuk:2,moln:2,'kör':1}};
   const wp=o=>{let t=0;for(const k in o)t+=o[k];let x=R()*t;for(const k in o){x-=o[k];if(x<=0)return k}return Object.keys(o)[0]};
   const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
   /* the big ones are picked more often; the style's own favourites count double */
@@ -12456,9 +12457,9 @@ const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällsk
 /* the styles before 'berghain' are the original ones, built from Komorebi "Reconnecting" (Hanz x Sem0r) */
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
 const SC7={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
-const REAL={keys:['dx-piano','rhodes','flygel'],juno:['dx-piano','rhodes','korn'],stack:['dx-piano','rhodes','flygel','gitarr'],mjuk:['rhodes','dx-piano'],mallet:['dx-mallet','marimba','vibrafon','kalimba'],plock:['gitarr','kalimba','dx-mallet'],glas:['dx-klocka','kalimba','vibrafon'],klocka:['dx-klocka','vibrafon'],'röst':['dx-klocka','vibrafon'],sinus:['fingerbas','dx-bas'],kort:['fingerbas','dx-bas'],moog:['fingerbas','dx-bas'],moln:['korn'],'kör':['korn']};
+const REAL={keys:['dx-piano','rhodes','flygel'],juno:['dx-piano','rhodes','korn'],stack:['dx-piano','rhodes','flygel','gitarr'],mjuk:['rhodes','dx-piano'],mallet:['dx-mallet','marimba','vibrafon','kalimba'],plock:['gitarr','kalimba','dx-mallet'],glas:['kalimba','vibrafon'],klocka:['vibrafon'],'röst':['vibrafon'],sinus:['fingerbas','dx-bas'],kort:['fingerbas','dx-bas'],moog:['fingerbas','dx-bas'],moln:['korn'],'kör':['korn']};
 /* (v475) no swap into the vowel voice ("röst": a → o, like a miaow) or onto a plain sine for the top line */
-const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['kör','moln','korn'],['glas','klocka','dx-klocka']];
+const FAM=[['juno','keys','stack','mjuk'],['plock','mallet','glas','klocka'],['moln','kör','mjuk'],['sinus','kort','808','moog'],['kör','moln','korn'],['glas','klocka']];
 const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
@@ -12511,7 +12512,7 @@ function stySounds(P,R0,fresh){const L=P.ls;
     else if(REAL[sn]&&sRnd()<(styCore(R0)?(l==='sub'?.15:l==='luft'?.15:.25):(l==='sub'?.3:l==='luft'?.3:.45))){L[l].snd=sPk(REAL[sn]);if(l==='ack'&&(L[l].oct||0)<-0)L[l].oct=0}
     else if(sRnd()<(styCore(R0)?.15:(l==='sub'?.2:.3))){const g=FAM.filter(g=>g.includes(sn));if(g.length){const o=sPk(g).filter(x=>x!==sn&&(l!=='sub'||['sinus','kort','808','moog'].includes(x)));if(o.length)L[l].snd=sPk(o)}}});
   /* the chords and the top line never on the same instrument */
-  if(P.lay.ack&&P.lay.klo&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=['dx-klocka','dx-mallet','marimba','vibrafon','kalimba','gitarr'].filter(x=>x!==L.ack.snd);L.klo.snd=sPk(o)}
+  if(P.lay.ack&&P.lay.klo&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=['dx-mallet','marimba','vibrafon','kalimba','gitarr'].filter(x=>x!==L.ack.snd);L.klo.snd=sPk(o)}
   for(const l in L)L[l].tw=sRi(1e6);
   engRefresh()}
 /* the knobs and levels: close to the style, a little different every time */
@@ -12549,8 +12550,8 @@ function smpIdea(P,own){const Q=P.smp;if(!Array.isArray(Q))return;const R=Math.r
 /* calmer ideas (v212): one gentle fx at most, no sample slots (voice chops) unless you turn them on, a top line that leaves room */
 function calm(P,R0){const core=styCore(R0),own=R0?(R0.smp||[]).map(q=>!!(q&&q.on)):[];delete P._kmx;delete P._ksrc;for(const l in P.ls||{})if(P.ls[l]){delete P.ls[l]._mx;delete P.ls[l]._src}/* stacks (v212): now and then a second instrument doubles the top line, or puts a shimmer over the chords */
   if(P.ls&&P.lay){const R=Math.random,pk=x=>x[Math.floor(R()*x.length)];if(P.ls.klo)delete P.ls.klo.st;if(P.ls.ack)delete P.ls.ack.st;
-    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk(window.__ideaFam&&['club','vibe'].includes(__ideaFam())?[0,0,-1]:[0,1,1,-1]),   /* (v475) no doubling an octave up in club / vibe: too thin and shrill on top */lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
-    if(P.lay.ack&&P.ls.ack&&R()<(core?.15:.3)){const o=['korn','vibrafon','dx-klocka'].filter(x=>x!==P.ls.ack.snd);P.ls.ack.st={snd:pk(o),oct:1,lv:+(.22+R()*.15).toFixed(2),pan:0,tw:Math.floor(R()*1e6)}}}
+    if(P.lay.klo&&P.ls.klo&&R()<(core?.25:.5)){const o=['korn','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(x=>x!==P.ls.klo.snd);P.ls.klo.st={snd:pk(o),oct:pk(window.__ideaFam&&['club','vibe'].includes(__ideaFam())?[0,0,-1]:[0,1,1,-1]),   /* (v475) no doubling an octave up in club / vibe: too thin and shrill on top */lv:+(.3+R()*.2).toFixed(2),pan:pk([-.3,.3]),tw:Math.floor(R()*1e6)}}
+    if(P.lay.ack&&P.ls.ack&&R()<(core?.15:.3)){const o=['korn','vibrafon'].filter(x=>x!==P.ls.ack.snd);P.ls.ack.st={snd:pk(o),oct:1,lv:+(.22+R()*.15).toFixed(2),pan:0,tw:Math.floor(R()*1e6)}}}
 if(P.k){if(Math.random()<(core?.45:.3)){P.k.atm=+(.2+Math.random()*.25).toFixed(2);P.atmK=Math.random()<.8?'vinyl':'rum'}else P.k.atm=0}
   const fw={allt:2,levande:3,'fråga-svar':2,gles:2,andning:1};if(!(R0&&Math.random()<(core?.6:.4))){let tt=0;for(const k in fw)tt+=fw[k];let x=Math.random()*tt;for(const k in fw){x-=fw[k];if(x<=0){P.form=k;break}}}
   if(P.lay&&!P.lay.luft&&P.ls&&P.ls.luft&&Math.random()<.4){P.lay.luft=1;if(!String(P.ls.luft.snd).startsWith('e:'))P.ls.luft.snd=sPk(['mjuk','moln']);P.ls.luft.lv=.42;P.ls.luft.oct=0}
@@ -18438,13 +18439,13 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
   const FAMILY={techhouse:'club',house:'club',techno:'club',afro:'club',disco:'club',garage:'club',electro:'club',brk:'club',
     vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
   const PAL={
-    club:{klo:['glas','dx-mallet','plock','klocka','dx-klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
+    club:{klo:['glas','dx-mallet','plock','klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
       big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25,strak:['Dark ensemble','Solina','Ensemble'],strakP:.3},
     vibe:{klo:['rhodes','dx-mallet','vibrafon','kalimba','marimba','gitarr','flygel','mallet','glas'],ack:['rhodes','dx-piano','flygel','gitarr','juno','keys','mjuk','korn'],sub:['808','sinus','fingerbas','kort'],luft:['mjuk','moln','korn','kör'],
       big:{bris:['Glaspluck']},bigP:.12,strak:['Ensemble','Dark ensemble','Chamber','Solina'],strakP:.35},
-    synth:{klo:['glas','plock','klocka','dx-klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
+    synth:{klo:['glas','plock','klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
       big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4,strak:['Solina','Glass strings','Ensemble'],strakP:.35},
-    any:{klo:['dx-klocka','dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
+    any:{klo:['dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
       big:null,bigP:.3,strak:['Ensemble','Solina','Dark ensemble','Glass strings'],strakP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';window.__ideaPal=PAL;   /* (v483) the palettes, for the deep search (256zr) */
   const CHANGE={ack:.6,sub:.5,luft:.55};
@@ -18476,7 +18477,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
         const opts=F[l].filter(s=>s!==sn&&!recent[l].includes(s)&&(l!=='ack'||s!==L.klo.snd));if(!opts.length)return;const s=pk(opts);c.snd=s;remember(l,s)});
       /* the chords and the top line never on the same sound, and a doubling never doubles with the same sound */
       if(P.lay.klo&&P.lay.ack&&L.klo&&L.ack&&L.klo.snd===L.ack.snd&&!String(L.klo.snd).startsWith('e:')){const o=famOf().klo.filter(s=>s!==L.ack.snd&&!recent.klo.includes(s));if(o.length)L.klo.snd=pk(o)}
-      ['klo','ack'].forEach(l=>{const c=L[l];if(c&&c.st&&c.st.snd===c.snd){const o=['korn','dx-klocka','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(s=>s!==c.snd);c.st.snd=pk(o)}});
+      ['klo','ack'].forEach(l=>{const c=L[l];if(c&&c.st&&c.st.snd===c.snd){const o=['korn','vibrafon','kalimba','marimba','dx-mallet','rhodes'].filter(s=>s!==c.snd);c.st.snd=pk(o)}});
       for(const l in L)if(L[l])L[l].tw=Math.floor(R()*1e6);
       engRefresh()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   ['idea','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);try{vary(stx())}catch(e){globalThis.__el&&globalThis.__el(e)}return m}});
