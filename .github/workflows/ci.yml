@@ -21,7 +21,7 @@ jobs:
         run: cd Core/build && ./songrender ../../App/Resources/default_project.json 8 song.f32
   ios:
     runs-on: macos-15
-    timeout-minutes: 50
+    timeout-minutes: 65
     permissions:
       contents: write
     steps:
@@ -48,7 +48,7 @@ jobs:
           while IFS= read -r l; do echo "::warning::$l"; done < warns.txt
           exit $rc
       - name: Run in the simulator and take screenshots
-        timeout-minutes: 28
+        timeout-minutes: 42   # (v520) the screenshot run took 26-27 min on a good day; a slower runner went past 28
         run: |
           cd App
           T() { perl -e 'alarm shift; exec @ARGV' "$@"; }   # macOS has no `timeout`
