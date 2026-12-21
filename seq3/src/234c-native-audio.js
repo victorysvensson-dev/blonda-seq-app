@@ -15,10 +15,10 @@
   function loopNat(L,k){LPS.want[k]=null;try{if(!L||!L.sid||typeof loopBuf!=='function')return null;const sm=SMP.get(L.sid);if(!sm||!sm.buf)return null;
     const lb=loopBuf(L,sm);if(!lb)return null;const [buf,rate]=lb;if(buf===sm.buf)return {_rate:rate};
     const key=L.sid+'|'+S.bpm+'|'+(L.tr||0)+'|'+K.st.sr;LPS.want[k]={key,buf};return LPS.sent[k]===key?{_rate:rate,_sb:'lpst:'+k,_sbk:key}:null}catch(e){globalThis.__el&&globalThis.__el(e);return null}}
-  const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});delete o.plug;   /* (v505) the PLUG slots are the page's own */
+  const json=()=>{try{window.__syn&&__syn.all()}catch(e){globalThis.__el&&globalThis.__el(e)}/* (v526) every channel's own synth (256zze) */const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});delete o.plug;   /* (v505) the PLUG slots are the page's own */
     try{if(window.__nfx&&__nfx.any())o.roll=__nfx.all()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v491) note tools (256zt): the engine gets the notes as they play, its own code is unchanged */
     if(Array.isArray(S.loops))o.loops=S.loops.map((L,k)=>{const x=loopNat(L,k);return x?Object.assign({},L,x):L});
-    try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const mm={},add=(e,M)=>{if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})};Object.keys(S.mods||{}).forEach(e=>add(e,S.mods[e]));/* (v526) and every channel's own */if(S.mt&&typeof S.mt==='object')for(const id in S.mt){const T=S.mt[id];if(T&&typeof T==='object')for(const e in T)add(e,T[e])}o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
     if(S.enkT)o.enkT=S.enkT;
@@ -36,14 +36,14 @@
     /* recorded knob moves play in the C++ engine itself; the page still turns its knobs (so they are seen), but those turns
        are not sent back: the project goes over with each moved knob's value from before it started moving (until stop) */
     const mk=Object.keys(K.motBase||{});if(!mk.length)return JSON.stringify(o);
-    const J=JSON.parse(JSON.stringify(o));mk.forEach(key=>{try{const q=key.split('.'),v=K.motBase[key],root={e:'eng',s:'synth',p:'params',f:'tfx',m:'master',x:'stx'}[q[0]];if(!root||!J[root])return;
+    const J=JSON.parse(JSON.stringify(o));mk.forEach(key=>{try{const q=key.split('.'),v=K.motBase[key];/* (v526) an engine knob's base goes to the channel(s) that play it */if(q[0]==='e'&&J.et){const [eg,tk]=String(q[1]).split('@');const ids=tk?[tk]:Object.keys(J.inst||{}).filter(id=>J.inst[id]===eg);ids.forEach(id=>{if(J.et[id]&&J.et[id][eg])J.et[id][eg][q[2]]=v})}const root={e:'eng',s:'synth',p:'params',f:'tfx',m:'master',x:'stx'}[q[0]];if(!root||!J[root])return;
       let x=J[root];const path=q[0]==='m'?[q[1]]:q.slice(1);for(let i=0;i<path.length-1;i++){if(x[path[i]]==null)return;x=x[path[i]]}x[path[path.length-1]]=v}catch(e){globalThis.__el&&globalThis.__el(e)}});
     return JSON.stringify(J)};
   /* the Starter's sample slots for the sampler tracks: each slot's slices (or kit sounds) and the buffers they play */
   /* Sample+ (msx): each synth track's multisampled instrument – its regions (sent as samples msx:<id>:<i>), loop and envelope */
   function msxInst(id){try{return window.TEX&&TEX.instruments&&S.ms?TEX.instruments.get(S.ms[id]):null}catch(e){return null}}
   function msxMeta(){const out={};TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions||!I.regions.length)return;
-      const E=(typeof engE==='function'?engE('msx'):(S.eng&&S.eng.msx))||{},kn=(k,d)=>E[k]??d,f=v=>.001+v*v*2,g=v=>.02+v*v*4;
+      const E=(typeof engE==='function'?engE('msx',t.id):(S.eng&&S.eng.msx))||{},kn=(k,d)=>E[k]??d,f=v=>.001+v*v*2,g=v=>.02+v*v*4;
       out[t.id]={id:I.meta.id,loop:I.meta.loop?1:0,ch:Math.max(...I.regions.map(r=>r.buf?r.buf.numberOfChannels:1)),att:f(kn('att',.03)),dec:g(kn('dec',.5)),sus:kn('sus',1),rel:g(kn('rel',.25)),ka:kn('att',.03),kd:kn('dec',.5),ks:kn('sus',1),kr:kn('rel',.25),
         rg:I.regions.map((r,i)=>({lo:r.lo,hi:r.hi,root:r.root,loopS:r.loopS||0,loopE:r.loopE||0,sr:r.sr||(r.buf&&r.buf.sampleRate)||48000,buf:'msx:'+I.meta.id+':'+i}))}});return out}
   function msxBufs(){const out=[];TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions)return;I.regions.forEach((r,i)=>{if(r.buf)out.push({id:'msx:'+I.meta.id+':'+i,buf:r.buf})})});return out}

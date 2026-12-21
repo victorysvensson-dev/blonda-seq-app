@@ -11,10 +11,10 @@ const motIsX=k=>k.startsWith('x.');
 function motLane(key,create,pat){const M=motStore(),grp=motIsX(key)?'x':'p'+(pat??S.pat);if(!M[grp]){if(!create)return null;M[grp]={}}
   let L=M[grp][key];if(!L&&create)L=M[grp][key]=new Array(motIsX(key)?256:64).fill(null);return L||null}
 function motGet(key){const q=key.split('.'),[a,b,c]=q;try{
-  if(a==='e')return engE(b)[c];if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
+  if(a==='e'){const [eb,et]=String(b).split('@');return engE(eb,et)[c]}if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
   if(a==='f')return tfxOf(b)[c];if(a==='m')return S.master[b];if(a==='x'){let o=stx();for(const k of q.slice(1))o=o==null?null:o[k];return typeof o==='number'?o:null}}catch(e){globalThis.__el&&globalThis.__el(e)}return null}
 function motWrite(key,v){const q=key.split('.'),[a,b,c]=q,tIx=id=>TRACKS.findIndex(t=>t.id===id);try{
-  if(a==='e'){engE(b)[c]=v;if(b==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
+  if(a==='e'){/* (v526) a recorded engine knob moves it on every channel that plays that engine (or the one it names) */const [eb,et]=String(b).split('@'),ids=et?[et]:TRACKS.filter(t=>t.mel&&S.inst[t.id]===eb).map(t=>t.id);if(ids.length)ids.forEach(id=>{engE(eb,id)[c]=v});else engE(eb)[c]=v;if(eb==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
   else if(a==='s'){if(S.synth&&S.synth[b])S.synth[b][c]=v}
   else if(a==='p'){if(!S.params[b])return;S.params[b][c]=v;applyTrack(tIx(b))}
   else if(a==='f'){tfxOf(b)[c]=v;applyTfx(tIx(b))}

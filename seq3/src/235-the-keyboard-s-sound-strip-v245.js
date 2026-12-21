@@ -18,18 +18,18 @@
   /* per engine: [param key, show(v), knob mapping, seconds for the drawing] – null = the engine has no such stage */
   const ENV={
     analog:{o:id=>S.synth[id],A:['a',TS,sq(1),v=>v],D:['d',TS,sq(2),v=>v],S:['s',P,nrm],R:['r',TS,sq(3),v=>v]},
-    bris:{o:()=>engE('bris'),A:['aA',v=>TS(brT(v,6)),nrm,v=>brT(v,6)],D:['aD',v=>TS(brT(v,10)),nrm,v=>brT(v,10)],S:['aS',P,nrm],R:['aR',v=>TS(brT(v,10)),nrm,v=>brT(v,10)]},
-    sh101:{o:()=>engE('sh101'),A:['A',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['D',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['S',P,nrm],R:['R',v=>TS(shT(v,10)),nrm,v=>shT(v,10)]},
-    mini:{o:()=>engE('mini'),A:['aA',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['aD',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['aS',P,nrm],R:null},
-    super:{o:()=>engE('super'),A:['attack',v=>TS(.01+v*1.5),nrm,v=>.01+v*1.5],D:null,S:null,R:['release',v=>TS(.1+v*3),nrm,v=>.1+v*3]},
-    strak:{o:()=>engE('strak'),A:['attack',v=>TS(.04+v*v*2.5),nrm,v=>.04+v*v*2.5],D:null,S:null,R:['release',v=>TS(.15+v*v*5),nrm,v=>.15+v*v*5]},
-    fm:{o:()=>engE('fm'),A:null,D:['decay',v=>TS(.2+v*2.5),nrm,v=>.2+v*2.5],S:null,R:['rel',v=>TS(.05+v*1.5),nrm,v=>.05+v*1.5]},
-    pluck:{o:()=>engE('pluck'),A:null,D:['len',v=>TS(.4+v*2.6),nrm,v=>.4+v*2.6],S:null,R:null},
-    acid:{o:()=>engE('acid'),A:null,D:['dec',v=>TS(.06+v*.9),nrm,v=>.06+v*.9,'filter decay (the 303 decay shapes the filter, the volume stays)'],S:null,R:null,held:1},
-    sub:{o:()=>engE('sub'),A:null,D:['decay',v=>TS(.1+v*2.5),nrm,v=>.1+v*2.5],S:null,R:null},
-    grime:{o:()=>engE('grime'),A:null,D:['dec',v=>TS(.02+v*.5),nrm,v=>.02+v*.5,'filter decay (shapes the filter sweep, the volume stays)'],S:null,R:null,held:1},
-    chip:{o:()=>engE('chip'),A:null,D:['dec',v=>TS(.05+v*1.4),nrm,v=>.05+v*1.4],S:null,R:null},
-    msx:{o:()=>engE('msx'),A:['att',v=>TS(.001+v*v*2),nrm,v=>.001+v*v*2],D:['dec',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4],S:['sus',P,nrm],R:['rel',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4]}};
+    bris:{o:id=>engE('bris',id),A:['aA',v=>TS(brT(v,6)),nrm,v=>brT(v,6)],D:['aD',v=>TS(brT(v,10)),nrm,v=>brT(v,10)],S:['aS',P,nrm],R:['aR',v=>TS(brT(v,10)),nrm,v=>brT(v,10)]},
+    sh101:{o:id=>engE('sh101',id),A:['A',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['D',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['S',P,nrm],R:['R',v=>TS(shT(v,10)),nrm,v=>shT(v,10)]},
+    mini:{o:id=>engE('mini',id),A:['aA',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['aD',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['aS',P,nrm],R:null},
+    super:{o:id=>engE('super',id),A:['attack',v=>TS(.01+v*1.5),nrm,v=>.01+v*1.5],D:null,S:null,R:['release',v=>TS(.1+v*3),nrm,v=>.1+v*3]},
+    strak:{o:id=>engE('strak',id),A:['attack',v=>TS(.04+v*v*2.5),nrm,v=>.04+v*v*2.5],D:null,S:null,R:['release',v=>TS(.15+v*v*5),nrm,v=>.15+v*v*5]},
+    fm:{o:id=>engE('fm',id),A:null,D:['decay',v=>TS(.2+v*2.5),nrm,v=>.2+v*2.5],S:null,R:['rel',v=>TS(.05+v*1.5),nrm,v=>.05+v*1.5]},
+    pluck:{o:id=>engE('pluck',id),A:null,D:['len',v=>TS(.4+v*2.6),nrm,v=>.4+v*2.6],S:null,R:null},
+    acid:{o:id=>engE('acid',id),A:null,D:['dec',v=>TS(.06+v*.9),nrm,v=>.06+v*.9,'filter decay (the 303 decay shapes the filter, the volume stays)'],S:null,R:null,held:1},
+    sub:{o:id=>engE('sub',id),A:null,D:['decay',v=>TS(.1+v*2.5),nrm,v=>.1+v*2.5],S:null,R:null},
+    grime:{o:id=>engE('grime',id),A:null,D:['dec',v=>TS(.02+v*.5),nrm,v=>.02+v*.5,'filter decay (shapes the filter sweep, the volume stays)'],S:null,R:null,held:1},
+    chip:{o:id=>engE('chip',id),A:null,D:['dec',v=>TS(.05+v*1.4),nrm,v=>.05+v*1.4],S:null,R:null},
+    msx:{o:id=>engE('msx',id),A:['att',v=>TS(.001+v*v*2),nrm,v=>.001+v*v*2],D:['dec',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4],S:['sus',P,nrm],R:['rel',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4]}};
   /* ---- which track, which sound ---- */
   const kTrk=()=>{const b=kb.querySelector('#kbTrk button.on');const i=b?+b.dataset.i:S.sel;return TRACKS[i]&&TRACKS[i].mel?i:TRACKS.findIndex(t=>t.mel)};
   const msOf=id=>{const m=S.ms&&S.ms[id];return m&&window.TEX&&TEX.instruments.get(m)};

@@ -19,7 +19,7 @@ function brFxApply(fx,now){const E=engE('bris'),t=ctx.currentTime,m=E.cho?E.choM
   fx.dry.gain.setTargetAtTime(1-m*.35,t,.02);[fx.cA,fx.cB].forEach((c,i)=>{c.g.gain.setTargetAtTime(m*.75,t,.02);c.l.frequency.setTargetAtTime((II?.83:.51)*(i?1.07:1),t,.05);c.lg.gain.setTargetAtTime(II?.0028:.0018,t,.05);
     c.d.delayTime.setTargetAtTime(II?.0052:.0042,t,.05)});
   const bd=60/S.bpm*(BR_DLY[E.dlyT]||BR_DLY[2])[0];fx.dl.delayTime.setTargetAtTime(Math.min(2.9,bd),t,.04);fx.dFb.gain.setTargetAtTime(E.dlyFb*.85,t,.03);fx.dOut.gain.setTargetAtTime(E.dly*.7,t,.03)}
-function brisApplyAll(){if(!ctx)return;A.ch.forEach(ch=>{const o=ch.inp||ch.g,fx=brFx.get(o);if(fx)brFxApply(fx)})}
+function brisApplyAll(){if(!ctx)return;A.ch.forEach((ch,i)=>{const o=ch.inp||ch.g,fx=brFx.get(o);if(!fx)return;const t=TRACKS[i],SY=window.__syn,own=SY&&t&&t.mel;if(own)SY.pushV(t.id);try{brFxApply(fx)}finally{if(own)SY.popV()}})}   /* (v526) each channel's own Bris (256zze) */
 function brSteal(id,t){let pool=brPool.get(id);if(!pool){pool=[];brPool.set(id,pool)}const now=ctx.currentTime;for(let k=pool.length-1;k>=0;k--)if(pool[k].end<now)pool.splice(k,1);
   const E=engE('bris'),lim=E.vmode===1?1:6;while(pool.length>=lim){const o=pool.shift();try{o.g.gain.cancelAndHoldAtTime(t);o.g.gain.setTargetAtTime(0,t,.008)}catch(e){globalThis.__el&&globalThis.__el(e)}}return pool}
 function brChan(id,out){const i=TRACKS.findIndex(x=>x.id===id),ch=A.ch&&A.ch[i],ci=ch&&(ch.inp||ch.g);if(!ci||out===ci||ci.context!==out.context)return {fx:brFxFor(out),to:null};

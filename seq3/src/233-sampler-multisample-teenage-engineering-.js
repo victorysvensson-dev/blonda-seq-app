@@ -301,7 +301,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const env=o.env&&typeof o.env==='object'?{att:+o.env.att||0,dec:o.env.dec==null?MSX_DEF.dec:+o.env.dec,sus:o.env.sus==null?1:+o.env.sus,rel:o.env.rel==null?MSX_DEF.rel:+o.env.rel}:null;
     const rec={id:old?old.meta.id:'ms'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),bid:o.id||null,name:String(o.name||'multisample').slice(0,60),dev:String(o.dev||'BLONDA SAMPLER').slice(0,40),
       t:old?old.meta.t:Date.now(),sr:+o.sr||regions[0].sr,att:.002,rel:env?ENVT.rel(env.rel):.25,loop:!!o.loop,regions,env,mods:old?old.meta.mods||null:null};
-    await dbDo('readwrite',st=>st.put(rec));await load(rec);if(S.ms)for(const k in S.ms)if(S.ms[k]===rec.id&&env&&S.inst[k]==='msx')Object.assign(engE('msx'),env);
+    await dbDo('readwrite',st=>st.put(rec));await load(rec);if(S.ms)for(const k in S.ms)if(S.ms[k]===rec.id&&env&&S.inst[k]==='msx')Object.assign(engE('msx',k),env);
     tab=cfg.tab='ins';cfg.insSel=rec.id;saveCfg();try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}paint();return rec}catch(e){console.warn(e);return null}}
   async function rename(id,name){const I=INS.get(id);if(!I)return;I.meta.name=name;await dbDo('readwrite',st=>st.put(I.meta));paint()}
   /* the voice: same call as the synth engines (sequencer, piano and MIDI in all play through it) */
@@ -323,13 +323,13 @@ function findLoop(L,R,sr,a0,b0,root,opt){
      it (S.ms[track]); the instrument is the engine's "preset". The envelope knobs belong to the engine, and each instrument
      remembers the envelope it was last played with. */
   const list=()=>[...INS.values()].sort((a,b)=>(a.meta.t||0)-(b.meta.t||0));/* oldest first: program numbers stay put */
-  function play(id,t,v,p,out,n,len,vc){const I=INS.get(S.ms&&S.ms[id]);if(!I||n==null)return;const env=envOf(engE('msx'));
+  function play(id,t,v,p,out,n,len,vc){const I=INS.get(S.ms&&S.ms[id]);if(!I||n==null)return;const env=envOf(engE('msx',id));
     const offs=Array.isArray(vc)&&vc.length?vc:[0];for(const o of offs)try{voice(I,t,v/(offs.length>1?Math.sqrt(offs.length):1),p,out,n+o,len,env)}catch(e){console.warn(e)}}
   /* each Sample+ sound keeps its envelope and its modulation (LFOs, mod envelope, steps, links) */
   function keepEnv(id){const I=INS.get(id);if(!I)return;const E=engE('msx');I.meta.env={att:E.att,dec:E.dec,sus:E.sus,rel:E.rel};
     try{const M=S.mods&&S.mods.msx;I.meta.mods=M?JSON.parse(JSON.stringify(M)):null}catch(e){globalThis.__el&&globalThis.__el(e)}saveMeta(id)}
   function use(trk,id){if(!trk)return;S.ms=S.ms||{};const prev=S.ms[trk];if(prev&&prev!==id)keepEnv(prev);
-    if(id){S.ms[trk]=id;S.inst[trk]='msx';const I=INS.get(id);if(I&&I.meta.env)Object.assign(engE('msx'),I.meta.env);
+    if(id){S.ms[trk]=id;S.inst[trk]='msx';const I=INS.get(id);if(I&&I.meta.env)Object.assign(engE('msx',trk),I.meta.env);
       if(I&&prev!==id){if(!S.mods||typeof S.mods!=='object')S.mods={};S.mods.msx=I.meta.mods?JSON.parse(JSON.stringify(I.meta.mods)):null;try{modOf('msx')}catch(e){globalThis.__el&&globalThis.__el(e)}}}
     else{delete S.ms[trk];if(S.inst[trk]==='msx')S.inst[trk]=(typeof DEF_INST!=='undefined'&&DEF_INST[trk])||'analog'}
     try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}paint()}

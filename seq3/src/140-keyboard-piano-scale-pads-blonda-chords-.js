@@ -54,19 +54,19 @@
   function on(n,v,dt){initAudio();ctx.resume();if(n<24||n>96)return;const ex=vc.get(n);if(ex){ex.c++;return}const t=ctx.currentTime+.004+(dt||0);
     /* (v347) STX_LIVE: Simple and the sampler hold the note as long as the key and release it on let go (SIMPLE.release in off) */
     window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,60/* (v502) a held key sounds as long as it is held (up to a minute); it used to be 24 steps, so the note stopped by itself after about three seconds */)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t);(window.__liveHeld=window.__liveHeld||{})[o.i]=(window.__liveHeld[o.i]||0)+1}
-  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const id=TRACKS[i].id,e=S.inst[id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));
+  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const id=TRACKS[i].id,e=S.inst[id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris',id).aR,10));
     /* (v383) a key let go takes the engine's own release knob (before, a fixed .12 s: the release knobs did nothing on the keyboard or
        MIDI). The fade here is rel/3; the engines release with r/4 (analog, fm, super) or aR/3 (SH-101, Minimoog). */
     try{const p=S.params[id]||{};
       if(e==='analog'){const sy=S.synth&&S.synth[id];if(sy&&sy.r!=null)return Math.min(4,Math.max(.02,sy.r*.75))}
-      if(e==='fm'){const E=engE('fm');return Math.min(4,(.05+E.rel*1.5)*.75)}
-      if(e==='super'){const E=engE('super');return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
-      if(e==='strak'){const E=engE('strak');return Math.min(6,(.15+E.release*E.release*5)*.86)}   /* (v479) its release is rel/3.5 */
-      if(e==='sh101'){const E=engE('sh101');return Math.min(6,Math.max(.012,shT(E.R,10)))}
+      if(e==='fm'){const E=engE('fm',id);return Math.min(4,(.05+E.rel*1.5)*.75)}
+      if(e==='super'){const E=engE('super',id);return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
+      if(e==='strak'){const E=engE('strak',id);return Math.min(6,(.15+E.release*E.release*5)*.86)}   /* (v479) its release is rel/3.5 */
+      if(e==='sh101'){const E=engE('sh101',id);return Math.min(6,Math.max(.012,shT(E.R,10)))}
       /* (v504) the new release knobs (the envelopes release with R / 4, the fade here is rel / 3) */
-      if(e==='sub')return adsrT(engE('sub').rel??.35)*.75;if(e==='chip')return Math.max(.03,adsrT(engE('chip').rel??.05)*.75);if(e==='pluck')return adsrT(engE('pluck').rel??1)*.75;
-      if(e==='acid')return adsrT(engE('acid').aR??.07)*.75;if(e==='grime')return adsrT(engE('grime').aR??.14)*.75;
-      if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
+      if(e==='sub')return adsrT(engE('sub',id).rel??.35)*.75;if(e==='chip')return Math.max(.03,adsrT(engE('chip',id).rel??.05)*.75);if(e==='pluck')return adsrT(engE('pluck',id).rel??1)*.75;
+      if(e==='acid')return adsrT(engE('acid',id).aR??.07)*.75;if(e==='grime')return adsrT(engE('grime',id).aR??.14)*.75;
+      if(e==='mini'){const E=engE('mini',id);return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
     return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
   function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);{const H=window.__liveHeld||{};H[o.i]=Math.max(0,(H[o.i]||0)-1)}   /* (v514) 256zx: which track is played live */
     mark(n,false);if(o.mid!=null&&window.MIDSYN)MIDSYN.off(o.i,o.mid,Math.max(ctx.currentTime,o.t));if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}

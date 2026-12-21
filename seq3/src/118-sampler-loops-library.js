@@ -122,11 +122,11 @@ buildLoops();
 /* presets */
 const PRK=KEY+'-presets';let PRESETS=[];try{PRESETS=JSON.parse(localStorage.getItem(PRK)||'[]')}catch(e){globalThis.__el&&globalThis.__el(e)}
 function savePresetsLocal(){try{localStorage.setItem(PRK,JSON.stringify(PRESETS))}catch(e){globalThis.__el&&globalThis.__el(e)}}
-function makePreset(i){const t=TRACKS[i],id=t.id;if(t.mel){const e=S.inst[id]||'analog';return {id:uidS(),name:t.name+' · '+ENG[e].name,kind:'mel',from:id,inst:e,eng:JSON.parse(JSON.stringify(S.eng[e]||{})),params:JSON.parse(JSON.stringify(S.params[id])),synth:JSON.parse(JSON.stringify((S.synth||{})[id]||null)),t:Date.now()}}
+function makePreset(i){const t=TRACKS[i],id=t.id;if(t.mel){const e=S.inst[id]||'analog';return {id:uidS(),name:t.name+' · '+ENG[e].name,kind:'mel',from:id,inst:e,eng:JSON.parse(JSON.stringify(engE(e,id)||{})),params:JSON.parse(JSON.stringify(S.params[id])),synth:JSON.parse(JSON.stringify((S.synth||{})[id]||null)),t:Date.now()}}
   const dm=S.dk[id]||'',sm=dm.startsWith('smp:')&&SMP.get(dm.slice(4)),mn=sm?sm.name:(((DKM[id==='ohat'?'hat':id]||[]).find(x=>x[0]===dm)||[0,'blonda'])[1]);
   return {id:uidS(),name:t.name+' · '+mn,kind:'drum',from:id,dk:dm,params:JSON.parse(JSON.stringify(S.params[id])),t:Date.now()}}
 function applyPreset(pr,i){const t=TRACKS[i],id=t.id;pushHist();
-  if(pr.kind==='mel'){if(!t.mel){toast('Synth-preset passar bara bass/keys/lead/pad');return}S.inst[id]=pr.inst;if(pr.eng)S.eng[pr.inst]=Object.assign({},S.eng[pr.inst],pr.eng);S.params[id]=Object.assign({},S.params[id],pr.params);if(pr.synth&&S.synth)S.synth[id]=pr.synth;refreshSound()}
+  if(pr.kind==='mel'){if(!t.mel){toast('Synth-preset passar bara bass/keys/lead/pad');return}S.inst[id]=pr.inst;if(pr.eng&&typeof engE==='function'&&pr.inst!=='analog')Object.assign(engE(pr.inst,id),pr.eng);S.params[id]=Object.assign({},S.params[id],pr.params);if(pr.synth&&S.synth)S.synth[id]=pr.synth;refreshSound()}
   else{if(t.mel){toast('Trum-preset passar bara trumspår');return}if(pr.dk)S.dk[id]=pr.dk;else delete S.dk[id];S.params[id]=Object.assign({},S.params[id],pr.params);applyTrack(i);warmSamples()}
   save();renderSnd();renderDial();buildTrackKnobs();audition(i);toast(pr.name+' → '+t.name)}
 

@@ -12,7 +12,7 @@
   const tIx=id=>TRACKS.findIndex(t=>t.id===id);
   function write(m,v01){let v=m.curve==='sq'?v01*v01:v01;v=m.min+v*(m.max-m.min);if(m.int)v=Math.round(v);else if(m.step)v=Math.round(v/m.step)*m.step;
     const [a,b,c]=m.key.split('.');
-    if(a==='e'){engE(b)[c]=v;if(b==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
+    if(a==='e'){const [eb,et]=String(b).split('@');engE(eb,et)[c]=v;if(eb==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
     else if(a==='s'){if(S.synth&&S.synth[b])S.synth[b][c]=v}
     else if(a==='p'){if(!S.params[b])return;if(c==='pan'&&Math.abs(v)<.03)v=0;S.params[b][c]=v;applyTrack(tIx(b))}
     else if(a==='f'){if(c==='filt'&&Math.abs(v)<.03)v=0;tfxOf(b)[c]=v;applyTfx(tIx(b))}
@@ -42,7 +42,7 @@
   ['pointerdown','pointerup','click','mousedown','touchstart'].forEach(t=>window.addEventListener(t,grab,{capture:true,passive:false}));
   document.addEventListener('keydown',e=>{if(on&&e.key==='Escape')toggle(false)});
   /* (v352) for the keyboard's slide (140): read a target's value, and catch the next learnable control tapped */
-  function read(key){const [a,b,c]=String(key).split('.');try{if(a==='e')return engE(b)[c];if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
+  function read(key){const [a,b,c]=String(key).split('.');try{if(a==='e'){const [eb,et]=String(b).split('@');return engE(eb,et)[c]}if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
     if(a==='f')return tfxOf(b)[c];if(a==='m')return S.master[b];if(a==='d'){const D=S.dunk;return b==='fat'?D.fat:D.p[+b][c]}}catch(e){globalThis.__el&&globalThis.__el(e)}return null}
   let pickCb=null;const pickGrab=e=>{if(!pickCb)return;const el=e.target.closest&&e.target.closest('.mlk');if(!el)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
     if(e.type!=='pointerdown')return;const r=resolve(el,e),f=pickCb;pickCb=null;document.body.classList.remove('mlpick');if(r)f(r)};

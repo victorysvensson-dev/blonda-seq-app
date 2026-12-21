@@ -118,14 +118,15 @@ const VOICE={
 /* live filter: voices register their filters so cutoff/resonance moves (mouse or MIDI CC) also bend notes that are already sounding.
    detune (cents) rides on top of the scheduled envelope, so the envelope shape is kept. */
 const LIVEV=[];
-function liveReg(o){if(!ctx)return;try{if(typeof MODN!=='undefined'&&MODN&&MODN.live)o.mn={e:MODN.e,M:MODN.M,n:MODN.n,host:MODN.live.host,key:MODN.live.key,cp:MODN.live.cp};o.c0=o.cc();o.q0=o.qs.map(q=>q[1]());o.lc=0;o.lq=o.q0.slice();if(!isFinite(o.end))o.end=ctx.currentTime+6;o.end=Math.min(o.end,ctx.currentTime+40);LIVEV.push(o);if(LIVEV.length>160)LIVEV.splice(0,LIVEV.length-160)}catch(e){globalThis.__el&&globalThis.__el(e)}}
-function liveTick(){if(!ctx||!LIVEV.length)return;const now=ctx.currentTime;
+function liveReg(o){if(!ctx)return;try{try{o.trk=window.__syn?__syn.track():null}catch(_){}/* (v526) the channel the note belongs to (256zze) */if(typeof MODN!=='undefined'&&MODN&&MODN.live)o.mn={e:MODN.e,M:MODN.M,n:MODN.n,host:MODN.live.host,key:MODN.live.key,cp:MODN.live.cp};o.c0=o.cc();o.q0=o.qs.map(q=>q[1]());o.lc=0;o.lq=o.q0.slice();if(!isFinite(o.end))o.end=ctx.currentTime+6;o.end=Math.min(o.end,ctx.currentTime+40);LIVEV.push(o);if(LIVEV.length>160)LIVEV.splice(0,LIVEV.length-160)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+function liveTick(){if(!ctx||!LIVEV.length)return;const now=ctx.currentTime,SY=window.__syn;let cur=null;try{
   for(let i=LIVEV.length-1;i>=0;i--){const o=LIVEV[i];if(now>o.end){LIVEV.splice(i,1);continue}
+    if(SY&&o.trk!==cur){if(cur)SY.popV();cur=o.trk||null;if(cur)SY.pushV(cur)}   /* (v526) read the note's own channel's knobs */
     /* (v398) modulation on the engine's cutoff / resonance: the note's own copy of the knobs follows the knob + the rows now */
     if(o.mn){const L=o.mn,base=L.host[L.key];if(base&&base!==L.cp)for(const k of ['cut','res','emph','bright']){let s=0,any=0;for(const r of L.M.rows)if(r.dst===k&&r.amt){s+=r.amt*modSrc(L.M,r.src,now+.03,L.n);any=1}
       if(any&&typeof base[k]==='number'){const mx=modMax(L.e,k);L.cp[k]=Math.max(0,Math.min(mx,base[k]+s*mx))}}}
     const d=o.cc()-o.c0;if(isFinite(d)&&Math.abs(d-o.lc)>1.5){o.lc=d;o.fs.forEach(f=>{try{f.detune.setTargetAtTime(clamp(d,-9600,9600),now,.012)}catch(e){globalThis.__el&&globalThis.__el(e)}})}
-    o.qs.forEach((q,k)=>{const v=q[1]();if(isFinite(v)&&Math.abs(v-o.lq[k])>.01){o.lq[k]=v;try{q[0].Q.setTargetAtTime(v,now,.015)}catch(e){globalThis.__el&&globalThis.__el(e)}}})}}
+    o.qs.forEach((q,k)=>{const v=q[1]();if(isFinite(v)&&Math.abs(v-o.lq[k])>.01){o.lq[k]=v;try{q[0].Q.setTargetAtTime(v,now,.015)}catch(e){globalThis.__el&&globalThis.__el(e)}}})}}finally{if(SY&&cur)SY.popV()}}
 setInterval(liveTick,25);window.__live=LIVEV;
 function synthVoice(t,v,p,out,note,len,sy,chord,sub){
   const gate=Math.max(.06,len*(.6+p.decay*3.4)),a=sy.a,d=sy.d,s=sy.s,r=sy.r;

@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v525</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v526</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -3848,14 +3848,15 @@ const VOICE={
 /* live filter: voices register their filters so cutoff/resonance moves (mouse or MIDI CC) also bend notes that are already sounding.
    detune (cents) rides on top of the scheduled envelope, so the envelope shape is kept. */
 const LIVEV=[];
-function liveReg(o){if(!ctx)return;try{if(typeof MODN!=='undefined'&&MODN&&MODN.live)o.mn={e:MODN.e,M:MODN.M,n:MODN.n,host:MODN.live.host,key:MODN.live.key,cp:MODN.live.cp};o.c0=o.cc();o.q0=o.qs.map(q=>q[1]());o.lc=0;o.lq=o.q0.slice();if(!isFinite(o.end))o.end=ctx.currentTime+6;o.end=Math.min(o.end,ctx.currentTime+40);LIVEV.push(o);if(LIVEV.length>160)LIVEV.splice(0,LIVEV.length-160)}catch(e){globalThis.__el&&globalThis.__el(e)}}
-function liveTick(){if(!ctx||!LIVEV.length)return;const now=ctx.currentTime;
+function liveReg(o){if(!ctx)return;try{try{o.trk=window.__syn?__syn.track():null}catch(_){}/* (v526) the channel the note belongs to (256zze) */if(typeof MODN!=='undefined'&&MODN&&MODN.live)o.mn={e:MODN.e,M:MODN.M,n:MODN.n,host:MODN.live.host,key:MODN.live.key,cp:MODN.live.cp};o.c0=o.cc();o.q0=o.qs.map(q=>q[1]());o.lc=0;o.lq=o.q0.slice();if(!isFinite(o.end))o.end=ctx.currentTime+6;o.end=Math.min(o.end,ctx.currentTime+40);LIVEV.push(o);if(LIVEV.length>160)LIVEV.splice(0,LIVEV.length-160)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+function liveTick(){if(!ctx||!LIVEV.length)return;const now=ctx.currentTime,SY=window.__syn;let cur=null;try{
   for(let i=LIVEV.length-1;i>=0;i--){const o=LIVEV[i];if(now>o.end){LIVEV.splice(i,1);continue}
+    if(SY&&o.trk!==cur){if(cur)SY.popV();cur=o.trk||null;if(cur)SY.pushV(cur)}   /* (v526) read the note's own channel's knobs */
     /* (v398) modulation on the engine's cutoff / resonance: the note's own copy of the knobs follows the knob + the rows now */
     if(o.mn){const L=o.mn,base=L.host[L.key];if(base&&base!==L.cp)for(const k of ['cut','res','emph','bright']){let s=0,any=0;for(const r of L.M.rows)if(r.dst===k&&r.amt){s+=r.amt*modSrc(L.M,r.src,now+.03,L.n);any=1}
       if(any&&typeof base[k]==='number'){const mx=modMax(L.e,k);L.cp[k]=Math.max(0,Math.min(mx,base[k]+s*mx))}}}
     const d=o.cc()-o.c0;if(isFinite(d)&&Math.abs(d-o.lc)>1.5){o.lc=d;o.fs.forEach(f=>{try{f.detune.setTargetAtTime(clamp(d,-9600,9600),now,.012)}catch(e){globalThis.__el&&globalThis.__el(e)}})}
-    o.qs.forEach((q,k)=>{const v=q[1]();if(isFinite(v)&&Math.abs(v-o.lq[k])>.01){o.lq[k]=v;try{q[0].Q.setTargetAtTime(v,now,.015)}catch(e){globalThis.__el&&globalThis.__el(e)}}})}}
+    o.qs.forEach((q,k)=>{const v=q[1]();if(isFinite(v)&&Math.abs(v-o.lq[k])>.01){o.lq[k]=v;try{q[0].Q.setTargetAtTime(v,now,.015)}catch(e){globalThis.__el&&globalThis.__el(e)}}})}}finally{if(SY&&cur)SY.popV()}}
 setInterval(liveTick,25);window.__live=LIVEV;
 function synthVoice(t,v,p,out,note,len,sy,chord,sub){
   const gate=Math.max(.06,len*(.6+p.decay*3.4)),a=sy.a,d=sy.d,s=sy.s,r=sy.r;
@@ -4185,7 +4186,7 @@ function brFxApply(fx,now){const E=engE('bris'),t=ctx.currentTime,m=E.cho?E.choM
   fx.dry.gain.setTargetAtTime(1-m*.35,t,.02);[fx.cA,fx.cB].forEach((c,i)=>{c.g.gain.setTargetAtTime(m*.75,t,.02);c.l.frequency.setTargetAtTime((II?.83:.51)*(i?1.07:1),t,.05);c.lg.gain.setTargetAtTime(II?.0028:.0018,t,.05);
     c.d.delayTime.setTargetAtTime(II?.0052:.0042,t,.05)});
   const bd=60/S.bpm*(BR_DLY[E.dlyT]||BR_DLY[2])[0];fx.dl.delayTime.setTargetAtTime(Math.min(2.9,bd),t,.04);fx.dFb.gain.setTargetAtTime(E.dlyFb*.85,t,.03);fx.dOut.gain.setTargetAtTime(E.dly*.7,t,.03)}
-function brisApplyAll(){if(!ctx)return;A.ch.forEach(ch=>{const o=ch.inp||ch.g,fx=brFx.get(o);if(fx)brFxApply(fx)})}
+function brisApplyAll(){if(!ctx)return;A.ch.forEach((ch,i)=>{const o=ch.inp||ch.g,fx=brFx.get(o);if(!fx)return;const t=TRACKS[i],SY=window.__syn,own=SY&&t&&t.mel;if(own)SY.pushV(t.id);try{brFxApply(fx)}finally{if(own)SY.popV()}})}   /* (v526) each channel's own Bris (256zze) */
 function brSteal(id,t){let pool=brPool.get(id);if(!pool){pool=[];brPool.set(id,pool)}const now=ctx.currentTime;for(let k=pool.length-1;k>=0;k--)if(pool[k].end<now)pool.splice(k,1);
   const E=engE('bris'),lim=E.vmode===1?1:6;while(pool.length>=lim){const o=pool.shift();try{o.g.gain.cancelAndHoldAtTime(t);o.g.gain.setTargetAtTime(0,t,.008)}catch(e){globalThis.__el&&globalThis.__el(e)}}return pool}
 function brChan(id,out){const i=TRACKS.findIndex(x=>x.id===id),ch=A.ch&&A.ch[i],ci=ch&&(ch.inp||ch.g);if(!ci||out===ci||ci.context!==out.context)return {fx:brFxFor(out),to:null};
@@ -4711,11 +4712,11 @@ buildLoops();
 /* presets */
 const PRK=KEY+'-presets';let PRESETS=[];try{PRESETS=JSON.parse(localStorage.getItem(PRK)||'[]')}catch(e){globalThis.__el&&globalThis.__el(e)}
 function savePresetsLocal(){try{localStorage.setItem(PRK,JSON.stringify(PRESETS))}catch(e){globalThis.__el&&globalThis.__el(e)}}
-function makePreset(i){const t=TRACKS[i],id=t.id;if(t.mel){const e=S.inst[id]||'analog';return {id:uidS(),name:t.name+' · '+ENG[e].name,kind:'mel',from:id,inst:e,eng:JSON.parse(JSON.stringify(S.eng[e]||{})),params:JSON.parse(JSON.stringify(S.params[id])),synth:JSON.parse(JSON.stringify((S.synth||{})[id]||null)),t:Date.now()}}
+function makePreset(i){const t=TRACKS[i],id=t.id;if(t.mel){const e=S.inst[id]||'analog';return {id:uidS(),name:t.name+' · '+ENG[e].name,kind:'mel',from:id,inst:e,eng:JSON.parse(JSON.stringify(engE(e,id)||{})),params:JSON.parse(JSON.stringify(S.params[id])),synth:JSON.parse(JSON.stringify((S.synth||{})[id]||null)),t:Date.now()}}
   const dm=S.dk[id]||'',sm=dm.startsWith('smp:')&&SMP.get(dm.slice(4)),mn=sm?sm.name:(((DKM[id==='ohat'?'hat':id]||[]).find(x=>x[0]===dm)||[0,'blonda'])[1]);
   return {id:uidS(),name:t.name+' · '+mn,kind:'drum',from:id,dk:dm,params:JSON.parse(JSON.stringify(S.params[id])),t:Date.now()}}
 function applyPreset(pr,i){const t=TRACKS[i],id=t.id;pushHist();
-  if(pr.kind==='mel'){if(!t.mel){toast('Synth-preset passar bara bass/keys/lead/pad');return}S.inst[id]=pr.inst;if(pr.eng)S.eng[pr.inst]=Object.assign({},S.eng[pr.inst],pr.eng);S.params[id]=Object.assign({},S.params[id],pr.params);if(pr.synth&&S.synth)S.synth[id]=pr.synth;refreshSound()}
+  if(pr.kind==='mel'){if(!t.mel){toast('Synth-preset passar bara bass/keys/lead/pad');return}S.inst[id]=pr.inst;if(pr.eng&&typeof engE==='function'&&pr.inst!=='analog')Object.assign(engE(pr.inst,id),pr.eng);S.params[id]=Object.assign({},S.params[id],pr.params);if(pr.synth&&S.synth)S.synth[id]=pr.synth;refreshSound()}
   else{if(t.mel){toast('Trum-preset passar bara trumspår');return}if(pr.dk)S.dk[id]=pr.dk;else delete S.dk[id];S.params[id]=Object.assign({},S.params[id],pr.params);applyTrack(i);warmSamples()}
   save();renderSnd();renderDial();buildTrackKnobs();audition(i);toast(pr.name+' → '+t.name)}
 
@@ -5515,7 +5516,7 @@ $('#sinsX').onclick=closeInsp;$('#sinsScrim').onclick=closeInsp;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sins)closeInsp()});
 
 /* ---------------- project library ---------------- */
-const PKEYS=['vm'/* (v521) the synth screen's voice (poly / mono / legato) and glide: before this it was neither saved with a project nor sent to the app engine, which then always played poly */,'tname'/* (v518) track names the user gave (101 uName) */,'mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
+const PKEYS=['et','mt','rp','eg','mg','rpg'/* (v526) every channel's own synth (256zze) */,'vm'/* (v521) the synth screen's voice (poly / mono / legato) and glide: before this it was neither saved with a project nor sent to the app engine, which then always played poly */,'tname'/* (v518) track names the user gave (101 uName) */,'mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
 const LIBK=KEY+'-lib',CURK=KEY+'-cur';
 const pjData=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))};
 const pjId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -5566,7 +5567,7 @@ function loadProject(p,data){if(playing)stop();
   try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{globalThis.__liveNat&&globalThis.__liveNat.rpt(0,0);window.__natHalf&&window.__natHalf(0);window.__natPerfReset&&window.__natPerfReset()}catch(e){globalThis.__el&&globalThis.__el(e)}
 const d=JSON.parse(JSON.stringify(data||p.data));
-  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};if(!d.tname||typeof d.tname!=='object')S.tname={};if(!d.vm||typeof d.vm!=='object')S.vm={};if(!d.mid||typeof d.mid!=='object')S.mid={};/* (v518) names and MIDI synth settings belong to their project *//* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
+  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};if(!d.tname||typeof d.tname!=='object')S.tname={};if(!d.vm||typeof d.vm!=='object')S.vm={};if(!d.et||typeof d.et!=='object'){S.et=null;S.mt=null;S.rp=null;S.eg=null;S.mg=null;S.rpg=null}/* (v526) a project from before: its shared synth settings become each channel's (256zze) */if(!d.mid||typeof d.mid!=='object')S.mid={};/* (v518) names and MIDI synth settings belong to their project *//* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
@@ -5797,7 +5798,7 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
 const roll=$('#roll'),rCv=$('#rollCv'),rVel=$('#rollVel');
 const MEL=TRACKS.map((t,i)=>t.mel?i:-1).filter(i=>i>=0),LO=0,HI=127,KW=46;   /* (v470) the whole MIDI range, C-1 to G9 (was C1 to C7), so the lowest octaves can be reached */
 let rShift=false,rClip=[];const nid=()=>Math.random().toString(36).slice(2,9);
-function glideTime(id){return (S.inst[id]==='acid')?.02+S.eng.acid.st*.28:(S.glideT||.07)}
+function glideTime(id){return (S.inst[id]==='acid')?.02+engE('acid',id).st*.28:(S.glideT||.07)}
 let rLastEmpty={t:0,x:0,y:0},rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=SCALE_ON,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
 const rSel=new Set(),rPtr=new Map(),rPress=new Map();
 const SNAPS=[[1,'1/16'],[.5,'1/32'],[.25,'1/64']],LENS=[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2'],[16,'1 takt']];
@@ -6279,19 +6280,19 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   function on(n,v,dt){initAudio();ctx.resume();if(n<24||n>96)return;const ex=vc.get(n);if(ex){ex.c++;return}const t=ctx.currentTime+.004+(dt||0);
     /* (v347) STX_LIVE: Simple and the sampler hold the note as long as the key and release it on let go (SIMPLE.release in off) */
     window.STX_LIVE=n;let o;try{o=voiceStart(n,v,t,60/* (v502) a held key sounds as long as it is held (up to a minute); it used to be 24 steps, so the note stopped by itself after about three seconds */)}finally{window.STX_LIVE=null}o.c=1;vc.set(n,o);mark(n,true);recOn(o.i,n,v,t);(window.__liveHeld=window.__liveHeld||{})[o.i]=(window.__liveHeld[o.i]||0)+1}
-  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const id=TRACKS[i].id,e=S.inst[id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris').aR,10));
+  function relTime(i){if(window.KEYSX){const r=KEYSX.rel(i);if(r!=null)return r}const id=TRACKS[i].id,e=S.inst[id]||'analog';if(e==='bris')return Math.min(3,brT(engE('bris',id).aR,10));
     /* (v383) a key let go takes the engine's own release knob (before, a fixed .12 s: the release knobs did nothing on the keyboard or
        MIDI). The fade here is rel/3; the engines release with r/4 (analog, fm, super) or aR/3 (SH-101, Minimoog). */
     try{const p=S.params[id]||{};
       if(e==='analog'){const sy=S.synth&&S.synth[id];if(sy&&sy.r!=null)return Math.min(4,Math.max(.02,sy.r*.75))}
-      if(e==='fm'){const E=engE('fm');return Math.min(4,(.05+E.rel*1.5)*.75)}
-      if(e==='super'){const E=engE('super');return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
-      if(e==='strak'){const E=engE('strak');return Math.min(6,(.15+E.release*E.release*5)*.86)}   /* (v479) its release is rel/3.5 */
-      if(e==='sh101'){const E=engE('sh101');return Math.min(6,Math.max(.012,shT(E.R,10)))}
+      if(e==='fm'){const E=engE('fm',id);return Math.min(4,(.05+E.rel*1.5)*.75)}
+      if(e==='super'){const E=engE('super',id);return Math.min(6,(.1+E.release*3)*(.45+(p.decay??.5)*.7)*.75)}
+      if(e==='strak'){const E=engE('strak',id);return Math.min(6,(.15+E.release*E.release*5)*.86)}   /* (v479) its release is rel/3.5 */
+      if(e==='sh101'){const E=engE('sh101',id);return Math.min(6,Math.max(.012,shT(E.R,10)))}
       /* (v504) the new release knobs (the envelopes release with R / 4, the fade here is rel / 3) */
-      if(e==='sub')return adsrT(engE('sub').rel??.35)*.75;if(e==='chip')return Math.max(.03,adsrT(engE('chip').rel??.05)*.75);if(e==='pluck')return adsrT(engE('pluck').rel??1)*.75;
-      if(e==='acid')return adsrT(engE('acid').aR??.07)*.75;if(e==='grime')return adsrT(engE('grime').aR??.14)*.75;
-      if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
+      if(e==='sub')return adsrT(engE('sub',id).rel??.35)*.75;if(e==='chip')return Math.max(.03,adsrT(engE('chip',id).rel??.05)*.75);if(e==='pluck')return adsrT(engE('pluck',id).rel??1)*.75;
+      if(e==='acid')return adsrT(engE('acid',id).aR??.07)*.75;if(e==='grime')return adsrT(engE('grime',id).aR??.14)*.75;
+      if(e==='mini'){const E=engE('mini',id);return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
     return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
   function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);{const H=window.__liveHeld||{};H[o.i]=Math.max(0,(H[o.i]||0)-1)}   /* (v514) 256zx: which track is played live */
     mark(n,false);if(o.mid!=null&&window.MIDSYN)MIDSYN.off(o.i,o.mid,Math.max(ctx.currentTime,o.t));if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -6592,7 +6593,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   const tIx=id=>TRACKS.findIndex(t=>t.id===id);
   function write(m,v01){let v=m.curve==='sq'?v01*v01:v01;v=m.min+v*(m.max-m.min);if(m.int)v=Math.round(v);else if(m.step)v=Math.round(v/m.step)*m.step;
     const [a,b,c]=m.key.split('.');
-    if(a==='e'){engE(b)[c]=v;if(b==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
+    if(a==='e'){const [eb,et]=String(b).split('@');engE(eb,et)[c]=v;if(eb==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
     else if(a==='s'){if(S.synth&&S.synth[b])S.synth[b][c]=v}
     else if(a==='p'){if(!S.params[b])return;if(c==='pan'&&Math.abs(v)<.03)v=0;S.params[b][c]=v;applyTrack(tIx(b))}
     else if(a==='f'){if(c==='filt'&&Math.abs(v)<.03)v=0;tfxOf(b)[c]=v;applyTfx(tIx(b))}
@@ -6622,7 +6623,7 @@ function buildClone(card,eng,layout,opt){const E=()=>engE(eng),body=card.querySe
   ['pointerdown','pointerup','click','mousedown','touchstart'].forEach(t=>window.addEventListener(t,grab,{capture:true,passive:false}));
   document.addEventListener('keydown',e=>{if(on&&e.key==='Escape')toggle(false)});
   /* (v352) for the keyboard's slide (140): read a target's value, and catch the next learnable control tapped */
-  function read(key){const [a,b,c]=String(key).split('.');try{if(a==='e')return engE(b)[c];if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
+  function read(key){const [a,b,c]=String(key).split('.');try{if(a==='e'){const [eb,et]=String(b).split('@');return engE(eb,et)[c]}if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
     if(a==='f')return tfxOf(b)[c];if(a==='m')return S.master[b];if(a==='d'){const D=S.dunk;return b==='fat'?D.fat:D.p[+b][c]}}catch(e){globalThis.__el&&globalThis.__el(e)}return null}
   let pickCb=null;const pickGrab=e=>{if(!pickCb)return;const el=e.target.closest&&e.target.closest('.mlk');if(!el)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
     if(e.type!=='pointerdown')return;const r=resolve(el,e),f=pickCb;pickCb=null;document.body.classList.remove('mlpick');if(r)f(r)};
@@ -9323,10 +9324,10 @@ const motIsX=k=>k.startsWith('x.');
 function motLane(key,create,pat){const M=motStore(),grp=motIsX(key)?'x':'p'+(pat??S.pat);if(!M[grp]){if(!create)return null;M[grp]={}}
   let L=M[grp][key];if(!L&&create)L=M[grp][key]=new Array(motIsX(key)?256:64).fill(null);return L||null}
 function motGet(key){const q=key.split('.'),[a,b,c]=q;try{
-  if(a==='e')return engE(b)[c];if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
+  if(a==='e'){const [eb,et]=String(b).split('@');return engE(eb,et)[c]}if(a==='s')return S.synth&&S.synth[b]?S.synth[b][c]:null;if(a==='p')return S.params[b]?S.params[b][c]:null;
   if(a==='f')return tfxOf(b)[c];if(a==='m')return S.master[b];if(a==='x'){let o=stx();for(const k of q.slice(1))o=o==null?null:o[k];return typeof o==='number'?o:null}}catch(e){globalThis.__el&&globalThis.__el(e)}return null}
 function motWrite(key,v){const q=key.split('.'),[a,b,c]=q,tIx=id=>TRACKS.findIndex(t=>t.id===id);try{
-  if(a==='e'){engE(b)[c]=v;if(b==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
+  if(a==='e'){/* (v526) a recorded engine knob moves it on every channel that plays that engine (or the one it names) */const [eb,et]=String(b).split('@'),ids=et?[et]:TRACKS.filter(t=>t.mel&&S.inst[t.id]===eb).map(t=>t.id);if(ids.length)ids.forEach(id=>{engE(eb,id)[c]=v});else engE(eb)[c]=v;if(eb==='bris'&&typeof brisApplyAll==='function')brisApplyAll()}
   else if(a==='s'){if(S.synth&&S.synth[b])S.synth[b][c]=v}
   else if(a==='p'){if(!S.params[b])return;S.params[b][c]=v;applyTrack(tIx(b))}
   else if(a==='f'){tfxOf(b)[c]=v;applyTfx(tIx(b))}
@@ -11145,9 +11146,10 @@ const rsGet=(e,k)=>k.startsWith('x.')?modOf(e).x[k.slice(2)]:(rsObj(e)||{})[k];
    the same values (liveTick, 104). */
 const LIVE_ENG=new Set(['acid','sub','fm','pluck','chip','super','sh101','mini','grime','strak','bris']);
 window.liveKnob=function(e,k,v,id){try{const N=window.NATIVE;if(!N||!N.knob||typeof v!=='number'||!isFinite(v))return;
-  if(String(k).startsWith('x.')){if(LIVE_ENG.has(e)||e==='analog'||e==='msx')N.knob('o.'+e+'.'+k.slice(2),v)}
+  const ch=id||(window.__syn?__syn.chanOf(e):(typeof RS!=='undefined'&&RS.open?RS.id:TRACKS[synT].id));   /* (v526) the channel whose synth it is */
+  if(String(k).startsWith('x.')){if(LIVE_ENG.has(e)||e==='analog'||e==='msx')N.knob('o.'+e+'@'+ch+'.'+k.slice(2),v)}
   else if(e==='analog'){const t=id||(typeof RS!=='undefined'&&RS.open?RS.id:TRACKS[synT].id);N.knob('s.'+t+'.'+k,v)}
-  else if(LIVE_ENG.has(e))N.knob('e.'+e+'.'+k,v)}catch(_){globalThis.__el&&globalThis.__el(_)}};
+  else if(LIVE_ENG.has(e))N.knob('e.'+e+'@'+ch+'.'+k,v)}catch(_){globalThis.__el&&globalThis.__el(_)}};
 function rsSet(e,k,v){if(k.startsWith('x.'))modOf(e).x[k.slice(2)]=v;else{const o=rsObj(e);if(o)o[k]=v}liveKnob(e,k,v);clearTimeout(rsSet._t);rsSet._t=setTimeout(()=>{save();try{refreshInst()}catch(_){globalThis.__el&&globalThis.__el(_)}},250)}
 const rsDef=(e,k)=>k.startsWith('x.')?MOD_XDEF[k.slice(2)]:e==='analog'?(DEFS.synth[RS.id]||DEFS.synth.bass)[k]:(DEFS.eng[e]||{})[k];
 
@@ -12259,7 +12261,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v525</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v526</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12291,9 +12293,9 @@ DLAY.forEach(([l,lab])=>{const b=document.createElement('button');b.className='d
 /* the synth sounds belong to an idea too: which engine each synth channel uses and the settings of the engines the Starter plays */
 const sndSnap=()=>{const inst={},eng={},used=new Set();MELT.forEach(i=>{const id=TRACKS[i].id;inst[id]=S.inst[id]});
   try{const P=stx();for(const l in P.ls){const sn=P.ls[l].snd;if(sn&&sn.startsWith('e:'))used.add(S.inst[stxTrkOf(l,sn)]||sn.slice(2))}}catch(e){globalThis.__el&&globalThis.__el(e)}
-  used.forEach(e=>{if(S.eng[e])eng[e]=JSON.parse(JSON.stringify(S.eng[e]))});return {inst,eng,pre:S.rsPre?{...S.rsPre}:null}};
+  used.forEach(e=>{if(S.eng[e])eng[e]=JSON.parse(JSON.stringify(S.eng[e]))});/* (v526) each channel's own synth */MELT.forEach(i=>{const id=TRACKS[i].id,e=S.inst[id];if(e&&e!=='analog'&&used.has(e)&&window.__syn&&__syn.PE.includes(e))eng['@'+id]=JSON.parse(JSON.stringify(engE(e,id)))});return {inst,eng,pre:S.rsPre?{...S.rsPre}:null}};
 function sndLoad(o){if(!o)return;MELT.forEach(i=>{const id=TRACKS[i].id;if(o.inst&&o.inst[id])S.inst[id]=o.inst[id]});
-  for(const e in (o.eng||{})){S.eng[e]=JSON.parse(JSON.stringify(o.eng[e]))}if(o.pre)S.rsPre={...(S.rsPre||{}),...o.pre};engRefresh()}
+  const own=Object.keys(o.eng||{}).some(k=>k[0]==='@');for(const e in (o.eng||{})){if(e[0]==='@'){const id=e.slice(1),en=S.inst[id];if(en&&en!=='analog')Object.assign(engE(en,id),JSON.parse(JSON.stringify(o.eng[e])));continue}if(own)continue;/* (v526) an idea from before: its engine on every channel that plays it */TRACKS.forEach(t=>{if(t.mel&&S.inst[t.id]===e)Object.assign(engE(e,t.id),JSON.parse(JSON.stringify(o.eng[e])))})}if(o.pre)S.rsPre={...(S.rsPre||{}),...o.pre};engRefresh()}
 function engRefresh(){try{brisApplyAll()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.__mini)__mini.paintAll()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.__sh101)__sh101.paintAll()}catch(e){globalThis.__el&&globalThis.__el(e)}try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}}
 const snapI=()=>JSON.stringify({cl:window.__ideaClean?__ideaClean.snap():null,fxa:window.__ideaFx?__ideaFx.snap():null,pats:S.pats,roll:S.roll,dk:S.dk,stx:S.stx,bpm:S.bpm,dice:S.dice||null,sw:S.master.swing,snd:sndSnap(),stm:S.stm||null,mx:{bus:S.bus||null,m:{pump:S.master.pump,glue:S.master.glue,width:S.master.width,eqL:S.master.eqL,eqM:S.master.eqM,eqH:S.master.eqH}},pp:Object.fromEntries(DR.map(i=>[TRACKS[i].id,S.params[TRACKS[i].id]]))});
 function loadI(js){const o=JSON.parse(js);try{if(o.cl&&window.__ideaClean)__ideaClean.load(o.cl)}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(o.fxa&&window.__ideaFx)__ideaFx.load(o.fxa)}catch(e){globalThis.__el&&globalThis.__el(e)}if(o.mx){if(o.mx.bus)S.bus=o.mx.bus;if(o.mx.m)for(const k in o.mx.m)if(o.mx.m[k]!=null)S.master[k]=o.mx.m[k];try{applyBuses()}catch(e){globalThis.__el&&globalThis.__el(e)}try{applyMastering()}catch(e){globalThis.__el&&globalThis.__el(e)}}if(o.stm)S.stm=o.stm;if(o.pp)for(const id in o.pp)if(o.pp[id])S.params[id]=o.pp[id];S.pats=o.pats;if(o.roll)S.roll=o.roll;S.dk=o.dk||{};S.stx=o.stx;S.bpm=o.bpm;S.dice=o.dice;S.master.swing=o.sw;try{stx()}catch(e){globalThis.__el&&globalThis.__el(e)}if(o.snd)sndLoad(o.snd);try{stateHeal();stateHealEng();if(window.trkFix)trkFix()}catch(e){console.error('heal',e)}try{DR.forEach(k=>applyTrack(k))}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(window.__stm)__stm.refresh()}catch(e){globalThis.__el&&globalThis.__el(e)}commit(true)}
@@ -15726,7 +15728,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     const env=o.env&&typeof o.env==='object'?{att:+o.env.att||0,dec:o.env.dec==null?MSX_DEF.dec:+o.env.dec,sus:o.env.sus==null?1:+o.env.sus,rel:o.env.rel==null?MSX_DEF.rel:+o.env.rel}:null;
     const rec={id:old?old.meta.id:'ms'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),bid:o.id||null,name:String(o.name||'multisample').slice(0,60),dev:String(o.dev||'BLONDA SAMPLER').slice(0,40),
       t:old?old.meta.t:Date.now(),sr:+o.sr||regions[0].sr,att:.002,rel:env?ENVT.rel(env.rel):.25,loop:!!o.loop,regions,env,mods:old?old.meta.mods||null:null};
-    await dbDo('readwrite',st=>st.put(rec));await load(rec);if(S.ms)for(const k in S.ms)if(S.ms[k]===rec.id&&env&&S.inst[k]==='msx')Object.assign(engE('msx'),env);
+    await dbDo('readwrite',st=>st.put(rec));await load(rec);if(S.ms)for(const k in S.ms)if(S.ms[k]===rec.id&&env&&S.inst[k]==='msx')Object.assign(engE('msx',k),env);
     tab=cfg.tab='ins';cfg.insSel=rec.id;saveCfg();try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}paint();return rec}catch(e){console.warn(e);return null}}
   async function rename(id,name){const I=INS.get(id);if(!I)return;I.meta.name=name;await dbDo('readwrite',st=>st.put(I.meta));paint()}
   /* the voice: same call as the synth engines (sequencer, piano and MIDI in all play through it) */
@@ -15748,13 +15750,13 @@ function findLoop(L,R,sr,a0,b0,root,opt){
      it (S.ms[track]); the instrument is the engine's "preset". The envelope knobs belong to the engine, and each instrument
      remembers the envelope it was last played with. */
   const list=()=>[...INS.values()].sort((a,b)=>(a.meta.t||0)-(b.meta.t||0));/* oldest first: program numbers stay put */
-  function play(id,t,v,p,out,n,len,vc){const I=INS.get(S.ms&&S.ms[id]);if(!I||n==null)return;const env=envOf(engE('msx'));
+  function play(id,t,v,p,out,n,len,vc){const I=INS.get(S.ms&&S.ms[id]);if(!I||n==null)return;const env=envOf(engE('msx',id));
     const offs=Array.isArray(vc)&&vc.length?vc:[0];for(const o of offs)try{voice(I,t,v/(offs.length>1?Math.sqrt(offs.length):1),p,out,n+o,len,env)}catch(e){console.warn(e)}}
   /* each Sample+ sound keeps its envelope and its modulation (LFOs, mod envelope, steps, links) */
   function keepEnv(id){const I=INS.get(id);if(!I)return;const E=engE('msx');I.meta.env={att:E.att,dec:E.dec,sus:E.sus,rel:E.rel};
     try{const M=S.mods&&S.mods.msx;I.meta.mods=M?JSON.parse(JSON.stringify(M)):null}catch(e){globalThis.__el&&globalThis.__el(e)}saveMeta(id)}
   function use(trk,id){if(!trk)return;S.ms=S.ms||{};const prev=S.ms[trk];if(prev&&prev!==id)keepEnv(prev);
-    if(id){S.ms[trk]=id;S.inst[trk]='msx';const I=INS.get(id);if(I&&I.meta.env)Object.assign(engE('msx'),I.meta.env);
+    if(id){S.ms[trk]=id;S.inst[trk]='msx';const I=INS.get(id);if(I&&I.meta.env)Object.assign(engE('msx',trk),I.meta.env);
       if(I&&prev!==id){if(!S.mods||typeof S.mods!=='object')S.mods={};S.mods.msx=I.meta.mods?JSON.parse(JSON.stringify(I.meta.mods)):null;try{modOf('msx')}catch(e){globalThis.__el&&globalThis.__el(e)}}}
     else{delete S.ms[trk];if(S.inst[trk]==='msx')S.inst[trk]=(typeof DEF_INST!=='undefined'&&DEF_INST[trk])||'analog'}
     try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}try{refreshInst()}catch(e){globalThis.__el&&globalThis.__el(e)}try{window.rsPaint&&rsPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}paint()}
@@ -16770,10 +16772,10 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   function loopNat(L,k){LPS.want[k]=null;try{if(!L||!L.sid||typeof loopBuf!=='function')return null;const sm=SMP.get(L.sid);if(!sm||!sm.buf)return null;
     const lb=loopBuf(L,sm);if(!lb)return null;const [buf,rate]=lb;if(buf===sm.buf)return {_rate:rate};
     const key=L.sid+'|'+S.bpm+'|'+(L.tr||0)+'|'+K.st.sr;LPS.want[k]={key,buf};return LPS.sent[k]===key?{_rate:rate,_sb:'lpst:'+k,_sbk:key}:null}catch(e){globalThis.__el&&globalThis.__el(e);return null}}
-  const json=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});delete o.plug;   /* (v505) the PLUG slots are the page's own */
+  const json=()=>{try{window.__syn&&__syn.all()}catch(e){globalThis.__el&&globalThis.__el(e)}/* (v526) every channel's own synth (256zze) */const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});delete o.plug;   /* (v505) the PLUG slots are the page's own */
     try{if(window.__nfx&&__nfx.any())o.roll=__nfx.all()}catch(e){globalThis.__el&&globalThis.__el(e)}   /* (v491) note tools (256zt): the engine gets the notes as they play, its own code is unchanged */
     if(Array.isArray(S.loops))o.loops=S.loops.map((L,k)=>{const x=loopNat(L,k);return x?Object.assign({},L,x):L});
-    try{const mm={};Object.keys(S.mods||{}).forEach(e=>{const M=S.mods[e];if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})});o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const mm={},add=(e,M)=>{if(M&&Array.isArray(M.rows))M.rows.forEach(r=>{if(r&&r.dst&&!String(r.dst).startsWith('x.')){(mm[e]=mm[e]||{})[r.dst]=[modMax(e,r.dst),modStepOf(e,r.dst)]}})};Object.keys(S.mods||{}).forEach(e=>add(e,S.mods[e]));/* (v526) and every channel's own */if(S.mt&&typeof S.mt==='object')for(const id in S.mt){const T=S.mt[id];if(T&&typeof T==='object')for(const e in T)add(e,T[e])}o._modMeta=mm}catch(e){globalThis.__el&&globalThis.__el(e)}
     try{const sm={};needIds().forEach(id=>{const x=SMP.get(id);if(x)sm[id]={norm:x.norm||1,bpm:x.bpm||120,bars:x.bars||1}});o._smpMeta=sm}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* Simple's per-track knobs (kept beside the project), and the Starter's two sample slots as the page has sliced them */
     if(S.enkT)o.enkT=S.enkT;
@@ -16791,14 +16793,14 @@ function findLoop(L,R,sr,a0,b0,root,opt){
     /* recorded knob moves play in the C++ engine itself; the page still turns its knobs (so they are seen), but those turns
        are not sent back: the project goes over with each moved knob's value from before it started moving (until stop) */
     const mk=Object.keys(K.motBase||{});if(!mk.length)return JSON.stringify(o);
-    const J=JSON.parse(JSON.stringify(o));mk.forEach(key=>{try{const q=key.split('.'),v=K.motBase[key],root={e:'eng',s:'synth',p:'params',f:'tfx',m:'master',x:'stx'}[q[0]];if(!root||!J[root])return;
+    const J=JSON.parse(JSON.stringify(o));mk.forEach(key=>{try{const q=key.split('.'),v=K.motBase[key];/* (v526) an engine knob's base goes to the channel(s) that play it */if(q[0]==='e'&&J.et){const [eg,tk]=String(q[1]).split('@');const ids=tk?[tk]:Object.keys(J.inst||{}).filter(id=>J.inst[id]===eg);ids.forEach(id=>{if(J.et[id]&&J.et[id][eg])J.et[id][eg][q[2]]=v})}const root={e:'eng',s:'synth',p:'params',f:'tfx',m:'master',x:'stx'}[q[0]];if(!root||!J[root])return;
       let x=J[root];const path=q[0]==='m'?[q[1]]:q.slice(1);for(let i=0;i<path.length-1;i++){if(x[path[i]]==null)return;x=x[path[i]]}x[path[path.length-1]]=v}catch(e){globalThis.__el&&globalThis.__el(e)}});
     return JSON.stringify(J)};
   /* the Starter's sample slots for the sampler tracks: each slot's slices (or kit sounds) and the buffers they play */
   /* Sample+ (msx): each synth track's multisampled instrument – its regions (sent as samples msx:<id>:<i>), loop and envelope */
   function msxInst(id){try{return window.TEX&&TEX.instruments&&S.ms?TEX.instruments.get(S.ms[id]):null}catch(e){return null}}
   function msxMeta(){const out={};TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions||!I.regions.length)return;
-      const E=(typeof engE==='function'?engE('msx'):(S.eng&&S.eng.msx))||{},kn=(k,d)=>E[k]??d,f=v=>.001+v*v*2,g=v=>.02+v*v*4;
+      const E=(typeof engE==='function'?engE('msx',t.id):(S.eng&&S.eng.msx))||{},kn=(k,d)=>E[k]??d,f=v=>.001+v*v*2,g=v=>.02+v*v*4;
       out[t.id]={id:I.meta.id,loop:I.meta.loop?1:0,ch:Math.max(...I.regions.map(r=>r.buf?r.buf.numberOfChannels:1)),att:f(kn('att',.03)),dec:g(kn('dec',.5)),sus:kn('sus',1),rel:g(kn('rel',.25)),ka:kn('att',.03),kd:kn('dec',.5),ks:kn('sus',1),kr:kn('rel',.25),
         rg:I.regions.map((r,i)=>({lo:r.lo,hi:r.hi,root:r.root,loopS:r.loopS||0,loopE:r.loopE||0,sr:r.sr||(r.buf&&r.buf.sampleRate)||48000,buf:'msx:'+I.meta.id+':'+i}))}});return out}
   function msxBufs(){const out=[];TRACKS.forEach(t=>{if(!t.mel||S.inst[t.id]!=='msx')return;const I=msxInst(t.id);if(!I||!I.regions)return;I.regions.forEach((r,i)=>{if(r.buf)out.push({id:'msx:'+I.meta.id+':'+i,buf:r.buf})})});return out}
@@ -17078,18 +17080,18 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   /* per engine: [param key, show(v), knob mapping, seconds for the drawing] – null = the engine has no such stage */
   const ENV={
     analog:{o:id=>S.synth[id],A:['a',TS,sq(1),v=>v],D:['d',TS,sq(2),v=>v],S:['s',P,nrm],R:['r',TS,sq(3),v=>v]},
-    bris:{o:()=>engE('bris'),A:['aA',v=>TS(brT(v,6)),nrm,v=>brT(v,6)],D:['aD',v=>TS(brT(v,10)),nrm,v=>brT(v,10)],S:['aS',P,nrm],R:['aR',v=>TS(brT(v,10)),nrm,v=>brT(v,10)]},
-    sh101:{o:()=>engE('sh101'),A:['A',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['D',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['S',P,nrm],R:['R',v=>TS(shT(v,10)),nrm,v=>shT(v,10)]},
-    mini:{o:()=>engE('mini'),A:['aA',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['aD',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['aS',P,nrm],R:null},
-    super:{o:()=>engE('super'),A:['attack',v=>TS(.01+v*1.5),nrm,v=>.01+v*1.5],D:null,S:null,R:['release',v=>TS(.1+v*3),nrm,v=>.1+v*3]},
-    strak:{o:()=>engE('strak'),A:['attack',v=>TS(.04+v*v*2.5),nrm,v=>.04+v*v*2.5],D:null,S:null,R:['release',v=>TS(.15+v*v*5),nrm,v=>.15+v*v*5]},
-    fm:{o:()=>engE('fm'),A:null,D:['decay',v=>TS(.2+v*2.5),nrm,v=>.2+v*2.5],S:null,R:['rel',v=>TS(.05+v*1.5),nrm,v=>.05+v*1.5]},
-    pluck:{o:()=>engE('pluck'),A:null,D:['len',v=>TS(.4+v*2.6),nrm,v=>.4+v*2.6],S:null,R:null},
-    acid:{o:()=>engE('acid'),A:null,D:['dec',v=>TS(.06+v*.9),nrm,v=>.06+v*.9,'filter decay (the 303 decay shapes the filter, the volume stays)'],S:null,R:null,held:1},
-    sub:{o:()=>engE('sub'),A:null,D:['decay',v=>TS(.1+v*2.5),nrm,v=>.1+v*2.5],S:null,R:null},
-    grime:{o:()=>engE('grime'),A:null,D:['dec',v=>TS(.02+v*.5),nrm,v=>.02+v*.5,'filter decay (shapes the filter sweep, the volume stays)'],S:null,R:null,held:1},
-    chip:{o:()=>engE('chip'),A:null,D:['dec',v=>TS(.05+v*1.4),nrm,v=>.05+v*1.4],S:null,R:null},
-    msx:{o:()=>engE('msx'),A:['att',v=>TS(.001+v*v*2),nrm,v=>.001+v*v*2],D:['dec',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4],S:['sus',P,nrm],R:['rel',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4]}};
+    bris:{o:id=>engE('bris',id),A:['aA',v=>TS(brT(v,6)),nrm,v=>brT(v,6)],D:['aD',v=>TS(brT(v,10)),nrm,v=>brT(v,10)],S:['aS',P,nrm],R:['aR',v=>TS(brT(v,10)),nrm,v=>brT(v,10)]},
+    sh101:{o:id=>engE('sh101',id),A:['A',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['D',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['S',P,nrm],R:['R',v=>TS(shT(v,10)),nrm,v=>shT(v,10)]},
+    mini:{o:id=>engE('mini',id),A:['aA',v=>TS(shT(v,6)),nrm,v=>shT(v,6)],D:['aD',v=>TS(shT(v,10)),nrm,v=>shT(v,10)],S:['aS',P,nrm],R:null},
+    super:{o:id=>engE('super',id),A:['attack',v=>TS(.01+v*1.5),nrm,v=>.01+v*1.5],D:null,S:null,R:['release',v=>TS(.1+v*3),nrm,v=>.1+v*3]},
+    strak:{o:id=>engE('strak',id),A:['attack',v=>TS(.04+v*v*2.5),nrm,v=>.04+v*v*2.5],D:null,S:null,R:['release',v=>TS(.15+v*v*5),nrm,v=>.15+v*v*5]},
+    fm:{o:id=>engE('fm',id),A:null,D:['decay',v=>TS(.2+v*2.5),nrm,v=>.2+v*2.5],S:null,R:['rel',v=>TS(.05+v*1.5),nrm,v=>.05+v*1.5]},
+    pluck:{o:id=>engE('pluck',id),A:null,D:['len',v=>TS(.4+v*2.6),nrm,v=>.4+v*2.6],S:null,R:null},
+    acid:{o:id=>engE('acid',id),A:null,D:['dec',v=>TS(.06+v*.9),nrm,v=>.06+v*.9,'filter decay (the 303 decay shapes the filter, the volume stays)'],S:null,R:null,held:1},
+    sub:{o:id=>engE('sub',id),A:null,D:['decay',v=>TS(.1+v*2.5),nrm,v=>.1+v*2.5],S:null,R:null},
+    grime:{o:id=>engE('grime',id),A:null,D:['dec',v=>TS(.02+v*.5),nrm,v=>.02+v*.5,'filter decay (shapes the filter sweep, the volume stays)'],S:null,R:null,held:1},
+    chip:{o:id=>engE('chip',id),A:null,D:['dec',v=>TS(.05+v*1.4),nrm,v=>.05+v*1.4],S:null,R:null},
+    msx:{o:id=>engE('msx',id),A:['att',v=>TS(.001+v*v*2),nrm,v=>.001+v*v*2],D:['dec',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4],S:['sus',P,nrm],R:['rel',v=>TS(.02+v*v*4),nrm,v=>.02+v*v*4]}};
   /* ---- which track, which sound ---- */
   const kTrk=()=>{const b=kb.querySelector('#kbTrk button.on');const i=b?+b.dataset.i:S.sel;return TRACKS[i]&&TRACKS[i].mel?i:TRACKS.findIndex(t=>t.mel)};
   const msOf=id=>{const m=S.ms&&S.ms[id];return m&&window.TEX&&TEX.instruments.get(m)};
@@ -19949,7 +19951,7 @@ pattern is enough. Say what you did with the patterns.
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
     /* (v437) the sound of each synth track: its engine and the engine's settings (all tracks with the same engine share them,
        except analog which is per track), so Claude can shape sounds with set_sound */
-    const sounds={};ids.forEach(i=>{const t=TRACKS[i];if(!t.mel)return;const e=S.inst[t.id]||'analog';try{const o=e==='analog'?S.synth[t.id]:e==='enkel'||e==='smp'?null:engE(e);if(!o)return;
+    const sounds={};ids.forEach(i=>{const t=TRACKS[i];if(!t.mel)return;const e=S.inst[t.id]||'analog';try{const o=e==='analog'?S.synth[t.id]:e==='enkel'||e==='smp'?null:engE(e,t.id);if(!o)return;
       const par={};Object.keys(o).forEach(k=>{const v=o[k];if(typeof v==='number')par[k]=Math.round(v*1000)/1000;else if(typeof v==='string')par[k]=v});
       const names={};((ENG[e]&&ENG[e].ps)||[]).forEach(q=>names[q.k]=q.l);((ENG[e]&&ENG[e].opts)||[]).forEach(q=>names[q.k]='choice: '+q.ch.map(c=>c[0]+'='+c[1]).join(', '));
       sounds[t.id]={engine:e,params:par,param_names:e==='analog'?{wave:'sawtooth|square|triangle|sine',a:'attack s',d:'decay s',s:'sustain 0–1',r:'release s',cut:'cutoff 0–1',res:'resonance 0–1',env:'filter env 0–1'}:names,
@@ -20191,7 +20193,7 @@ pattern is enough. Say what you did with the patterns.
       try{renderChain()}catch(e){}touched.snd=true;return out.join('\n')},
     set_sound:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const id=TRACKS[i].id;const out=[];
       if(a.engine){out.push(RUN.set_instrument({track:id,engine:a.engine}))}const e=S.inst[id]||'analog';if(e==='enkel'||e==='smp')throw new Error('this engine has no settings here');
-      const o=e==='analog'?S.synth[id]:engE(e);if(!o)throw new Error('no settings for '+e);const ps=(ENG[e]&&ENG[e].ps)||[],op=(ENG[e]&&ENG[e].opts)||[];
+      const o=e==='analog'?S.synth[id]:engE(e,id);if(!o)throw new Error('no settings for '+e);const ps=(ENG[e]&&ENG[e].ps)||[],op=(ENG[e]&&ENG[e].opts)||[];
       Object.keys(a.params||{}).forEach(k=>{if(!(k in o))return;const v=a.params[k],q=ps.find(x=>x.k===k),c=op.find(x=>x.k===k);
         if(c){const hit=c.ch.find(x=>String(x[0])===String(v)||String(x[1]).toLowerCase()===String(v).toLowerCase());if(hit){o[k]=hit[0];out.push(k+' '+hit[1])}return}
         if(typeof o[k]==='string'){if(typeof v==='string'&&/^(sawtooth|square|triangle|sine)$/.test(v)){o[k]=v;out.push(k+' '+v)}return}
@@ -23751,6 +23753,91 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
     sync};
   if(typeof refreshInst==='function'){const o=refreshInst;refreshInst=function(){const v=o.apply(this,arguments);try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}return v}}
   setInterval(()=>{try{sync()}catch(e){globalThis.__el&&globalThis.__el(e)}},500);
+})();
+/* ================= (v526) every channel has its own synth, like a DAW =================
+   Victory: "dom ska vara helt fria från varandra, tänk att varje kanal kan ha en synth, och man väljer vilken synth man vill ha,
+   precis som i alla andra daws".
+   Before: the engines' knobs (S.eng.<engine>), their modulation (S.mods.<engine>) and the preset name shown (S.rsPre.<engine>)
+   existed once per ENGINE, so two channels playing Moog shared one Moog: a knob on one moved the other. (Analog was already
+   per channel, S.synth.<track>; v524/v525 made the effects, voice and colour knobs per channel and engine.)
+   Now each synth channel owns an instance of every engine it has played: S.et[track][engine] (knobs), S.mt[track][engine]
+   (modulation), S.rp[track] (preset names). Switching a channel to another synth gives that synth fresh (its defaults), and
+   switching back brings the channel's own settings back – like a DAW where each channel has its own instrument.
+   How – without rewriting the ~130 places that read S.eng.<engine> / engE() / S.mods / S.rsPre:
+   - S.eng.<engine>, S.mods.<engine> and S.rsPre POINT at the instance of the channel being worked on (the synth screen's channel,
+     else the synth card's). Everything that edits a synth (knobs, presets, MIDI learn, the assistant) therefore edits that
+     channel's instance in place.
+   - While a channel makes sound (melVoice, the outermost wrapper, so 187's modulation copy and every engine voice see it;
+     liveTick for notes already sounding; brisApplyAll per channel) they point at THAT channel's instance, then back.
+   - engE(engine, track) reaches a given channel directly (keyboard strip, Sample+, the native engine's json, the assistant).
+   - Code that REPLACES one of these objects (S.mods[e] = {...} in a preset, S.rsPre = {...}) is noticed on the next look
+     (ensure(): every engE / modOf / melVoice and 10 times a second) and the new object becomes the channel's instance. A
+     project load or undo replaces S.et / S.mt / S.rp themselves: then nothing is adopted, everything is pointed afresh.
+   - A project from before (no S.et): the shared values become every channel's starting point (S.eg / S.mg / S.rpg), so it
+     sounds exactly as before; from then on the channels are separate. A new project starts every synth at its defaults.
+   - Not per channel (on purpose): Simple (enkel) and Sampler (smp) are the Starter's shared engines; the master fx modulation.
+   Connects to: 106 engE, 187 modOf / melVoice wrapper, 188 liveKnob (keys get @<track> for the app engine), 104 liveTick,
+   109 brisApplyAll, 135 PKEYS + project load, 225 undo (PKEYS), 234c native json (et / mt per channel, _modMeta from every
+   channel), C++ seq3.cpp (P_.engT / brisT / modsT per channel, keys "e.<engine>@<track>.<knob>" and "o.<engine>@<track>.<x>"),
+   140 / 235 keyboard (engE(e,id)), 233 Sample+, 118 sound library, 137 glide, 142 MIDI learn / 169 motion ("e.<engine>.<k>"
+   without a track: every channel that plays that engine), 197 / 198 / 164 / 256k / 256zr Starter + idea (engLoad on the
+   channel that plays the engine), 256zb assistant. ================= */
+(()=>{
+  const PE=['msx','acid','fm','sub','pluck','super','strak','sh101','mini','grime','chip','bris','midi'];
+  const PM=['analog','msx','acid','fm','sub','pluck','super','strak','sh101','mini','grime','chip','bris','wave','midi'];
+  const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),cp=o=>JSON.parse(JSON.stringify(o));
+  const VS=[];let OVR=null,PT=null,GEN=null,SCR={};const PTR={e:{},m:{},r:null};
+  const isMel=id=>{const t=TRACKS.find(x=>x.id===id);return !!(t&&t.mel)};
+  const inst=id=>(S.inst&&S.inst[id])||'analog';
+  function editT(){if(OVR)return OVR;try{if(typeof RS!=='undefined'&&RS.open&&RS.id&&isMel(RS.id))return RS.id}catch(e){}
+    const i=typeof synT==='number'?synT:S.sel,t=TRACKS[i];if(t&&t.mel)return t.id;const f=TRACKS.find(x=>x.mel);return f?f.id:null}
+  function migrate(){
+    if(!obj(S.et)){S.et={};const g={};if(obj(S.eng))PE.forEach(e=>{if(obj(S.eng[e]))g[e]=cp(S.eng[e])});S.eg=g}
+    if(!obj(S.mt)){S.mt={};const g={};if(obj(S.mods))PM.forEach(e=>{if(obj(S.mods[e]))g[e]=cp(S.mods[e])});S.mg=g}
+    if(!obj(S.rp)){S.rp={};S.rpg=obj(S.rsPre)?cp(S.rsPre):{}}}
+  const base=e=>Object.assign(cp((DEFS.eng&&DEFS.eng[e])||{}),obj(S.eg)&&obj(S.eg[e])?cp(S.eg[e]):{});
+  function slot(id,e,make){let T=S.et[id];if(!obj(T)){if(!make)return null;T=S.et[id]={}}let o=T[e];if(!obj(o)){if(!make)return null;o=T[e]=base(e)}return o}
+  const mslot=(id,e)=>{const T=S.mt[id];return obj(T)&&obj(T[e])?T[e]:null};
+  function mbase(id,e){/* a channel's modulation the first time: the shared one of an old project, else none */const g=obj(S.mg)&&obj(S.mg[e])?cp(S.mg[e]):null;if(!g)return null;(obj(S.mt[id])?S.mt[id]:(S.mt[id]={}))[e]=g;return g}
+  function rslot(id){let o=S.rp[id];if(!obj(o))o=S.rp[id]=obj(S.rpg)?cp(S.rpg):{};return o}
+  const scr=e=>SCR[e]||(SCR[e]=base(e));
+  function heal(){for(const id in S.et){const T=S.et[id];if(!obj(T)){delete S.et[id];continue}for(const e in T){const o=T[e],d=DEFS.eng&&DEFS.eng[e];if(!obj(o)){delete T[e];continue}if(obj(d))for(const k in d)if(o[k]==null)o[k]=cp(d[k])}}}
+  function point(T){if(!obj(S.eng))S.eng={};if(!obj(S.mods))S.mods={};
+    PE.forEach(e=>{const o=slot(T,e,e===inst(T))||scr(e);S.eng[e]=o;PTR.e[e]=o});
+    PM.forEach(e=>{let o=mslot(T,e);if(!o&&e===inst(T))o=mbase(T,e);if(o)S.mods[e]=o;else delete S.mods[e];PTR.m[e]=o||undefined});
+    if(!VS.length){S.rsPre=rslot(T);PTR.r=S.rsPre}
+    PT=T;GEN={s:S,et:S.et,mt:S.mt,rp:S.rp}}
+  /* something replaced the pointed object at the editing level: that is now the channel's own */
+  function adopt(){if(!PT)return;const E=S.eng,M=S.mods;
+    if(obj(E))PE.forEach(e=>{const o=E[e];if(o===PTR.e[e]||!obj(o))return;(obj(S.et[PT])?S.et[PT]:(S.et[PT]={}))[e]=o;PTR.e[e]=o});
+    PM.forEach(e=>{const o=obj(M)?M[e]:undefined;if(o===PTR.m[e])return;if(obj(o))(obj(S.mt[PT])?S.mt[PT]:(S.mt[PT]={}))[e]=o;else if(obj(S.mt[PT]))delete S.mt[PT][e];PTR.m[e]=obj(o)?o:undefined});
+    if(S.rsPre!==PTR.r&&obj(S.rsPre)){S.rp[PT]=S.rsPre;PTR.r=S.rsPre}}
+  const isFresh=()=>!GEN||GEN.s!==S||GEN.et!==S.et||GEN.mt!==S.mt||GEN.rp!==S.rp||!obj(S.et)||!obj(S.mt)||!obj(S.rp);
+  function ensure(){try{if(isFresh()){migrate();heal();SCR={};PT=null}
+      if(VS.length){const T=VS[VS.length-1];if(T!==PT||!GEN||GEN.s!==S)point(T);return}
+      if(PT)adopt();const T=editT();if(T&&(T!==PT||!GEN))point(T)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  function pushV(id){ensure();VS.push(id);try{point(id)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  function popV(){VS.pop();try{const T=VS.length?VS[VS.length-1]:editT();if(T)point(T)}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  /* edit a given channel (presets, Starter, assistant): the replacements made meanwhile become that channel's */
+  function withEdit(id,f){const keep=OVR;ensure();OVR=id;ensure();try{return f()}finally{ensure();OVR=keep;ensure()}}
+  /* every synth channel has its instance of the engine it plays (for the app engine, which reads each channel's) */
+  function all(){ensure();TRACKS.forEach(t=>{if(!t.mel)return;const e=inst(t.id);if(PE.includes(e))slot(t.id,e,true);if(PM.includes(e)&&!mslot(t.id,e))mbase(t.id,e)})}
+
+  /* the channel an engine's own card / knob means: the one being worked on if it plays that engine, else the (first open) channel
+     that plays it (a Moog card on the main page edits the channel that plays Moog), else the one being worked on */
+  function chanOf(k){const T=VS.length?VS[VS.length-1]:editT();if(!T||inst(T)===k||k==='analog')return T;
+    const on=i=>typeof trkOn!=='function'||trkOn(i);let f=null;TRACKS.forEach((t,i)=>{if(!f&&t.mel&&S.inst[t.id]===k&&on(i))f=t.id});return f||T}
+  const _engE=engE;
+  engE=function(k,id){ensure();if(!PE.includes(k))return _engE(k);if(id&&!isMel(id))id=null;if(!id&&!VS.length)id=chanOf(k);const T=id||PT;if(!T)return _engE(k);
+    if(T===PT){let o=S.eng[k];if(obj(o)&&o!==SCR[k])return o;o=slot(T,k,true);S.eng[k]=o;PTR.e[k]=o;return o}
+    return slot(T,k,true)};
+  const _mo=modOf;modOf=function(e){ensure();const M=_mo.apply(this,arguments);if(!VS.length&&PM.includes(e))adopt();return M};
+  {const _mv=melVoice;melVoice=function(id){if(!isMel(id))return _mv.apply(this,arguments);pushV(id);try{return _mv.apply(this,arguments)}finally{popV()}}}
+  if(typeof window.__rsPresets==='function'){const _rp=window.__rsPresets;window.__rsPresets=(e,id)=>_rp(e,id).map(x=>{const f=x.f;return Object.assign({},x,{f:()=>id?withEdit(id,f):f()})})}
+  if(typeof engLoad==='function'){const _el=engLoad;engLoad=function(e,name,id){const ids=id?[id]:TRACKS.filter(t=>t.mel&&S.inst[t.id]===e).map(t=>t.id);if(!ids.length)return _el(e,name);ids.forEach(t=>withEdit(t,()=>_el(e,name)))};window.__engLoad=engLoad}
+  setInterval(ensure,100);
+  window.__syn={ensure,all,pushV,popV,withEdit,editT,chanOf,PE,PM,track:()=>PT};
+  ensure();
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

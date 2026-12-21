@@ -106,9 +106,9 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         a.a = (float)sy["a"].numOr(a.a); a.d = (float)sy["d"].numOr(a.d); a.s = (float)sy["s"].numOr(a.s); a.r = (float)sy["r"].numOr(a.r);
         a.cut = (float)sy["cut"].numOr(a.cut); a.res = (float)sy["res"].numOr(a.res); a.env = (float)sy["env"].numOr(a.env);
     }
-    const json::Value& E = S["eng"];
 #define NF(o, js, f) o.f = (float)js[#f].numOr(o.f);
 #define NI(o, js, f) o.f = (int)js[#f].numOr(o.f);
+    auto readEng = [](EngineParams& eng, BrisParams& bris, const json::Value& E) {
     { auto& o = eng.acid; const auto& j = E["acid"]; NF(o, j, cut) NF(o, j, res) NF(o, j, env) NF(o, j, dec) NF(o, j, acc) NF(o, j, drive) NF(o, j, dtone) NF(o, j, st) NI(o, j, slide) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NF(o, j, aR) o.wave = j["wave"].strOr("sawtooth") == "square" ? 1 : 2; }
     { auto& o = eng.sub; const auto& j = E["sub"]; NF(o, j, decay) NF(o, j, punch) NF(o, j, drive) NF(o, j, tone) NF(o, j, glide) NF(o, j, click) NF(o, j, att) NF(o, j, sus) NF(o, j, rel) }
     { auto& o = eng.fm; const auto& j = E["fm"]; NF(o, j, ratio) NF(o, j, index) NF(o, j, decay) NF(o, j, bell) NF(o, j, rel) NF(o, j, bright) NF(o, j, att) NF(o, j, sus) }
@@ -126,15 +126,18 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     { auto& o = bris; const auto& j = E["bris"]; NF(o, j, wave) NF(o, j, pw) NF(o, j, det) NF(o, j, sub) NF(o, j, noise) NF(o, j, glide) NF(o, j, drift) NF(o, j, cut) NF(o, j, res) NF(o, j, fenv) NF(o, j, kt) NF(o, j, fvel)
       NF(o, j, fA) NF(o, j, fD) NF(o, j, fS) NF(o, j, fR) NF(o, j, aA) NF(o, j, aD) NF(o, j, aS) NF(o, j, aR) NF(o, j, lfoW) NF(o, j, lfoR) NF(o, j, lfoSync) NF(o, j, lfoDest) NF(o, j, lfoAmt)
       NF(o, j, cho) NF(o, j, choMix) NF(o, j, dly) NF(o, j, dlyT) NF(o, j, dlyFb) NF(o, j, vmode) NF(o, j, vol) }
+    };
 #undef NF
 #undef NI
+    readEng(eng, bris, S["eng"]);
+    // (v526) every synth channel's own engine (web 256zze S.et[track][engine]); a project without it: the shared one, as before
+    for (int k = 0; k < kMel; ++k) { engT[k] = eng; brisT[k] = bris; const json::Value& T = S["et"][kMelIds[k]]; if (T.type == json::Value::Object) readEng(engT[k], brisT[k], T); }
     {   // S.mods (web piece 187): modulation per engine; _modMeta (sent by the page) has each target's range and step
         static const char* kE[16] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "enkel", "msx", "grime", "mfx", "wave", "strak"};   // enkel, msx, grime after the Eng order; mfx the master fx (v349); wave (v451)
         static const char* kX[5] = {"x.cut", "x.res", "x.drv", "x.pan", "x.amp"};
         static const char* kS[6] = {"l1", "l2", "env", "stp", "rnd", "vel"};
         const json::Value& MS = S["mods"]; const json::Value& MM = S["_modMeta"];
-        for (int e = 0; e < 16; ++e) {
-            ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type != json::Value::Object) continue;
+        auto readMod = [&](ModSet& M, int e, const json::Value& j) {
             for (int q = 0; q < 2; ++q) { const json::Value& L = j[q ? "l2" : "l1"]; M.l[q].rate = (int)L["rate"].numOr(M.l[q].rate); M.l[q].shape = (int)L["shape"].numOr(M.l[q].shape); M.l[q].retrig = (int)L["retrig"].numOr(0); }
             const json::Value& En = j["env"]; M.ea = (float)En["a"].numOr(M.ea); M.ed = (float)En["d"].numOr(M.ed); M.es = (float)En["s"].numOr(M.es); M.er = (float)En["r"].numOr(M.er);
             const json::Value& St = j["stp"]; M.srate = (int)St["rate"].numOr(M.srate); M.sglide = (float)St["glide"].numOr(M.sglide);
@@ -155,7 +158,14 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
             }
             M.rowsAny = M.nrows > 0;
             M.xOn = xRow || std::fabs(M.xc - 1) > .001f || std::fabs(M.xr) > .001f || std::fabs(M.xd) > .001f || std::fabs(M.xp - .5f) > .001f || std::fabs(M.xa - 1) > .001f;
-        }
+        };
+        for (int e = 0; e < 16; ++e) { ModSet& M = mods[e]; M = ModSet{}; const json::Value& j = MS[kE[e]]; if (j.type == json::Value::Object) readMod(M, e, j); }
+        // (v526) every synth channel's own modulation for the engine it plays (web S.mt[track][engine]); none sent (an older project): the shared
+        const json::Value& MT = S["mt"]; const bool own = MT.type == json::Value::Object;
+        for (int k = 0; k < kMel; ++k) { int e = -1; for (int q = 0; q < 16; ++q) if (q != 13 && inst[k] == kE[q]) e = q;
+            ModSet& M = modsT[k]; M = ModSet{}; if (e < 0) continue;
+            if (!own) { M = mods[e]; continue; }
+            const json::Value& j = MT[kMelIds[k]][kE[e]]; if (j.type == json::Value::Object) readMod(M, e, j); }
     }
     {   // Simple / Sampler (the Starter's engine)
         auto knobs = [](StxKnobs& o, const json::Value& j) {
@@ -405,8 +415,8 @@ std::string Project::toJSON(const std::string& base) const {
         y.at("a") = V::number(a.a); y.at("d") = V::number(a.d); y.at("s") = V::number(a.s); y.at("r") = V::number(a.r);
         y.at("cut") = V::number(a.cut); y.at("res") = V::number(a.res); y.at("env") = V::number(a.env);
     }
-    V& E = S.at("eng");
 #define WF(o, js, f) js.at(#f) = V::number(o.f);
+    auto writeEng = [](const EngineParams& eng, const BrisParams& bris, V& E) {
     { auto& o = eng.acid; V& j = E.at("acid"); WF(o, j, cut) WF(o, j, res) WF(o, j, env) WF(o, j, dec) WF(o, j, acc) WF(o, j, drive) WF(o, j, dtone) WF(o, j, st) WF(o, j, slide) WF(o, j, aA) WF(o, j, aD) WF(o, j, aS) WF(o, j, aR) j.at("wave") = V::string_(o.wave == 1 ? "square" : "sawtooth"); }
     { auto& o = eng.sub; V& j = E.at("sub"); WF(o, j, decay) WF(o, j, punch) WF(o, j, drive) WF(o, j, tone) WF(o, j, glide) WF(o, j, click) WF(o, j, att) WF(o, j, sus) WF(o, j, rel) }
     { auto& o = eng.fm; V& j = E.at("fm"); WF(o, j, ratio) WF(o, j, index) WF(o, j, decay) WF(o, j, bell) WF(o, j, rel) WF(o, j, bright) WF(o, j, att) WF(o, j, sus) }
@@ -422,6 +432,11 @@ std::string Project::toJSON(const std::string& base) const {
     { auto& o = bris; V& j = E.at("bris"); WF(o, j, wave) WF(o, j, pw) WF(o, j, det) WF(o, j, sub) WF(o, j, noise) WF(o, j, glide) WF(o, j, drift) WF(o, j, cut) WF(o, j, res) WF(o, j, fenv) WF(o, j, kt) WF(o, j, fvel)
       WF(o, j, fA) WF(o, j, fD) WF(o, j, fS) WF(o, j, fR) WF(o, j, aA) WF(o, j, aD) WF(o, j, aS) WF(o, j, aR) WF(o, j, lfoW) WF(o, j, lfoR) WF(o, j, lfoSync) WF(o, j, lfoDest) WF(o, j, lfoAmt)
       WF(o, j, cho) WF(o, j, choMix) WF(o, j, dly) WF(o, j, dlyT) WF(o, j, dlyFb) WF(o, j, vmode) WF(o, j, vol) }
+    };
+    writeEng(eng, bris, S.at("eng"));
+    // (v526) every synth channel's own engine (web 256zze S.et[track][engine]): the one it plays now
+    for (int k = 0; k < kMel; ++k) { V T = V::object(); writeEng(engT[k], brisT[k], T); const std::string& in = inst[k];
+        if (T.has(in)) S.at("et").at(kMelIds[k]).at(in) = T.at(in); }
 #undef WF
     for (int pi = 0; pi < kPatterns; ++pi) {
         for (int ti = 0; ti < kTracks; ++ti) for (int st = 0; st < kSteps; ++st) {
@@ -606,11 +621,11 @@ void Seq3::applyParams() {
         const std::string& in = P_.inst[k]; MelodicTrack& M = mel_[k];
         M.engine = in == "acid" ? Eng::Acid : in == "sub" ? Eng::Sub : in == "fm" ? Eng::FM : in == "pluck" ? Eng::Pluck : in == "chip" ? Eng::Chip : in == "super" ? Eng::Super :
                    in == "sh101" ? Eng::SH101 : in == "mini" ? Eng::Mini : in == "grime" ? Eng::Grime : in == "strak" ? Eng::Strak : Eng::Analog;
-        M.params = &P_.eng; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.vmM = P_.vmM[k]; M.vmGl = P_.vmGl[k]; M.mod = M.engine == Eng::Grime ? &P_.mods[12] : M.engine == Eng::Strak ? &P_.mods[15] : &P_.mods[(int)M.engine]; const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
-        Bris& B = bris_[k]; B.params = P_.bris; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
+        M.params = &P_.engT[k]; M.analog = &P_.synth[k]; M.bpm = P_.bpm; M.vmM = P_.vmM[k]; M.vmGl = P_.vmGl[k]; M.mod = &P_.modsT[k]; /* (v526) the channel's own engine and modulation */ const TrackParams& tp = P_.params[melT(k)]; M.sound = {tp.tone, tp.tune, tp.decay};
+        Bris& B = bris_[k]; B.params = P_.brisT[k]; B.bpm = P_.bpm; B.trackTone = tp.tone; B.trackTune = tp.tune; B.trackDecay = tp.decay;
         StxTrack& X = stx_[k]; stxOn_[k] = in == "enkel" || in == "smp"; X.sampler = in == "smp"; X.sound = P_.enk[k]; X.slot = P_.smpk[k]; X.K = P_.enkT[k];
         X.shared_vol = P_.enkel.vol; X.tone = tp.tone; X.decay = tp.decay; X.tune = tp.tune; X.st = &stxSt_; X.want = want_;
-        msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune; msx_[k].bpm = P_.bpm; msx_[k].mod = (P_.mods[11].rowsAny || P_.mods[11].xOn) ? &P_.mods[11] : nullptr;
+        msxOn_[k] = in == "msx"; msx_[k].st = &stxSt_; msx_[k].tune = tp.tune; msx_[k].bpm = P_.bpm; msx_[k].mod = (P_.modsT[k].rowsAny || P_.modsT[k].xOn) ? &P_.modsT[k] : nullptr;
         X.mod = P_.mods[10].rowsAny ? &P_.mods[10] : nullptr; X.shared = P_.enkel; X.mask = P_.enkMask[k]; X.bpm = P_.bpm;
     }
     stxAny_ = false; for (int k = 0; k < kMel; ++k) if (stxOn_[k]) stxAny_ = true;
@@ -970,7 +985,7 @@ void Seq3::renderWave(int k, long long b0, int n, float* L, float* R) {
 void Seq3::waveMods(int k, double T) {
     wave::Synth* w = wav_[k].get(); if (!w) return;
     w->user.vm = vmM_(k); w->user.glide = vmGl_(k); w->user.tone = P_.params[melT(k)].tone;
-    const ModSet& M = P_.mods[14];
+    const ModSet& M = P_.modsT[k];   // (v526) this channel's
     float x[5] = {M.xc, M.xr, M.xd, M.xp, M.xa}; bool xAny = M.xOn;
     w->beginMods();
     if (M.rowsAny) {
@@ -1097,7 +1112,7 @@ void Seq3::scheduleStep(long long) {
                     for (int r = 0; r < rr; ++r) trigger(i, (long long)std::llround((tt + r * sd / rr) * sr_), nt.v * (r ? .82f : 1.f), nt.n, nt.l / rr, -1);
                 } else {
                     int gi = -1;
-                    if (G.n) { G.sd = (float)sd; G.n0 = nt.n; G.gt = (P_.inst[k] == "acid") ? .02f + P_.eng.acid.st * .28f : P_.glideT; gi = glideN_ % (int)glides_.size(); glides_[gi] = G; ++glideN_; }
+                    if (G.n) { G.sd = (float)sd; G.n0 = nt.n; G.gt = (P_.inst[k] == "acid") ? .02f + P_.engT[k].acid.st * .28f : P_.glideT; gi = glideN_ % (int)glides_.size(); glides_[gi] = G; ++glideN_; }
                     const double a = ps + fq, b = a + (end - nt.s);   // (v381) the note ends where the swing puts its end
                     trigger(i, (long long)std::llround(tt * sr_), nt.v, nt.n, (float)std::max(.01, b + swOff(b) - a - swOff(a)), gi);
                 }
@@ -1223,14 +1238,14 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
     else {   // (v383) web 140 relTime: the engine's own release knob
         const std::string& in = P_.inst[k]; const TrackParams& tp = P_.params[melT(k)]; auto shT = [](float v, float mx) { return .0015f + v * v * mx; }; float rel = -1;
         if (in == "analog") rel = std::min(4.f, std::max(.02f, P_.synth[k].r * .75f));
-        else if (in == "fm") rel = std::min(4.f, (.05f + P_.eng.fm.rel * 1.5f) * .75f);
-        else if (in == "super") rel = std::min(6.f, (.1f + P_.eng.super_.release * 3.f) * (.45f + tp.decay * .7f) * .75f);
-        else if (in == "strak") rel = std::min(6.f, (.15f + P_.eng.strak.release * P_.eng.strak.release * 5.f) * .86f);
-        else if (in == "sh101") rel = std::min(6.f, std::max(.012f, shT(P_.eng.sh101.R, 10)));
+        else if (in == "fm") rel = std::min(4.f, (.05f + P_.engT[k].fm.rel * 1.5f) * .75f);
+        else if (in == "super") rel = std::min(6.f, (.1f + P_.engT[k].super_.release * 3.f) * (.45f + tp.decay * .7f) * .75f);
+        else if (in == "strak") rel = std::min(6.f, (.15f + P_.engT[k].strak.release * P_.engT[k].strak.release * 5.f) * .86f);
+        else if (in == "sh101") rel = std::min(6.f, std::max(.012f, shT(P_.engT[k].sh101.R, 10)));
         // (v504) the new release knobs, on a key let go (the fade is rel / 3; the envelopes use R / 4)
-        else if (in == "sub") rel = adsrT(P_.eng.sub.rel) * .75f; else if (in == "chip") rel = std::max(.03f, adsrT(P_.eng.chip.rel) * .75f); else if (in == "pluck") rel = adsrT(P_.eng.pluck.rel) * .75f;
-        else if (in == "acid") rel = adsrT(P_.eng.acid.aR) * .75f; else if (in == "grime") rel = adsrT(P_.eng.grime.aR) * .75f;
-        else if (in == "mini") rel = std::max(.012f, P_.eng.mini.decSw ? shT(P_.eng.mini.aD, 10) : .012f);
+        else if (in == "sub") rel = adsrT(P_.engT[k].sub.rel) * .75f; else if (in == "chip") rel = std::max(.03f, adsrT(P_.engT[k].chip.rel) * .75f); else if (in == "pluck") rel = adsrT(P_.engT[k].pluck.rel) * .75f;
+        else if (in == "acid") rel = adsrT(P_.engT[k].acid.aR) * .75f; else if (in == "grime") rel = adsrT(P_.engT[k].grime.aR) * .75f;
+        else if (in == "mini") rel = std::max(.012f, P_.engT[k].mini.decSw ? shT(P_.engT[k].mini.aD, 10) : .012f);
         mel_[k].releaseLive(note, rel);
     }
 }
@@ -1267,10 +1282,10 @@ void Seq3::brisVoiceMode(int k, int note, float len, double t, int& nn, float& i
     L.t = t; L.end = t + (len > 0 ? len : .2f); L.n = note;
 }
 bool Seq3::brisMod(int k, float vel, float len, long long frame, BrisParams& out, float* rndOut) {
-    (void)k; const ModSet& M = P_.mods[9]; if (!M.rowsAny) return false;
+    const ModSet& M = P_.modsT[k]; if (!M.rowsAny) return false;   // (v526) the channel's own
     bool any = false; for (int q = 0; q < M.nrows; ++q) { const ModSet::Row& R = M.rows[q]; if (R.amt && R.x == ModSet::XNONE && !R.pitch) any = true; }
     if (!any) return false;
-    out = P_.bris; const double t = (double)frame / sr_; const float rnd = brisRng_.uni() * 2 - 1, nl = std::max(.05f, len); if (rndOut) *rndOut = rnd;
+    out = P_.brisT[k]; const double t = (double)frame / sr_; const float rnd = brisRng_.uni() * 2 - 1, nl = std::max(.05f, len); if (rndOut) *rndOut = rnd;
     auto field = [](BrisParams& o, const char* d) -> float* {
 #define BF(f) if (!std::strcmp(d, #f)) return &o.f;
         BF(wave) BF(pw) BF(det) BF(sub) BF(noise) BF(glide) BF(drift) BF(cut) BF(res) BF(fenv) BF(kt) BF(fvel) BF(fA) BF(fD) BF(fS) BF(fR) BF(aA) BF(aD) BF(aS) BF(aR)
@@ -1348,7 +1363,7 @@ void Seq3::render(float* L, float* R, int frames) {
         renderSamples(b0, n);
         renderChop(n);   // (v482) the chop module's channel
         for (int k = 0; k < kMel; ++k) { const int t = melT(k); mel_[k].process(chL_[t].data(), chR_[t].data(), n);
-            bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.mods[9].xOn ? &P_.mods[9] : nullptr; bris_[k].rows = P_.mods[9].rowsAny ? &P_.mods[9] : nullptr;   // (v449) rows inside the note   // web 187: the efter chain on every Bris voice
+            bris_[k].absT = (double)b0 / sr_; bris_[k].modT0 = brisModT0_; bris_[k].mod = P_.modsT[k].xOn ? &P_.modsT[k] : nullptr; bris_[k].rows = P_.modsT[k].rowsAny ? &P_.modsT[k] : nullptr;   // (v526) the channel's own   // (v449) rows inside the note   // web 187: the efter chain on every Bris voice
             bris_[k].process(chL_[t].data(), chR_[t].data(), n); if (stxOn_[k]) stx_[k].process(chL_[t].data(), chR_[t].data(), n); if (msxOn_[k]) msx_[k].process(chL_[t].data(), chR_[t].data(), n); }
         if (stxAny_) { std::memset(stxPL_.data(), 0, sizeof(float) * n); std::memset(stxPR_.data(), 0, sizeof(float) * n); std::memset(stxDL_.data(), 0, sizeof(float) * n); std::memset(stxDR_.data(), 0, sizeof(float) * n); }
         for (int k = 0; k < kMel; ++k) { renderMotor(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data()); renderWave(k, b0, n, chL_[melT(k)].data(), chR_[melT(k)].data()); }
@@ -1593,35 +1608,45 @@ bool Seq3::motSet(const char* key, float v) {
         else { const float vib = std::max(0.f, std::min(1.f, v)) * 45.f; mel_[k].vibC = vib; bris_[k].vibC = vib; if (wav_[k]) wav_[k]->setModWheel(std::max(0.f, std::min(1.f, v))); }   // Wave: its presets' own mod wheel
         return false; }
     if (!std::strcmp(a, "w")) { const int k = std::atoi(b); if (k >= 0 && k < kMel && wav_[k]) wav_[k]->setUser(rest, v); return false; }   // (v448) the rest of the key whole: editor keys have dots ("p:o0.pos")   // (v445) BLONDA WAVE: w.<track>.<macro m0–m7 | cut res atk rel fx gain>
+    // (v526) "<engine>@<track>": that channel's own synth (web 256zze); without a track (a recorded move, an older key) every channel
+    // that plays the engine, and the shared one
+    char eb[24]; int tk = -1; { const char* at = std::strchr(b, '@'); if (at) { const std::size_t n = std::min<std::size_t>((std::size_t)(at - b), sizeof eb - 1); std::memcpy(eb, b, n); eb[n] = 0;
+            const int ti = track(at + 1); if (ti < 0 || !isMelT(ti)) return false; tk = melK(ti); } else std::snprintf(eb, sizeof eb, "%s", b); }
+    auto chans = [&](const char* e, auto&& f) { bool ch = false; if (tk >= 0) return f(tk); for (int k = 0; k < kMel; ++k) if (P_.inst[k] == e) ch |= f(k); return ch; };
     if (!std::strcmp(a, "o")) {   // (v500) o.<engine>.<cut|res|drv|pan|amp>: the efter chain's knobs (the synth screen's filter after the engine), live under a sounding note
         static const char* en[13] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "bris", "msx", "grime", "strak"};
         static const int mi[13] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15};
-        for (int q = 0; q < 13; ++q) if (!std::strcmp(b, en[q])) { ModSet& M = P_.mods[mi[q]];
+        auto setX = [&](ModSet& M) -> bool {
             float* f = !std::strcmp(c, "cut") ? &M.xc : !std::strcmp(c, "res") ? &M.xr : !std::strcmp(c, "drv") ? &M.xd : !std::strcmp(c, "pan") ? &M.xp : !std::strcmp(c, "amp") ? &M.xa : nullptr;
             if (!f || !setF(*f)) return false;
             bool xRow = false; for (int r = 0; r < M.nrows; ++r) if (M.rows[r].x != ModSet::XNONE && M.rows[r].amt) xRow = true;
             const bool was = M.xOn; M.xOn = xRow || std::fabs(M.xc - 1) > .001f || std::fabs(M.xr) > .001f || std::fabs(M.xd) > .001f || std::fabs(M.xp - .5f) > .001f || std::fabs(M.xa - 1) > .001f;
-            return was != M.xOn && mi[q] == 11; }   // Sample+ takes its chain's knobs through applyParams; the others read them every block
+            return was != M.xOn; };
+        for (int q = 0; q < 13; ++q) if (!std::strcmp(eb, en[q])) { if (tk < 0) setX(P_.mods[mi[q]]);
+            const bool flip = chans(en[q], [&](int k) { return setX(P_.modsT[k]); });
+            return flip && mi[q] == 11; }   // Sample+ takes its chain's knobs through applyParams; the others read them every block
         return false;
     }
     if (!std::strcmp(a, "e")) {
-        if (!std::strcmp(b, "enkel")) {   // the shared Simple knobs, and every track that does not set that knob itself
+        if (!std::strcmp(eb, "enkel")) {   // the shared Simple knobs, and every track that does not set that knob itself
             static const char* kn[12] = {"drv", "br", "tejp", "ton", "len", "tail", "vol", "a", "d", "s", "r", "eko"};
             auto fld = [](StxKnobs& o, int q) -> float& { float* f[12] = {&o.drv, &o.br, &o.tejp, &o.ton, &o.len, &o.tail, &o.vol, &o.a, &o.d, &o.s, &o.r, &o.eko}; return *f[q]; };
             for (int q = 0; q < 12; ++q) if (!std::strcmp(c, kn[q])) { bool ch = setF(fld(P_.enkel, q)); for (int k = 0; k < kMel; ++k) if (!(P_.enkMask[k] & (1u << q))) ch |= setF(fld(P_.enkT[k], q)); return ch; }
             return false;
         }
-        if (!std::strcmp(b, "msx")) { for (auto& I : stxSt_.msx) { if (!std::strcmp(c, "att")) I.ka = v; else if (!std::strcmp(c, "dec")) I.kd = v; else if (!std::strcmp(c, "sus")) I.ks = v; else if (!std::strcmp(c, "rel")) I.kr = v; } return false; }
+        if (!std::strcmp(eb, "msx")) { for (auto& I : stxSt_.msx) { if (!std::strcmp(c, "att")) I.ka = v; else if (!std::strcmp(c, "dec")) I.kd = v; else if (!std::strcmp(c, "sus")) I.ks = v; else if (!std::strcmp(c, "rel")) I.kr = v; } return false; }
         static const char* en[11] = {"analog", "acid", "sub", "fm", "pluck", "chip", "super", "sh101", "mini", "grime", "strak"};
-        for (int e = 1; e < 11; ++e) if (!std::strcmp(b, en[e])) { float* f; int* ip; if (!engField(P_.eng, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
-            if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; }
-        if (!std::strcmp(b, "bris")) {   // web: engE('bris')[c] = v, brisApplyAll(): sounding voices follow (applyParams copies them over)
-            BrisParams& o = P_.bris;
+        auto setE = [&](EngineParams& E, int e) -> bool { float* f; int* ip; if (!engField(E, P_.synth[0], (Eng)e, c, &f, &ip)) return false;
+            if (f) return setF(*f); const int iv = (int)std::lround(v); if (*ip == iv) return false; *ip = iv; return true; };
+        for (int e = 1; e < 11; ++e) if (!std::strcmp(eb, en[e])) { bool ch = false; if (tk < 0) ch |= setE(P_.eng, e); ch |= chans(en[e], [&](int k) { return setE(P_.engT[k], e); }); return ch; }
+        if (!std::strcmp(eb, "bris")) {   // web: engE('bris')[c] = v, brisApplyAll(): sounding voices follow (applyParams copies them over)
+            auto setB = [&](BrisParams& o) -> bool {
 #define BK(f) if (!std::strcmp(c, #f)) return setF(o.f);
             BK(wave) BK(pw) BK(det) BK(sub) BK(noise) BK(glide) BK(drift) BK(cut) BK(res) BK(fenv) BK(kt) BK(fvel) BK(fA) BK(fD) BK(fS) BK(fR) BK(aA) BK(aD) BK(aS) BK(aR)
             BK(lfoW) BK(lfoR) BK(lfoSync) BK(lfoDest) BK(lfoAmt) BK(cho) BK(choMix) BK(dly) BK(dlyT) BK(dlyFb) BK(vmode) BK(vol)
 #undef BK
-            return false; }
+            return false; };
+            bool ch = false; if (tk < 0) ch |= setB(P_.bris); ch |= chans("bris", [&](int k) { return setB(P_.brisT[k]); }); return ch; }
         return false;   // the others: not yet
     }
     if (!std::strcmp(a, "s")) { const int i = track(b); if (i < 0 || !isMelT(i)) return false; float* f; int* ip; if (!engField(P_.eng, P_.synth[melK(i)], Eng::Analog, c, &f, &ip)) return false;

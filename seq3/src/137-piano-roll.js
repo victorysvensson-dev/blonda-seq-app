@@ -2,7 +2,7 @@
 const roll=$('#roll'),rCv=$('#rollCv'),rVel=$('#rollVel');
 const MEL=TRACKS.map((t,i)=>t.mel?i:-1).filter(i=>i>=0),LO=0,HI=127,KW=46;   /* (v470) the whole MIDI range, C-1 to G9 (was C1 to C7), so the lowest octaves can be reached */
 let rShift=false,rClip=[];const nid=()=>Math.random().toString(36).slice(2,9);
-function glideTime(id){return (S.inst[id]==='acid')?.02+S.eng.acid.st*.28:(S.glideT||.07)}
+function glideTime(id){return (S.inst[id]==='acid')?.02+engE('acid',id).st*.28:(S.glideT||.07)}
 let rLastEmpty={t:0,x:0,y:0},rOpen=false,rT=8,rMode='draw',rSnapI=0,rLenI=0,rZoom=1,rRowH=18,rSY=0,rSX=0,rScale=SCALE_ON,rGhost=true,rDrag=null,rLastTap={t:0,n:null},rPan=null,rLock=false,lastVel=.8;
 const rSel=new Set(),rPtr=new Map(),rPress=new Map();
 const SNAPS=[[1,'1/16'],[.5,'1/32'],[.25,'1/64']],LENS=[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2'],[16,'1 takt']];

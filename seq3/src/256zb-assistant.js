@@ -373,7 +373,7 @@ pattern is enough. Say what you did with the patterns.
     const stemsLib=[...SMP.values()].filter(s=>/^stem /i.test(String(s.name||''))).slice(-16).map(s=>({id:s.id,name:s.name}));
     /* (v437) the sound of each synth track: its engine and the engine's settings (all tracks with the same engine share them,
        except analog which is per track), so Claude can shape sounds with set_sound */
-    const sounds={};ids.forEach(i=>{const t=TRACKS[i];if(!t.mel)return;const e=S.inst[t.id]||'analog';try{const o=e==='analog'?S.synth[t.id]:e==='enkel'||e==='smp'?null:engE(e);if(!o)return;
+    const sounds={};ids.forEach(i=>{const t=TRACKS[i];if(!t.mel)return;const e=S.inst[t.id]||'analog';try{const o=e==='analog'?S.synth[t.id]:e==='enkel'||e==='smp'?null:engE(e,t.id);if(!o)return;
       const par={};Object.keys(o).forEach(k=>{const v=o[k];if(typeof v==='number')par[k]=Math.round(v*1000)/1000;else if(typeof v==='string')par[k]=v});
       const names={};((ENG[e]&&ENG[e].ps)||[]).forEach(q=>names[q.k]=q.l);((ENG[e]&&ENG[e].opts)||[]).forEach(q=>names[q.k]='choice: '+q.ch.map(c=>c[0]+'='+c[1]).join(', '));
       sounds[t.id]={engine:e,params:par,param_names:e==='analog'?{wave:'sawtooth|square|triangle|sine',a:'attack s',d:'decay s',s:'sustain 0–1',r:'release s',cut:'cutoff 0–1',res:'resonance 0–1',env:'filter env 0–1'}:names,
@@ -615,7 +615,7 @@ pattern is enough. Say what you did with the patterns.
       try{renderChain()}catch(e){}touched.snd=true;return out.join('\n')},
     set_sound:a=>{const i=tIdx(a.track);if(i<0||!TRACKS[i].mel)throw new Error('no synth track '+a.track);const id=TRACKS[i].id;const out=[];
       if(a.engine){out.push(RUN.set_instrument({track:id,engine:a.engine}))}const e=S.inst[id]||'analog';if(e==='enkel'||e==='smp')throw new Error('this engine has no settings here');
-      const o=e==='analog'?S.synth[id]:engE(e);if(!o)throw new Error('no settings for '+e);const ps=(ENG[e]&&ENG[e].ps)||[],op=(ENG[e]&&ENG[e].opts)||[];
+      const o=e==='analog'?S.synth[id]:engE(e,id);if(!o)throw new Error('no settings for '+e);const ps=(ENG[e]&&ENG[e].ps)||[],op=(ENG[e]&&ENG[e].opts)||[];
       Object.keys(a.params||{}).forEach(k=>{if(!(k in o))return;const v=a.params[k],q=ps.find(x=>x.k===k),c=op.find(x=>x.k===k);
         if(c){const hit=c.ch.find(x=>String(x[0])===String(v)||String(x[1]).toLowerCase()===String(v).toLowerCase());if(hit){o[k]=hit[0];out.push(k+' '+hit[1])}return}
         if(typeof o[k]==='string'){if(typeof v==='string'&&/^(sawtooth|square|triangle|sine)$/.test(v)){o[k]=v;out.push(k+' '+v)}return}
