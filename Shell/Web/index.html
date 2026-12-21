@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v518</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v519</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12257,7 +12257,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v518</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v519</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -23439,7 +23439,8 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
   /* ---- the card ---- */
   const touch=()=>{try{pushHist()}catch(e){}};
   const pick=(anchor,list,cur,f,groups)=>{if(window.pickShow)pickShow(anchor,list,cur,f,groups)};
-  function card(){const id=TRACKS[synT].id;if((S.inst[id]||'analog')!=='midi')return;const ob=document.getElementById('engOpts');if(!ob)return;const c=cfg(id);ob.hidden=false;ob.innerHTML='';
+  /* the settings row: the small synth card's #engOpts, or the full synth screen's MIDI section (v519) */
+  function card(id,ob){id=id||TRACKS[synT].id;if((S.inst[id]||'analog')!=='midi')return;ob=ob||document.getElementById('engOpts');if(!ob)return;const c=cfg(id);ob.hidden=false;ob.innerHTML='';
     const mk=(txt,fn,cls)=>{const b=document.createElement('button');b.className='eopt'+(cls?' '+cls:'');b.textContent=txt;b.onclick=e=>{e.stopPropagation();fn(e.currentTarget)};ob.appendChild(b);return b};   /* stopPropagation: the small card's pop-up (256q) stays open while a list is chosen */
     /* the small card's button (256q: the text of the row's .on option) reads where it plays */
     {const sm=document.createElement('span');sm.className='eopt on md-sum';sm.textContent=c.to==='out'?'midi out · ch '+(c.ch+1)+(c.prog>=0?' · prog '+(c.prog+1):''):'plug '+(+c.to.slice(1)+1)+' · '+(plugName(+c.to.slice(1))||'empty');ob.appendChild(sm)}
@@ -23460,7 +23461,7 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
       :denied?'MIDI is not available here (in the browser: Chrome or Edge on a computer; in the app it always is).':!acc?'Connecting to MIDI…':!outs().length?'No MIDI outputs found: connect a synth, or turn on the IAC bus on the Mac.':
       (c.port&&!outs().some(o=>o.id===c.port)?'The chosen output is not connected.':'');
     if(msg){const s=document.createElement('small');s.className='md-msg';s.textContent=msg;ob.appendChild(s)}}
-  function dials(id){const box=document.getElementById('engDials');if(!box)return;box.innerHTML='';const c=cfg(id);
+  function dials(id,box){box=box||document.getElementById('engDials');if(!box)return;box.innerHTML='';const c=cfg(id);
     const tile=(label,sub,get,set,lo,hi,fmt,onTap,step)=>{const el=document.createElement('div');el.className='edial';el.innerHTML='<small></small><b><span></span><sup></sup></b><div class="bar"><i></i></div>';
       el.querySelector('small').textContent=label;el.querySelector('sup').textContent=sub||'';box.appendChild(el);
       const upd=()=>{const v=get();el.querySelector('span').textContent=fmt(v);el.querySelector('.bar i').style.width=(v<lo?0:(v-lo)/(hi-lo)*100)+'%';el.classList.toggle('md-off',v<lo)};upd();
@@ -23470,10 +23471,25 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
         let v=Math.min(hi,Math.max(lo,v0+(y0-ev.clientY)/200*(hi-lo)));if(step)v=Math.round(v/step)*step;if(v!==get()){set(v);upd()}});
       const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(moved)save();else if(onTap)onTap(el)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);return el};
     c.cc.forEach((x,i)=>tile(ccName(x.n),'cc '+x.n,()=>x.v,v=>{x.v=v;sendCC(id,x.n,v)},0,127,v=>v<0?'—':String(v),el=>{
-      const L=Array.from({length:128},(_,n)=>n);pick(el,L.map(n=>n+' · '+ccName(n)),x.n,n=>{touch();x.n=n;save();if(x.v>=0)sendCC(id,x.n,x.v);dials(id)})},1));
+      const L=Array.from({length:128},(_,n)=>n);pick(el,L.map(n=>n+' · '+ccName(n)),x.n,n=>{touch();x.n=n;save();if(x.v>=0)sendCC(id,x.n,x.v);refresh()})},1));
     tile('velocity','',()=>c.vel,v=>{c.vel=v},0,1,v=>Math.round(v*100)+'%');
     tile('gate','',()=>c.gate,v=>{c.gate=v},.05,1,v=>Math.round(v*100)+'%')}
-  function refresh(){try{if(TRACKS[synT]&&S.inst[TRACKS[synT].id]==='midi'){card();dials(TRACKS[synT].id)}}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  function refresh(){try{if(TRACKS[synT]&&S.inst[TRACKS[synT].id]==='midi'){card();dials(TRACKS[synT].id)}}catch(e){globalThis.__el&&globalThis.__el(e)}try{rsSig='';rsEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  /* (v519) the full synth screen: a MIDI section first (where it plays, output, channel, program, bank, the CC knobs); the
+     sound sections that do nothing for MIDI (the generic sound and out: filter, level …) are hidden while it is there. Voice
+     (poly / mono: one note or the chord) and the notes tools stay. The same pattern as Wave's editor (256zg). */
+  let rsSec=null,rsSig='';
+  function rsBox(){const R=document.getElementById('rs');return R&&R.querySelector('.rs-eng')}
+  function rsWant(){return document.body.classList.contains('rs-on')&&typeof RS!=='undefined'&&S.inst&&S.inst[RS.id]==='midi'}
+  function rsEnsure(){const box=rsBox();if(!box)return;
+    if(!rsWant()){if(rsSec&&rsSec.parentNode)rsSec.remove();box.querySelectorAll('.rs-md-hide').forEach(x=>x.classList.remove('rs-md-hide'));rsSig='';return}
+    box.querySelectorAll(':scope>.rs-sec:not(.rs-md):not(.rs-vm):not(.rs-chan)').forEach(x=>x.classList.add('rs-md-hide'));
+    const c=cfg(RS.id),sg=RS.id+'|'+JSON.stringify(c)+'|'+outs().map(o=>o.id).join(',')+'|'+(acc?1:0)+(denied?1:0)+'|'+[0,1,2,3].map(plugName).join(',');
+    if(!rsSec){rsSec=document.createElement('section');rsSec.className='rs-sec rs-md'}
+    if(rsSec.parentNode!==box||box.firstElementChild!==rsSec)box.prepend(rsSec);
+    if(sg===rsSig||rsSec.querySelector('.edial.act'))return;rsSig=sg;
+    rsSec.innerHTML='<h5>midi</h5><div class="md-opts"></div><div class="md-dials"></div>';card(RS.id,rsSec.querySelector('.md-opts'));dials(RS.id,rsSec.querySelector('.md-dials'))}
+  setInterval(()=>{try{rsEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}},300);
   {const _ri=refreshInst;refreshInst=function(){const r=_ri.apply(this,arguments);try{const id=TRACKS[synT].id;if(S.inst[id]==='midi'){cfg(id);if(cfg(id).to==='out')access();card();dials(id)}}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
   /* the engine picture: where it plays, and a dot row that lights with each note */
   const PU={};const pulse=id=>{PU[id]=performance.now()};
@@ -23485,10 +23501,82 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
     c.fillStyle=engCol.fg;c.font='300 22px "BLONDA Sans",system-ui';let tx=big;while(tx.length>3&&c.measureText(tx).width>w-20)tx=tx.slice(0,-2);if(tx!==big)tx=tx.replace(/.$/,'…');c.fillText(tx,10,30);
     c.font='500 9px "BLONDA Mono",monospace';c.globalAlpha=.6;
     c.fillText(C.to==='out'?('midi out · ch '+(C.ch+1)+(C.prog>=0?' · program '+(C.prog+1):'')+(C.bank>=0?' · bank '+C.bank:'')):('plug '+(+C.to.slice(1)+1)+' · notes and cc'),10,h-10);c.globalAlpha=1}}
-  const css=document.createElement('style');css.textContent='.md-sum{display:none!important}.md-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}.edial.md-off b span{opacity:.45}.edial sup{font:500 8px var(--f-mono,monospace);opacity:.5;margin-left:4px}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='#rs .rs-md{flex:1 1 100%!important;order:-1}#rs .rs-md-hide{display:none!important}#rs .rs-md .md-opts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#rs .rs-md .md-opts .eopt{height:30px;padding:0 12px;border:0;background:#1C1E20;box-shadow:inset 0 0 0 1px #2E3032;color:rgba(232,230,220,.75);font:500 10.5px var(--f-mono);cursor:pointer}#rs .rs-md .md-dials{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0}#rs .rs-md .edial{padding:10px 12px 12px;box-shadow:inset 1px 0 0 rgba(232,230,220,.08);cursor:ns-resize;touch-action:none}#rs .rs-md .edial small{font:500 9px var(--f-mono);opacity:.55;letter-spacing:.06em}#rs .rs-md .edial b{display:block;font:400 20px/1.2 var(--f-linje,\'BLONDA Linje\'),var(--f-mono);margin:6px 0 8px}#rs .rs-md .edial .bar{height:2px;background:rgba(232,230,220,.12)}#rs .rs-md .edial .bar i{display:block;height:100%;background:#ECEAE3}.md-sum{display:none!important}.md-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}.edial.md-off b span{opacity:.45}.edial sup{font:500 8px var(--f-mono,monospace);opacity:.5;margin-left:4px}';document.head.appendChild(css);
   /* a project with MIDI tracks: connect once so the first notes are not lost */
   setTimeout(()=>{try{if(midIds().some(id=>cfg(id).to==='out'))access()}catch(e){}},1200);
   window.MIDSYN={is,voice,on,off,setup,panic,cfg,outs,access,raw,ccName,refresh,get acc(){return acc}};
+})();
+/* ================= (v519) the full synth screen in columns on a big window =================
+   Victory: "i mac i stort fönster så blir det väldigt mycket space här … kanal, synthar till vänster, sen kommer själva synthen
+   och sen en kolumn till med presets … lite mer som main".
+   From 1500 px wide (and 700 high) the full synth screen (#rs, 188/189 + 256x/256zv) is laid out like the main page's columns:
+   - left: the synth tracks (name, the engine each plays) and under them the engines, as lists;
+   - middle: the synth itself – its picture and name, then its sections (wrapping in columns), the notes tools;
+   - right: the presets as a list, and the modulation links.
+   The modulation dock stays at the bottom across the width. A smaller window gets the screen as before.
+   How: the parts are moved (not copied) into three columns and put back where they were when the window gets small or the
+   screen closes, so every handler and paint (paintAll rewrites their insides) keeps working; nothing else changes – the same
+   buttons, the same lists. The track list shows each track's engine (a small line, re-added when 189 repaints the list).
+   Connects to: 189 (rs-top, rs-trk, rs-eng-sel, rs-main, rs-side, paintAll), 256x (rs-hero), 256zv (rs-upper, rs-pre),
+   256zy / 256zg (sections added to .rs-eng), iPad landscape (≥ 1500 px only on a 13" iPad; it gets the columns too). */
+(()=>{const R=document.getElementById('rs');if(!R)return;
+  const MINW=1500,MINH=700;
+  const st=document.createElement('style');st.textContent=`
+#rs.rs-cols-on .rs-upper{display:none!important}
+#rs .rs-cols{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr) 340px;gap:0;margin-top:6px}
+#rs .rs-cols>div{min-height:0;overflow:auto;scrollbar-width:none;padding:0 22px 120px}
+#rs .rs-cols>div::-webkit-scrollbar{display:none}
+#rs .rs-cols>.rs-cl{padding-left:0;box-shadow:inset -1px 0 0 rgba(232,230,220,.08)}
+#rs .rs-cols>.rs-cr{padding-right:0;box-shadow:inset 1px 0 0 rgba(232,230,220,.08)}
+#rs .rs-cols .rs-ch5{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font:500 9px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(232,230,220,.5)}
+#rs .rs-cols .rs-ch5::after{content:"";flex:1;height:1px;background:rgba(232,230,220,.1)}
+#rs .rs-cols .rs-ch5+*{margin-bottom:22px}
+/* left: lists */
+#rs .rs-cl .rs-trk{background:none!important;padding:0!important;display:flex!important;flex-direction:column;gap:2px;flex-wrap:nowrap!important}
+#rs .rs-cl .rs-trk button{width:100%;height:auto!important;min-height:40px;padding:6px 10px!important;justify-content:flex-start;text-align:left;border-radius:0!important;box-shadow:none!important;background:transparent;font:500 11px var(--f-mono)!important;display:grid!important;grid-template-columns:10px minmax(0,1fr);column-gap:10px;align-items:center}
+#rs .rs-cl .rs-trk button i{grid-row:1/3}
+#rs .rs-cl .rs-trk button small{grid-column:2;font:500 9px var(--f-mono);opacity:.5;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rs .rs-cl .rs-trk button:hover{background:rgba(255,255,255,.04)}
+#rs .rs-cl .rs-trk button.on{background:#E8E6DC!important;color:#141516!important}
+#rs .rs-cl .rs-eng-sel{display:flex!important;flex-direction:column;gap:2px;max-width:none!important;overflow:visible!important;order:0;padding:0!important;background:none!important}
+#rs .rs-cl .rs-eng-sel button{width:100%;height:32px!important;justify-content:flex-start;padding:0 10px!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+#rs .rs-cl .rs-eng-sel button:hover{background:rgba(255,255,255,.04)!important}
+#rs .rs-cl .rs-eng-sel button.on{background:#E8E6DC!important;color:#141516!important}
+/* middle: the synth */
+#rs .rs-cc .rs-hero{height:190px!important;margin:0 0 18px!important;grid-template-columns:minmax(0,260px) minmax(0,1fr)!important}
+#rs .rs-cc .rs-hero .rh-n{font-size:52px!important}
+#rs .rs-cc .rs-main{display:block!important}
+#rs .rs-cc .rs-eng{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:22px 28px;align-items:start}
+#rs .rs-cc .rs-eng>.rs-sec{min-width:0}
+#rs .rs-cc .rs-eng>.rs-sec.rs-chan,#rs .rs-cc .rs-eng>.rs-wv,#rs .rs-cc .rs-eng>.rs-md,#rs .rs-cc .rs-eng>.card{grid-column:1/-1}
+/* right: presets and links */
+#rs .rs-cr .rs-pre{display:block!important;min-width:0;height:auto!important;max-height:none!important;overflow:visible!important}
+#rs .rs-cr .rs-pre-h{margin-top:4px}
+#rs .rs-cr .rs-pre-l{display:grid!important;grid-template-columns:1fr 1fr;gap:0 10px;max-height:none!important;overflow:visible!important}
+#rs .rs-cr .rs-side{display:block!important;overflow:visible!important;margin-top:24px}`;document.head.appendChild(st);
+  let cols=null;const HOME=new Map();
+  const part=k=>({trk:R.querySelector('.rs-trk'),eng:R.querySelector('.rs-eng-sel'),hero:R.querySelector('.rs-hero'),main:R.querySelector('.rs-main'),pre:R.querySelector('.rs-pre'),side:R.querySelector('.rs-side')})[k];
+  const wide=()=>R.classList.contains('show')&&innerWidth>=MINW&&innerHeight>=MINH&&!document.body.classList.contains('mob');
+  function put(el,into){if(!el)return;if(!HOME.has(el)){const ph=document.createComment('rs-home');el.before(ph);HOME.set(el,ph)}into.appendChild(el)}
+  function head(into,t){const h=document.createElement('div');h.className='rs-ch5';h.textContent=t;into.appendChild(h)}
+  function on(){if(cols)return;const top=R.querySelector('.rs-top');if(!top||!part('main'))return;
+    cols=document.createElement('div');cols.className='rs-cols';cols.innerHTML='<div class="rs-cl"></div><div class="rs-cc"></div><div class="rs-cr"></div>';
+    const [L,C,Rt]=cols.children;top.after(cols);
+    head(L,'tracks');put(part('trk'),L);head(L,'engines');put(part('eng'),L);
+    put(part('hero'),C);put(part('main'),C);
+    put(part('pre'),Rt);   /* it has its own "presets" head */put(part('side'),Rt);
+    R.classList.add('rs-cols-on');tag()}
+  function off(){if(!cols)return;HOME.forEach((ph,el)=>{if(ph.parentNode)ph.replaceWith(el)});HOME.clear();cols.remove();cols=null;R.classList.remove('rs-cols-on');
+    R.querySelectorAll('.rs-trk button small.rs-en').forEach(x=>x.remove())}
+  /* the engine each track plays, under its name (189 rewrites the list: added again) */
+  function tag(){if(!cols)return;const b=R.querySelectorAll('.rs-trk button[data-j]');b.forEach(x=>{if(x.querySelector('small.rs-en'))return;const t=TRACKS[+x.dataset.j];if(!t)return;const e=S.inst[t.id]||'analog';
+    const s=document.createElement('small');s.className='rs-en';s.textContent=(ENG[e]?ENG[e].name:e).toLowerCase();x.appendChild(s)})}
+  function apply(){try{if(wide())on();else off();tag()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  addEventListener('resize',apply);
+  try{new MutationObserver(apply).observe(R,{attributes:true,attributeFilter:['class']})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  try{new MutationObserver(()=>{if(cols)tag()}).observe(R,{childList:true,subtree:true})}catch(e){globalThis.__el&&globalThis.__el(e)}
+  apply();
+  window.__rsCols={apply,get on(){return !!cols}};
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

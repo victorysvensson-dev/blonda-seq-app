@@ -311,6 +311,7 @@
 256zw-plug-host.js
 256zx-live-key-show.js
 256zy-midi-synth.js
+256zz-synth-columns.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-mixer-ssl-strips.js

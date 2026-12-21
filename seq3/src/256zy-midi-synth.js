@@ -92,7 +92,8 @@
   /* ---- the card ---- */
   const touch=()=>{try{pushHist()}catch(e){}};
   const pick=(anchor,list,cur,f,groups)=>{if(window.pickShow)pickShow(anchor,list,cur,f,groups)};
-  function card(){const id=TRACKS[synT].id;if((S.inst[id]||'analog')!=='midi')return;const ob=document.getElementById('engOpts');if(!ob)return;const c=cfg(id);ob.hidden=false;ob.innerHTML='';
+  /* the settings row: the small synth card's #engOpts, or the full synth screen's MIDI section (v519) */
+  function card(id,ob){id=id||TRACKS[synT].id;if((S.inst[id]||'analog')!=='midi')return;ob=ob||document.getElementById('engOpts');if(!ob)return;const c=cfg(id);ob.hidden=false;ob.innerHTML='';
     const mk=(txt,fn,cls)=>{const b=document.createElement('button');b.className='eopt'+(cls?' '+cls:'');b.textContent=txt;b.onclick=e=>{e.stopPropagation();fn(e.currentTarget)};ob.appendChild(b);return b};   /* stopPropagation: the small card's pop-up (256q) stays open while a list is chosen */
     /* the small card's button (256q: the text of the row's .on option) reads where it plays */
     {const sm=document.createElement('span');sm.className='eopt on md-sum';sm.textContent=c.to==='out'?'midi out · ch '+(c.ch+1)+(c.prog>=0?' · prog '+(c.prog+1):''):'plug '+(+c.to.slice(1)+1)+' · '+(plugName(+c.to.slice(1))||'empty');ob.appendChild(sm)}
@@ -113,7 +114,7 @@
       :denied?'MIDI is not available here (in the browser: Chrome or Edge on a computer; in the app it always is).':!acc?'Connecting to MIDI…':!outs().length?'No MIDI outputs found: connect a synth, or turn on the IAC bus on the Mac.':
       (c.port&&!outs().some(o=>o.id===c.port)?'The chosen output is not connected.':'');
     if(msg){const s=document.createElement('small');s.className='md-msg';s.textContent=msg;ob.appendChild(s)}}
-  function dials(id){const box=document.getElementById('engDials');if(!box)return;box.innerHTML='';const c=cfg(id);
+  function dials(id,box){box=box||document.getElementById('engDials');if(!box)return;box.innerHTML='';const c=cfg(id);
     const tile=(label,sub,get,set,lo,hi,fmt,onTap,step)=>{const el=document.createElement('div');el.className='edial';el.innerHTML='<small></small><b><span></span><sup></sup></b><div class="bar"><i></i></div>';
       el.querySelector('small').textContent=label;el.querySelector('sup').textContent=sub||'';box.appendChild(el);
       const upd=()=>{const v=get();el.querySelector('span').textContent=fmt(v);el.querySelector('.bar i').style.width=(v<lo?0:(v-lo)/(hi-lo)*100)+'%';el.classList.toggle('md-off',v<lo)};upd();
@@ -123,10 +124,25 @@
         let v=Math.min(hi,Math.max(lo,v0+(y0-ev.clientY)/200*(hi-lo)));if(step)v=Math.round(v/step)*step;if(v!==get()){set(v);upd()}});
       const up=()=>{if(!el.classList.contains('act'))return;el.classList.remove('act');if(moved)save();else if(onTap)onTap(el)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);return el};
     c.cc.forEach((x,i)=>tile(ccName(x.n),'cc '+x.n,()=>x.v,v=>{x.v=v;sendCC(id,x.n,v)},0,127,v=>v<0?'—':String(v),el=>{
-      const L=Array.from({length:128},(_,n)=>n);pick(el,L.map(n=>n+' · '+ccName(n)),x.n,n=>{touch();x.n=n;save();if(x.v>=0)sendCC(id,x.n,x.v);dials(id)})},1));
+      const L=Array.from({length:128},(_,n)=>n);pick(el,L.map(n=>n+' · '+ccName(n)),x.n,n=>{touch();x.n=n;save();if(x.v>=0)sendCC(id,x.n,x.v);refresh()})},1));
     tile('velocity','',()=>c.vel,v=>{c.vel=v},0,1,v=>Math.round(v*100)+'%');
     tile('gate','',()=>c.gate,v=>{c.gate=v},.05,1,v=>Math.round(v*100)+'%')}
-  function refresh(){try{if(TRACKS[synT]&&S.inst[TRACKS[synT].id]==='midi'){card();dials(TRACKS[synT].id)}}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  function refresh(){try{if(TRACKS[synT]&&S.inst[TRACKS[synT].id]==='midi'){card();dials(TRACKS[synT].id)}}catch(e){globalThis.__el&&globalThis.__el(e)}try{rsSig='';rsEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+  /* (v519) the full synth screen: a MIDI section first (where it plays, output, channel, program, bank, the CC knobs); the
+     sound sections that do nothing for MIDI (the generic sound and out: filter, level …) are hidden while it is there. Voice
+     (poly / mono: one note or the chord) and the notes tools stay. The same pattern as Wave's editor (256zg). */
+  let rsSec=null,rsSig='';
+  function rsBox(){const R=document.getElementById('rs');return R&&R.querySelector('.rs-eng')}
+  function rsWant(){return document.body.classList.contains('rs-on')&&typeof RS!=='undefined'&&S.inst&&S.inst[RS.id]==='midi'}
+  function rsEnsure(){const box=rsBox();if(!box)return;
+    if(!rsWant()){if(rsSec&&rsSec.parentNode)rsSec.remove();box.querySelectorAll('.rs-md-hide').forEach(x=>x.classList.remove('rs-md-hide'));rsSig='';return}
+    box.querySelectorAll(':scope>.rs-sec:not(.rs-md):not(.rs-vm):not(.rs-chan)').forEach(x=>x.classList.add('rs-md-hide'));
+    const c=cfg(RS.id),sg=RS.id+'|'+JSON.stringify(c)+'|'+outs().map(o=>o.id).join(',')+'|'+(acc?1:0)+(denied?1:0)+'|'+[0,1,2,3].map(plugName).join(',');
+    if(!rsSec){rsSec=document.createElement('section');rsSec.className='rs-sec rs-md'}
+    if(rsSec.parentNode!==box||box.firstElementChild!==rsSec)box.prepend(rsSec);
+    if(sg===rsSig||rsSec.querySelector('.edial.act'))return;rsSig=sg;
+    rsSec.innerHTML='<h5>midi</h5><div class="md-opts"></div><div class="md-dials"></div>';card(RS.id,rsSec.querySelector('.md-opts'));dials(RS.id,rsSec.querySelector('.md-dials'))}
+  setInterval(()=>{try{rsEnsure()}catch(e){globalThis.__el&&globalThis.__el(e)}},300);
   {const _ri=refreshInst;refreshInst=function(){const r=_ri.apply(this,arguments);try{const id=TRACKS[synT].id;if(S.inst[id]==='midi'){cfg(id);if(cfg(id).to==='out')access();card();dials(id)}}catch(e){globalThis.__el&&globalThis.__el(e)}return r}}
   /* the engine picture: where it plays, and a dot row that lights with each note */
   const PU={};const pulse=id=>{PU[id]=performance.now()};
@@ -138,7 +154,7 @@
     c.fillStyle=engCol.fg;c.font='300 22px "BLONDA Sans",system-ui';let tx=big;while(tx.length>3&&c.measureText(tx).width>w-20)tx=tx.slice(0,-2);if(tx!==big)tx=tx.replace(/.$/,'…');c.fillText(tx,10,30);
     c.font='500 9px "BLONDA Mono",monospace';c.globalAlpha=.6;
     c.fillText(C.to==='out'?('midi out · ch '+(C.ch+1)+(C.prog>=0?' · program '+(C.prog+1):'')+(C.bank>=0?' · bank '+C.bank:'')):('plug '+(+C.to.slice(1)+1)+' · notes and cc'),10,h-10);c.globalAlpha=1}}
-  const css=document.createElement('style');css.textContent='.md-sum{display:none!important}.md-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}.edial.md-off b span{opacity:.45}.edial sup{font:500 8px var(--f-mono,monospace);opacity:.5;margin-left:4px}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='#rs .rs-md{flex:1 1 100%!important;order:-1}#rs .rs-md-hide{display:none!important}#rs .rs-md .md-opts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#rs .rs-md .md-opts .eopt{height:30px;padding:0 12px;border:0;background:#1C1E20;box-shadow:inset 0 0 0 1px #2E3032;color:rgba(232,230,220,.75);font:500 10.5px var(--f-mono);cursor:pointer}#rs .rs-md .md-dials{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0}#rs .rs-md .edial{padding:10px 12px 12px;box-shadow:inset 1px 0 0 rgba(232,230,220,.08);cursor:ns-resize;touch-action:none}#rs .rs-md .edial small{font:500 9px var(--f-mono);opacity:.55;letter-spacing:.06em}#rs .rs-md .edial b{display:block;font:400 20px/1.2 var(--f-linje,\'BLONDA Linje\'),var(--f-mono);margin:6px 0 8px}#rs .rs-md .edial .bar{height:2px;background:rgba(232,230,220,.12)}#rs .rs-md .edial .bar i{display:block;height:100%;background:#ECEAE3}.md-sum{display:none!important}.md-msg{flex-basis:100%;font:10px var(--f-mono,monospace);color:rgba(232,230,220,.55);padding:2px 2px 0}.edial.md-off b span{opacity:.45}.edial sup{font:500 8px var(--f-mono,monospace);opacity:.5;margin-left:4px}';document.head.appendChild(css);
   /* a project with MIDI tracks: connect once so the first notes are not lost */
   setTimeout(()=>{try{if(midIds().some(id=>cfg(id).to==='out'))access()}catch(e){}},1200);
   window.MIDSYN={is,voice,on,off,setup,panic,cfg,outs,access,raw,ccName,refresh,get acc(){return acc}};
