@@ -253,6 +253,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
                                        insert: (b["ins"] as? Bool) ?? false, sends: (b["sends"] as? [NSNumber]) ?? [])
             default: break
             }
+        case "midi-clear":   // (v517) MIDIOutput.clear(): the scheduled MIDI not yet sent is dropped (stop)
+            midi.clear()
         case "midi-out":
             guard let id = b["id"] as? String, let d = b["d"] as? [NSNumber] else { return }
             midi.send(id: id, bytes: d.map { UInt8(truncatingIfNeeded: $0.intValue) },

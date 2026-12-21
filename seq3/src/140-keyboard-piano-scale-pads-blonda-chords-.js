@@ -46,6 +46,7 @@
   /* ---------------- sound ---------------- */
   const vc=new Map();/* note -> {ng,t,i,c} with ref count c */
   function voiceStart(n,v,t,len){const i=kTrack(),tr=TRACKS[i],ng=ctx.createGain();
+    if(window.MIDSYN&&MIDSYN.is(i)){MIDSYN.on(i,n,v,t);if(!isMuted(i))hitT.set(i,{t,v,len:8});return {ng,t,i,mid:n}}   /* (v517) the MIDI synth: note on now, note off when the key is let go (256zy) */
     if(window.NATIVE&&NATIVE.on()){NATIVE.note(i,n,v,true,t);if(!isMuted(i))hitT.set(i,{t,v,len:8});/* (v449) a held key: the modulation dots treat it as held */return {ng,t,i,nat:n}}   /* the app's C++ engine plays it */
     ng.connect(A.ch[i].inp||A.ch[i].g);VOIC1=K().ch.on||single;
     try{VOICE[tr.id](t,v,S.params[tr.id],ng,null,n,len)}catch(e){console.warn(e)}finally{VOIC1=false}if(!isMuted(i))hitT.set(i,{t,v});return {ng,t,i}}
@@ -68,7 +69,7 @@
       if(e==='mini'){const E=engE('mini');return Math.max(.012,E.decSw?shT(E.aD,10):.012)}}catch(x){globalThis.__el&&globalThis.__el(x)}
     return e==='super'?.35:e==='pluck'||e==='chip'?.05:.12}
   function off(n,force){const o=vc.get(n);if(!o)return;if(!force&&--o.c>0)return;vc.delete(n);{const H=window.__liveHeld||{};H[o.i]=Math.max(0,(H[o.i]||0)-1)}   /* (v514) 256zx: which track is played live */
-    mark(n,false);if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
+    mark(n,false);if(o.mid!=null&&window.MIDSYN)MIDSYN.off(o.i,o.mid,Math.max(ctx.currentTime,o.t));if(o.nat!=null)NATIVE.note(o.i,o.nat,0,false);const now=ctx.currentTime,rel=relTime(o.i),at=Math.max(now,o.t);if(o.nat==null&&window.SIMPLE&&SIMPLE.release)try{SIMPLE.release(TRACKS[o.i].id,n,at)}catch(e){globalThis.__el&&globalThis.__el(e)}
     o.ng.gain.cancelAndHoldAtTime(at);o.ng.gain.setValueAtTime(o.ng.gain.value||1,at);o.ng.gain.setTargetAtTime(0,at,rel/3);setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(rel*4+.4+(at-now))*1000);recOff(n)}
   function blip(n,v,t,lenS){const o=voiceStart(n,v,t,lenS);if(o&&o.nat!=null){if(NATIVE.timed&&NATIVE.timed())NATIVE.note(o.i,o.nat,0,false,t+lenS);else setTimeout(()=>NATIVE.note(o.i,o.nat,0,false),Math.max(30,(t+lenS-ctx.currentTime)*1000))}const end=t+lenS,rel=relTime(o.i);o.ng.gain.setValueAtTime(1,end);o.ng.gain.setTargetAtTime(0,end,rel/3);
     setTimeout(()=>{try{o.ng.disconnect()}catch(x){globalThis.__el&&globalThis.__el(x)}},(end-ctx.currentTime+rel*4+.4)*1000);if(recording&&playing)recNote(o.i,n,v,t,1);

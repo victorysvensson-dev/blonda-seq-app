@@ -80,6 +80,26 @@ int main(int argc, char** argv) {
         r.bus.live(r.f, 5, 69, .9f, true); for (int i = 0; i < 20; ++i) r.callback();
         expect(rmsDb(r.outL, r.outL.size() - 4000, r.outL.size()) < -150, "synth: a note on another track does not reach it");
     }
+    {   // 1b. (v517) the MIDI synth's knobs: a CC from the page reaches module.cc(n, v) (as param "\x01<n>")
+        Rig r; std::string info; r.run.load(0, "BLONDA.module({name:'cc',kind:'synth',create(){let g=0;return{cc(n,v){if(n===74)g=v/127},process(a,b,l,rr,n){for(let i=0;i<n;i++){l[i]=g;rr[i]=g}}}}})");
+        R(r.run, 0, -1, -1, 1.f); expect(r.waitInfo(0, &info), "cc: loads");
+        for (int i = 0; i < 10; ++i) r.callback();
+        r.run.cc(0, 74, 127); for (int i = 0; i < 20; ++i) r.callback(); const float a = r.outL.back();
+        r.run.cc(0, 71, 0); r.run.cc(0, 74, 32); for (int i = 0; i < 20; ++i) r.callback(); const float b = r.outL.back();
+        std::printf("      cc 74 = 127 → %.3f, cc 74 = 32 → %.3f\n", a, b);
+        expect(std::fabs(a - 1.f) < 1e-3f && std::fabs(b - 32.f / 127) < 1e-3f, "cc: module.cc(74, v) gets the knob's value; another CC number does not change it");
+    }
+    {   // 1c. (v517) a synth track on the MIDI synth makes no sound in the engine (its notes go out as MIDI from the page)
+        std::ifstream f(argc > 2 ? argv[2] : "../App/Resources/default_project.json"); std::stringstream ss; ss << f.rdbuf();
+        Project p; std::string err; p.loadJSON(ss.str(), &err);
+        auto live = [&](const char* eng) { Project q = p; q.inst[1] = eng; auto sp = std::make_unique<Seq3>(); Seq3& s = *sp; s.prepare(48000); s.load(q);
+            std::vector<float> L(48000), Rr(48000); for (int i = 0; i < 4800; i += 512) s.render(&L[0], &Rr[0], 512);
+            const int kt = 7;   // keys (melK(7) == 1)
+            s.liveNote(kt, 60, .9f, true); for (int i = 0; i + 512 <= 24000; i += 512) s.render(&L[i], &Rr[i], 512); return rmsDb(L, 2000, 24000); };
+        const double an = live("analog"), mi = live("midi");
+        std::printf("      a live key on keys: analog %.1f dB, midi %.1f dB\n", an, mi);
+        expect(an > -40 && mi < -120, "midi synth: a live key on a MIDI synth track is silent in the engine (the same key on analog sounds)");
+    }
     {   // 2. effect on a track's sound
         Rig r; r.track[3] = [](int f, float& l, float& rr) { l = .4f * std::sin(f * .05f); rr = l; };
         r.run.load(1, kGainFx); R(r.run, 1, -1, 3, 1.f); std::string info; expect(r.waitInfo(1, &info), "fx: loads");

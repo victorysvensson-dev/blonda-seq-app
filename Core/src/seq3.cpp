@@ -1164,7 +1164,8 @@ void Seq3::dispatch(long long blockStart, int frames) {
             else { const auto& sc = SCALE(); const int idx = scaleIndex(sc, ev.note);
                    if (idx < 0 || idx + 6 >= (int)sc.size()) { iv[0] = 0; iv[1] = 7; iv[2] = 10; iv[3] = 15; }
                    else { iv[0] = 0; iv[1] = sc[idx + 2] - ev.note; iv[2] = sc[idx + 4] - ev.note; iv[3] = sc[idx + 6] - ev.note; } n = 4; }
-            if (P_.inst[k] == "wave") {   // BLONDA WAVE: like the motor, note on now and off after the note length
+            if (P_.inst[k] == "midi") {   // (v517) the MIDI synth: silent here (the page sends the notes to MIDI out; trigger() already gave them to a PLUG module)
+            } else if (P_.inst[k] == "wave") {   // BLONDA WAVE: like the motor, note on now and off after the note length
                 const long long f0 = blockStart + off, f1 = f0 + std::max<long long>(1, (long long)std::llround(len * sr_));
                 const int tr = (int)std::lround(P_.params[melT(k)].tune);
                 for (int x = 0; x < n; ++x) { const int nn = std::max(0, std::min(127, ev.note + iv[x] + tr)); const uint32_t g = ++wavGen_[k][nn];
@@ -1203,6 +1204,7 @@ void Seq3::liveNote(int track, int note, float vel, bool on) {
         }
         return; }
     const int k = melK(track);
+    if (P_.inst[k] == "midi") return;   // (v517) the MIDI synth makes no sound: the page sends its notes to MIDI out, the host to a PLUG module
     if (P_.inst[k] == "bris") {   // (v449) a live note gets the modulation too (held: the rows' env sustains until it is let go)
         if (on) { BrisParams mp; float mr = 0; const long long lf = liveF_ >= 0 ? liveF_ : frame_; const bool md = brisMod(k, vel, 8.f, lf, mp, &mr); int nn = 1; float gIv = 0, gT = 0; bool cut = false; brisVoiceMode(k, note, .2f, (double)lf / sr_, nn, gIv, gT, cut);
             bris_[k].noteOn(note, vel, 0, 1, 0.f, nullptr, md ? &mp : nullptr, mr, gIv, gT, cut); }

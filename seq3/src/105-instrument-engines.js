@@ -51,10 +51,12 @@ const ENG={
 };
 /* (v440) BLONDA WAVE: Serum 2 presets, played only by the app's C++ engine (piece 256zf); not in the browser version */
 if(window.BLONDA_NATIVE){ENG.wave={name:'Wave',tag:'serum 2 presets · app engine',dot:'#7FE3D0',ps:[],opts:[]};DEFS.eng.wave={}}
+/* (v517) MIDI: a synth that makes no sound of its own: it plays an external synth over MIDI, or a PLUG module (piece 256zy) */
+ENG.midi={name:'MIDI',tag:'external synth · plug · cc · program',dot:'#ECEAE3',ps:[],opts:[]};DEFS.eng.midi={};if(typeof ROLE!=='undefined')ROLE.midi='MIDI';
 function engOvf(){const e=document.getElementById('engs');if(e)e.classList.toggle('ovf',e.scrollWidth>e.clientWidth+2)}
 addEventListener('resize',()=>{engOvf();requestAnimationFrame(()=>{try{renderLens()}catch(e){globalThis.__el&&globalThis.__el(e)}})});
 try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();
-const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','strak','msx'];if(ENG.wave)ENG_ORDER.splice(1,0,'wave');
+const ENG_ORDER=['analog','bris','acid','sh101','mini','grime','sub','fm','pluck','chip','super','strak','msx','midi'];if(ENG.wave)ENG_ORDER.splice(1,0,'wave');
 let GL=null;
 /* (v272) VGL: the glide from the track's last note (voice mode), on top of any glide drawn in the notes */
 let VGL=null,VMONO=false;const VMS={};
@@ -73,7 +75,8 @@ function melVoice(id,t,v,p,out,note,len){const M=(S.vm||{})[id],m=M?M.m|0:0,gl=M
   VMS[id]={t,end:t+(len||.2),n:note,g:o!==out?o:null,c:out&&out.context};VGL=glide&&time>0&&L.n!==note?{iv:L.n-note,time}:null;VMONO=!!m;
   try{melVoice0(id,t,v,p,o,note,len)}finally{VGL=null;VMONO=false}}
 function melVoice0(id,t,v,p,out,note,len){const e=S.inst[id]||'analog',vc=(VOIC1||VMONO||(S.chord&&S.chord[id]===0))?[0]:id==='pad'?scaleChord(note):VOIC[id];
-  switch(e){case 'acid':acidVoice(id,t,v,p,out,note,len);break;case 'sub':subVoice(id,t,v,p,out,note,len);break;case 'fm':fmVoice(t,v,p,out,note,len,vc);break;
+  switch(e){case 'midi':if(window.MIDSYN)MIDSYN.voice(id,t,v,note,len,vc);break;   /* (v517) no sound: out as MIDI (256zy) */
+    case 'acid':acidVoice(id,t,v,p,out,note,len);break;case 'sub':subVoice(id,t,v,p,out,note,len);break;case 'fm':fmVoice(t,v,p,out,note,len,vc);break;
     case 'pluck':pluckVoice(t,v,p,out,note,len,vc);break;case 'sh101':sh101Voice(id,t,v,p,out,note,len);break;case 'mini':miniVoice(id,t,v,p,out,note,len);break;case 'chip':chipVoice(t,v,p,out,note,len,vc);break;case 'bris':brisVoice(id,t,v,p,out,note,len,vc);break;case 'grime':grimeVoice(id,t,v,p,out,note,len);break;case 'super':superVoice(t,v,p,out,note,len,vc);break;case 'strak':strakVoice(t,v,p,out,note,len,vc);break;case 'enkel':if(window.enkelVoice)enkelVoice(id,t,v,p,out,note,len,vc);break;case 'smp':if(window.smpVoice2)smpVoice2(id,t,v,p,out,note,len);break;case 'msx':if(window.TEX&&TEX.play)TEX.play(id,t,v,p,out,note,len,vc);break;
     default:synthVoice(t,v,p,out,note,len,S.synth[id],vc,id==='bass')}}
 function acidVoice(id,t,v,p,out,note,len){const E=S.eng.acid,fr=hz(note+p.tune),acc=v>=.95,last=acidLast[id],o=ctx.createOscillator();o.type=E.wave;

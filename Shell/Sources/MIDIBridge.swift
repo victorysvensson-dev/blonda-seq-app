@@ -188,6 +188,12 @@ final class MIDIBridge {
     }
 
     /// Sends bytes from the page. delayMs > 0 = that much later (the page's own scheduling, e.g. clock and notes).
+    /// (v517) Web MIDI's MIDIOutput.clear(): drops the scheduled messages not yet sent on our output port (on stop).
+    func clear() {
+        guard started else { return }
+        MIDIFlushOutput(outPort)
+    }
+
     func send(id: String, bytes: [UInt8], delayMs: Double) {
         guard started else { return }
         let words = Self.words(bytes)

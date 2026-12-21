@@ -29,7 +29,7 @@ if(!__def)__def={name:'error',create:function(){throw new Error('the file never 
  __info(JSON.stringify({name:String(d.name||'module').slice(0,40),kind:String(d.kind||'synth').slice(0,12),version:String(d.version||'').slice(0,12),author:String(d.author||'').slice(0,40),
   params:(Array.isArray(d.params)?d.params:[]).slice(0,24).map(function(p){return {id:String(p.id).slice(0,24),name:String(p.name||p.id).slice(0,24),min:+p.min||0,max:p.max==null?1:+p.max,def:p.def==null?0:+p.def,unit:String(p.unit||'').slice(0,6),step:+p.step>0?+p.step:0,options:Array.isArray(p.options)?p.options.slice(0,32).map(function(o){return String(o).slice(0,16)}):null}})}))})();
 function __ev(t,a,b,v){var m=__m;try{if(t===0)m.noteOn&&m.noteOn(a,v);else if(t===1)m.noteOff&&m.noteOff(a);else if(t===2)m.transport&&m.transport({playing:!!a,bpm:v,step:b});else if(t===3){if(m.allOff)m.allOff();else if(m.noteOff)for(var n=0;n<128;n++)m.noteOff(n)}}catch(e){__e(e)}}
-function __param(id,v){try{__m.param&&__m.param(id,v)}catch(e){__e(e)}}
+function __param(id,v){try{if(id.charCodeAt(0)===1){__m.cc&&__m.cc(+id.slice(1)|0,v)}else __m.param&&__m.param(id,v)}catch(e){__e(e)}}   // (v517) id \u0001<n>: a MIDI CC (the MIDI synth's knobs)
 function __p(n){if(__bad>20)return 0;try{if(__m.process)__m.process(__iL,__iR,__oL,__oR,n);return 1}catch(e){__e(e);return 0}}
 )JS";
 
@@ -69,6 +69,7 @@ PlugRunner::~PlugRunner() {
 }
 void PlugRunner::load(int k, const std::string& code) { if (k < 0 || k >= kPlugSlots) return; { std::lock_guard<std::mutex> g(mu_); cmds_.push_back({1, k, code, 0}); } cv_.notify_one(); }
 void PlugRunner::kill(int k) { if (k < 0 || k >= kPlugSlots) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({2, k, "", 0}); }
+void PlugRunner::cc(int k, int n, double v) { param(k, std::string(1, '\x01') + std::to_string(std::max(0, std::min(127, n))), v); }   // (v517) module.cc(n, v): the page sends it as param \u0001<n>
 void PlugRunner::param(int k, const std::string& id, double v) { if (k < 0 || k >= kPlugSlots || !std::isfinite(v)) return; std::lock_guard<std::mutex> g(mu_); cmds_.push_back({3, k, id, v}); }
 void PlugRunner::route(int k, int from, float level, bool insert, const float* sends) {
     if (k < 0 || k >= kPlugSlots) return; PlugSlot& s = bus_.slot[k];

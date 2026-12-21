@@ -24,7 +24,7 @@ BLONDA.module({
       noteOn(note, velocity) {},      // note 0–127, velocity 0–1
       noteOff(note) {},
       allOff() {},                    // stop everything (on stop)
-      cc(number, value) {},
+      cc(number, value) {},           // MIDI CC 0–127 (v517: the MIDI synth's knobs, when a synth track plays this module)
       param(id, value) {},            // a knob moved (also sent once at start for every knob)
       transport({ playing, bpm, step }) {},   // four times a second; step = 16th notes since start
       process(inL, inR, outL, outR, n) {},    // n samples (128): read inL / inR, write outL / outR

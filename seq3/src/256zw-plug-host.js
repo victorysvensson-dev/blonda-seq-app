@@ -312,6 +312,8 @@ BLONDA.module({name:'Example filter',kind:'fx',version:'1',author:'BLONDA',
       const sends=srcArr(s,ti);   /* (v516) tracks, buses, the mix – as route() */
       const vals={};const r=RT[k];((r&&r.info&&r.info.params)||[]).forEach(p=>{vals[p.id]=typeof (s.vals||{})[p.id]==='number'?s.vals[p.id]:p.def});
       out.push({k,code,from:s.from&&s.from!=='none'?ti(s.from):-1,lv:s.lv??.8,ins:s.mode==='insert',sends,vals})}return out};
-  window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo,spec,pickTest};
+  /* (v517) a MIDI CC to a module (the MIDI synth's knobs, 256zy): module.cc(n, v), v 0..127; in the app as param "\u0001<n>" (plugjs __param) */
+  const cc=(k,n,v)=>{const r=RT[k];if(!r)return;n=Math.max(0,Math.min(127,n|0));v=Math.max(0,Math.min(127,Math.round(v)));post(k,r.nat?{k:'param',id:'\u0001'+n,v}:{k:'cc',n,v})};
+  window.__plug={load,start,kill,paint,rt:RT,slots:P,examples:EX,noteTo,spec,pickTest,cc,route,save:()=>{try{save()}catch(e){}}};
   paint();
 })();

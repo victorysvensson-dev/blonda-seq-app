@@ -36,7 +36,7 @@ class Input extends Port{constructor(o){super(o,'input');this.onmidimessage=null
     if(this.onmidimessage)try{this.onmidimessage(ev)}catch(e){console.error(e)}this._l.forEach(f=>{try{f(ev)}catch(e){console.error(e)}})}}
 class Output extends Port{constructor(o){super(o,'output')}
   send(data,ts){const d=Array.from(data,x=>x&255);if(!d.length)return;const dl=ts==null?0:Math.max(0,ts-performance.now());post({t:'midi-out',id:this.id,d,dl})}
-  clear(){}}
+  clear(){post({t:'midi-clear',id:this.id})}}   /* (v517) drops the notes still waiting to go out (stop: the MIDI synth's look-ahead notes) */
 function mkAccess(){return{inputs:ins,outputs:outs,sysexEnabled:false,onstatechange:null,_l:new Set(),
   addEventListener(t,f){if(t==='statechange'&&f)this._l.add(f)},removeEventListener(t,f){if(t==='statechange')this._l.delete(f)}}}
 N.midiPorts=list=>{const sync=(map,arr,C)=>{const seen=new Set();for(const o of arr){seen.add(o.id);const p=map.get(o.id);if(p){p.name=o.name;p.state='connected'}else map.set(o.id,new C(o))}

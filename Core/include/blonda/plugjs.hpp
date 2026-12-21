@@ -32,6 +32,7 @@ public:
     void load(int k, const std::string& code);           // (re)starts slot k with this module
     void kill(int k);
     void param(int k, const std::string& id, double v);
+    void cc(int k, int n, double v);   // (v517) module.cc(n, v), 0..127 (the MIDI synth's knobs); the same as param "\x01<n>"
     void route(int k, int from, float level, bool insert, const float* sends);   // notes from track (−1: none), level, insert, each source's send (kPlugSrc: tracks, buses, the mix; may be null)
     bool take(Msg& m);
     // the platform's MIDI out (called on the worker thread): bytes, and when they should sound (host clock, seconds)
