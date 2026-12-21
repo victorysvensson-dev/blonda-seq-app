@@ -23,7 +23,7 @@ struct Patch {
 };
 struct Kit { Patch p[kCh]; float fat = .3f, trim = 0; };
 // the drum track's own knobs on top (SEQ.3: tune in semitones, decay and tone 0..1)
-struct TrackMod { float tune = 0, decay = .45f, tone = .5f; };
+struct TrackMod { float tune = 0, decay = .45f, tone = .5f; float sweep = 0, swTau = .05f; };   // (v528) sweep: cents into the hit (motion), its time constant
 
 // the constants the web version settled on in its A/B against Microtonic (TUNE in the JS)
 struct Tune { float eqQ = .4f, eqQn = .4f, eqK = .85f, eqFree = 6, dcyK = 4.6f, ndcyK = 4.6f, modK = 4.6f; };
@@ -94,8 +94,13 @@ public:
             const float pk = std::max(1e-6f, mixO * vs(P.ov)); auto& g = v->og; g.reset(0); g.setValueAtTime(0, t);
             if (atk > .0005) { g.setValueAtTime(pk * .001f, t); g.exponentialRampToValueAtTime(std::max(1e-5f, pk), t + atk); } else g.setValueAtTime(pk, t);
             g.setTargetAtTime(0, t + std::max(atk, .0004), (float)(dcy / tune.dcyK));
-            const float amt = P.amt * vs(P.mv) * 100.f; v->mod = -1;
-            if (std::fabs(amt) > .5f) {
+            const float amt0 = P.amt * vs(P.mv) * 100.f; v->mod = -1;
+            // (v528) motion's sweep (web 233b the same): added to the decay pitch envelope; a sound without one gets its own (the sweep's
+            // time); a sound whose pitch moves by sine or noise keeps that and no sweep
+            const bool swOwn = std::fabs(tm.sweep) > .5f && !(std::fabs(amt0) > .5f && P.mod != 0);
+            const float amt = amt0 + (swOwn ? tm.sweep : 0.f);
+            if (swOwn && !(std::fabs(amt0) > .5f)) { v->mod = 0; auto& d = v->det; d.reset(0); d.setValueAtTime(amt, t); d.setTargetAtTime(0, t, tm.swTau); }
+            else if (std::fabs(amt) > .5f) {
                 if (P.mod == 0) { v->mod = 0; auto& d = v->det; d.reset(0); d.setValueAtTime(amt, t); d.setTargetAtTime(0, t, (float)(std::max(.0005, P.rate / 1000. * dsc) / tune.modK)); }
                 else if (P.mod == 1) { v->mod = 1; v->modAmt = amt; v->modRate = std::max(.01f, P.rate); }
                 else { v->mod = 2; v->modRate = clampf(P.rate, 1, 20000); v->modAmt = amt * std::min(6.f, std::sqrt(sr_ / 2.f / std::max(1.f, P.rate)) * .6f);

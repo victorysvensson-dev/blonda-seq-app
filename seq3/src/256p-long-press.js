@@ -73,6 +73,7 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       {l:'mute',on:!!S.mute[i],k:S.mute[i]?'on':'off',f:()=>{S.mute[i]=S.mute[i]?0:1;applyAll();renderSel();save()}},
       {l:'solo',on:!!(S.solos&&S.solos[i]),k:S.solos&&S.solos[i]?'on':'off',f:()=>{const s=strip(i);if(s&&s.querySelector('.s'))s.querySelector('.s').click();else{soloTog(i);applyAll();renderSel();save()}}},
       ...(lockEl?[{l:'lock from the dice',on:locked,k:locked?'on':'off',f:()=>lockEl.click()}]:[]),'-',
+      {l:'motion',on:!!(window.MOTION&&MOTION.on(t.id)),k:window.MOTION&&MOTION.on(t.id)?Math.round(S.mo[t.id].a*100)+'%':'off',f:()=>{if(window.MOTION)MOTION.open(t.id,x,y)}},   /* (v528) 256zzf */
       {l:'rename',k:uName(t.id)?'own name':'',f:()=>renameDlg(i,x,y)},
       {l:t.mel?'open synth':'open editor',k:'full screen',f:()=>{select(i);const c=document.querySelector(`.card[data-card="${card}"]`);const fb=c&&c.querySelector('.cfull');if(fb&&!c.closest('.fullhost'))fb.click()}}])}
   /* (v518) rename a track */

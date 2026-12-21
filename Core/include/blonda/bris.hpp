@@ -44,6 +44,9 @@ public:
     float trackTone = 0.5f;     // the track's "tone" parameter (scales cutoff like the web version)
     float trackTune = 0.0f;     // semitones
     float bendC = 0, vibC = 0;  // (v520) pitch wheel (cents) and mod wheel vibrato depth (cents, 5.5 Hz) on every sounding voice
+    // (v528) motion: the channel's pitch `cents` + a sweep from `sweep` cents falling with tau (per block, from the next block)
+    void sweepAt(float cents, float sweep, float tau) { swC_ = cents; swS_ = sweep; swTau_ = tau > .002f ? tau : .002f; swE_ = 0; }
+    float swC_ = 0, swS_ = 0, swTau_ = .05f; double swE_ = 0;
 
     float trackDecay = 0.25f;
     // the page's "efter" chain (web 187 modChain on every voice, before Bris's chorus / delay): set by the host per block

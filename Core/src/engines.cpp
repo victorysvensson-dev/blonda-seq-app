@@ -179,15 +179,17 @@ void MelodicTrack::process(float* L, float* R, int frames) {
             else { build(pend_[k].vel, pend_[k].note, pend_[k].len, pend_[k].iv, pend_[k].n, t); mv_[lastGraph_].on = false; } gl_ = nullptr; if (pend_[k].live && lastGraph_ >= 0) liveNote_[lastGraph_] = pend_[k].note;
             if (vmOn_) { vms_.t = t; vms_.end = t + (pend_[k].len > 0 ? pend_[k].len : .2f); vms_.n = pend_[k].note; vms_.graph = lastGraph_; } vgl_.on = false; }
         float l = 0, r = 0;
-        if (bendC != 0.f || vibC != 0.f || prLast_ != 1.f) {   // (v520) pitch wheel and vibrato: one ratio for every voice this frame
-            const float pr = (bendC != 0.f || vibC != 0.f) ? std::exp2((bendC + vibC * std::sin(6.2831853 * 5.5 * t)) * (1.f / 1200.f)) : 1.f;
+        if (swPend_ == i) { swC_ = swPc_; swS_ = swPs_; swTau_ = swPt_; swT0_ = t; swPend_ = -1; }   // (v528) motion: a note's own pitch and sweep
+        float mc = swC_; if (swS_ != 0.f) { const float sv = swS_ * (float)std::exp(-(t - swT0_) / swTau_); if (std::fabs(sv) < .3f) swS_ = 0.f; else mc += sv; }
+        if (bendC != 0.f || vibC != 0.f || mc != 0.f || prLast_ != 1.f) {   // (v520) pitch wheel and vibrato: one ratio for every voice this frame
+            const float pr = (bendC != 0.f || vibC != 0.f || mc != 0.f) ? std::exp2((bendC + mc + vibC * std::sin(6.2831853 * 5.5 * t)) * (1.f / 1200.f)) : 1.f;
             for (int gi = 0; gi < kGraphs; ++gi) g_[gi].pitchRatio(pr); prLast_ = pr; }
         for (int gi = 0; gi < kGraphs; ++gi) { Graph& g = g_[gi]; if (!g.active()) continue;
             if (!mv_[gi].on) { g.tick(t, l, r); continue; }
             float gl = 0, gr = 0; g.tick(t, gl, gr); modTick(mv_[gi], t, gl, gr); l += gl; r += gr; }
         L[i] += l; R[i] += r;
     }
-    nPend_ = 0; now_ += frames * dt;
+    nPend_ = 0; now_ += frames * dt; if (swPend_ >= 0) swPend_ = std::max(0, swPend_ - frames);
 }
 
 // ============================================================================ voices

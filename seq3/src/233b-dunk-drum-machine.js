@@ -113,8 +113,11 @@
       og.gain.setTargetAtTime(0,t+Math.max(atk,.0004),dcy/TUNE.dcyK);
       const oscs=[o];o.connect(og);
       if(P.sub>.001){const s=c.createOscillator();s.type='sine';s.frequency.setValueAtTime(f/2,t);const sg=c.createGain();sg.gain.value=P.sub*1.2;s.connect(sg).connect(og);oscs.push(s)}
-      const amt=P.amt*vs(P.mv)*100;
-      if(Math.abs(amt)>.5){
+      /* (v528) motion's sweep (dunk.hpp the same): added to the decay pitch envelope; a sound without one gets its own (the sweep's time);
+         a sound whose pitch moves by sine or noise keeps that and no sweep */
+      const amt0=P.amt*vs(P.mv)*100,swc=+tp.sw||0,swOwn=Math.abs(swc)>.5&&!(Math.abs(amt0)>.5&&P.mod!==0),amt=amt0+(swOwn?swc:0);
+      if(swOwn&&!(Math.abs(amt0)>.5)){oscs.forEach(x=>{x.detune.setValueAtTime(amt,t);x.detune.setTargetAtTime(0,t,Math.max(.002,+tp.swT||.05))})}
+      else if(Math.abs(amt)>.5){
         if(P.mod===0){const r=Math.max(.0005,P.rate/1000*dsc)/TUNE.modK;oscs.forEach(x=>{x.detune.setValueAtTime(amt,t);if(TUNE.modLin)x.detune.linearRampToValueAtTime(0,t+Math.max(.0005,P.rate/1000*dsc));else x.detune.setTargetAtTime(0,t,r)})}
         else{let src;if(P.mod===1){src=c.createOscillator();src.type='sine';src.frequency.value=Math.max(.01,P.rate);src.start(t);SRC.push(src)}
           else{const n=nz(c,t,end),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.max(1,Math.min(20000,P.rate));lp.Q.value=.5;n.connect(lp);src=lp}
@@ -242,7 +245,8 @@
   window.orbStep=(g,t0,sd)=>{const o=S.orb;if(!o||!Array.isArray(o.r)||RENDER)return;if(o.fh&&!FHELD){o.fh=0;save()}const t=t0+((g%2)?S.master.swing*sd*.66:0),nat=!!(globalThis.__natOn&&globalThis.__natOn());
     if(!orbClosed())orbHits(o,g).forEach(([c,v,f])=>OLIT.push([c,t+f*sd]));if(OLIT.length>256)OLIT.splice(0,OLIT.length-256);   /* (v467) the pads and rings light when their sound plays (web and native) */
     if(nat)return;   /* native audio: the engine plays the rings (and the fills) itself */
-    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>voice(c,Math.max(ctx.currentTime,t+f*sd),v,null,b.ch[c].in));
+    const hs=orbHits(o,g);if(!hs.length)return;const b=orbBus();if(!b)return;hs.forEach(([c,v,f])=>{/* (v528) each sound's motion (256zzf), as seq3.cpp orbHit */const m=window.MOTION?MOTION.hit('o'+c):null;
+      voice(c,Math.max(ctx.currentTime,t+f*sd+(m?m.dl:0)),v*(m?m.lv:1),m?{tune:m.st,decay:Math.max(0,Math.min(1,.45+m.dc)),tone:Math.max(0,Math.min(1,.5+m.tn)),sw:m.sw,swT:m.tau}:null,b.ch[c].in)});
     if(orbFill(o,g)&&body&&!(g%4)){const fb=body.querySelector('.ob-fh');if(fb){fb.classList.add('hit');setTimeout(()=>fb.classList.remove('hit'),Math.max(60,(t-ctx.currentTime)*1000+sd*4000))}}};
   window.__orbClosed=orbClosed;
   /* (v468) for the mixer's Orbit channels (256zk), the fx racks (213) and the native engine (234c) */

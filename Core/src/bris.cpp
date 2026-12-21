@@ -216,7 +216,8 @@ float Bris::renderVoice(Voice& v) {
 
 void Bris::process(float* L, float* R, int frames) {
     const BrisParams& E = params;
-    if (bendC != 0.f || vibC != 0.f) { pr_ = std::exp2((bendC + vibC * (float)std::sin(vibPh_)) * (1.f / 1200.f)); vibPh_ = std::fmod(vibPh_ + 6.283185307 * 5.5 * frames / sr, 6.283185307); } else pr_ = 1.f;   // (v520)
+    float mc = swC_; if (swS_ != 0.f) { const float sv = swS_ * (float)std::exp(-swE_ / swTau_); if (std::fabs(sv) < .3f) swS_ = 0.f; else mc += sv; swE_ += (double)frames / sr; }   // (v528) motion
+    if (bendC != 0.f || vibC != 0.f || mc != 0.f) { pr_ = std::exp2((bendC + mc + vibC * (float)std::sin(vibPh_)) * (1.f / 1200.f)); vibPh_ = std::fmod(vibPh_ + 6.283185307 * 5.5 * frames / sr, 6.283185307); } else pr_ = 1.f;   // (v520)
     if (mod) for (auto& c : chs) if (c.on) modChainKnobs(c, *mod);   // (v500) the efter chain of a sounding note follows its knobs
     // effect targets
     const float m = E.cho > 0.5f ? E.choMix : 0.f; const bool II = E.cho > 1.5f;

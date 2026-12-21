@@ -70,7 +70,11 @@ const hitT=new (class extends Map{
   get(i){const a=this._q&&this._q.get(i);if(!a||!a.length)return undefined;this._trim(a);return a[0]}
   forEach(cb,th){super.forEach((_,i)=>cb.call(th,this.get(i),i,this))}})();window.__hitT=hitT;
 function trigger(i,t,vel,note,ls){return window.__trgCap?__trgCap(t,()=>trigger0(i,t,vel,note,ls)):trigger0(i,t,vel,note,ls)}
-function trigger0(i,t,vel,note,ls){if(!ctx)return;const tr=TRACKS[i],p0=S.params[tr.id],sp=!tr.mel&&typeof SFX!=='undefined'&&SFX&&SFX.pt?SFX.pt:0,p=gTune||sp?Object.assign({},p0,{tune:p0.tune+gTune+sp}):p0,out=ckOut(i,t,A.ch[i].inp||A.ch[i].g),len=60/S.bpm/4*(ls||1);
+function trigger0(i,t,vel,note,ls){if(!ctx)return;const tr=TRACKS[i];
+  /* (v528) motion (256zzf): a sequenced hit's own time, level, length – and on a drum its tune, decay, tone and sweep; on a synth its pitch node */
+  const MO=typeof SCHED!=='undefined'&&SCHED&&window.MOTION?MOTION.hit(tr.id):null;if(MO){t+=MO.dl;vel*=MO.lv;if(tr.mel){ls=(ls||1)*MO.lsMul;MOTION.sweep(tr.id,t,MO.ct,MO.sw,MO.tau)}}
+  const p0=S.params[tr.id],sp=!tr.mel&&typeof SFX!=='undefined'&&SFX&&SFX.pt?SFX.pt:0,p1=gTune||sp?Object.assign({},p0,{tune:p0.tune+gTune+sp}):p0,
+    p=MO&&!tr.mel?Object.assign({},p1,{tune:p1.tune+MO.st,decay:Math.max(0,Math.min(1,p1.decay+MO.dc)),tone:Math.max(0,Math.min(1,p1.tone+MO.tn)),sw:MO.sw,swT:MO.tau}):p1,out=ckOut(i,t,A.ch[i].inp||A.ch[i].g),len=60/S.bpm/4*(ls||1);
   if(tr.id==='kick'&&isMuted(i))return;
   const dkk=tr.id==='ohat'?'hat':tr.id,dm=S.dk&&S.dk[tr.id],alt=dm&&DKV[dkk]&&DKV[dkk][dm];
   if(dm&&dm.startsWith('smp:'))smpVoice(dm.slice(4),t,vel,p,out,tr.id);else if(dm&&dm.startsWith('dk:')&&window.DUNK)DUNK.voice(+dm.slice(3),t,vel,p,out);else if(alt)alt(t,vel,p,out,tr.id==='ohat');else if(tr.id==='hat')VOICE.hat(t,vel,p,out,false);else if(tr.id==='ohat')VOICE.hat(t,vel,p,out,true);else VOICE[tr.id](t,vel,p,out,null,note,len);

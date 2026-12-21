@@ -327,6 +327,16 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         }
     }
     {   // Orbit (web 233b): S.orb = {r: [8 × {s: 16 steps, l}], lc, lv, mu}; the page works out mute + solo into _orbMute
+        {   // (v528) motion (web 256zzf S.mo): per track id, and "o0".."o7" for Orbit's sounds
+            auto rd = [&](const json::Value& j, const char* key) { Motion m; if (j.type != json::Value::Object) return m;
+                auto f = [&](const char* k) { return std::max(0.f, std::min(1.f, (float)j[k].numOr(0))); };
+                m.a = f("a"); m.p = f("p"); m.s = f("s"); m.d = f("d"); m.t = f("t"); m.l = f("l"); m.j = f("j");
+                m.dir = std::max(0, std::min(2, (int)j["dir"].numOr(0))); m.lk = j["lk"].numOr(0) > .5 ? 1 : 0;
+                m.sd = (uint32_t)(int64_t)j["sd"].numOr(1); m.kid = moFnv(key); return m; };
+            const json::Value& MO = S["mo"];
+            for (int i = 0; i < kTracks; ++i) moT[i] = rd(MO[kTrackIds[i]], kTrackIds[i]);
+            for (int c = 0; c < 8; ++c) { char k[4] = {'o', (char)('0' + c), 0, 0}; moO[c] = rd(MO[k], k); }
+        }
         const json::Value& O = S["orb"]; orb = Orbit{};
         if (O.type == json::Value::Object) {
             for (int c = 0; c < 8; ++c) { const json::Value& R = O["r"][c]; orb.l[c] = std::max(1, std::min(16, (int)R["l"].numOr(16)));
@@ -1029,12 +1039,20 @@ void Seq3::pump(double t) {
 
 // ---------------------------------------------------------------- sequencer (port of schedule())
 void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide) {
+    // (v528) motion (motion.hpp, web 109 trigger0 + 256zzf): a sequenced hit of a channel with motion gets its own pitch, sweep, length,
+    // tone, level and a little lateness. Live notes (the keys, the pads) play as they are.
+    MotionHit mh; bool mo = false;
+    if (!liveCall_ && i >= 0 && i < kTracks && P_.moT[i].on()) { mo = true; mh = moHit(P_.moT[i], gstep_, [&] { return prob_.uni(); });
+        f += (long long)std::llround(mh.dl * sr_); vel *= mh.lv; if (isMelT(i)) ls = (ls > 0 ? ls : 1.f) * mh.lsMul; }
+    auto cl01 = [](float x) { return std::max(0.f, std::min(1.f, x)); };
     if (!liveCall_) { outPush({f, 0, i, note, vel, (float)(stepDur() * (ls > 0 ? ls : 1))}); if (plug_) plug_->note(f, i, isMelT(i) ? (int)std::lround(note + P_.params[i].tune) : 36 + i, vel, (float)std::max(.03, stepDur() * (ls > 0 ? ls : 1) * .9)); }   // (v511) and to a PLUG module that takes this track's notes (as the browser's 256zw: a drum track is note 36 + its number, off at 90 % of the length)
     if (i == T_KICK && !isMuted(i)) stm_.kick((double)f / sr_, nowT_);   // web 207: the kick ducks Stämmor
     if (isDrumT(i)) {   // drums are built at schedule time (like the web), so a later closed hat can choke a scheduled open hat
         if (i == T_KICK && isMuted(i)) return;
         if (isDunk(i)) {   // DUNK: the channel named in S.dk ('dk:<channel>') plays into this track's strip
-            const TrackParams& tp = P_.params[i]; dunk_.trigger(dunkCh(i), (int)std::max(0LL, f - frame_), vel, dunk::TrackMod{tp.tune + stepPt_, tp.decay, tp.tone}, i);
+            const TrackParams& tp = P_.params[i]; dunk::TrackMod tm{tp.tune + stepPt_, tp.decay, tp.tone};
+            if (mo) { tm.tune += mh.st; tm.decay = cl01(tm.decay + mh.dc); tm.tone = cl01(tm.tone + mh.tn); tm.sweep = mh.sw; tm.swTau = mh.tau; }
+            dunk_.trigger(dunkCh(i), (int)std::max(0LL, f - frame_), vel, tm, i);
             if (i == T_KICK) pump((double)f / sr_);
             return;
         }
@@ -1043,12 +1061,16 @@ void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide)
             for (auto& v : svox_) if (v.active && !v.choked && v.start < f && v.track >= 0 && v.track < kTracks && P_.ck[v.track] == P_.ck[i]) { v.choked = true; v.chokeAt = f; }
             for (int j = 0; j < kTracks; ++j) if (P_.ck[j] == P_.ck[i] && isDrumT(j) && !dsmp_[j] && !isDunk(j)) drums_[j].chokeAllAt(f);
         }
-        if (dsmp_[i]) startSample(i, f, vel, note >= 1000 ? note - 1000 : 0);
-        else { const float t0 = drums_[i].params.tune; drums_[i].params.tune = t0 + stepPt_; drums_[i].triggerAt(vel, f); drums_[i].params.tune = t0; }
+        if (dsmp_[i]) { const TrackParams keep = P_.params[i];
+            if (mo) { TrackParams& q = P_.params[i]; q.tune += mh.st; q.decay = cl01(q.decay + mh.dc); q.tone = cl01(q.tone + mh.tn); }
+            startSample(i, f, vel, note >= 1000 ? note - 1000 : 0); P_.params[i] = keep; }
+        else { const DrumParams keep = drums_[i].params; drums_[i].params.tune = keep.tune + stepPt_;
+            if (mo) { DrumParams& q = drums_[i].params; q.tune += mh.st; q.decay = cl01(q.decay + mh.dc); q.tone = cl01(q.tone + mh.tn); }
+            drums_[i].triggerAt(vel, f); drums_[i].params = keep; }
         if (i == T_KICK) pump((double)f / sr_);
         return;
     }
-    if (evq_.size() < 1024) evq_.push_back({f, i, vel, note, ls, glide});
+    if (evq_.size() < 1024) { Ev e{f, i, vel, note, ls, glide}; if (mo) { e.mo = true; e.moC = mh.ct; e.moSw = mh.sw; e.moTau = mh.tau; } evq_.push_back(e); }
 }
 
 void Seq3::scheduleStep(long long) {
@@ -1141,14 +1163,19 @@ void Seq3::scheduleStep(long long) {
         const double to = std::max(nowT_, nextT_ + ((gstep_ % 2) ? P_.master.swing * sd * .66 : 0.0)); const int dl = (int)std::max(0LL, (long long)std::llround(to * sr_) - frame_);
         const long long g = gstep_, q = ((g % 16) + 16) % 16, bar = (g - q) / 16;
         const bool fill = P_.orb.fh || (P_.orb.fe > 0 && (bar + 1) % P_.orb.fe == 0 && q >= 12);
-        if (!fill) { for (int c = 0; c < 8; ++c) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((g % L) + L) % L)]; if (v) dunk_.trigger(c, dl, v == 2 ? 1.f : .72f, dunk::TrackMod{}, kOrbT); } }
+        // (v528) each Orbit sound's motion (S.mo.o<c>), as web 233b orbStep
+        auto orbHit = [&](int c, int d, float v) { if (!P_.moO[c].on()) { dunk_.trigger(c, d, v, dunk::TrackMod{}, kOrbT); return; }
+            const MotionHit h = moHit(P_.moO[c], gstep_, [&] { return prob_.uni(); }); dunk::TrackMod tm; tm.tune = h.st;
+            tm.decay = std::max(0.f, std::min(1.f, .45f + h.dc)); tm.tone = std::max(0.f, std::min(1.f, .5f + h.tn)); tm.sweep = h.sw; tm.swTau = h.tau;
+            dunk_.trigger(c, d + (int)std::lround(h.dl * sr_), v * h.lv, tm, kOrbT); };
+        if (!fill) { for (int c = 0; c < 8; ++c) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((g % L) + L) % L)]; if (v) orbHit(c, dl, v == 2 ? 1.f : .72f); } }
         else {   // (v350) a fill: kick on the beat, a snare roll that grows (two hits on the last 16th), toms in the middle, clap and open hat on the last; hats, perc and rim keep their rings
             const int p = (int)(((g % 4) + 4) % 4); const float u = p / 3.f; const int half = (int)std::llround(sd * .5 * sr_);
-            for (int c : {3, 5, 7}) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((g % L) + L) % L)]; if (v) dunk_.trigger(c, dl, v == 2 ? 1.f : .72f, dunk::TrackMod{}, kOrbT); }
-            if (p == 0) dunk_.trigger(0, dl, 1.f, dunk::TrackMod{}, kOrbT);
-            dunk_.trigger(1, dl, .45f + .5f * u, dunk::TrackMod{}, kOrbT); if (p == 3) dunk_.trigger(1, dl + half, 1.f, dunk::TrackMod{}, kOrbT);
-            if (p == 1 || p == 2) dunk_.trigger(6, dl, .7f + .2f * u, dunk::TrackMod{}, kOrbT);
-            if (p == 3) { dunk_.trigger(2, dl, 1.f, dunk::TrackMod{}, kOrbT); dunk_.trigger(4, dl, .8f, dunk::TrackMod{}, kOrbT); }
+            for (int c : {3, 5, 7}) { const int L = P_.orb.l[c], v = P_.orb.s[c][(int)(((g % L) + L) % L)]; if (v) orbHit(c, dl, v == 2 ? 1.f : .72f); }
+            if (p == 0) orbHit(0, dl, 1.f);
+            orbHit(1, dl, .45f + .5f * u); if (p == 3) orbHit(1, dl + half, 1.f);
+            if (p == 1 || p == 2) orbHit(6, dl, .7f + .2f * u);
+            if (p == 3) { orbHit(2, dl, 1.f); orbHit(4, dl, .8f); }
         }
     }
     stm_.tick(nextT_, gstep_, nowT_);   // Stämmor: a new chord on every chord boundary (web beatPump → tick, the step's time before swing)
@@ -1198,10 +1225,12 @@ void Seq3::dispatch(long long blockStart, int frames) {
                 Bris& B = bris_[k]; BrisParams mp; float mr = 0; const bool md = brisMod(k, ev.vel, len, blockStart + off, mp, &mr);
                 const float vm = md ? mp.vmode : B.params.vmode; int nn = vm > .5f && vm < 1.5f ? 1 : n;
                 float gIv = 0, gT = 0; bool cut = false; brisVoiceMode(k, ev.note, len, (double)(blockStart + off) / sr_, nn, gIv, gT, cut);   // (v452) the voice row
+                if (ev.mo) B.sweepAt(ev.moC, ev.moSw, ev.moTau);   // (v528) motion
                 for (int x = 0; x < nn; ++x) B.noteOn(ev.note + iv[x], ev.vel, off, nn, len, ev.glide >= 0 ? &glides_[ev.glide] : nullptr, md ? &mp : nullptr, mr, gIv, gT, cut && x == 0);
             } else if (stxOn_[k]) stx_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);   // Simple / Sampler: the Starter's engine
             else if (msxOn_[k]) msx_[k].trigger(ev.vel, ev.note, len, iv, n, off);    // Sample+
-            else mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr);
+            else { if (ev.mo) mel_[k].sweepAt(off, ev.moC, ev.moSw, ev.moTau);   // (v528) motion
+                mel_[k].trigger(ev.vel, ev.note, len, iv, n, off, ev.glide >= 0 ? &glides_[ev.glide] : nullptr); }
         }
         evq_.erase(evq_.begin() + e);
     }

@@ -316,6 +316,7 @@
 256zzc-synth-fx-cards.js
 256zzd-fx-per-synth.js
 256zze-own-synth-per-channel.js
+256zzf-motion.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-mixer-ssl-strips.js

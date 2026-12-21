@@ -2,6 +2,7 @@
 // channel strips (drive, filter, crush, comp, pump, fader, pan, sends) and the master chain (echo, space,
 // tape drive, crush, filter, glue compressor, limiter) — all matching the web version.
 #pragma once
+#include "blonda/motion.hpp"
 #include "bris.hpp"
 #include "dunk.hpp"
 #include "convolver.hpp"
@@ -90,6 +91,8 @@ struct Project {
     // (v526) every synth channel's own instance of the engine it plays (web 256zze S.et / S.mt): knobs, Bris, modulation. From the shared
     // ones above when the page sends none (an older project), so it plays as before. The shared ones stay for Simple / Sampler and the master fx.
     std::array<EngineParams, kMel> engT; std::array<BrisParams, kMel> brisT; std::array<ModSet, kMel> modsT;
+    // (v528) motion (motion.hpp, web 256zzf S.mo): per track, and per Orbit sound
+    std::array<Motion, kTracks> moT; std::array<Motion, 8> moO;
     // the Starter's engine for Simple / Sampler tracks: S.eng.enkel, S.enkT[id] over it, S.enk[id] (sound), S.smpk[id] (slot), S.stx (+ _stxSmp from the page)
     StxKnobs enkel; std::array<StxKnobs, kMel> enkT; std::array<uint16_t, kMel> enkMask{}; /* which knobs the track sets itself */ std::array<std::string, kMel> enk; std::array<int, kMel> smpk{}; StxState stx; StmState stm;
     struct StxSlotMeta { std::string id; bool kit = false, ett = false, bass = false, valid = false; float lv = .7f, norm = 1; std::vector<StxSlice> sl; std::vector<std::string> bufs; };
@@ -369,7 +372,7 @@ private:
     MidiOutEv mout_[256]; int outN_ = 0; bool liveCall_ = false; int liveKey_ = -1; float stepPt_ = 0; double tapeRate_ = 1;   // (v386) half time   // (v383) the live pad note being started (hold mode)
     void outPush(const MidiOutEv& e) { if (outN_ < 256) mout_[outN_++] = e; }
     double nowT_ = 0;   // start of the block being scheduled (nudged steps never land before it)
-    struct Ev { long long f; int track; float vel; int note; float ls; int glide; };   // f = absolute frame
+    struct Ev { long long f; int track; float vel; int note; float ls; int glide; float moC = 0, moSw = 0, moTau = 0; bool mo = false; };   // f = absolute frame; (v528) a note's motion: cents, sweep, its time
     struct Strip {
         WebParam pg{1.f};                 // pump duck
         Smoother g, pan, se, ss, dpre, dpost, mk, lpf, hpf, lpq, hpq;
