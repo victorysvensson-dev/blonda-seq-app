@@ -15,8 +15,23 @@
    - shaping (v484): where it helps, a chosen sound is played again and the change kept only if it measures better – a top
      line within half an octave of the chords an octave up; one of the Starter's own sounds outside its role's range with
      the layer's tone moved; and now and then a second sound under the chords, picked to fill what the first lacks.
-   While it looks, the search is drawn on the idea's big rings (a canvas of its own on top, see visDraw), a ring spins on
-   the button and the small text counts. A new idea, undo, a memory, closing the screen or switching to fast stops it.
+   While it looks, the search is shown (v532) as one yellow BLONDA box in the middle (boxDraw): a dark dot matrix that follows
+   the stage and a fast typed log (the idea, its chords, each stage, the sound being played, the winners); a ring spins on the
+   button and the small text counts.
+   (v533) Victory: "den tar bara random ljud … det blir ofta väldigt knasigt, speciellt med syntharna", and "ibland så har den
+   inte hunnit hämta rätt ljud så den byter efter någon sekund":
+   - in tune: every measure now also says how much of the sound's weight lands on the notes the part plays (inTune: a 4096 FFT
+     folded into pitch classes, frame by frame, against the notes with their fifth and third). Measured over 4 ideas: steady per
+     sound (Funk bas, 808, korn, a few synth leads always far under the others; Stråk, Clav-ish, Sub-puls always over). In the
+     choice it counts against the middle of the layer's candidates on the same part: well under (−0.12) is out when three or
+     more are left, under costs, over helps a little. Chance in the score .2 → .08;
+   - all heard: a search spent its ~20 s on a shuffled few and skipped the rest (no measure = not in the choice), so the pick
+     was close to random. Now the never-heard ones are played first, and while deep is on and nothing plays, the rest are
+     listened through in the background (one every 1.5 s, __deepPre). Remembered measures without the in-tune value count as
+     not heard (measured again);
+   - ready before it plays: after the sounds are set, the box shows "loading sounds" until every note the tracks will play
+     with a rendered instrument is rendered (or sent to the C++ engine) and each channel's synth effects are in place
+     (256zzg __soundsReady, at most 9 s). Before, the first second played stand-in notes and then changed. A new idea, undo, a memory, closing the screen or switching to fast stops it.
    What a sound measured is remembered (this device, localStorage 'blonda.deep.v1'), so later searches are quicker.
    Connections (checked before building):
    - it only sets what an idea already sets: P.ls[layer].snd / ch / lv / oct / ton / st, S.inst of the layer's track and
@@ -43,7 +58,27 @@
   function fft(){for(let i=0;i<NF;i++){const j=REV[i];if(j>i){const t=re[i];re[i]=re[j];re[j]=t}}im.fill(0);
     for(let sz=2;sz<=NF;sz<<=1){const h=sz>>1,st=NF/sz;for(let i=0;i<NF;i+=sz)for(let k=0;k<h;k++){const c=COS[k*st],s=SIN[k*st],a=i+k,b=a+h,tr=re[b]*c+im[b]*s,ti=im[b]*c-re[b]*s;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}}
   const EDGE=[160,500,2000,6000];
-  function measure(L,Rr){const n=L.length,m=new Float32Array(n);let sq=0,pk=0;for(let i=0;i<n;i++){const v=(L[i]+Rr[i])*.5;m[i]=v;sq+=v*v;const a=Math.abs(v);if(a>pk)pk=a}
+  /* (v533) in tune with the part: a finer FFT (4096 at 24 kHz, 5.9 Hz a bin) folded into the twelve pitch classes, frame by frame,
+     against the notes the part plays at that moment (each note with its first overtones: the fifth and the third). 1 = all its
+     weight on the notes, low = detuned, inharmonic (a bell, a clangy FM), noise or a pitch that wanders. Victory: "det blir
+     ofta väldigt knasigt, speciellt med syntharna" – the spectrum alone (where the weight sits) let those through. */
+  const NC=4096,HC=2048,WC=new Float32Array(NC);for(let i=0;i<NC;i++)WC[i]=.5-.5*Math.cos(2*Math.PI*i/NC);
+  const CC=new Float32Array(NC/2),SC=new Float32Array(NC/2);for(let i=0;i<NC/2;i++){CC[i]=Math.cos(2*Math.PI*i/NC);SC[i]=Math.sin(2*Math.PI*i/NC)}
+  const RC=new Uint16Array(NC);{const bits=Math.log2(NC);for(let i=0;i<NC;i++){let r=0;for(let b=0;b<bits;b++)r|=((i>>b)&1)<<(bits-1-b);RC[i]=r}}
+  const rc=new Float32Array(NC),ic=new Float32Array(NC);
+  function fftC(){for(let i=0;i<NC;i++){const j=RC[i];if(j>i){const t=rc[i];rc[i]=rc[j];rc[j]=t}}ic.fill(0);
+    for(let sz=2;sz<=NC;sz<<=1){const h=sz>>1,st=NC/sz;for(let i=0;i<NC;i+=sz)for(let k=0;k<h;k++){const c=CC[k*st],s=SC[k*st],a=i+k,b=a+h,tr=rc[b]*c+ic[b]*s,ti=ic[b]*c-rc[b]*s;rc[b]=rc[a]-tr;ic[b]=ic[a]-ti;rc[a]+=tr;ic[a]+=ti}}}
+  const PCB=(()=>{const k0=Math.ceil(70*NC/SR),k1=Math.floor(4200*NC/SR),a=[];for(let k=k0;k<=k1;k++){const p=12*Math.log2(k*SR/NC/440)+69,lo=Math.floor(p),fr=p-lo;a.push([k,((lo%12)+12)%12,fr])}return a})();
+  const HARM=[[0,1],[7,.45],[4,.2]];
+  function inTune(m,ev){if(!ev||!ev.length)return null;const n=m.length,ob=new Float32Array(12),ex=new Float32Array(12);let sw=0,ss=0;
+    for(let o=0;o+NC<=n;o+=HC){const tc=(o+NC/2)/SR;ex.fill(0);let any=false;
+      for(const [t,ns,vel,dur] of ev){if(tc<t||tc>t+Math.max(.06,dur)+.08)continue;for(const x of ns){const pc=((Math.round(x)%12)+12)%12;HARM.forEach(([iv,w])=>{ex[(pc+iv)%12]+=w*(vel||1)});any=true}}
+      if(!any)continue;for(let i=0;i<NC;i++)rc[i]=m[o+i]*WC[i];fftC();ob.fill(0);let e=0;
+      for(const [k,pc,fr] of PCB){const a=Math.sqrt(rc[k]*rc[k]+ic[k]*ic[k]);ob[pc]+=a*(1-fr);ob[(pc+1)%12]+=a*fr;e+=a}
+      if(!(e>1e-6))continue;let d=0,na=0,nb=0;for(let q=0;q<12;q++){d+=ob[q]*ex[q];na+=ob[q]*ob[q];nb+=ex[q]*ex[q]}if(!(na>0&&nb>0))continue;
+      ss+=e*d/Math.sqrt(na*nb);sw+=e}
+    return sw>0?+(ss/sw).toFixed(3):null}
+  function measure(L,Rr,ev){const n=L.length,m=new Float32Array(n);let sq=0,pk=0;for(let i=0;i<n;i++){const v=(L[i]+Rr[i])*.5;m[i]=v;sq+=v*v;const a=Math.abs(v);if(a>pk)pk=a}
     const rms=Math.sqrt(sq/Math.max(1,n));if(!(rms>1e-5)||!isFinite(rms))return null;
     const bands=[0,0,0,0,0],hz=SR/NF;let cw=0,ct=0,harsh=0,tot=0;
     for(let o=0;o+NF<=n;o+=HOP){for(let i=0;i<NF;i++)re[i]=m[o+i]*WIN[i];fft();
@@ -52,7 +87,8 @@
     /* how long it sustains: the middle loudness of 20 ms slices against the loudest */
     const sl=Math.round(SR*.02),env=[];for(let o=0;o+sl<=n;o+=sl){let q=0;for(let i=0;i<sl;i++)q+=m[o+i]*m[o+i];env.push(Math.sqrt(q/sl))}
     const srt=env.slice().sort((a,b)=>a-b),mx=srt[srt.length-1]||1e-9;
-    return {r:+rms.toFixed(5),c:Math.round(Math.pow(2,cw/ct)),b:bands.map(x=>+(x/tot).toFixed(4)),h:+(harsh/tot).toFixed(4),s:+((srt[srt.length>>1]||0)/mx).toFixed(3),p:+pk.toFixed(4)}}
+    const out={r:+rms.toFixed(5),c:Math.round(Math.pow(2,cw/ct)),b:bands.map(x=>+(x/tot).toFixed(4)),h:+(harsh/tot).toFixed(4),s:+((srt[srt.length>>1]||0)/mx).toFixed(3),p:+pk.toFixed(4)};
+    const tn=inTune(m,ev);if(tn!=null)out.t=tn;return out}
   /* a context that is used once must end everything it started. A source still playing when the render ends (the Starter's
      three slow oscillators, a voice whose release is longer than the two bars) makes the browser keep the whole context
      alive – 10 to 25 MB each, measured. So every source made in such a context is noted and stopped at the render's end. */
@@ -70,10 +106,10 @@
     LAYERS.forEach(l=>{let best=0,bn=-1;[0,16,32].forEach(w=>{const n=all[l].filter(x=>x[0]>=w&&x[0]<w+BARS*16).length;if(n>bn){bn=n;best=w}});
       ev[l]=all[l].filter(x=>x[0]>=best&&x[0]<best+BARS*16).map(x=>[x[1]-best*sd,x[2],x[3],x[4]]);ev[l].w=best});return ev}
   /* one of the Starter's own sounds, alone, with the idea's own part */
-  async function ownRender(P,l,snd,w,o){w=w|0;const sd=60/S.bpm/4,len=Math.ceil((BARS*16*sd+.6)*SR),oc=once(len),Q=JSON.parse(JSON.stringify(P));
+  async function ownRender(P,l,snd,w,o,ev){w=w|0;const sd=60/S.bpm/4,len=Math.ceil((BARS*16*sd+.6)*SR),oc=once(len),Q=JSON.parse(JSON.stringify(P));
     LAYERS.forEach(x=>{Q.lay[x]=x===l?1:0});Q.lay.v=0;if(Q.smp)Q.smp.forEach(s=>{if(s)s.on=0});Q.on=1;Q.ls[l].snd=snd;delete Q.ls[l].ch;delete Q.ls[l].st;if(String(P.ls[l].snd||'').startsWith('e:'))Q.ls[l].oct=0;Q.ls[l].lv=.75;Q.fx={};if(o){if(o.oct!=null)Q.ls[l].oct=o.oct;if(o.ton!=null)Q.ls[l].ton=o.ton}
     const E=stxEngine(oc,oc.destination);E.apply(Q);const plan=stxPlan(Q);for(let g=0;g<BARS*16;g++)E.tick(.05+g*sd,w+g,sd,plan);oc.__end();
-    const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1))}
+    const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1),ev)}
   /* a big synth's preset with the same part: the engine's values are borrowed and put back before anything else runs */
   const AID='__deep';
   async function engRender(ev,l,e,pn){const sd=60/S.bpm/4,len=Math.ceil((BARS*16*sd+.6)*SR),oc=once(len);
@@ -85,7 +121,7 @@
       ev.forEach(([t,ns,vel,dur])=>ns.forEach(n=>melVoice(AID,t,Math.min(1,vel),p,oc.destination,n+12*oct,Math.max(.03,dur))))}
     catch(err){ok=false;log(err)}
     finally{ctx=real;VOIC1=kV;if(!hadI)delete S.inst[AID];S.eng[e]=JSON.parse(kE);if(kR)S.rsPre=JSON.parse(kR);else delete S.rsPre;if(kC)S.clP=JSON.parse(kC);else delete S.clP;try{delete VMS[AID]}catch(_){}}});
-    oc.__end();if(!ok){oc.startRendering().catch(log);return null}const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1))}
+    oc.__end();if(!ok){oc.startRendering().catch(log);return null}const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1),ev)}
   /* ---- the choice ---- */
   const FAMS=['club','vibe','synth','any'],PALS=window.__ideaPal||null;if(!PALS)return;
   /* where a layer should sit per family: its centre of weight (Hz, weighted by power – so near the fundamentals) and the most
@@ -102,6 +138,7 @@
   const loud=c=>c.m.r*(c.e?(BIG_LV[c.e]||.7):1);
   /* the level of one of the Starter's own sounds on a layer that a big synth had (where an idea's mix puts them, about) */
   const OWN_LV={sub:.65,ack:.55,klo:.55,luft:.3};
+  const has=x=>!!(x&&x.c&&x.t!=null);   /* (v533) a remembered measure counts only with the in-tune measure */
   const keyOf=c=>c.e?'e:'+c.e+(c.pn?':'+c.pn:''):c.snd,likeKey=c=>c.e?('e:'+c.e)+(c.pn?' · '+c.pn:''):c.snd;
   const recent={sub:[],ack:[],klo:[],luft:[]};
   /* (v530) the taste: every liked / not liked idea counts for its sounds, and per layer too (a sound liked as top need not be good as chords); a rating of a deep idea (the thumbs) counts double */
@@ -134,15 +171,17 @@
     /* the big synths about as often as an idea uses them (a third of the layers), and always where the idea already chose one:
        with every preset in the choice they won most layers, and the idea lost the Starter's own character and its mix */
     const C={};let total=0;todo.forEach(l=>{const wasE=String(L[l].snd||'').startsWith('e:'),eng=wasE||R()<.5;   /* (v527) deeper: the big synths in half the layers */C[l]=pool(l,fam,held).filter(c=>eng||!c.e);total+=C[l].length});
+    /* (v533) the ones never heard come first, so the time goes to them; the remembered ones cost nothing */
+    todo.forEach(l=>{const a=C[l];C[l]=a.filter(c=>!has(MEM[l+'|'+keyOf(c)])).concat(a.filter(c=>has(MEM[l+'|'+keyOf(c)])))});
     Object.assign(VIS,{on:true,t0:performance.now(),todo:todo.slice(),cur:null,dots:{},pick:{},n:0,total,stage:'finding sounds',end:0});todo.forEach(l=>VIS.dots[l]=[]);visStart();
     /* measure. What is remembered comes at once; new ones are played one by one for about 8 s at most (at least two per
        layer), and a few remembered ones are played again with this idea's part and averaged in, so the memory stays true. */
     const BUDGET=20000;let n=0,fresh=0;   /* (v527) deeper: about 20 s of new sounds played (was 8) */const mix=(a,b)=>{const k=Math.min(6,a.n||1);return {r:+Math.exp((Math.log(a.r)*k+Math.log(b.r))/(k+1)).toFixed(5),c:Math.round(Math.exp((Math.log(a.c)*k+Math.log(b.c))/(k+1))),
-      b:a.b.map((x,q)=>+((x*k+b.b[q])/(k+1)).toFixed(4)),h:+((a.h*k+b.h)/(k+1)).toFixed(4),s:b.s,p:b.p,n:k+1}};
-    const play1=async(l,c)=>{try{return c.e?await engRender(ev[l],l,c.e,c.pn):await ownRender(P,l,c.snd,ev[l].w)}catch(e){log(e);return null}};
+      b:a.b.map((x,q)=>+((x*k+b.b[q])/(k+1)).toFixed(4)),h:+((a.h*k+b.h)/(k+1)).toFixed(4),s:b.s,p:b.p,n:k+1,t:a.t!=null&&b.t!=null?+((a.t*k+b.t)/(k+1)).toFixed(3):(b.t!=null?b.t:a.t)}};
+    const play1=async(l,c)=>{try{return c.e?await engRender(ev[l],l,c.e,c.pn):await ownRender(P,l,c.snd,ev[l].w,null,ev[l])}catch(e){log(e);return null}};
     const nameOf=c=>c.e?(c.pn||c.e):c.snd,dot=(l,c)=>{if(c.m)VIS.dots[l].push({a:hash(keyOf(c))*6.2832,f:cl(fit(l,fam,c.m),0,1),t:performance.now(),c})};
     for(let round=0;round<40;round++){let any=false;
-      for(const l of todo){const c=C[l][round];if(!c)continue;any=true;const k=l+'|'+keyOf(c),old=MEM[k]&&MEM[k].c?MEM[k]:null;VIS.cur={l,name:nameOf(c)};
+      for(const l of todo){const c=C[l][round];if(!c)continue;any=true;const k=l+'|'+keyOf(c),old=has(MEM[k])?MEM[k]:null;VIS.cur={l,name:nameOf(c)};
         if(old&&!(fresh<10&&(old.n||1)<4&&performance.now()-t0<BUDGET*.6)){c.m=old;if(round%3===0)await wait(16)}
         else if(performance.now()-t0<BUDGET||round<2){await wait(0);const m=await play1(l,c);if(my!==GEN)return;if(old)fresh++;
           if(m){m.n=1;c.m=MEM[k]=old?mix(old,m):m;memSave()}else c.m=old}
@@ -157,7 +196,10 @@
       const mOwn=med(cs.filter(c=>!c.e).map(loud)),mEng=med(cs.filter(c=>c.e).map(loud)),mid=c=>(c.e?mEng:mOwn)||0;
       /* too weak to carry the layer (some presets measure 12 dB under their kind): out, when there are others */
       {const strong=cs.filter(c=>!(mid(c)>0&&loud(c)<mid(c)*.4));if(strong.length>=2){cs.length=0;strong.forEach(c=>cs.push(c))}}
-      cs.forEach(c=>{let s=fit(l,fam,c.m)+(c.pri?.14:0)+cl(T[likeKey(c)]||0,-2,3)*.05+cl(T[l+'|'+likeKey(c)]||0,-4,6)*.1+R()*.2;   /* (v530) the taste, per layer counting most */if(recent[l].includes(keyOf(c)))s-=.5;
+      /* (v533) in tune with the part, against the others on the same part: well under the middle is out when there are enough */
+      const tm=med(cs.filter(c=>c.m.t!=null).map(c=>c.m.t)),TK=l==='sub'?1.6:2.8;
+      {const ok=cs.filter(c=>!(c.m.t!=null&&tm>0&&c.m.t<tm-.12));if(ok.length>=3){cs.length=0;ok.forEach(c=>cs.push(c))}}
+      cs.forEach(c=>{const dt=c.m.t!=null&&tm>0?c.m.t-tm:0;let s=fit(l,fam,c.m)+(c.pri?.14:0)+cl(T[likeKey(c)]||0,-2,3)*.05+cl(T[l+'|'+likeKey(c)]||0,-4,6)*.1+R()*.08-Math.max(0,-dt-.02)*TK+Math.min(.06,Math.max(0,dt));   /* (v530) the taste, per layer counting most */if(recent[l].includes(keyOf(c)))s-=.5;
         if(l==='ack')s-=Math.max(0,c.m.b[0]-.3)*.8;   /* chords heavy in the lows fight the sub */
         c.sc=s;
         /* its level: only the outliers – under 60 % of its kind it is lifted (at most +30 %), over 190 % it is taken down (at most −20 %).
@@ -180,16 +222,16 @@
     VIS.stage='shaping';ui.set(1,'shaping');const shape={};let extra=0;
     const W=l=>WANT[l][fam]||WANT[l].any,oct0=l=>String(L[l].snd||'').startsWith('e:')?0:(L[l].oct|0);
     try{const k=got.klo,a=got.ack;
-      if(k&&a&&!k.e&&Math.abs(Math.log2(k.m.c/a.m.c))<.5&&oct0('klo')<1&&extra<6){extra++;VIS.cur={l:'klo',name:k.snd+' +1 oct'};const m=await ownRender(P,'klo',k.snd,ev.klo.w,{oct:oct0('klo')+1});if(my!==GEN)return;
+      if(k&&a&&!k.e&&Math.abs(Math.log2(k.m.c/a.m.c))<.5&&oct0('klo')<1&&extra<6){extra++;VIS.cur={l:'klo',name:k.snd+' +1 oct'};const m=await ownRender(P,'klo',k.snd,ev.klo.w,{oct:oct0('klo')+1},ev.klo);if(my!==GEN)return;
         if(m&&m.c<=W('klo').c[1]*1.1&&m.h<=W('klo').h&&Math.abs(Math.log2(m.c/a.m.c))>Math.abs(Math.log2(k.m.c/a.m.c))+.25){shape.klo={oct:oct0('klo')+1};k.m2=m}}
       for(const l of ls){const c=got[l];if(!c||c.e||extra>=3||shape[l])continue;const off=oct2(c.m.c,W(l).c);if(off<.15)continue;const t0n=num(L[l].ton,.5),tn=cl(t0n+(c.m.c<W(l).c[0]?.14:-.14),.2,.8);if(tn===t0n)continue;
-        extra++;VIS.cur={l,name:c.snd+(tn>t0n?' brighter':' darker')};const m=await ownRender(P,l,c.snd,ev[l].w,{ton:tn});if(my!==GEN)return;
+        extra++;VIS.cur={l,name:c.snd+(tn>t0n?' brighter':' darker')};const m=await ownRender(P,l,c.snd,ev[l].w,{ton:tn},ev[l]);if(my!==GEN)return;
         if(m&&oct2(m.c,W(l).c)<off-.05&&m.h<=W(l).h+.02){shape[l]={ton:tn};c.m2=m}}}catch(e){log(e)}
     /* (v527) deeper: every chosen sound of the Starter's own that is still outside its role's range is tried an octave towards it
        (sub and chords down, top and air up), kept only if it then measures inside, not harsher */
     try{for(const l of ls){const c=got[l];if(!c||c.e||extra>=6||(shape[l]&&shape[l].oct!=null))continue;const w=W(l).c,cm=(c.m2||c.m).c;if(cm>=w[0]*.92&&cm<=w[1]*1.08)continue;
         const up=cm<w[0],o2=oct0(l)+(up?1:-1);if(o2<-2||o2>2)continue;extra++;VIS.cur={l,name:c.snd+(up?' +1 oct':' -1 oct')};
-        const m=await ownRender(P,l,c.snd,ev[l].w,Object.assign({},shape[l]||{},{oct:o2}));if(my!==GEN)return;
+        const m=await ownRender(P,l,c.snd,ev[l].w,Object.assign({},shape[l]||{},{oct:o2}),ev[l]);if(my!==GEN)return;
         if(m&&oct2(m.c,w)<oct2(cm,w)-.1&&m.h<=W(l).h+.02){shape[l]=Object.assign({},shape[l]||{},{oct:o2});c.m2=m}}}catch(e){log(e)}
     VIS.cur=null;
     /* a second sound under the chords, chosen to fill what the first lacks (its weight at least half an octave away, not harsh) –
@@ -209,11 +251,26 @@
     try{engRefresh()}catch(e){log(e)}
     try{if(window.__duoCommit)__duoCommit();else{save();if(STX.E)STX.E.apply(stx());renderAll()}}catch(e){log(e)}
     window.__deepLast={at:Date.now(),sig:(()=>{try{const q=stx();return JSON.stringify(['ack','klo','sub','luft'].map(l=>q.ls&&q.ls[l]&&q.lay&&q.lay[l]?String(q.ls[l].snd||''):''))}catch(e){return ''}})(),ms:Math.round(performance.now()-t0),n,total,fam,shape,stack:stack?stack.snd:null,got:Object.fromEntries(Object.entries(got).map(([l,c])=>[l,{key:keyOf(c),m:c.m,sc:+c.sc.toFixed(3),k:+c.k.toFixed(2)}]))};
+    /* (v533) every note of the new sounds ready (and the synths' own effects in place) before it plays (256zzg) */
+    if(window.__soundsReady){VIS.stage='loading';VIS.cur=null;VIS.n=0;VIS.total=0;ui.set(1,'loading sounds');
+      try{const r=await __soundsReady({ms:9000,prog:(a,b)=>{VIS.n=a;VIS.total=b}});window.__deepLast.ready=r}catch(e){log(e)}if(my!==GEN)return}
     VIS.stage='found';VIS.end=performance.now();await wait(520);
     if(names.length&&my===GEN)toast('deep · '+names.join(' · '))}
   /* halt: a new idea, undo, a memory, the switch – the search is given up (what is held back stays stopped unless told to play) */
   const halt=playIt=>{GEN++;const was=!!RUN;RUN=null;ui.done();VIS.on=false;if(HOLD){HOLD=false;if(playIt)playNow()}return was};
   const go=kind=>{const g=GEN+1;search(kind).catch(log).finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})};
+  /* (v533) listening through, ahead: while deep is on and nothing plays (and no search runs), one sound not yet heard is measured
+     about every 1.5 s with the current idea's parts – every sound of every layer once, so a search chooses among all of them,
+     not among the few it had time to play. Victory: "att den lyssnar igenom ljuden innan och vet vad som iaf typ borde passa".
+     Uses the same renders as the search (engRender in the sandbox, ownRender offline): nothing is heard, no project value changes. */
+  {let busy=false,pk='',pev=null;const tick=async()=>{if(busy||!deep||RUN||HOLD||document.hidden)return;try{if(typeof playing!=='undefined'&&playing)return}catch(_){}
+      const P=stx();if(!P||!P.ls||!P.lay)return;busy=true;
+      try{const k0=[P.root,P.mode,JSON.stringify(P.prog||P.ch||''),S.bpm,JSON.stringify(P.lay)].join('|');if(k0!==pk||!pev){pev=parts(P);pk=k0}const ev=pev;
+        for(const l of LAYERS){if(!P.ls[l]||!ev[l]||!ev[l].length)continue;const c=pool(l,'any',new Set()).find(c=>!has(MEM[l+'|'+keyOf(c)]));if(!c)continue;
+          const m=c.e?await engRender(ev[l],l,c.e,c.pn):await ownRender(P,l,c.snd,ev[l].w,null,ev[l]);const k=l+'|'+keyOf(c);
+          if(m&&!has(MEM[k])){m.n=1;MEM[k]=m;memSave()}else if(!m)MEM[k]=Object.assign({},MEM[k]||{},{c:1,t:0,r:1e-9,b:[0,0,0,0,0],h:1,n:1,bad:1});break}}
+      catch(e){log(e)}finally{busy=false}};
+    setInterval(tick,1500);window.__deepPre=tick}
   /* an idea or new sounds in deep: playing is held back at once, and the search starts when the idea is in place (after the
      click's own commit) */
   Object.keys(act).forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){halt(false);const m=f.apply(this,arguments);
@@ -344,7 +401,7 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
       bxPush('new idea · '+st+' · '+Math.round(S.bpm)+' bpm'+(key?' · '+key:''));
       const ch=(pl&&pl.ch||[]).map(x=>x.name).filter(Boolean);if(ch.length)bxPush('finding chords · '+ch.slice(0,8).join(' '))}catch(e){log(e)}}
   function bxFollow(){const L=BX.last;
-    if(VIS.stage!==L.stage){L.stage=VIS.stage;const m={'finding sounds':'finding sounds · '+(VIS.todo||[]).map(l=>LNAME2[l]).join(', '),'choosing':'choosing · the layers must sit apart','shaping':'shaping · octaves and tone','found':'done · it plays'};if(m[VIS.stage])bxPush(m[VIS.stage])}
+    if(VIS.stage!==L.stage){L.stage=VIS.stage;const m={'finding sounds':'finding sounds · '+(VIS.todo||[]).map(l=>LNAME2[l]).join(', '),'choosing':'choosing · the layers must sit apart','shaping':'shaping · octaves and tone','loading':'loading sounds · every note ready first','found':'done · it plays'};if(m[VIS.stage])bxPush(m[VIS.stage])}
     const cu=VIS.cur?(LNAME2[VIS.cur.l]||VIS.cur.l)+' · '+VIS.cur.name:'';if(cu!==L.cur){L.cur=cu;BX.live=cu?cu.toLowerCase():''}
     for(const l in (VIS.pick||{}))if(!L.pick[l]){L.pick[l]=1;bxPush((LNAME2[l]||l)+' → '+VIS.pick[l].name)}}
   function bxReset(){BX.lines=[];BX.live='';BX.last={stage:'',cur:'',pick:{}};BX.t0=performance.now();BX.cols.fill(0)}
@@ -358,6 +415,7 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
       if(st==='finding sounds'){const bands=b&&b.b?b.b:null;if(bands){const k=Math.min(4,Math.floor(i/NX*5));tgt=Math.pow(bands[k],.45)*(.75+.25*Math.sin(t*9+i*.7))}else tgt=.5+.4*Math.sin(t*6+i*.5)}
       else if(st==='choosing'){tgt=.2+.75*Math.abs(Math.sin(i*1.7+Math.floor(t*8)*.9))*Math.max(.15,1-(t%1.2))}
       else if(st==='shaping'){tgt=.5+.42*Math.sin(t*5+i*.35)}
+      else if(st==='loading'){const f=VIS.total?VIS.n/VIS.total:0;tgt=i/NX<f?1:.12+.1*Math.max(0,Math.sin(t*10-i*.8))}
       else if(st==='found'){const e=Math.min(1,(now-(VIS.end||now))/700);tgt=i/NX<e?0:1}
       else tgt=(Math.sin(t*4+i*.6)>.6)?1:.15;
       BX.cols[i]+=(tgt-BX.cols[i])*.25;const n=Math.round(BX.cols[i]*NY);
@@ -396,5 +454,5 @@ body .duo.duo .d-mode.d-mode button.on.on{background:rgba(236,232,220,.9)!import
     try{window.__hdrRefresh&&__hdrRefresh();dispatchEvent(new Event('resize'))}catch(e){log(e)}}catch(e){log(e)}
   if(!mount()){const mo=new MutationObserver(()=>{if(mount())mo.disconnect()});mo.observe(document.body,{childList:true,subtree:true})}
   window.__ideaDeep={get on(){return deep},set:v=>{deep=!!v;try{localStorage.setItem(LS,deep?'1':'0')}catch(_){}const w=document.querySelector('.duo .d-mode');if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.dm==='1')===deep))},
-    app:appRun,want:WANT,search:k=>{const g=GEN+1;return search(k||'idea').finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})},stop:halt,busy:()=>!!RUN||HOLD,held:()=>HOLD,vis:VIS,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w,o)=>ownRender(stx(),l,s,w|0,o),free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
+    app:appRun,want:WANT,search:k=>{const g=GEN+1;return search(k||'idea').finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})},stop:halt,busy:()=>!!RUN||HOLD,held:()=>HOLD,vis:VIS,mem:()=>MEM,measure,parts:()=>parts(stx()),own:(l,s,w,o)=>{const P=stx(),ev=parts(P);return ownRender(P,l,s,ev[l].w,o,ev[l])},free:l=>trkFree(l),eng:(l,e,pn)=>engRender(parts(stx())[l],l,e,pn),eng2:engRender,pool};
 })();

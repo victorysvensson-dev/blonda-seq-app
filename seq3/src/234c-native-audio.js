@@ -128,6 +128,10 @@
     if(!SCHED)live(i,note,vel,len,t)}}
   /* played live (pads, auditions, the keyboard): straight to the C++ engine; a synth note is let go after its length */
   /* (v383) chop hold mode: a pad let go stops its part in the engine (the engine fades the live hits with that note) */
+  /* (v533) the rendered instrument notes, asked for ahead: deep (256zzg) sends every note a new sound will play before it lets the
+     idea play, so the engine never starts on the nearest note pitched (or silence) and changes a second later */
+  window.__natIns={on:()=>!!(K.on&&K.st&&K.st.sr>0),want:ids=>{ids.forEach(x=>{if(!SQ.have.has(x)&&!SQ.have.has(x+':m'))SQ.want.add(x)});if(!SQ.busy)pumpSamples()},
+    have:id=>SQ.have.has(id)||SQ.have.has(id+':m'),busy:()=>SQ.busy,pump:()=>{if(!SQ.busy)pumpSamples()}};
   window.__natIsOn=()=>K.on;window.__natSetOn=on=>setOn(!!on);   /* (v440) BLONDA WAVE switches the engine on when you pick a preset */
   window.__natNoteOff=(i,n)=>{if(K.on)try{NA.note(i,n,0,false)}catch(e){globalThis.__el&&globalThis.__el(e)}};
   function live(i,note,vel,len,t){if(!K.on)return;const tr=TRACKS[i];if(!tr)return;const n=note==null?60:Math.round(note),d=Math.max(0,(t||0)-(ctx?ctx.currentTime:0));
