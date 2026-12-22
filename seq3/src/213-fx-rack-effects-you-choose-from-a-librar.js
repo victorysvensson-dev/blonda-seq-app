@@ -37,7 +37,7 @@
 (()=>{const fxBox=document.querySelector('.card.master .m2-fx'),grid=fxBox&&fxBox.querySelector('.ptiles');if(!fxBox||!grid)return;
   const SYNC_LFO=['off','1/4','1/8','1/8t','1/16'],SYNC_DLY=['off','1/16','1/8t','1/8','1/8d','1/4t','1/4','1/4d','1/2'];
   const P=(k,l,min,max,def,o)=>Object.assign({k,l,min,max,def},o||{});
-  const CAT={mdl:{n:'modular',c:'#ECEAE3'},ens:{n:'ensemble',c:'#E9C54A'},eq:{n:'eq · filter',c:'#8FD3E8'},mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},chr:{n:'character',c:'#E88FB8'},flt:{n:'filter',c:'#EED27A'},mst:{n:'mastering',c:'#F2C318'}};
+  const CAT={mdl:{n:'modular',c:'#ECEAE3'},ens:{n:'ensemble',c:'#E9C54A'},time:{n:'time',c:'#7FE0C8'},eq:{n:'eq · filter',c:'#8FD3E8'},mod:{n:'modulation',c:'#72CF9E'},verb:{n:'reverb',c:'#B9A6FF'},dly:{n:'delay',c:'#7FB7E8'},drv:{n:'stompbox',c:'#F4A27A'},chr:{n:'character',c:'#E88FB8'},flt:{n:'filter',c:'#EED27A'},mst:{n:'mastering',c:'#F2C318'}};
   const MIX=(d)=>P('mix','mix',0,1,d,{u:'%'});
   const DEFS={
     /* (v534) modular: Split – the sound divided into lanes, each with its own effects (211z worklet, C++ bfx.cpp) */
@@ -48,6 +48,11 @@
     harmony:{n:'Harmony',cat:'ens',ps:[P('i1','voice 1',-24,24,12,{int:1,u:'st'}),P('g1','level 1',0,1,.6,{u:'%'}),P('i2','voice 2',-24,24,7,{int:1,u:'st'}),P('g2','level 2',0,1,.4,{u:'%'}),P('i3','voice 3',-24,24,-12,{int:1,u:'st'}),P('g3','level 3',0,1,0,{u:'%'}),P('size','window',20,150,60,{u:'ms'}),P('width','width',0,1,.7,{u:'%'}),MIX(.5)]},
     formant:{n:'Formant',cat:'ens',ps:[P('vowel','vowel',0,4,0,{vow:1}),P('depth','talk',0,1,.35,{u:'%'}),P('rate','rate',.05,8,.6,{log:1,u:'Hz',hideIf:p=>p.sync>0}),P('sync','sync',0,4,0,{opts:['off','1 bar','1/2 bar','1/3 bar','1/4 bar']}),P('shift','shift',-12,12,0,{u:'st'}),P('reso','reso',0,1,.45,{u:'%'}),P('drive','drive',0,1,.2,{u:'%'}),MIX(.8)]},
     ott:{n:'OTT',cat:'ens',ps:[P('depth','depth',0,1,.5,{u:'%'}),P('time','time',0,1,.3,{u:'%'}),P('up','upward',0,1,1,{u:'%'}),P('down','downward',0,1,1,{u:'%'}),P('low','low',-12,12,0,{u:'dB'}),P('mid','mid',-12,12,0,{u:'dB'}),P('high','high',-12,12,0,{u:'dB'}),P('out','output',-12,12,0,{u:'dB'})]},
+    /* (v537) time: the effect performs the sound while 'hold' is up (a pattern or a link moves it) */
+    repeat:{n:'Repeat',cat:'time',ps:[P('hold','hold',0,1,0,{u:'%'}),P('div','length',0,5,3,{opts:['1/4','1/8','1/8T','1/16','1/16T','1/32']}),P('gate','gate',.05,1,1,{u:'%'}),P('decay','decay',0,1,0,{u:'%'}),P('shift','pitch',-12,12,0,{u:'st'})]},
+    tapestop:{n:'Tape stop',cat:'time',ps:[P('hold','hold',0,1,0,{u:'%'}),P('time','time',.03,2,.5,{log:1,u:'s'})]},
+    stretch:{n:'Stretch',cat:'time',ps:[P('hold','hold',0,1,0,{u:'%'}),P('speed','speed',0,1,.25,{u:'×'}),P('size','grain',40,250,90,{u:'ms'})]},
+    scratch:{n:'Scratch',cat:'time',ps:[P('hold','hold',0,1,0,{u:'%'}),P('div','rate',0,5,1,{opts:['1/4','1/8','1/8T','1/16','1/16T','1/32']}),P('depth','depth',0,1,.4,{u:'%'})]},
     fold:{n:'Fold',cat:'drv',ps:[P('mode','curve',0,4,2,{opts:['soft','hard','fold','rectify','asym']}),P('drive','drive',0,1,.4,{u:'%'}),P('bias','bias',-1,1,0,{u:'%'}),P('tone','tone',0,1,.7,{u:'%'}),P('out','output',-12,12,-6,{u:'dB'}),MIX(1)]},
     /* (v476) the plain tools, always in the list (worklet 212, C++ bfx.cpp) */
     eq:{n:'EQ',cat:'eq',ps:[P('lf','low',30,500,100,{log:1,u:'Hz'}),P('lg','low gain',-15,15,0,{u:'dB'}),P('lmf','low mid',100,2000,400,{log:1,u:'Hz'}),P('lmg','low mid gain',-15,15,0,{u:'dB'}),
@@ -88,7 +93,7 @@
       P('f3','high',2000,16000,4500,{log:1,u:'Hz'}),P('g3','high range',-12,12,-4,{u:'dB'}),P('thresh','threshold',-60,0,-30,{u:'dB'}),P('speed','speed',0,1,.5,{u:'%'}),MIX(1)]},
     deess:{n:'De-esser',cat:'mst',ps:[P('freq','freq',3000,12000,6500,{log:1,u:'Hz'}),P('thresh','threshold',-60,0,-32,{u:'dB'}),P('range','range',0,18,8,{u:'dB'}),P('delta','listen',0,1,0,{opts:['off','on']}),MIX(1)]},
     clipper:{n:'Clipper',cat:'mst',ps:[P('drive','drive',0,18,3,{u:'dB'}),P('ceiling','ceiling',-6,0,-1,{u:'dB'}),P('soft','soft',0,1,.5,{u:'%'}),MIX(1)]}};
-  const ORDER=['split','unison','harmony','formant','ott','fold','eq','djeq','hpf','lpf','chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','butter','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
+  const ORDER=['split','unison','harmony','formant','ott','fold','repeat','tapestop','stretch','scratch','eq','djeq','hpf','lpf','chorus','flanger','phaser','tremolo','autopan','vibrato','rotary','plate','hall','room','spring','shimmer','pingpong','tapeecho','overdrive','distortion','fuzz','tape','lofi','crush','punch','drumbus','butter','grain','autowah','autofilter','ringmod','calm','dyneq','deess','clipper'];
   const MAX=8;
   /* (v534) chains: whole set-ups added at once – one sound into a grime bass ensemble, a reese wall, a talking lead … */
   const CHAINS=[
@@ -98,9 +103,15 @@
     {n:'Octave choir',fx:[['harmony',{i1:12,g1:.5,i2:-12,g2:.4,i3:7,g3:.25,mix:.5}],['unison',{voices:4,detune:10,mix:.5}],['shimmer',{mix:.25}]]},
     {n:'Transient crunch',fx:[['split',{mode:1,sens:.6},[[['fold',{mode:1,drive:.5}]],[['room',{mix:.35}]],[]]]]},
     {n:'Wide mid / side',fx:[['split',{mode:2,l1:1.2},[[['fold',{mode:0,drive:.25}]],[['chorus',{mix:.6}],['hall',{mix:.3}]],[]]]]},
+    /* (v537) time chains: the effect plays a pattern (a step row on its card, 256zzh) */
+    {n:'Stutter fill',fx:[['repeat',{div:3,decay:.2},null,{pat:[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1]}]]},
+    {n:'Tape stop end',fx:[['tapestop',{time:.45},null,{pat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]}]]},
+    {n:'Freeze wash',fx:[['stretch',{speed:0,size:120},null,{pat:[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1]}],['hall',{mix:.25}]]},
+    {n:'Scratch break',fx:[['scratch',{div:1,depth:.5},null,{pat:[0,0,0,0,0,0,0,0,0,0,1,1,0,0,1,1]}]]},
+    {n:'Gated grain',fx:[['grain',{mix:.7,density:30},null,{pat:[1,0,1,1,0,1,1,0,1,0,1,1,0,1,0,1],gate:1}]]},
     {n:'Pad bloom',fx:[['unison',{voices:6,detune:12,width:1,sub:.3}],['split',{mode:0,f1:150,f2:4000},[[['hpf',{freq:90}]],[],[['shimmer',{mix:.4}]]]],['ott',{depth:.25}]]}];
   const mkFx=([t,p,lanes])=>{const e={id:uid(),t,on:1,p:Object.assign(defP(t),p||{})};if(lanes)e.lanes=lanes.map(L=>L.map(([t2,p2])=>({id:uid(),t:t2,on:1,p:Object.assign(defP(t2),p2||{})})));return e};
-  function addChain(tg,i){const C=CHAINS[i];if(!C)return false;const A2=arrOf(tg);if(A2.length+C.fx.length>MAX){toast('Room for '+(MAX-A2.length)+' more effects · this chain has '+C.fx.length);return false}initAudio();C.fx.forEach(x=>A2.push(mkFx(x)));changed(null,true,tg);toast(C.n+' · '+tgName(tg));return true}
+  function addChain(tg,i){const C=CHAINS[i];if(!C)return false;const A2=arrOf(tg);if(A2.length+C.fx.length>MAX){toast('Room for '+(MAX-A2.length)+' more effects · this chain has '+C.fx.length);return false}initAudio();C.fx.forEach(x=>{const e=mkFx(x);A2.push(e);const m=x[3];if(m&&m.pat&&window.__links)try{__links.togglePat(tg,e.id);const r=__links.patOf(tg,e.id);if(r)r.st=m.pat.slice()}catch(err){globalThis.__el&&globalThis.__el(err)}});changed(null,true,tg);toast(C.n+' · '+tgName(tg));return true}
   const libHTML=()=>`<div class="rk-cat rk-chains" style="--cc:#E9C54A"><b>chains</b>${CHAINS.map((c,i)=>`<button data-chain="${i}">${c.n}</button>`).join('')}</div>`+Object.keys(CAT).map(c=>`<div class="rk-cat" style="--cc:${CAT[c].c}"><b>${CAT[c].n}</b>${ORDER.filter(t=>DEFS[t].cat===c).map(t=>`<button data-t="${t}">${DEFS[t].n}</button>`).join('')}</div>`).join('');
   const R=()=>{if(!Array.isArray(S.master.rack))S.master.rack=[];return S.master.rack};
   const defP=t=>{const o={};DEFS[t].ps.forEach(q=>o[q.k]=q.def);return Object.assign(o,DEFS[t].init||{})};   /* (v426) init: where a new one starts, when that differs from the knob's default (which old saved effects keep) */
@@ -198,14 +209,15 @@
   function cardsInto(box,tg,rack,after){
   if(rack.length&&window.__perf)try{box.appendChild(__perf.card(tg,after))}catch(err){globalThis.__el&&globalThis.__el(err)}   /* (v536) PERFORM first in every chain (256zzi) */
   rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
-        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b rk-lnk" data-a="k" title="Link: let another channel move this effect">⟜</button><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
+        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b rk-pt" data-a="p" title="Pattern: the effect plays in steps">▦</button><button class="rk-b rk-lnk" data-a="k" title="Link: let another channel move this effect">⟜</button><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');
         d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;
           /* (v401) an off / on choice (delta, listen) is a button, not a knob */
           if(q.opts&&q.opts.length===2&&q.opts[0]==='off'){const b=document.createElement('button');b.className='rk-tgl'+(e.p[q.k]?' on':'');b.textContent=q.l;b.title=q.k==='delta'?'Hear only what it takes away':'Hear only the band';b.onclick=()=>{e.p[q.k]=e.p[q.k]?0:1;b.classList.toggle('on',!!e.p[q.k]);changed(e,false,tg)};kb.appendChild(b);return}
           const k=__dknob(kb,{light:q.k==='mix',label:d.split&&/^l[0-2]$/.test(q.k)?LANE_N[Math.max(0,Math.min(3,Math.round(e.p.mode||0)))][+q.k[1]]+' level':q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(box.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync'||(d.split&&q.k==='mode'))after(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
         card.querySelector('.rk-on').onclick=()=>{e.on=e.on?0:1;changed(e,false,tg);after(false)};
-        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='k'){if(window.__links)__links.newFor(tg,e.id);return}if(a==='x'){r.splice(j,1);changed(null,true,tg);after(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);after(true)});
+        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='k'){if(window.__links)__links.newFor(tg,e.id);return}if(a==='p'){if(window.__links)__links.togglePat(tg,e.id);after(true);return}if(a==='x'){r.splice(j,1);changed(null,true,tg);after(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);after(true)});
+        try{window.__links&&__links.patStrip(card,tg,e)}catch(err){globalThis.__el&&globalThis.__el(err)}
         if(d.split)try{laneUI(card,e,tg,after,box)}catch(err){globalThis.__el&&globalThis.__el(err)}
         if(window.__rkView)try{window.__rkView(card,e,tg,()=>changed(e,false,tg))}catch(err){globalThis.__el&&globalThis.__el(err)}
         box.appendChild(card)});

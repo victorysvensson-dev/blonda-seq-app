@@ -18,7 +18,8 @@ enum FxType : int { FxChorus, FxFlanger, FxPhaser, FxTremolo, FxAutopan, FxVibra
                     FxLofi, FxPunch, FxDrumbus, FxGrain,          // (v425) character effects
                     FxButter,                              // (v464) butter, for drums
                     FxEq, FxDjeq, FxHpf, FxLpf,              // (v476) EQ, DJ EQ, high pass, low pass
-                    FxSplit, FxUnison, FxHarmony, FxFormant, FxOtt, FxFold, FxTypes };   // (v534) modular: split lanes and the ensemble effects   // (v476) EQ, DJ EQ, high pass, low pass
+                    FxSplit, FxUnison, FxHarmony, FxFormant, FxOtt, FxFold,
+                    FxRepeat, FxTapestop, FxStretch, FxScratch, FxTypes };   // (v537) time effects   // (v534) modular: split lanes and the ensemble effects   // (v476) EQ, DJ EQ, high pass, low pass
 // every knob name any effect has (the page's p keys)
 enum FxKey : int { FkRate, FkDepth, FkDelay, FkVoices, FkWidth, FkMix, FkManual, FkFeedback, FkStereo, FkCenter, FkStages, FkSync, FkShape, FkSpeed,
                    FkDrive, FkDecay, FkPredelay, FkSize, FkDamp, FkTone, FkMod, FkLowcut, FkEarly, FkTension, FkDrip, FkShimmer, FkTime, FkWow,
@@ -26,7 +27,7 @@ enum FxKey : int { FkRate, FkDepth, FkDelay, FkVoices, FkWidth, FkMix, FkManual,
                    FkSharp, FkDelta, FkThresh, FkF1, FkF2, FkF3, FkG1, FkG2, FkG3, FkCeiling, FkSoft, FkBits,
                    FkFlutter, FkHiss, FkWobble, FkNoise, FkPunch, FkSustain, FkSub, FkClip, FkBoom, FkCrunch, FkAir, FkGlue, FkDensity, FkSpread, FkPitch, FkFreeze, FkAge, FkBump, FkAmount, FkShack,
                    FkLf, FkLg, FkLmf, FkLmg, FkHmf, FkHmg, FkQ, FkHf, FkHg, FkOut, FkLow, FkMid, FkHigh, FkSlope,
-                   FkL0, FkL1, FkL2, FkDetune, FkUp, FkI1, FkI2, FkI3, FkVowel, FkShift, FkBias, FkDown, FkKeys };   // (v534)   // (v476)
+                   FkL0, FkL1, FkL2, FkDetune, FkUp, FkI1, FkI2, FkI3, FkVowel, FkShift, FkBias, FkDown, FkHold, FkDiv, FkGate, FkKeys };   // (v534)   // (v476)
 
 int fxTypeOf(const std::string& t);          // -1 if unknown
 int fxKeyOf(const std::string& k);           // -1 if unknown

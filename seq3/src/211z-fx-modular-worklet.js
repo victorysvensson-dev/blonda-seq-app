@@ -95,4 +95,41 @@ const BFX_MOD='\n('+function(){
       for(let j=0;j<nl;j++){const L=this.lanes[j];for(let k=0;k<L.length;k++)L[k].run(B[j][0],B[j][1],n)}
       const pn=md===3?1/3:1,g0=c.l0*pn,g1=c.l1*pn,g2=nl>2?c.l2*pn:0;   /* parallel: three full copies, so a third each (empty lanes = the dry sound) */
       for(let i=0;i<n;i++){oL[i]=B[0][0][i]*g0+B[1][0][i]*g1+(nl>2?B[2][0][i]*g2:0);oR[i]=B[0][1][i]*g0+B[1][1][i]*g1+(nl>2?B[2][1][i]*g2:0)}}};
+  /* ---- (v537) time effects (Tape Fiasco: the effect performs the sound): repeat (slicer), tape stop, stretch / freeze, scratch.
+     Each listens to its own past (a stereo delay line, always written) and takes over while 'hold' is over one half (a pattern or a
+     link moves it, or the knob); it lets go with a short crossfade. Engaging is checked once a block (the C++ engine: the same). ---- */
+  const DIVB=[1,.5,1/3,.25,1/6,.125];   /* repeat / scratch lengths in beats: 1/4 1/8 1/8T 1/16 1/16T 1/32 */
+  const tInit=function(sec){this.b=[new DL(SR*sec),new DL(SR*sec)];this.on=0;this.x=0;this.pos=0;this.rep=0;this.g=1;this.sp=1;this.rd=0;this.an=0;this.ph=0;this.gp=0};
+  const xfade=(t,on,n)=>{const st=n/(SR*.006);return on?Math.min(1,t+st):Math.max(0,t-st)};
+  FX.repeat={law:'none',init(){tInit.call(this,4.5)},
+    run(iL,iR,oL,oR,n,c){const L=Math.max(32,Math.round(DIVB[Math.max(0,Math.min(5,Math.round(c.div)))]*60/this.bpm*SR)),B=this.b,want=c.hold>.5,fd=Math.max(16,Math.round(SR*.0015)),gl=Math.max(fd*2,Math.round(L*Math.max(.05,c.gate))),dc=1-c.decay*.5,pr=Math.pow(2,c.shift/12);
+      if(want&&!this.on){this.on=1;this.an=B[0].w;this.pos=0;this.rep=0;this.g=1}if(!want&&this.on&&this.x<=0)this.on=0;
+      const x0=this.x,x1=xfade(x0,want,n);this.x=x1;
+      for(let i=0;i<n;i++){B[0].push(iL[i]);B[1].push(iR[i]);let l=iL[i],r=iR[i];
+        if(this.on){const p=this.pos,e=p<fd?p/fd:p>gl-fd?Math.max(0,(gl-p)/fd):1,rate=Math.pow(pr,this.rep),q=p*rate,d=((B[0].w-this.an)&B[0].m)+L-q;const wl=p<gl?B[0].rd(d)*e*this.g:0,wr=p<gl?B[1].rd(d)*e*this.g:0;
+          const m=x0+(x1-x0)*(i/n);l=l*(1-m)+wl*m;r=r*(1-m)+wr*m;this.pos++;if(this.pos>=L){this.pos=0;this.rep++;this.g*=dc}}
+        oL[i]=l;oR[i]=r}}};
+  FX.tapestop={law:'none',init(){tInit.call(this,4.5)},
+    run(iL,iR,oL,oR,n,c){const B=this.b,want=c.hold>.5,ds=n/(SR*Math.max(.03,c.time));
+      if(want&&!this.on){this.on=1;this.sp=1;this.rd=0}if(!want&&this.on&&this.x<=0)this.on=0;
+      const x0=this.x,x1=xfade(x0,want,n);this.x=x1;const s0=this.sp,s1=this.on&&want?Math.max(0,s0-ds*(.4+.6*s0)):s0;this.sp=s1;
+      for(let i=0;i<n;i++){B[0].push(iL[i]);B[1].push(iR[i]);let l=iL[i],r=iR[i];
+        if(this.on){const sp=s0+(s1-s0)*(i/n);this.rd+=1-sp;const d=3+this.rd,m=x0+(x1-x0)*(i/n),k=Math.min(1,sp*4+.15);l=l*(1-m)+B[0].rd(d)*m*k;r=r*(1-m)+B[1].rd(d)*m*k}
+        oL[i]=l;oR[i]=r}}};
+  FX.stretch={law:'none',init(){tInit.call(this,6)},
+    run(iL,iR,oL,oR,n,c){const B=this.b,want=c.hold>.5,G=Math.max(256,Math.round(SR*c.size*.001)),sp=c.speed;
+      if(want&&!this.on){this.on=1;this.rd=SR*.05+G;this.ph=0}if(!want&&this.on&&this.x<=0)this.on=0;
+      const x0=this.x,x1=xfade(x0,want,n);this.x=x1;
+      for(let i=0;i<n;i++){B[0].push(iL[i]);B[1].push(iR[i]);let l=iL[i],r=iR[i];
+        if(this.on){this.rd+=1-sp;if(this.rd>SR*5.5)this.rd=SR*5.5;this.ph+=1/G;if(this.ph>=1)this.ph-=1;
+          let wl=0,wr=0;for(let k=0;k<2;k++){const p=k?(this.ph+.5)%1:this.ph,w=Math.sin(Math.PI*p),d=this.rd-(1-sp)*p*G;wl+=B[0].rd(d)*w*w;wr+=B[1].rd(d)*w*w}
+          const m=x0+(x1-x0)*(i/n);l=l*(1-m)+wl*m;r=r*(1-m)+wr*m}
+        oL[i]=l;oR[i]=r}}};
+  FX.scratch={law:'none',init(){tInit.call(this,4.5)},
+    run(iL,iR,oL,oR,n,c){const B=this.b,want=c.hold>.5,cyc=DIVB[Math.max(0,Math.min(5,Math.round(c.div)))]*60/this.bpm,dep=(.02+c.depth*.3)*SR;
+      if(want&&!this.on){this.on=1;this.an=B[0].w;this.ph=0}if(!want&&this.on&&this.x<=0)this.on=0;
+      const x0=this.x,x1=xfade(x0,want,n);this.x=x1;
+      for(let i=0;i<n;i++){B[0].push(iL[i]);B[1].push(iR[i]);let l=iL[i],r=iR[i];
+        if(this.on){this.ph+=1/(cyc*SR);if(this.ph>=1)this.ph-=1;const off=dep*(.5-.5*Math.cos(TAUm*this.ph)),d=((B[0].w-this.an)&B[0].m)+3+off,m=x0+(x1-x0)*(i/n);l=l*(1-m)+B[0].rd(d)*m;r=r*(1-m)+B[1].rd(d)*m}
+        oL[i]=l;oR[i]=r}}};
 }.toString()+')();\n';

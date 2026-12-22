@@ -15,7 +15,7 @@ static double run(const std::string& js, int& bad) {
     fx.set(e, 120); return 10 * std::log10(sq / N + 1e-12);
 }
 int main() {
-    int bad = 0; const char* T[] = {"unison", "harmony", "formant", "ott", "fold"};
+    int bad = 0; const char* T[] = {"unison", "harmony", "formant", "ott", "fold", "repeat", "tapestop", "stretch", "scratch"};
     for (const char* t : T) { const double db = run(std::string("{\"id\":\"a\",\"t\":\"") + t + "\",\"on\":1,\"p\":{}}", bad); std::printf("%-8s %.1f dB\n", t, db); if (db < -40) { bad++; std::printf("  too quiet\n"); } }
     const std::string sp = "{\"id\":\"s\",\"t\":\"split\",\"on\":1,\"p\":{\"mode\":0,\"f1\":140,\"f2\":2200},\"lanes\":[[],[{\"id\":\"a\",\"t\":\"fold\",\"on\":1,\"p\":{\"mode\":2}},{\"id\":\"b\",\"t\":\"unison\",\"on\":1,\"p\":{}},{\"id\":\"c\",\"t\":\"overdrive\",\"on\":1,\"p\":{}}],[{\"id\":\"d\",\"t\":\"formant\",\"on\":1,\"p\":{}}]]}";
     json::Value v; json::parse(sp, v); FxEntry e; fxEntryOf(v, e);

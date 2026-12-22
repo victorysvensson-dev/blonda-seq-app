@@ -281,9 +281,10 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     links.clear();
     if (S["links"].type == json::Value::Array) for (const auto& L : S["links"].arr) { if (links.size() >= 32) break; if (L.type != json::Value::Object) continue; LinkRow r;
         const std::string src = L["src"].strOr(""), tg = L["tg"].strOr(""), k = L["k"].strOr(""), how = L["how"].strOr("hit"); for (int i = 0; i < kTracks; ++i) if (src == kTrackIds[i]) r.src = i;
-        r.how = how == "level" ? 1 : how == "lfo" ? 2 : how == "mac" ? 3 : 0;
+        r.how = how == "level" ? 1 : how == "lfo" ? 2 : how == "mac" ? 3 : how == "seq" ? 4 : 0; r.mul = L["op"].strOr("") == "mul";
         if (r.how == 2) { r.bt = (float)std::max(.0625, L["bt"].numOr(4)); r.ph = (float)L["ph"].numOr(0); r.sh = (int)L["sh"].numOr(0); uint32_t h = 2166136261u; for (char ch : L["id"].strOr("")) { h ^= (uint8_t)ch; h *= 16777619u; } r.seed = h | 1; }
         else if (r.how == 3) { int t2; r.macR = rackOfTg(L["mt"].strOr(""), t2); r.macI = (int)L["mi"].numOr(0); if (r.macR < 0 || r.macI < 0 || r.macI > 3) continue; }
+        else if (r.how == 4) { r.rt = (float)std::max(.25, L["rt"].numOr(4)); r.gl = (float)std::max(0.0, std::min(1.0, L["gl"].numOr(0))); if (L["st"].type == json::Value::Array) for (int q = 0; q < 16 && q < (int)L["st"].arr.size(); ++q) r.st[q] = (float)L["st"].arr[q].numOr(0); }
         else if (r.src < 0) continue; r.amt = (float)L["amt"].numOr(0); r.a = (float)std::max(.0005, L["a"].numOr(.005)); r.r = (float)std::max(.005, L["r"].numOr(.2));
         r.rack = rackOfTg(tg, r.trk);
         if (r.rack < 0) continue; r.fxId = L["fx"].strOr("");
@@ -713,8 +714,10 @@ void Seq3::linksBlock(long long b0, int n) {
         else if (L.how == 2) { const double beats = (playing_ ? (double)(b0 - playF0_) : (double)b0) / sr_ * P_.bpm / 60, c = beats / L.bt + L.ph, f = c - std::floor(c);   // (v536) an lfo in time (web 256zzh lfoAt)
             s = L.sh == 1 ? (float)(4 * std::fabs(f - .5) - 1) : L.sh == 2 ? (float)(2 * f - 1) : L.sh == 3 ? (f < .5 ? 1.f : -1.f) : L.sh == 4 ? lkRnd(L.seed, (long long)std::floor(c)) : (float)std::sin(2 * 3.14159265358979 * f); }
         else if (L.how == 3) s = P_.mac[L.macR][L.macI];
+        else if (L.how == 4) { const double pos = (playing_ ? (double)(b0 - playF0_) : (double)b0) / sr_ * P_.bpm / 60 * L.rt, fl = std::floor(pos), f = pos - fl; const int k = (int)(((long long)fl % 16 + 16) % 16);   // (v537) web seqAt
+            const float v = L.st[k], v2 = L.st[(k + 1) % 16]; s = L.gl > 0 && f > 1 - L.gl ? (float)(v + (v2 - v) * (f - (1 - L.gl)) / L.gl) : v; }
         else for (int h = 0; h < 2; ++h) { const double th = hitT_[L.src][h]; if (th > t) continue; const double d = t - th; if (d <= 20) s = (float)(hitV_[L.src][h] * (d < L.a ? d / std::max(1e-4f, L.a) : std::exp(-(d - L.a) / std::max(1e-3f, L.r)))); break; }
-        lkS_[li] = s; if (!L.amt) continue; const float d = L.amt * s;
+        lkS_[li] = s; if (!L.amt) continue; const float d = L.amt * s;   // (a mul row uses lkS_ below)
         if (L.kind == 1) { vOn[L.trk] = true; vS[L.trk] += d; } else if (L.kind == 2) { pOn[L.trk] = true; pS[L.trk] += d; } else fxOn[L.rack][L.fx] = true; }
     for (int i = 0; i < kTracks; ++i) {
         if (vOn[i]) { lkVolT_[i] = std::max(-1.f, std::min(1.f, vS[i])); lkVolOn_[i] = true; } else if (lkVolOn_[i]) { lkVolT_[i] = 0; if (std::fabs(lkVol_[i]) < 1e-4f) { lkVol_[i] = 0; lkVolOn_[i] = false; } }   // the offset from ×1 (0…2)
@@ -733,9 +736,9 @@ void Seq3::linksBlock(long long b0, int n) {
             const FxEntry& B = E[s]; FxEntry& W = lkW_[r][s]; W.type = B.type; W.on = B.on; W.p = B.p; W.has = B.has; bool done[FkKeys] = {};
             if (xyOn) for (const auto& k : X.ks) { if (k.fx != s) continue; const float base = B.has[k.key] ? B.p[k.key] : fxDefault(B.type, k.key), u0 = toN(base, k.lo, k.hi, k.lg); float u = u0;
                 for (int c = 0; c < 4; ++c) if (k.has[c]) u += w[c] * (k.u[c] - u0); W.p[k.key] = fromN(u, k.lo, k.hi, k.lg, k.isInt); W.has[k.key] = true; }
-            for (int li = 0; li < (int)Lk.size() && li < 32; ++li) { const auto& L = Lk[li]; if (L.kind || L.rack != r || L.fx != s || done[L.key]) continue; done[L.key] = true; float sum = 0;
-                for (int lj = li; lj < (int)Lk.size() && lj < 32; ++lj) { const auto& M = Lk[lj]; if (!M.kind && M.rack == r && M.fx == s && M.key == L.key) sum += M.amt * lkS_[lj]; }
-                const float base = W.has[L.key] ? W.p[L.key] : fxDefault(B.type, L.key); W.p[L.key] = mv(base, L.lo, L.hi, L.lg, L.isInt, sum); W.has[L.key] = true; }   // on top of the XY morph
+            for (int li = 0; li < (int)Lk.size() && li < 32; ++li) { const auto& L = Lk[li]; if (L.kind || L.rack != r || L.fx != s || done[L.key]) continue; done[L.key] = true; float sum = 0, prod = 1;
+                for (int lj = li; lj < (int)Lk.size() && lj < 32; ++lj) { const auto& M = Lk[lj]; if (!M.kind && M.amt && M.rack == r && M.fx == s && M.key == L.key) { if (M.mul) prod *= 1 + M.amt * (lkS_[lj] - 1); else sum += M.amt * lkS_[lj]; } }
+                const float base = W.has[L.key] ? W.p[L.key] : fxDefault(B.type, L.key), u = toN(base, L.lo, L.hi, L.lg) * prod + sum; W.p[L.key] = fromN(u, L.lo, L.hi, L.lg, L.isInt); W.has[L.key] = true; }   // on top of the XY morph (web: toN · mul + add)
             rk->fx[s]->set(W, P_.bpm); lkOn_[r][s] = true; } }
 }
 void Seq3::mfxBlock(double t) {

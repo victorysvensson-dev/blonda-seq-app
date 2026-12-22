@@ -30,6 +30,9 @@
   const lkRnd=(seed,n)=>{let x=(seed^Math.imul(n|0,2654435761|0))>>>0;for(let k=0;k<2;k++){x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0}return x/4294967296*2-1};
   const lfoAt=(r,T)=>{const beats=(typeof playing!=='undefined'&&playing?T-startT:T)*S.bpm/60,c=beats/Math.max(.0625,+r.bt||4)+(+r.ph||0),f=c-Math.floor(c),sh=r.sh|0;
     return sh===1?4*Math.abs(f-.5)-1:sh===2?2*f-1:sh===3?(f<.5?1:-1):sh===4?lkRnd(seedOf(r.id),Math.floor(c)):Math.sin(2*Math.PI*f)};
+  /* (v537) a pattern in time: 16 steps (0..1), rt steps a beat (4 = sixteenths), gl = how much of a step glides into the next */
+  const seqAt=(r,T)=>{const st=Array.isArray(r.st)?r.st:[],beats=(typeof playing!=='undefined'&&playing?T-startT:T)*S.bpm/60,pos=beats*Math.max(.25,+r.rt||4),fl=Math.floor(pos),f=pos-fl,k=((fl%16)+16)%16,v=+st[k]||0,v2=+st[(k+1)%16]||0,gl=cl(+r.gl||0,0,1);
+    return gl>0&&f>1-gl?v+(v2-v)*(f-(1-gl))/gl:v};
   /* (v536) the XY pad's corner weights: 0 in the middle, 1 on a corner (TL, TR, BL, BR) – the C++ engine the same */
   const xyW=(x,y)=>[[-1,1],[1,1],[-1,-1],[1,-1]].map(([cx,cy])=>Math.max(0,1-Math.hypot(x-cx,y-cy)/Math.SQRT2));
   /* ---- the levels: an analyser on the channel (after its fader), read when a link needs it ---- */
@@ -57,14 +60,15 @@
     if(!nat&&S.xy)for(const tg in S.xy){const X=S.xy[tg];if(!X||!(Math.abs(+X.x||0)>1e-4||Math.abs(+X.y||0)>1e-4)||!X.rg||!Array.isArray(X.c))continue;const w=xyW(+X.x||0,+X.y||0);
       for(const key in X.rg){const j=key.indexOf('.'),id=key.slice(0,j),k=key.slice(j+1),e=fxOf(tg,id),g=X.rg[key];if(!e||!Array.isArray(g))continue;const q={min:g[0],max:g[1],log:g[2],int:g[3]},u0=toN(q,e.p[k]);let u=u0;
         for(let c=0;c<4;c++){const C=X.c[c];if(C&&typeof C[key]==='number')u+=w[c]*(C[key]-u0)}fxo(tg,e).xv[k]=fromN(q,u)}}
-    if(!nat)L.forEach(r=>{if(!r||!r.amt)return;const si=TRACKS.findIndex(t=>t.id===r.src);if(si<0&&r.how!=='lfo'&&r.how!=='mac')return;let s=0;const a=Math.max(.0005,+r.a||.005),rl=Math.max(.005,+r.r||.2);
-      if(r.how==='lfo')s=lfoAt(r,T);else if(r.how==='mac'){const m=S.mac&&S.mac[r.mt];s=m?cl(+m[r.mi|0]||0,0,1):0}
+    if(!nat)L.forEach(r=>{if(!r||!r.amt)return;const si=TRACKS.findIndex(t=>t.id===r.src);if(si<0&&r.how!=='lfo'&&r.how!=='mac'&&r.how!=='seq')return;let s=0;const a=Math.max(.0005,+r.a||.005),rl=Math.max(.005,+r.r||.2);
+      if(r.how==='lfo')s=lfoAt(r,T);else if(r.how==='seq')s=seqAt(r,T);else if(r.how==='mac'){const m=S.mac&&S.mac[r.mt];s=m?cl(+m[r.mi|0]||0,0,1):0}
       else if(r.how==='level'){const x=levelOf(si),e=ENV[r.id]||0;ENV[r.id]=e+(x-e)*(1-Math.exp(-dt/(x>e?a:rl)));s=ENV[r.id]}else s=hitEnv(r.src,T,a,rl);
       const d=r.amt*s;SV[r.id]=s;
       if(!r.fx){const ti=TRACKS.findIndex(t=>'c:'+t.id===r.tg);if(ti<0)return;if(r.k==='pan')pan[ti]=(pan[ti]||0)+d;else vol[ti]=(vol[ti]||0)+d;return}
-      const e=fxOf(r.tg,r.fx);if(!e)return;const o=fxo(r.tg,e);o.acc[r.k]=(o.acc[r.k]||0)+d});
+      const e=fxOf(r.tg,r.fx);if(!e)return;const o=fxo(r.tg,e);if(r.op==='mul'){o.mul=o.mul||{};o.mul[r.k]=(o.mul[r.k]==null?1:o.mul[r.k])*(1+r.amt*(s-1))}else o.acc[r.k]=(o.acc[r.k]||0)+d});   /* (v537) mul: the knob × (1 + amt·(s − 1)) – a pattern that gates an effect */
     const R=window.__mrack;
-    fx.forEach((o,key)=>{const d=rk().DEFS[o.e.t];if(!d||!R)return;const p2=Object.assign({},o.e.p,o.xv);for(const k in o.acc){const q=d.ps.find(x=>x.k===k);if(q)p2[k]=fromN(q,toN(q,p2[k])+o.acc[k])}R.send(o.e,p2)});
+    fx.forEach((o,key)=>{const d=rk().DEFS[o.e.t];if(!d||!R)return;const p2=Object.assign({},o.e.p,o.xv);const ks=new Set([...Object.keys(o.acc),...Object.keys(o.mul||{})]);
+      ks.forEach(k=>{const q=d.ps.find(x=>x.k===k);if(!q)return;const m=o.mul&&o.mul[k]!=null?o.mul[k]:1;p2[k]=fromN(q,toN(q,p2[k])*m+(o.acc[k]||0))});R.send(o.e,p2)});
     was.fx.forEach((e,key)=>{if(!fx.has(key)&&R)R.sendP(e)});
     for(const i in vol){const g=lk(+i);if(g)g.gain.setTargetAtTime(cl(1+vol[i],0,2),ctx.currentTime,.004)}
     was.vol.forEach(i=>{if(vol[i]==null){const g=A.ch[i]&&A.ch[i].lk;if(g)g.gain.setTargetAtTime(1,ctx.currentTime,.01)}});
@@ -120,7 +124,31 @@
     pane.querySelector('.lk-tpl').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.classList.contains('lk-new')){add({});return}const t=TPL[+b.dataset.i];if(t){try{initAudio()}catch(e){log(e)}t.do();paint(true);try{toast('link · '+t.n)}catch(_){}}}}
   /* keep in step: undo and project loads replace S.links; the meters move while it plays */
   {let k0='';setInterval(()=>{const k=JSON.stringify(LS().map(r=>[r.id,r.src,r.how,r.tg,r.fx,r.k]));if(k!==k0){k0=k;paint(true)}else paint(false)},120)}
-  window.__links={add,newFor,open,list:LS,env:hitEnv,TPL,lfoAt,xyW,toN,fromN,knobs,fxOf,stamp,paint:()=>paint(true)};
+  /* ---- (v537) patterns on the fx cards (KAZU: the effects get a rhythm) ---- */
+  const patOf=(tg,id)=>LS().find(r=>r&&r.pt&&r.tg===tg&&r.fx===id);
+  const PDEF={hold:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1],gate:[1,1,0,1,1,0,1,1,1,1,0,1,1,0,1,0]};
+  function togglePat(tg,id){const L=LS(),r=patOf(tg,id);try{pushHist()}catch(e){log(e)}if(r){L.splice(L.indexOf(r),1);save();paint(true);return}
+    const e=fxOf(tg,id);if(!e)return;const ks=knobs(e),hasHold=ks.some(q=>q.k==='hold'),hasMix=ks.some(q=>q.k==='mix'),k=hasHold?'hold':hasMix?'mix':(ks[0]&&ks[0].k);if(!k)return;
+    const row={id:uid(),src:'',how:'seq',st:(hasHold?PDEF.hold:PDEF.gate).slice(),rt:4,gl:0,tg,fx:id,k,op:hasHold?'add':'mul',amt:1,a:.005,r:.2,pt:1};stamp(row);L.push(row);save();paint(true)}
+  function dice(r){const hold=r.op!=='mul',st=new Array(16).fill(0);
+    if(hold){const n=1+Math.floor(Math.random()*3);for(let k=0;k<n;k++){const at=[14,12,15,6,10,7,13][Math.floor(Math.random()*7)];st[at]=1;if(Math.random()<.4&&at<15)st[at+1]=1}}
+    else{for(let k=0;k<16;k++)st[k]=k%4===0?1:Math.random()<(k%2?.45:.7)?1:Math.random()<.2?.5:0}
+    r.st=st}
+  function patStrip(card,tg,e){const r=patOf(tg,e.id);if(!r)return;const el=document.createElement('div');el.className='lk-pat';
+    el.innerHTML=`<div class="lk-ph"><b>pattern</b><small>${r.k}</small><select>${[[4,'1/16'],[2,'1/8'],[1,'1/4']].map(([v,n])=>opt(v,n,(+r.rt||4)===v)).join('')}</select><button class="lk-dice" title="A new rhythm">dice</button></div><div class="lk-cells">${r.st.map((v,i)=>`<i data-i="${i}" style="--v:${cl(+v||0,0,1)}"></i>`).join('')}</div>`;
+    const cells=el.querySelector('.lk-cells');let dn=false,set=null;
+    const at=ev=>{const c=ev.target.closest('i[data-i]');return c?+c.dataset.i:-1};
+    cells.addEventListener('pointerdown',ev=>{const i=at(ev);if(i<0)return;ev.preventDefault();try{pushHist()}catch(e2){log(e2)}dn=true;set=(+r.st[i]||0)>.5?0:1;r.st[i]=set;paintCells();try{cells.setPointerCapture(ev.pointerId)}catch(_){}});
+    cells.addEventListener('pointermove',ev=>{if(!dn)return;const b=cells.getBoundingClientRect(),i=Math.floor((ev.clientX-b.left)/b.width*16);if(i>=0&&i<16&&r.st[i]!==set){r.st[i]=set;paintCells()}});
+    const up=()=>{if(dn){dn=false;save()}};cells.addEventListener('pointerup',up);cells.addEventListener('pointercancel',up);
+    el.querySelector('select').onchange=ev=>{r.rt=+ev.target.value;save()};
+    el.querySelector('.lk-dice').onclick=()=>{try{pushHist()}catch(e2){log(e2)}dice(r);paintCells();save()};
+    const paintCells=()=>cells.querySelectorAll('i').forEach((c,i)=>c.style.setProperty('--v',String(cl(+r.st[i]||0,0,1))));
+    el._r=r;card.appendChild(el)}
+  /* the playhead on every pattern strip */
+  setInterval(()=>{const strips=document.querySelectorAll('.lk-pat');if(!strips.length||typeof ctx==='undefined'||!ctx)return;strips.forEach(el=>{const r=el._r;if(!r)return;const beats=(typeof playing!=='undefined'&&playing?ctx.currentTime-startT:-1)*S.bpm/60,k=beats<0?-1:((Math.floor(beats*(+r.rt||4))%16)+16)%16;
+    el.querySelectorAll('.lk-cells i').forEach((c,i)=>c.classList.toggle('now',i===k))})},60);
+  window.__links={add,newFor,open,list:LS,env:hitEnv,TPL,togglePat,patOf,patStrip,dice,seqAt,lfoAt,xyW,toN,fromN,knobs,fxOf,stamp,paint:()=>paint(true)};
   const st=document.createElement('style');st.textContent=`
 .lk-top{display:flex;align-items:baseline;gap:10px;font:11px var(--f-mono)}.lk-top b{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase}.lk-top span{opacity:.5}
 .lk-tpl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -135,5 +163,12 @@
 .lk-kn{display:flex;gap:6px;margin-left:auto}
 .lk-x{width:24px;height:24px;border:0;border-radius:var(--dk-r2,4px);background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:inherit;opacity:.55;cursor:pointer}.lk-x:hover{opacity:1}
 .lk-empty{font:11px var(--f-mono);opacity:.45;padding:16px 4px}.lk-empty[hidden]{display:none}
+.lk-pat{display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.lk-ph{display:flex;align-items:center;gap:6px}.lk-ph b{font:600 9px var(--f-mono);letter-spacing:.1em;text-transform:uppercase}.lk-ph small{flex:1;font:9px var(--f-mono);opacity:.5}
+.lk-ph select{font:500 9px var(--f-mono);padding:2px 4px;border:0;border-radius:3px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:inherit}
+.lk-dice{font:600 9px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border:0;border-radius:3px;background:transparent;box-shadow:inset 0 0 0 1px rgba(233,197,74,.4);color:inherit;cursor:pointer}
+.lk-cells{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;height:26px;touch-action:none}
+.lk-cells i{border-radius:2px;background:linear-gradient(to top,var(--cc,#E9C54A) calc(var(--v)*100%),rgba(255,255,255,.07) 0);cursor:pointer}
+.lk-cells i:nth-child(4n+1){box-shadow:inset 0 -2px 0 rgba(255,255,255,.18)}.lk-cells i.now{outline:1px solid #ECEAE3}
 @media (max-width:760px){.lk-row{flex-wrap:wrap}.lk-kn{margin-left:0}}`;document.head.appendChild(st);
 })();

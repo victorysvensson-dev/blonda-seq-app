@@ -14,11 +14,11 @@ constexpr double kPi = 3.14159265358979323846, TAU = 2 * kPi;
 const char* kTypeNames[FxTypes] = {"chorus", "flanger", "phaser", "tremolo", "autopan", "vibrato", "rotary", "plate", "hall", "room", "spring", "shimmer",
                                    "pingpong", "tapeecho", "overdrive", "distortion", "fuzz", "autowah", "autofilter", "ringmod",
                                    "calm", "dyneq", "deess", "clipper", "tape", "crush", "lofi", "punch", "drumbus", "grain", "butter", "eq", "djeq", "hpf", "lpf",
-                                   "split", "unison", "harmony", "formant", "ott", "fold"};
+                                   "split", "unison", "harmony", "formant", "ott", "fold", "repeat", "tapestop", "stretch", "scratch"};
 const char* kKeyNames[FkKeys] = {"rate", "depth", "delay", "voices", "width", "mix", "manual", "feedback", "stereo", "center", "stages", "sync", "shape", "speed",
                                  "drive", "decay", "predelay", "size", "damp", "tone", "mod", "lowcut", "early", "tension", "drip", "shimmer", "time", "wow",
                                  "level", "sens", "freq", "range", "reso", "mode", "type", "drift",
-                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze", "age", "bump", "amount", "shack", "lf", "lg", "lmf", "lmg", "hmf", "hmg", "q", "hf", "hg", "out", "low", "mid", "high", "slope", "l0", "l1", "l2", "detune", "up", "i1", "i2", "i3", "vowel", "shift", "bias", "down"};
+                                 "sharp", "delta", "thresh", "f1", "f2", "f3", "g1", "g2", "g3", "ceiling", "soft", "bits", "flutter", "hiss", "wobble", "noise", "punch", "sustain", "sub", "clip", "boom", "crunch", "air", "glue", "density", "spread", "pitch", "freeze", "age", "bump", "amount", "shack", "lf", "lg", "lmf", "lmg", "hmf", "hmg", "q", "hf", "hg", "out", "low", "mid", "high", "slope", "l0", "l1", "l2", "detune", "up", "i1", "i2", "i3", "vowel", "shift", "bias", "down", "hold", "div", "gate"};
 // the page's DEFS: knob, default, discrete (opts / int)
 struct KD { int k; float d; bool disc; };
 struct TD { int n; KD ps[12]; };
@@ -64,6 +64,10 @@ const TD kDefs[FxTypes] = {
     {8, {{FkVowel, 0, 0}, {FkDepth, .35f, 0}, {FkRate, .6f, 0}, {FkSync, 0, 1}, {FkShift, 0, 0}, {FkReso, .45f, 0}, {FkDrive, .2f, 0}, {FkMix, .8f, 0}}},    // formant
     {8, {{FkDepth, .5f, 0}, {FkTime, .3f, 0}, {FkUp, 1, 0}, {FkDown, 1, 0}, {FkLow, 0, 0}, {FkMid, 0, 0}, {FkHigh, 0, 0}, {FkOut, 0, 0}}},                  // ott
     {6, {{FkMode, 2, 1}, {FkDrive, .4f, 0}, {FkBias, 0, 0}, {FkTone, .7f, 0}, {FkOut, -6, 0}, {FkMix, 1, 0}}},                                             // fold
+    {5, {{FkHold, 0, 0}, {FkDiv, 3, 1}, {FkGate, 1, 0}, {FkDecay, 0, 0}, {FkShift, 0, 0}}},   // (v537) repeat
+    {2, {{FkHold, 0, 0}, {FkTime, .5f, 0}}},                                                  // tape stop
+    {3, {{FkHold, 0, 0}, {FkSpeed, .25f, 0}, {FkSize, 90, 0}}},                               // stretch
+    {3, {{FkHold, 0, 0}, {FkDiv, 1, 1}, {FkDepth, .4f, 0}}},                                  // scratch
 };
 const KD* kdOf(int t, int k) { if (t < 0 || t >= FxTypes) return nullptr; for (int i = 0; i < kDefs[t].n; ++i) if (kDefs[t].ps[i].k == k) return &kDefs[t].ps[i]; return nullptr; }
 
@@ -186,6 +190,7 @@ struct Fx::Impl {
     SVF ff[2][3]; double fph = 0;
     double fx1[2] = {}, fa1[2] = {}, fdx[2] = {}, fdy[2] = {}; SVF ft[2]; int fm0 = -1;
     SVF xf[2][9]; double oe[3] = {}, oo[2][3] = {};
+    DL tb2[2]; int ton = 0; double tx = 0, tpos = 0, tg2 = 1, tsp = 1, trd = 0, tph = 0; int trep = 0, tan = 0;   // (v537) the time effects (the page's tInit)
     Fx* sub[3][4] = {}; int ns[3] = {}; float laL[3][128] = {}, laR[3][128] = {}; double sef = 0, ses = 0, stg = 0;
     inline double rng() { uint32_t r = rs; r ^= r << 13; r ^= r >> 17; r ^= r << 5; rs = r; return r / 4294967296.0; }
     // (v426) tape: head bump, drift (a slow random wander) and dropouts, with their own random numbers (the page's this.r2)
@@ -204,6 +209,7 @@ struct Fx::Impl {
         if (type == FxUnison || type == FxHarmony) { md.clear(); for (int v = 0; v < 10; ++v) mph[v] = type == FxUnison ? std::fmod(v * .37, 1.0) : 0; for (int v = 0; v < 8; ++v) mdr[v] = mdv[v] = 0; mrs = 77777; }
         for (auto& side : ff) for (auto& f : side) f = SVF{}; fph = 0; fx1[0] = fx1[1] = fa1[0] = fa1[1] = fdx[0] = fdx[1] = fdy[0] = fdy[1] = 0; ft[0] = ft[1] = SVF{}; fm0 = -1;
         for (auto& side : xf) for (auto& f : side) f = SVF{}; oe[0] = oe[1] = oe[2] = 0; sef = ses = stg = 0;
+        tb2[0].clear(); tb2[1].clear(); ton = 0; tx = 0; tpos = 0; tg2 = 1; tsp = 1; trd = 0; tph = 0; trep = 0; tan = 0;
         switch (type) {
             case FxPingpong: t = SR * .25; break;
             case FxTapeecho: t = SR * .3; break;
@@ -226,6 +232,8 @@ struct Fx::Impl {
             case FxGrain: dl[0].make(SR * 3.2); dl[1].make(SR * 3.2); break;
             case FxUnison: md.make(SR * .2); break;     // (v534)
             case FxHarmony: md.make(SR * .4); break;
+            case FxRepeat: case FxTapestop: case FxScratch: tb2[0].make(SR * 4.5); tb2[1].make(SR * 4.5); break;   // (v537)
+            case FxStretch: tb2[0].make(SR * 6); tb2[1].make(SR * 6); break;
             case FxPlate: { const double k = SR / 29761 * 1.5; k1 = SR / 29761; auto R = [&](double v) { return (int)std::lround(v * k); };
                 pre.make(SR * .26); ap4[0].make(R(142), .75); ap4[1].make(R(107), .75); ap4[2].make(R(379), .625); ap4[3].make(R(277), .625);
                 mL.make(R(672), -.7, R(24)); mR.make(R(908), -.7, R(24)); d1L.make(R(4453)); d1R.make(R(4217)); aL.make(R(1800), .5); aR.make(R(2656), .5); d2L.make(R(3720)); d2R.make(R(3163)); break; }
@@ -476,7 +484,7 @@ struct Fx::Impl {
                     for (int k = 0; k < 40; ++k) { const double y = a * v + X[k] - a * Y[k]; X[k] = (float)v; Y[k] = (float)y; v = y; }
                     DL& D = dl[ch]; D.push(v); const double o = D.rd(T[ch] * (1 + .002 * std::sin(TAU * ph + ch))); lp2[ch] += la * (o - lp2[ch]); fb2[ch] = sclip(lp2[ch] * dec);
                     const double y = lp2[ch] * .9 + v * .25; (ch ? oR : oL)[i] = (float)y; } } break; }
-        case FxUnison: case FxHarmony: case FxFormant: case FxFold: case FxOtt: case FxSplit: runMod(iL, iR, n); break;
+        case FxUnison: case FxHarmony: case FxFormant: case FxFold: case FxOtt: case FxSplit: case FxRepeat: case FxTapestop: case FxStretch: case FxScratch: runMod(iL, iR, n); break;
         default: break;
         }
     }
@@ -549,6 +557,36 @@ struct Fx::Impl {
             for (int j = 0; j < nl; ++j) for (int k = 0; k < ns[j]; ++k) sub[j][k]->process(laL[j], laR[j], n);
             const double pn = mo == 3 ? 1.0 / 3 : 1, g0 = c[FkL0] * pn, g1 = c[FkL1] * pn, g2 = nl > 2 ? c[FkL2] * pn : 0;
             for (int i = 0; i < n; ++i) { oL[i] = (float)(laL[0][i] * g0 + laL[1][i] * g1 + (nl > 2 ? laL[2][i] * g2 : 0)); oR[i] = (float)(laR[0][i] * g0 + laR[1][i] * g1 + (nl > 2 ? laR[2][i] * g2 : 0)); } break; }
+        // (v537) the time effects, as the page's FX.repeat / tapestop / stretch / scratch
+        case FxRepeat: { static const double DB[6] = {1, .5, 1. / 3, .25, 1. / 6, .125}; const int L = std::max(32, (int)std::lround(DB[std::max(0, std::min(5, rnd(c[FkDiv])))] * 60 / bpm * SR)); const bool want = c[FkHold] > .5;
+            const int fd = std::max(16, (int)std::lround(SR * .0015)), gl = std::max(fd * 2, (int)std::lround(L * std::max(.05, c[FkGate]))); const double dc = 1 - c[FkDecay] * .5, pr = std::pow(2.0, c[FkShift] / 12);
+            if (want && !ton) { ton = 1; tan = tb2[0].w; tpos = 0; trep = 0; tg2 = 1; } if (!want && ton && tx <= 0) ton = 0;
+            const double x0 = tx, st = n / (SR * .006), x1 = want ? std::min(1.0, x0 + st) : std::max(0.0, x0 - st); tx = x1;
+            for (int i = 0; i < n; ++i) { tb2[0].push(iL[i]); tb2[1].push(iR[i]); double l = iL[i], r = iR[i];
+                if (ton) { const double p = tpos, e = p < fd ? p / fd : p > gl - fd ? std::max(0.0, (gl - p) / fd) : 1, rate = std::pow(pr, trep), q = p * rate, d = ((tb2[0].w - tan) & tb2[0].m) + L - q;
+                    const double wl = p < gl ? tb2[0].rd(d) * e * tg2 : 0, wr = p < gl ? tb2[1].rd(d) * e * tg2 : 0, m = x0 + (x1 - x0) * ((double)i / n); l = l * (1 - m) + wl * m; r = r * (1 - m) + wr * m;
+                    tpos++; if (tpos >= L) { tpos = 0; trep++; tg2 *= dc; } }
+                oL[i] = (float)l; oR[i] = (float)r; } break; }
+        case FxTapestop: { const bool want = c[FkHold] > .5; const double ds = n / (SR * std::max(.03, c[FkTime]));
+            if (want && !ton) { ton = 1; tsp = 1; trd = 0; } if (!want && ton && tx <= 0) ton = 0;
+            const double x0 = tx, st = n / (SR * .006), x1 = want ? std::min(1.0, x0 + st) : std::max(0.0, x0 - st); tx = x1; const double s0 = tsp, s1 = ton && want ? std::max(0.0, s0 - ds * (.4 + .6 * s0)) : s0; tsp = s1;
+            for (int i = 0; i < n; ++i) { tb2[0].push(iL[i]); tb2[1].push(iR[i]); double l = iL[i], r = iR[i];
+                if (ton) { const double sp = s0 + (s1 - s0) * ((double)i / n); trd += 1 - sp; const double d = 3 + trd, m = x0 + (x1 - x0) * ((double)i / n), k = std::min(1.0, sp * 4 + .15); l = l * (1 - m) + tb2[0].rd(d) * m * k; r = r * (1 - m) + tb2[1].rd(d) * m * k; }
+                oL[i] = (float)l; oR[i] = (float)r; } break; }
+        case FxStretch: { const bool want = c[FkHold] > .5; const int G = std::max(256, (int)std::lround(SR * c[FkSize] * .001)); const double sp = c[FkSpeed];
+            if (want && !ton) { ton = 1; trd = SR * .05 + G; tph = 0; } if (!want && ton && tx <= 0) ton = 0;
+            const double x0 = tx, st = n / (SR * .006), x1 = want ? std::min(1.0, x0 + st) : std::max(0.0, x0 - st); tx = x1;
+            for (int i = 0; i < n; ++i) { tb2[0].push(iL[i]); tb2[1].push(iR[i]); double l = iL[i], r = iR[i];
+                if (ton) { trd += 1 - sp; if (trd > SR * 5.5) trd = SR * 5.5; tph += 1.0 / G; if (tph >= 1) tph -= 1; double wl = 0, wr = 0;
+                    for (int k = 0; k < 2; ++k) { const double p = k ? std::fmod(tph + .5, 1.0) : tph, w = std::sin(kPi * p), d = trd - (1 - sp) * p * G; wl += tb2[0].rd(d) * w * w; wr += tb2[1].rd(d) * w * w; }
+                    const double m = x0 + (x1 - x0) * ((double)i / n); l = l * (1 - m) + wl * m; r = r * (1 - m) + wr * m; }
+                oL[i] = (float)l; oR[i] = (float)r; } break; }
+        case FxScratch: { static const double DB[6] = {1, .5, 1. / 3, .25, 1. / 6, .125}; const bool want = c[FkHold] > .5; const double cyc = DB[std::max(0, std::min(5, rnd(c[FkDiv])))] * 60 / bpm, dep = (.02 + c[FkDepth] * .3) * SR;
+            if (want && !ton) { ton = 1; tan = tb2[0].w; tph = 0; } if (!want && ton && tx <= 0) ton = 0;
+            const double x0 = tx, st = n / (SR * .006), x1 = want ? std::min(1.0, x0 + st) : std::max(0.0, x0 - st); tx = x1;
+            for (int i = 0; i < n; ++i) { tb2[0].push(iL[i]); tb2[1].push(iR[i]); double l = iL[i], r = iR[i];
+                if (ton) { tph += 1 / (cyc * SR); if (tph >= 1) tph -= 1; const double off = dep * (.5 - .5 * std::cos(TAU * tph)), d = ((tb2[0].w - tan) & tb2[0].m) + 3 + off, m = x0 + (x1 - x0) * ((double)i / n); l = l * (1 - m) + tb2[0].rd(d) * m; r = r * (1 - m) + tb2[1].rd(d) * m; }
+                oL[i] = (float)l; oR[i] = (float)r; } break; }
         default: break;
         }
     }
@@ -599,7 +637,7 @@ void Fx::process(float* L, float* R, int n) {
     if (M.byp && M.bk >= 1) return;   // bypassed: passes as it is (the effect waits)
     M.run(L, R, n);
     const double m = M.has[FkMix] ? M.c[FkMix] : 1; double dg, wg;
-    const bool none = M.type == FxTremolo || M.type == FxAutopan, eq = (M.type >= FxPlate && M.type <= FxTapeecho) || M.type == FxHarmony;
+    const bool none = M.type == FxTremolo || M.type == FxAutopan || (M.type >= FxRepeat && M.type <= FxScratch), eq = (M.type >= FxPlate && M.type <= FxTapeecho) || M.type == FxHarmony;
     if (none) { dg = 0; wg = 1; } else if (eq) { dg = std::min(1.0, 2 - 2 * m); wg = std::min(1.0, 2 * m); } else { dg = 1 - m; wg = m; }
     const double b0 = M.bk; M.bk += (M.byp - M.bk) * std::min(1.0, bstep * 4); if (std::fabs(M.byp - M.bk) < .001) M.bk = M.byp;
     for (int i = 0; i < n; ++i) {

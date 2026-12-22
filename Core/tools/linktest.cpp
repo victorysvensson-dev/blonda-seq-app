@@ -60,5 +60,22 @@ int main(int argc, char** argv) {
         expect(dm < 1e-6 && hf(m1) > ha * 3, "a macro at 0 changes nothing, at 1 it opens the low pass");
         expect(d0 < 1e-6, "the XY pad in the middle changes nothing");
         expect(hf(x1) > hf(xh) * 1.05 && hf(xh) > ha * 1.3, "towards the corner the morph grows (half way, then the corner)"); }
+    {   // (v537) patterns: a seq row adds (all 0 = nothing, all 1 = opens), a mul row gates (all 1 = nothing, all 0 = closed)
+        const auto a = render(make(nullptr, true), T); const double ha = hf(a);
+        auto pat = [&](const char* st, const char* op) { std::string j = R"([{"id":"p","src":"","how":"seq","st":ST,"rt":4,"gl":0,"op":"OP","tg":"c:bass","fx":"f1","k":"freq","amt":AMT,"lo":200,"hi":20000,"lg":1,"int":0}])";
+            j.replace(j.find("ST"), 2, st); j.replace(j.find("OP"), 2, op); j.replace(j.find("AMT"), 3, std::string(op) == "mul" ? "1" : "0.8"); return render(make(j.c_str(), true), T); };
+        const auto s0 = pat("[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]", "add"), s1 = pat("[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]", "add"), sh = pat("[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]", "add");
+        const auto m1 = pat("[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]", "mul"), m0 = pat("[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]", "mul");
+        double d0 = 0, dm = 0; for (size_t i = 0; i < a.size(); ++i) { d0 = std::max(d0, (double)std::fabs(a[i] - s0[i])); dm = std::max(dm, (double)std::fabs(a[i] - m1[i])); }
+        std::printf("     highs: none %.5f · seq add 0 / half / 1: %.5f / %.5f / %.5f · seq mul 1 / 0: %.5f / %.5f\n", ha, hf(s0), hf(sh), hf(s1), hf(m1), hf(m0));
+        expect(d0 < 1e-6 && dm < 1e-6, "an empty add pattern and a full mul pattern change nothing");
+        expect(hf(s1) > hf(sh) * 1.05 && hf(sh) > ha * 1.3, "a pattern opens the low pass on its steps");
+        expect(hf(m0) < ha * .9, "a closed mul pattern pulls the knob to its bottom"); }
+    {   // (v537) a time effect played by a pattern: repeat on the bass, the last two steps of every bar
+        V p; blonda::json::parse(make(R"([{"id":"q","src":"","how":"seq","st":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1],"rt":4,"gl":0,"op":"add","tg":"c:bass","fx":"r1","k":"hold","amt":1,"lo":0,"hi":1,"lg":0,"int":0}])", false), p);
+        V r; blonda::json::parse(R"([{"id":"r1","t":"repeat","on":1,"p":{"hold":0,"div":3,"gate":1,"decay":0,"shift":0}}])", r); p.at("tfx").at("bass").at("rack") = r;
+        const auto a = render(make(nullptr, false), T), b = render(blonda::json::dump(p), T); bool fin = true; double d = 0; for (size_t i = 0; i < b.size(); ++i) { if (!std::isfinite(b[i])) fin = false; d = std::max(d, (double)std::fabs(a[i] - b[i])); }
+        std::printf("     repeat by pattern: largest difference to the dry bass %.3f\n", d);
+        expect(fin && d > .01, "a pattern plays the repeat (the bass changes on its steps)"); }
     std::printf(fails ? "LINKTEST FAILED\n" : "LINKTEST OK\n"); return fails ? 1 : 0;
 }
