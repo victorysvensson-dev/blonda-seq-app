@@ -1,6 +1,7 @@
 // (v534) the modular effects: a split with its lanes is read from the page's JSON, every new effect makes sound, nothing blows up
 #include "blonda/fxjson.hpp"
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 #include <vector>

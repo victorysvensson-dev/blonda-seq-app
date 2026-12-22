@@ -3,6 +3,7 @@
 // Made (and its delay lines allocated) off the audio thread; process() allocates nothing.
 #pragma once
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
