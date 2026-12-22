@@ -7,7 +7,7 @@
   box.innerHTML=`<div class="sx-wrap"><div class="sx-orb"><canvas></canvas><div class="sx-mid"><b class="sx-big"></b><small class="sx-sub"></small></div></div>
     <div class="sx-side"><div class="sx-pre"><button data-pd="-1" aria-label="Förra förvalet">‹</button><button class="sx-pn" data-pl title="Alla förval"><small>förval</small><b></b></button><button data-pd="1" aria-label="Nästa förval">›</button></div>
       <button class="sx-tempo" data-pt title="Sätt låtens tempo till förvalets">tempo <b></b></button>
-      <div class="sx-plist" hidden>${STX_PRE.map((r,i)=>`<button data-pi="${i}"><b>${r.nm}</b><small>${STX_NN[r.root]} ${r.mode} · ${r.bpm}</small></button>`).join('')}</div>${[['root','ton'],['mode','skala'],['prog','ackord'],['rn','rytm'],['snd','ljud'],['vc','läge'],['arp','topp'],['form','form']].map(([k,l])=>`<div class="sx-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${l} bakåt">−</button><b></b><button data-d="1" aria-label="${l} framåt">+</button></div>`).join('')}
+      <div class="sx-plist" hidden>${STX_PRE.map((r,i)=>`<button data-pi="${i}"><b>${r.nm}</b><small>${STX_NN[r.root]} ${r.sc||r.mode} · ${r.bpm}</small></button>`).join('')}</div>${[['root','ton'],['mode','skala'],['prog','ackord'],['rn','rytm'],['snd','ljud'],['vc','läge'],['arp','topp'],['form','form']].map(([k,l])=>`<div class="sx-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${l} bakåt">−</button><b></b><button data-d="1" aria-label="${l} framåt">+</button></div>`).join('')}
       <div class="sx-dice"><button data-x="ch">nya ackord</button><button data-x="all">slumpa allt</button></div><div class="sx-snap"><button data-h="u" title="Ångra (Starter)" aria-label="Ångra">↶</button><button data-h="r" title="Gör om (Starter)" aria-label="Gör om">↷</button>${[0,1,2,3].map(i=>`<button data-sn="${i}" title="Minne ${i+1}: tryck = spara / hämta · håll = spara över"><b>${i+1}</b><small></small></button>`).join('')}</div></div><div class="sx-list"></div></div>
     <div class="sx-lay">${STX_LAY.map(([k,l,c])=>`<button data-l="${k}" style="--c:${c}"><i></i>${l}</button>`).join('')}<span class="sx-sp"></span><button class="sx-on" data-on>av</button><button class="sx-play" data-play>▶ spela</button></div>
     <div class="sx-fol"><button data-fol title="Synth-spåren i mönstren följer Starterns ackord">mönstren följer</button><button data-src title="Var ackorden kommer ifrån">ackord från <b></b></button><span class="sx-sp"></span><button data-mid title="Exportera MIDI: topp, ackord, sub, luft och mönstren">⤓ midi</button><button data-adv>avancerat</button></div>
@@ -27,9 +27,9 @@
   const commit=(re)=>{save();if(STX.E)STX.E.apply(stx());paint(re)};
   window.__stxCommit=commit;   /* (v376) the key-and-chords-from-a-loop button (256j) sets the Starter and repaints the card */
   const cyc=(L,v,d)=>{const i=L.indexOf(v);return L[((i<0?0:i)+d+L.length)%L.length]};
-  const LISTS={root:()=>STX_NN,mode:()=>['moll','dur'],prog:P=>STX_BANK[P.mode].map(p=>p[0]),rn:()=>Object.keys(STX_RH),snd:()=>SNDS('ack'),arp:()=>STX_ARP,vc:()=>['tät','vid'],form:()=>STX_FORMN};
+  const LISTS={root:()=>STX_NN,mode:()=>['moll','dur',...STX_SCN],   /* (v540) the eastern scales on the same control (P.sc; P.mode stays minor underneath) */prog:P=>STX_BANK[P.mode].map(p=>p[0]),rn:()=>Object.keys(STX_RH),snd:()=>SNDS('ack'),arp:()=>STX_ARP,vc:()=>['tät','vid'],form:()=>STX_FORMN};
   const sndShow=(lay,s)=>s&&s.startsWith('e:')?stxSndName('e:'+(S.inst[stxTrkOf(lay,s)]||s.slice(2))):stxSndName(s);
-  const val=(P,k)=>k==='root'?STX_NN[P.root]:k==='prog'?stxProgName(P):k==='rn'?(P.pat?'förvalets':P.rh?'egen':P.rn):k==='snd'?sndShow('ack',P.ls.ack.snd):k==='form'?(P.form||'allt'):P[k];
+  const val=(P,k)=>k==='root'?STX_NN[P.root]:k==='prog'?stxProgName(P):k==='rn'?(P.pat?'förvalets':P.rh?'egen':P.rn):k==='snd'?sndShow('ack',P.ls.ack.snd):k==='form'?(P.form||'allt'):k==='mode'?(P.sc&&STX_SC[P.sc]?P.sc:P.mode):P[k];
   /* moving the key moves chords that were taken from the piano too */
   const setRoot=(P,r)=>{const d=r-P.root;if(stxIsOwn(P))P.custom.ch=P.custom.ch.map(e=>Array.isArray(e)?e:{...e,r:(e.r+d+12)%12,name:STX_NN[(e.r+d+12)%12]+e.name.replace(/^[A-G][#b]?/,'')});P.root=(r+12)%12};
   box.querySelectorAll('.sx-ctl').forEach(el=>{const k=el.dataset.k;el.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const P=stx(),L=LISTS[k](P),d=+bt.dataset.d;
@@ -37,7 +37,8 @@
     else if(k==='prog'){if(P.src==='piano')P.src='starter';const i=stxIsOwn(P)?(d>0?-1:0):P.prog;P.prog=(i+d+L.length)%L.length;P.custom=null}
     else if(k==='rn'){const i=P.rh||P.pat?(d>0?-1:0):L.indexOf(P.rn);P.rn=L[(i+d+L.length)%L.length];P.rh=null;P.pat=null;P.pre=-1}
     else if(k==='snd'){P.ls.ack.snd=cyc(L,P.ls.ack.snd,d)}
-    else{P[k]=cyc(L,P[k],d);if(k==='mode'){P.prog=0;P.custom=null}}
+    else if(k==='mode'){const was=P.mode,v=cyc(L,P.sc&&STX_SC[P.sc]?P.sc:P.mode,d);if(STX_SC[v]){P.sc=v;P.mode='moll'}else{P.sc='';P.mode=v}if(P.mode!==was){P.prog=0;P.custom=null}}
+    else{P[k]=cyc(L,P[k],d)}
     commit(true)})});
   box.querySelectorAll('.sx-dice button').forEach(bt=>bt.onclick=()=>{const P=stx();if(P.src==='piano')P.src='starter';P.custom={mode:P.mode,ch:stxRoll(P)};
     P.pre=-1;if(bt.dataset.x==='all')stxDiceAll(P);else P.seed=Math.floor(Math.random()*1e6);
@@ -334,7 +335,7 @@
     const k=H.last;sb.querySelectorAll('[data-sn]').forEach(b=>{const i=+b.dataset.sn,s=snaps()[i];b.classList.toggle('full',!!s);b.classList.toggle('cur',!!s&&s.k===k);b.querySelector('small').textContent=s?s.l:'tom'})}
   box.querySelector('[data-h="u"]').onclick=()=>{if(!H.u.length)return;H.r.push(H.last||snapKey());restore(H.u.pop());toast('Starter · ångrat')};
   box.querySelector('[data-h="r"]').onclick=()=>{if(!H.r.length)return;H.u.push(H.last||snapKey());restore(H.r.pop());toast('Starter · gjort om')};
-  const label=()=>{const P=stx();return STX_NN[P.root]+(P.mode==='moll'?'m':'')+' · '+(P.ls.ack.snd||'')};
+  const label=()=>{const P=stx();return stxKeyName(P)+' · '+(P.ls.ack.snd||'')};
   const saveSnap=i=>{const k=snapKey();snaps()[i]={k,l:label()};save();paintSnap();toast('Starter · sparat i minne '+(i+1))};
   box.querySelectorAll('[data-sn]').forEach(b=>{const i=+b.dataset.sn;let t=0,held=false;
     b.addEventListener('pointerdown',()=>{held=false;clearTimeout(t);t=setTimeout(()=>{held=true;saveSnap(i)},600)});

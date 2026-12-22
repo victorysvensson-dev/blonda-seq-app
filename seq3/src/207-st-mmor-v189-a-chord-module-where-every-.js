@@ -247,7 +247,7 @@ body.look-studio .sm-cvw{border-radius:4px;background:#0E0F10}`;document.head.ap
   showApply();paintUI();requestAnimationFrame(frame);
   const FIT={house:['glas','piano','varm','orgel'],techno:['varm','kör','glas'],disco:['sträng','piano','orgel'],afro:['orgel','piano','glas','klocka'],garage:['piano','orgel','glas'],
     lofi:['piano','mjuk','kör'],hiphop:['piano','mjuk','orgel','kör'],trap:['klocka','mjuk','sträng','kör'],drill:['klocka','sträng','kör'],synthwave:['sträng','varm','glas'],
-    dnb:['sträng','varm','glas'],electro:['glas','varm','kör'],brk:['orgel','kör','piano']};
+    ostgrime:['sträng','kör','varm'],dnb:['sträng','varm','glas'],electro:['glas','varm','kör'],brk:['orgel','kör','piano']};
   function idea(genre){const m=M();if(!m.on)return '';const R0=Math.random,pk=a=>a[Math.floor(R0()*a.length)],L=(FIT[genre]||Object.keys(SND)).filter(x=>x!==m.snd);
     m.src='starter';m.snd=pk(L.length?L:Object.keys(SND));m.n=pk([0,5,6,6,7,8]);m.gl=+(.25+R0()*.55).toFixed(2);m.ton=+(.4+R0()*.3).toFixed(2);m.rum=+(.25+R0()*.3).toFixed(2);
     vsKey='';chC=null;try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}setParams();paintUI();return m.snd}

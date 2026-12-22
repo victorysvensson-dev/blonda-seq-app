@@ -12,7 +12,7 @@
      drawn for the top line, and no whistle or chip lead. A style preset keeps its own sounds more often: its top line changes
      in 4 of 10 ideas, the other layers in 3 of 10 – always to sounds of the style's family, never the last three tops. */
   const FAMILY={techhouse:'club',house:'club',techno:'club',afro:'club',disco:'club',garage:'club',electro:'club',brk:'club',
-    vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
+    vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth',ostgrime:'east'};
   const PAL={
     club:{klo:['glas','dx-mallet','plock','klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
       big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25,strak:['Dark ensemble','Solina','Ensemble'],strakP:.3},
@@ -20,6 +20,10 @@
       big:{bris:['Glaspluck']},bigP:.12,strak:['Ensemble','Dark ensemble','Chamber','Solina'],strakP:.35},
     synth:{klo:['glas','plock','klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
       big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4,strak:['Solina','Glass strings','Ensemble'],strakP:.35},
+    /* (v540) eastern bass (Victory's Suno stems): plucked and gliding tops (oud-like plucks, a Moog flute or lead, a 101), analog keys,
+       hollow airs; the sub stays the style's grime bass most of the time */
+    east:{klo:['plock','kalimba','gitarr','dx-mallet','glas','klocka'],ack:['plock','juno','stack','keys','gitarr'],sub:['808','sinus','kort'],luft:['moln','kör','mjuk'],
+      big:{mini:['Prog lead','Flöjt'],sh101:['Lead 101'],bris:['Glaspluck','Solo såg']},bigP:.45,strak:['Dark ensemble','Chamber'],strakP:.3},
     any:{klo:['dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
       big:null,bigP:.3,strak:['Ensemble','Solina','Dark ensemble','Glass strings'],strakP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';window.__ideaPal=PAL;   /* (v483) the palettes, for the deep search (256zr) */

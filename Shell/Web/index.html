@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v539</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v540</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -5745,7 +5745,7 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
     /* (v386) the project's name (the colour worlds are gone), and a row for the newer modules: the Starter's key and the chord
        playing now, the loops playing / in slots, the synth tracks in use */
     {const pn=$('#projName');$('#dkWorld').textContent=pn&&pn.textContent?pn.textContent:'seq.3'}
-    try{const P=S.stx;if(P&&P.on){setDM($('#dkKey'),STX_NN[P.root]+(P.mode==='dur'?' MAJ':' MIN'));const pl=typeof stxPlanCached==='function'?stxPlanCached():null,g=playing?Math.max(0,gstep):0,per=pl&&pl.ch&&pl.ch.length?64/pl.ch.length:16,ci=pl&&pl.ch&&pl.ch.length?Math.floor((g%64)/per)%pl.ch.length:0;$('#dkCh').textContent=pl&&pl.ch&&pl.ch[ci]?pl.ch[ci].name:'--'}else{setDM($('#dkKey'),'OFF');$('#dkCh').textContent='--'}}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const P=S.stx;if(P&&P.on){setDM($('#dkKey'),STX_NN[P.root]+(P.sc&&typeof STX_SC!=='undefined'&&STX_SC[P.sc]?' '+P.sc.slice(0,3).toUpperCase():P.mode==='dur'?' MAJ':' MIN'));const pl=typeof stxPlanCached==='function'?stxPlanCached():null,g=playing?Math.max(0,gstep):0,per=pl&&pl.ch&&pl.ch.length?64/pl.ch.length:16,ci=pl&&pl.ch&&pl.ch.length?Math.floor((g%64)/per)%pl.ch.length:0;$('#dkCh').textContent=pl&&pl.ch&&pl.ch[ci]?pl.ch[ci].name:'--'}else{setDM($('#dkKey'),'OFF');$('#dkCh').textContent='--'}}catch(e){globalThis.__el&&globalThis.__el(e)}
     {const L=Array.isArray(S.loops)?S.loops:[],n=L.filter(l=>l&&l.sid).length,on=L.filter(l=>l&&l.sid&&l.on).length;setDM($('#dkLp'),n?on+'/'+n:'--')}
     {const sy=typeof trkSyns==='function'?trkSyns():[];setDM($('#dkSy'),String(sy.length))}
     $('#dkPos').textContent=playing?'takt '+String(bar+1).padStart(2,'0')+(S.song&&chainIdx>=0?' · del '+(chainIdx+1):''):'stopp';
@@ -7630,7 +7630,7 @@ function exViz(){initAudio();if(!exAn&&ctx&&A&&A.out){exAn=ctx.createAnalyser();
 const expFolder=k=>k==='mix'?'':k.startsWith('trk-')?'multitrack/':k.startsWith('stx-')?'starter/':'stems/';
 const expPname=()=>((typeof curP==='function'&&curP()&&curP().name)||(document.getElementById('projName')||{}).textContent||'project').replace(/[\\/:*?"<>|]/g,'').trim()||'project';
 /* (v457) the package: one top folder with the files, plus MIDI, the project and a README */
-function expKey(){try{const P=stx();if(P&&P.on&&typeof STX_NN!=='undefined')return STX_NN[P.root]+' '+(P.mode==='dur'?'major':'minor')}catch(e){globalThis.__el&&globalThis.__el(e)}return ''}
+function expKey(){try{const P=stx();if(P&&P.on&&typeof STX_NN!=='undefined')return STX_NN[P.root]+' '+(P.sc&&typeof STX_SC!=='undefined'&&STX_SC[P.sc]?P.sc:P.mode==='dur'?'major':'minor')}catch(e){globalThis.__el&&globalThis.__el(e)}return ''}
 function expNames(){const pname=expPname(),bpm=Math.round(S.bpm),key=expKey(),song=!!(EXP.song&&songBars()),bars=song?songBars():EXP.bars;
   const top=(pname+' – '+bpm+' BPM'+(key?' – '+key:'')+' – '+(song?(expArrOn()?'arrangement ':'song ')+bars+' bars':bars+(bars===1?' bar':' bars'))).replace(/[\\/:*?"<>|]/g,'').trim();
   return {pname,bpm,key,song,bars,top,zip:top+'.zip',file:p=>top+'/'+expFolder(p.k)+pname+' – '+p.name+'.wav'}}
@@ -8203,7 +8203,7 @@ const STX_FOL=['ackord','rot','skala','transp','av'];
 /* arpeggiator for ackord and luft: rate in 16ths, direction, octaves, gate; fill 0 = only inside the phrases, 1 = the whole bar */
 const STX_AR={'1/4':4,'1/8':2,'1/8T':4/3,'1/16':1,'1/16T':2/3,'1/32':.5},STX_ARL=Object.keys(STX_AR),STX_AM=['upp','ner','upp-ner','slump','spelat'];
 const STX_ADEF={on:0,rate:'1/16',mode:'upp',oct:1,gate:.55,fill:0};
-const STX_DEF=()=>({on:0,root:9,mode:'moll',prog:0,custom:null,rn:'puls',rh:null,arp:'melodi',seed:7,lay:{ack:1,klo:1,sub:1,luft:0},
+const STX_DEF=()=>({on:0,root:9,mode:'moll',sc:'',prog:0,custom:null,rn:'puls',rh:null,arp:'melodi',seed:7,lay:{ack:1,klo:1,sub:1,luft:0},
   k:Object.fromEntries(STX_K.map(([k,,v])=>[k,v])),fx:{1:1,3:1,4:1,6:1,8:1,9:1},ls:JSON.parse(JSON.stringify(STX_LDEF)),
   src:'starter',fol:{on:0,bass:'rot',keys:'ackord',lead:'skala',pad:'ackord'},mel:{dens:.5,reg:1},g:{sving:0,lat:.25,human:.2},ed:{klo:{},ack:{},sub:{},luft:{}},
   pat:null,vc:'tät',subLo:33,pre:-1,form:'allt',smp:[{id:STX_FABSMP[0],on:0,mode:'klipp',amt:.4,lv:.6,oct:0,fx:.5},{id:STX_FABSMP[1],on:0,mode:'ett',amt:.35,lv:.55,oct:0,fx:.4}]});
@@ -8486,7 +8486,34 @@ const STX_PRE=[
   {nm:'förlåten',bpm:80,root:4,mode:'moll',ch:[[0,'m9'],[5,'m9'],[3,'maj7'],[10,'add9']],
     rh:['x---------------','x---------------','x---------------','x-------........'],
     lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.7,len:.85,ton:.4}),klo:L_('mallet',{lv:.34,len:.45,ton:.4}),sub:L_('808',{lv:.7}),luft:L_('moln',{lv:.35,ton:.35})},mel:{dens:.14,reg:1},
-    k:{tail:.7,ton:.34,len:.8,drv:.12,tejp:.55,eko:.2,rum:.24,br:.6,pump:.06,vol:.72},fx:{}}];
+    k:{tail:.7,ton:.34,len:.8,drv:.12,tejp:.55,eko:.2,rum:.24,br:.6,pump:.06,vol:.72},fx:{}},
+  /* (v540) EASTERN BASS – from Victory's Suno stems (eastern style, hip hop beat, deep basses and analog synths, wide lofi mix, granular
+     cuts and delayed fragments, long hollow reverb tails, abrupt drops into near-silence, afro beat grime, leftfield bass). The song:
+     142 bpm in half time, E♭ double harmonic (E♭ F♭ G A♭ B♭ C♭ D), a sub that holds on the root and slides a half step up and back,
+     analog phrases rather than chords, a wide top, drops. sc = the style's scale (164 STX_SC), drops = the idea makes its silences
+     (256zzl). The chords are written in minor and come out in the scale (a minor tonic becomes the scale's major one). */
+  /* Öken (142, E♭ double harmonic): the song itself – a held sub on the root sliding to the ♭2, sparse analog stabs, a gliding Moog
+     line with half-step turns, a hollow pad, long echoes */
+  {nm:'öken',bpm:142,root:3,mode:'moll',sc:'dubbel',drops:1,subLo:28,ch:[[0,'m'],[0,'m'],[1,''],[0,'m']],eng:{grime:1},ep:{bris:'Stab 90',mini:'Prog lead'},
+    pat:{ack:['x-----..........','..........x-----','x-----..........','x-------..x-x-..'],sub:['x---------------','x-----------x-^-','x---------------','x-------x---^---'],
+      luft:['x---------------','x---------------','x---------------','x---------------'],
+      klo:{0:12,3:13,4:12,6:11,7:12,10:8,12:7,14:8,15:7,24:5,26:4,27:5,28:4,30:1,31:0,32:12,35:13,36:16,38:13,39:12,42:11,44:12,52:8,54:7,55:8,56:7,58:4,60:1,62:0},
+      kl:{0:3,7:3,15:6,28:2,31:1,39:3,44:6,56:2,62:2}},
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.5,len:.5,ton:.4}),klo:L_('e:mini',{lv:.58,ton:.5}),sub:L_('e:grime',{lv:.72}),luft:L_('moln',{lv:.5,ton:.36})},
+    k:{tail:.7,ton:.6,len:.5,drv:.3,tejp:.4,eko:.32,rum:.38,br:.95,pump:0,vol:.72},fx:{1:1,3:1,6:1},smp:[{on:1,amt:.35},{on:0}]},
+  /* Basar (140, D hijaz): afro grime – oud-like plucks in 3-3-2, a diving sub with octave jumps, an ornamented 101 line, more percussion */
+  {nm:'basar',bpm:140,root:2,mode:'moll',sc:'hijaz',drops:1,subLo:30,ch:[[0,'m'],[1,''],[0,'m'],[10,'m']],eng:{grime:4},ep:{sh101:'Lead 101'},
+    pat:{ack:['x..x..x...x..x..','x..x..x...x.....','x..x..x...x..x..','x..x..x.x.x.x...'],sub:['x-----x---x-----','x-----x-----^---','x-----x---x-----','x---x-x---^-x-x-'],
+      klo:{0:7,2:8,3:7,4:5,6:4,8:5,10:4,11:1,12:0,20:7,22:10,23:8,24:7,32:12,34:13,35:12,36:10,38:8,40:7,48:8,50:7,51:5,52:4,54:1,56:0},kl:{12:6,24:6,40:6,56:6}},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.58,len:.3,ton:.5}),klo:L_('e:sh101',{lv:.52,ton:.5}),sub:L_('e:grime',{lv:.72}),luft:L_('kör',{lv:.32})},
+    k:{tail:.4,ton:.64,len:.35,drv:.25,tejp:.3,eko:.26,rum:.26,br:.85,pump:0,vol:.72},fx:{2:1,6:1},smp:[{on:1,amt:.3},{on:0}]},
+  /* Karavan (138, E phrygian): dark and slow to move – a drone for chords, a talking sub that leaves gaps, a few glass notes far apart */
+  {nm:'karavan',bpm:138,root:4,mode:'moll',sc:'frygisk',drops:1,subLo:28,ch:[[0,'m'],[0,'m'],[1,''],[1,'']],eng:{grime:7},ep:{bris:'Drönare'},
+    pat:{ack:['x---------------','x---------------','x---------------','x-------x-------'],sub:['x-------........','x-------....x-^-','x-------........','x-------x-------'],
+      luft:['x---------------','x---------------','x---------------','x---------------'],
+      klo:{0:12,6:13,8:12,14:10,16:8,28:7,30:8,32:12,38:15,40:13,42:12,48:10,56:8,58:7,60:5,62:7},kl:{0:5,8:5,16:8,30:2,32:5,42:5,48:7}},
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.42,len:.9,ton:.35}),klo:L_('glas',{lv:.55,ton:.45}),sub:L_('e:grime',{lv:.7}),luft:L_('moln',{lv:.5,ton:.34})},
+    k:{tail:.8,ton:.45,len:.7,drv:.35,tejp:.5,eko:.35,rum:.45,br:.95,pump:0,vol:.72},fx:{3:1,4:1,6:1}}];
 /* where the factory voice (röst) and one-shot (ljud) come in, per preset: [on, how often] */
 {const M={'mulet':[[1,.3],[1,.22]],'mulet natt':[[1,.35],[0]],'hotellrum':[[1,.5],[1,.2]],'lämna':[[0],[1,.4]],'inte nog':[[1,.3],[0]],'spring':[[1,.25],[0]],'moln':[[1,.3],[0]],
   'efterlyst':[[0],[1,.3]],'jupiter':[[1,.3],[0]],'imorgon':[[1,.35],[0]],'annorlunda':[[1,.25],[1,.2]],'ny':[[0],[1,.25]],'grime':[[1,.3],[0]],'grime dyk':[[0],[1,.35]],'sakta':[[1,.25],[0]]};
@@ -8497,7 +8524,7 @@ const STX_PRE=[
   STX_PRE.forEach(p=>{const t=T[p.nm];if(!t)return;if(t.ton!=null)p.k.ton=t.ton;if(t.br!=null)p.k.br=t.br;if(t.tail!=null)p.k.tail=t.tail;if(t.sub!=null&&p.ls.sub)p.ls.sub.lv=t.sub;if(t.aoct!=null&&p.ls.ack)p.ls.ack.oct=t.aoct;if(t.rh)p.rh=t.rh;if(t.fo)p.fo=t.fo})}
 /* load a preset into the Starter: keeps on/off, volume and how the patterns follow */
 function stxLoadPre(P,i){const R=STX_PRE[i];if(!R)return P;const d=STX_DEF();
-  P.pre=i;P.styNm='';P.src='starter';P.fo=R.fo||null;P.root=R.root;P.mode=R.mode;P.prog=0;P.custom={mode:R.mode,ch:R.ch.map(e=>e.slice()),nm:R.nm};P.pat=R.pat?JSON.parse(JSON.stringify(R.pat)):null;
+  P.pre=i;P.styNm='';P.src='starter';P.fo=R.fo||null;P.root=R.root;P.mode=R.mode;P.sc=R.sc||'';P.prog=0;P.custom={mode:R.mode,ch:R.ch.map(e=>e.slice()),nm:R.nm};P.pat=R.pat?JSON.parse(JSON.stringify(R.pat)):null;
   P.rn=R.rn||'puls';P.rh=R.rh?R.rh.slice():null;P.vc=R.vc||'tät';P.subLo=R.subLo||33;P.arp=R.arp||'melodi';P.seed=R.seed||7;P.form=R.form||'allt';P.lay={...d.lay,...R.lay};
   P.ls=JSON.parse(JSON.stringify(STX_LDEF));for(const l in P.ls){Object.assign(P.ls[l],R.ls&&R.ls[l]||{});const a=R.ls&&R.ls[l]&&R.ls[l].arp;if(l==='ack'||l==='luft')P.ls[l].arp={...STX_ADEF,...(a||{})};else delete P.ls[l].arp}
   const vol=P.k&&P.k.vol!=null?P.k.vol:d.k.vol;P.k={...d.k,...R.k,vol};P.fx={...(R.fx||{})};P.mel={...d.mel,...(R.mel||{})};P.g={...d.g,...(R.g||{})};P.ed={klo:{},ack:{},sub:{},luft:{}};
@@ -8508,8 +8535,33 @@ function stxLoadPre(P,i){const R=STX_PRE[i];if(!R)return P;const d=STX_DEF();
 const stxIsOwn=P=>!!(P.custom&&P.custom.mode===P.mode);
 const stxProgName=P=>P.src==='piano'?'pianot':stxIsOwn(P)?(P.custom.nm||'egen'):STX_BANK[P.mode][Math.min(P.prog,STX_BANK[P.mode].length-1)][0];
 const stxProg=P=>stxIsOwn(P)?P.custom.ch:STX_BANK[P.mode][Math.min(P.prog,STX_BANK[P.mode].length-1)][1];
+/* (v540) EASTERN SCALES as a choice next to minor and major (Victory: "som val överallt"). P.sc = '' (plain minor / major as
+   P.mode says) or one of STX_SC; P.mode stays 'moll' or 'dur' underneath, so everything that only knows minor / major (the
+   chord banks, the dice, old saved projects, the native engine, which only gets notes) keeps working. The scale acts where the
+   notes are made: the chords (stxChords: the root on a tone of the scale, the third, fifth and seventh as the scale has them,
+   the 9ths–13ths left out, so a minor chord becomes the scale's own chord: Cm9 in C hijaz = C E G Bb), so the voicings, the
+   sub's roots, the arpeggios, Stämmor (it reads stxChords) and the chord names follow; the top line (stxPlan snaps the style's
+   written notes; 199 styKlo moves them by the scale's steps); the pattern synths that follow "skala" (166). Saved with the
+   Starter (S.stx: projects, undo, memories). Downstream checked: the plan cache key has P.sc (165); the chords' names change with
+   the scale, so notes you edited by hand on a chord stay with that chord's name (as when a chord is changed). ================= */
+const STX_SC={hijaz:[0,1,4,5,7,8,10],dubbel:[0,1,4,5,7,8,11],frygisk:[0,1,3,5,7,8,10],ungersk:[0,2,3,6,7,8,11]};
+const STX_SCN=Object.keys(STX_SC);
+function stxScale(P){return (P&&P.sc&&STX_SC[P.sc])||(P&&P.mode==='dur'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10])}
+function stxKeyName(P){return STX_NN[((P.root%12)+12)%12]+(P.sc&&STX_SC[P.sc]?' '+P.sc:P.mode==='moll'?'m':'')}
+function stxScSet(P){return new Set(STX_SC[P.sc].map(v=>(v+P.root)%12))}
+function stxScChord(P,c){if(!P||!P.sc||!STX_SC[P.sc]||!c||!c.iv)return c;const set=stxScSet(P),near=x=>{for(let d=0;d<7;d++){if(set.has(((x+d)%12+12)%12))return x+d;if(set.has(((x-d)%12+12)%12))return x-d}return x};
+  /* the root: the nearest tone of the scale, preferring one whose fifth is in the scale too (no chord on a leading tone with no fifth) */
+  let r=c.r%12;if(!set.has(r)){const cs=[1,-1,2,-2].map(d=>((r+d)%12+12)%12).filter(x=>set.has(x));r=cs.find(x=>set.has((x+7)%12))??cs[0]??r}/* the scale's own chord on that root: the scale tones two, four (and six, when the chord had a seventh) steps up – a triad or a
+     seventh chord of the scale (in C hijaz: C E G Bb, D♭ F A♭ C, E G B♭ D♭ …); sus, 6th and 9th–13th colours are left out (in
+     these scales they only make clusters – the colour is the top line's) */
+  const sc=[...set].map(x=>((x-r)%12+12)%12).sort((a,b)=>a-b),iv=[0,sc[2],sc[4]];if(c.iv.some(v=>{const m=((v%12)+12)%12;return m===10||m===11}))iv.push(sc[6]);
+  iv.sort((a,b)=>a-b);const q=stxNearQ(iv),ps=new Set(iv.map(v=>v%12)),same=STX_Q[q]&&STX_Q[q].length===ps.size&&STX_Q[q].every(v=>ps.has(v%12));
+  /* the name: the named quality when it is exactly these tones, otherwise spelled from the tones (C(b5), Cmaj7, Cm(b9) …) */
+  const h=x=>ps.has(x),sev=h(11)?'maj7':h(10)?'7':'',alt=(h(6)&&!h(7)?'(b5)':h(8)&&!h(7)?'(#5)':'')+(h(1)?'(b9)':''),
+    nm=same?(STX_QN[q]??q):h(3)?'m'+(sev==='maj7'?'(maj7)':sev)+alt:h(4)?sev+alt:sev+(h(5)?'sus4':h(2)?'sus2':'5')+alt;
+  return {r,q,iv,name:STX_NN[r]+nm}}
 const stxCh=(P,e)=>Array.isArray(e)?(()=>{const r=(P.root+e[0])%12;return {r,q:e[1],iv:STX_Q[e[1]]||STX_Q[''],name:STX_NN[r]+(STX_QN[e[1]]??e[1])}})():{r:e.r,iv:e.iv,name:e.name};
-function stxChords(P){if(P.src==='piano'&&STX.live)return [0,1,2,3].map(()=>({r:STX.live.r,iv:STX.live.iv,name:STX.live.name}));return stxProg(P).map(e=>stxCh(P,e))}
+function stxChords(P){if(P.src==='piano'&&STX.live)return [0,1,2,3].map(()=>({r:STX.live.r,iv:STX.live.iv,name:STX.live.name}));return stxProg(P).map(e=>stxScChord(P,stxCh(P,e)))}
 /* the nearest named quality for a set of intervals (used when a piano chord gets edited) */
 function stxNearQ(iv){const pc=new Set(iv.map(v=>v%12));let best='',bs=-9;for(const q in STX_Q){const qp=new Set(STX_Q[q].map(v=>v%12));let sc=0;qp.forEach(v=>sc+=pc.has(v)?1:-1);pc.forEach(v=>{if(!qp.has(v))sc-=.5});if(sc>bs){bs=sc;best=q}}return best}
 function stxRoll(P){const p=STX_POOL[P.mode],out=[P.mode==='moll'?[0,'m9']:[0,'add9']],n=Math.random()<.5?4:8;
@@ -8579,12 +8631,13 @@ function stxPlan(P){const ch=stxChords(P),two=ch.length>4,V=P.vc==='vid'?stxVoic
   const pool=v=>{const o=new Set();v.forEach(n=>{for(const k of [-12,0,12,24]){const m=n+k;if(m>=ctr-12&&m<=ctr+12)o.add(m)}});return [...o].sort((a,b)=>a-b)};
   const isX=g=>(R[(g>>4)&3]||'')[g&15]==='x';let mi=null;
   if(P.pat){const T=P.pat,ciOf=g=>two?(g>>4)*2+((g&15)<8?0:1):(g>>4),str=(k,g)=>((T[k]||[])[g>>4]||'')[g&15]||'.',lo=P.subLo??33,sn=r=>lo+(((r-lo)%12)+12)%12;
+    const kS=P.sc&&STX_SC[P.sc]?(()=>{const set=stxScSet(P);return n=>stxSnap(n,set)})():n=>n;   /* (v540) the style's top line in the chosen scale */
     const run=(k,g)=>{let e=g+1;while(e<64&&str(k,e)==='-')e++;return e-g},ref=60+P.root,kl=T.klo||{},kn=Object.keys(kl).map(Number).filter(g=>g>=0&&g<64).sort((a,b)=>a-b);
     for(let g=0;g<64;g++){if(!isX(g))continue;const ci=ciOf(g),ev={ci};out[g]=ev;
       if(str('ack',g)==='x'){ev.ack={ns:V[ci],l:run('ack',g),re:false}}
       const u=str('sub',g);if(u==='x'||u==='>'||u==='^'){const cj=u==='>'?(ciOf(((g|15)+1)%64)):ci,es=edOf('sub',cj);ev.sub={n:(es?es.n:sn(ch[cj].r))+(u==='^'?12:0),l:run('sub',g)}}
       const lf=T.luft?str('luft',g):str('ack',g);if(lf==='x'){const el=edOf('luft',ci);ev.luft={ns:el&&el.ns.length?el.ns.slice():V[ci].map(n=>n-12),l:T.luft?run('luft',g):run('ack',g)}}
-      const ki=kn.indexOf(g);if(ki>=0){const nx=ki+1<kn.length?kn[ki+1]:64;ev.klo={n:ref+kl[g],l:Math.max(1,Math.min(nx-g,(T.kl||{})[g]||2)),gl:false}}}}
+      const ki=kn.indexOf(g);if(ki>=0){const nx=ki+1<kn.length?kn[ki+1]:64;ev.klo={n:kS(ref+kl[g]),l:Math.max(1,Math.min(nx-g,(T.kl||{})[g]||2)),gl:false}}}}
   else for(let b=0;b<4;b++){const r=R[b]||'',at=s=>two?b*2+(s<8?0:1):b;let s=0,ai=0;
     while(s<16){if(r[s]!=='x'){s++;continue}let e=s;while(e<16&&r[e]==='x')e++;
       {const G=b*16+s;let rest=0;while(rest<16&&!isX((G-1-rest+64)%64))rest++;if(rest>=3)sw[(G-2+64)%64]={ns:V[at(s)],l:2}}
@@ -8913,7 +8966,7 @@ function stxSmpLoad(id){if(!id||STX.sb[id]||typeof SMP==='undefined')return;
     for(let ch=0;ch<buf.numberOfChannels;ch++){const a=buf.getChannelData(ch),b=rv.getChannelData(ch);for(let i=0,n=a.length;i<n;i++)b[i]=a[n-1-i]}
     let sl=r.sl;const one=stx().smp.find(q=>q.id===id&&q.mode==='ett');if(one&&sl.length){const a=sl[0].a,b=buf.duration,nn=r.hint!=null?48+r.hint:sl.reduce((m,x)=>x.b-x.a>m.b-m.a?x:m,sl[0]).n;sl=[{a,b,n:nn}]}
     STX.sb[id]={buf,rev:rv,sl,norm:r.norm};if(window.stxPaint)try{stxPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}}).catch(()=>{delete STX.sb[id]})}
-function stxPlanCached(){const P=stx(),k=JSON.stringify([P.root,P.mode,P.prog,P.custom,P.rn,P.rh,P.arp,P.seed,P.mel,P.ed,P.pat,P.vc,P.subLo,(P.smp||[]).map(q=>[q.on,q.mode,q.amt,q.fx,q.id]),P.ls.ack.arp,P.ls.luft.arp,P.src,P.src==='piano'&&STX.live?STX.live.name:0]);if(k!==STX.pk||!STX.plan){STX.pk=k;STX.plan=stxPlan(P)}return STX.plan}
+function stxPlanCached(){const P=stx(),k=JSON.stringify([P.root,P.mode,P.sc||'',P.prog,P.custom,P.rn,P.rh,P.arp,P.seed,P.mel,P.ed,P.pat,P.vc,P.subLo,(P.smp||[]).map(q=>[q.on,q.mode,q.amt,q.fx,q.id]),P.ls.ack.arp,P.ls.luft.arp,P.src,P.src==='piano'&&STX.live?STX.live.name:0]);if(k!==STX.pk||!STX.plan){STX.pk=k;STX.plan=stxPlan(P)}return STX.plan}
 function stxEnsure(){if(STX.E||!ctx||!A||!A.buses)return STX.E;STX.E=stxEngine(ctx,A.buses.sy.in);STX.E.apply(stx());
   if(ctx.audioWorklet&&!STX.loading){STX.loading=true;stxFxNode(ctx).then(n=>{STX.E.useFx(n)}).catch(e=>{STX.err=String(e&&e.message||e)})}return STX.E}
 function stxTick(t0){const P=stx();if(!ctx||!A||!A.buses)return;if(typeof ARR!=='undefined'&&ARR&&ARR.active&&!ARR.stx)return;if(!P.on&&!(P.k.pump>0&&STX.E))return;const E=stxEnsure();if(!E)return;
@@ -8928,7 +8981,7 @@ function stxChordNow(){return stxChordAt(gstep)}
 function stxSnap(x,set){for(let d=0;d<7;d++){if(set.has(((x+d)%12+12)%12))return x+d;if(set.has(((x-d)%12+12)%12))return x-d}return x}
 function stxFollow(P,id,n,g){const m=P.fol[id]||'av';if(m==='av'||n==null)return n;const c=g==null?stxChordNow():stxChordAt(g);if(!c)return n;const ref=P.mode==='moll'?9:0;
   const w=v=>{v=((v%12)+12)%12;return v>6?v-12:v};
-  if(m==='skala'){const sc=new Set((P.mode==='moll'?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(v=>(v+P.root)%12));return stxSnap(n+w(P.root-ref),sc)}
+  if(m==='skala'){const sc=new Set(stxScale(P).map(v=>(v+P.root)%12));return stxSnap(n+w(P.root-ref),sc)}
   const x=n+w(c.r-ref);if(m==='transp')return x;
   if(m==='rot'){let y=x-(((x%12)+12)%12)+c.r;if(y-x>6)y-=12;if(x-y>6)y+=12;return y}
   return stxSnap(x,new Set(c.iv.map(v=>(c.r+v)%12)))}
@@ -8980,7 +9033,7 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
   box.innerHTML=`<div class="sx-wrap"><div class="sx-orb"><canvas></canvas><div class="sx-mid"><b class="sx-big"></b><small class="sx-sub"></small></div></div>
     <div class="sx-side"><div class="sx-pre"><button data-pd="-1" aria-label="Förra förvalet">‹</button><button class="sx-pn" data-pl title="Alla förval"><small>förval</small><b></b></button><button data-pd="1" aria-label="Nästa förval">›</button></div>
       <button class="sx-tempo" data-pt title="Sätt låtens tempo till förvalets">tempo <b></b></button>
-      <div class="sx-plist" hidden>${STX_PRE.map((r,i)=>`<button data-pi="${i}"><b>${r.nm}</b><small>${STX_NN[r.root]} ${r.mode} · ${r.bpm}</small></button>`).join('')}</div>${[['root','ton'],['mode','skala'],['prog','ackord'],['rn','rytm'],['snd','ljud'],['vc','läge'],['arp','topp'],['form','form']].map(([k,l])=>`<div class="sx-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${l} bakåt">−</button><b></b><button data-d="1" aria-label="${l} framåt">+</button></div>`).join('')}
+      <div class="sx-plist" hidden>${STX_PRE.map((r,i)=>`<button data-pi="${i}"><b>${r.nm}</b><small>${STX_NN[r.root]} ${r.sc||r.mode} · ${r.bpm}</small></button>`).join('')}</div>${[['root','ton'],['mode','skala'],['prog','ackord'],['rn','rytm'],['snd','ljud'],['vc','läge'],['arp','topp'],['form','form']].map(([k,l])=>`<div class="sx-ctl" data-k="${k}"><span>${l}</span><button data-d="-1" aria-label="${l} bakåt">−</button><b></b><button data-d="1" aria-label="${l} framåt">+</button></div>`).join('')}
       <div class="sx-dice"><button data-x="ch">nya ackord</button><button data-x="all">slumpa allt</button></div><div class="sx-snap"><button data-h="u" title="Ångra (Starter)" aria-label="Ångra">↶</button><button data-h="r" title="Gör om (Starter)" aria-label="Gör om">↷</button>${[0,1,2,3].map(i=>`<button data-sn="${i}" title="Minne ${i+1}: tryck = spara / hämta · håll = spara över"><b>${i+1}</b><small></small></button>`).join('')}</div></div><div class="sx-list"></div></div>
     <div class="sx-lay">${STX_LAY.map(([k,l,c])=>`<button data-l="${k}" style="--c:${c}"><i></i>${l}</button>`).join('')}<span class="sx-sp"></span><button class="sx-on" data-on>av</button><button class="sx-play" data-play>▶ spela</button></div>
     <div class="sx-fol"><button data-fol title="Synth-spåren i mönstren följer Starterns ackord">mönstren följer</button><button data-src title="Var ackorden kommer ifrån">ackord från <b></b></button><span class="sx-sp"></span><button data-mid title="Exportera MIDI: topp, ackord, sub, luft och mönstren">⤓ midi</button><button data-adv>avancerat</button></div>
@@ -9000,9 +9053,9 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
   const commit=(re)=>{save();if(STX.E)STX.E.apply(stx());paint(re)};
   window.__stxCommit=commit;   /* (v376) the key-and-chords-from-a-loop button (256j) sets the Starter and repaints the card */
   const cyc=(L,v,d)=>{const i=L.indexOf(v);return L[((i<0?0:i)+d+L.length)%L.length]};
-  const LISTS={root:()=>STX_NN,mode:()=>['moll','dur'],prog:P=>STX_BANK[P.mode].map(p=>p[0]),rn:()=>Object.keys(STX_RH),snd:()=>SNDS('ack'),arp:()=>STX_ARP,vc:()=>['tät','vid'],form:()=>STX_FORMN};
+  const LISTS={root:()=>STX_NN,mode:()=>['moll','dur',...STX_SCN],   /* (v540) the eastern scales on the same control (P.sc; P.mode stays minor underneath) */prog:P=>STX_BANK[P.mode].map(p=>p[0]),rn:()=>Object.keys(STX_RH),snd:()=>SNDS('ack'),arp:()=>STX_ARP,vc:()=>['tät','vid'],form:()=>STX_FORMN};
   const sndShow=(lay,s)=>s&&s.startsWith('e:')?stxSndName('e:'+(S.inst[stxTrkOf(lay,s)]||s.slice(2))):stxSndName(s);
-  const val=(P,k)=>k==='root'?STX_NN[P.root]:k==='prog'?stxProgName(P):k==='rn'?(P.pat?'förvalets':P.rh?'egen':P.rn):k==='snd'?sndShow('ack',P.ls.ack.snd):k==='form'?(P.form||'allt'):P[k];
+  const val=(P,k)=>k==='root'?STX_NN[P.root]:k==='prog'?stxProgName(P):k==='rn'?(P.pat?'förvalets':P.rh?'egen':P.rn):k==='snd'?sndShow('ack',P.ls.ack.snd):k==='form'?(P.form||'allt'):k==='mode'?(P.sc&&STX_SC[P.sc]?P.sc:P.mode):P[k];
   /* moving the key moves chords that were taken from the piano too */
   const setRoot=(P,r)=>{const d=r-P.root;if(stxIsOwn(P))P.custom.ch=P.custom.ch.map(e=>Array.isArray(e)?e:{...e,r:(e.r+d+12)%12,name:STX_NN[(e.r+d+12)%12]+e.name.replace(/^[A-G][#b]?/,'')});P.root=(r+12)%12};
   box.querySelectorAll('.sx-ctl').forEach(el=>{const k=el.dataset.k;el.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const P=stx(),L=LISTS[k](P),d=+bt.dataset.d;
@@ -9010,7 +9063,8 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
     else if(k==='prog'){if(P.src==='piano')P.src='starter';const i=stxIsOwn(P)?(d>0?-1:0):P.prog;P.prog=(i+d+L.length)%L.length;P.custom=null}
     else if(k==='rn'){const i=P.rh||P.pat?(d>0?-1:0):L.indexOf(P.rn);P.rn=L[(i+d+L.length)%L.length];P.rh=null;P.pat=null;P.pre=-1}
     else if(k==='snd'){P.ls.ack.snd=cyc(L,P.ls.ack.snd,d)}
-    else{P[k]=cyc(L,P[k],d);if(k==='mode'){P.prog=0;P.custom=null}}
+    else if(k==='mode'){const was=P.mode,v=cyc(L,P.sc&&STX_SC[P.sc]?P.sc:P.mode,d);if(STX_SC[v]){P.sc=v;P.mode='moll'}else{P.sc='';P.mode=v}if(P.mode!==was){P.prog=0;P.custom=null}}
+    else{P[k]=cyc(L,P[k],d)}
     commit(true)})});
   box.querySelectorAll('.sx-dice button').forEach(bt=>bt.onclick=()=>{const P=stx();if(P.src==='piano')P.src='starter';P.custom={mode:P.mode,ch:stxRoll(P)};
     P.pre=-1;if(bt.dataset.x==='all')stxDiceAll(P);else P.seed=Math.floor(Math.random()*1e6);
@@ -9307,7 +9361,7 @@ window.__stxTap=async(bars,bpm,over)=>{const P0=JSON.parse(JSON.stringify(stx())
     const k=H.last;sb.querySelectorAll('[data-sn]').forEach(b=>{const i=+b.dataset.sn,s=snaps()[i];b.classList.toggle('full',!!s);b.classList.toggle('cur',!!s&&s.k===k);b.querySelector('small').textContent=s?s.l:'tom'})}
   box.querySelector('[data-h="u"]').onclick=()=>{if(!H.u.length)return;H.r.push(H.last||snapKey());restore(H.u.pop());toast('Starter · ångrat')};
   box.querySelector('[data-h="r"]').onclick=()=>{if(!H.r.length)return;H.u.push(H.last||snapKey());restore(H.r.pop());toast('Starter · gjort om')};
-  const label=()=>{const P=stx();return STX_NN[P.root]+(P.mode==='moll'?'m':'')+' · '+(P.ls.ack.snd||'')};
+  const label=()=>{const P=stx();return stxKeyName(P)+' · '+(P.ls.ack.snd||'')};
   const saveSnap=i=>{const k=snapKey();snaps()[i]={k,l:label()};save();paintSnap();toast('Starter · sparat i minne '+(i+1))};
   box.querySelectorAll('[data-sn]').forEach(b=>{const i=+b.dataset.sn;let t=0,held=false;
     b.addEventListener('pointerdown',()=>{held=false;clearTimeout(t);t=setTimeout(()=>{held=true;saveSnap(i)},600)});
@@ -9452,7 +9506,7 @@ async function midiExport(o){o=o||{};initAudio();const P=stx(),pname=((typeof cu
   const seq=typeof expSeq==='function'&&(song||typeof expArrOn==='function'&&expArrOn())?expSeq():song?chain.slice():Array(Math.max(bars,P.on||o.starter?4:1)).fill(S.pat),withSt=P.on||!!o.starter,bpm=Math.round(S.bpm);
   const files=[];const all=midiCollect(seq,withSt);if(!all.length){toast('Nothing to export yet');return}
   files.push({name:pname+' – all – '+(song?'song':seq.length+' bars')+'.mid',data:midiSMF(all,bpm,pname)});
-  if(withSt){const st=midiStarter(P,stxPlanCached(),64);if(st.length)files.push({name:pname+' – starter – '+STX_NN[P.root]+' '+(P.mode==='dur'?'major':'minor')+'.mid',data:midiSMF(st,bpm,pname+' starter')})}
+  if(withSt){const st=midiStarter(P,stxPlanCached(),64);if(st.length)files.push({name:pname+' – starter – '+STX_NN[P.root]+' '+(P.sc&&typeof STX_SC!=='undefined'&&STX_SC[P.sc]?P.sc:P.mode==='dur'?'major':'minor')+'.mid',data:midiSMF(st,bpm,pname+' starter')})}
   window.__lastMidi=files.map(f=>[f.name,f.data.length]);window.__lastMidiData=files;
   await saveBlob(zipStore(files),pname+' – midi – '+bpm+' bpm.zip')}
 /* buttons: the export window, the dock drawer */
@@ -12269,7 +12323,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v539</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v540</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12431,14 +12485,28 @@ STY.vibe={name:'vibe beats',sw:.2,K:['X.........X.....','X......X..X.....','X...
   H:['x...x...x...x...','x.x.x.x.x.x.x.x.','x...x...x.x.x...','x.......x.x.....'],O:[''],P:['','......g.......g.','..........g.....'],
   B:'kick',bassLong:1,KY:['x-------........','x---------------','x-----..x-------'],L:['x...x...','..x.....','x.....x.'],pad:.6,bassOct:0,
   kit:{kick:['808','soft','thump'],snare:['rim','lofi','808'],hat:['tick','shaker','silk'],perc:['','conga']},eng:{bass:['sub','mini'],keys:['bris','fm','pluck'],lead:['pluck','fm','bris'],pad:['super','bris']}};
-['garage','afro','lofi','synthwave','drill','dnb','techhouse','vibe'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
-const BPMR={vibe:[75,92],techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
+/* (v540) eastern grime / leftfield bass – measured from Victory's Suno stems ("eastern style, crazy hip hop beat … afro beat grime,
+   leftfield bass", 11 stems): 142 bpm felt in half time, the snare on beat 3 only, a broken kick that is often not on the one
+   (0 + 12, 7, 6 + 15, the last sixteenth), busy sixteenth hats with gaps and rolls, now and then a tom or a darbuka-like conga,
+   a long sub that holds and slides. Kick and sub in the middle, the top wide. */
+STY.ostgrime={name:'eastern grime',sw:.04,K:['X...........x...','X......x........','X.....x........x','X...........X..x','X.......x.......','X..........x....'],
+  S:['........X.......','........X......g','.g......X..g.g..','........X...g...'],C:[''],
+  H:['x.gxx.gxx.gxx.gx','xgxxx.x...xgxxgx','x.gxx.gxxgxgx.gx','xgxxx...x.x.xgxx','x.xg..xgx.xg..xx'],O:['','..........x.....','..............x.'],
+  P:['','......g.......g.','...g......g..g..','..........g.g...'],
+  B:'kick',KY:['x-------........','x-------x-------'],L:['x...x...','..x...x.'],pad:.55,bassOct:0,bassLong:1,
+  kit:{kick:['808','deep'],snare:['909','rim','tight'],hat:['tick','silk'],perc:['tom','conga']},eng:{bass:['grime','sub'],keys:['mini','bris','fm'],lead:['mini','pluck','bris'],pad:['super','bris']}};
+['garage','afro','lofi','synthwave','drill','dnb','techhouse','vibe','ostgrime'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
+const BPMR={ostgrime:[138,144],vibe:[75,92],techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
 /* (v254) the key of new ideas: any (as before), or locked to one key, or to minor / major only */
 let keyLock=(()=>{try{const k=JSON.parse(localStorage.getItem('blonda.duo.key')||'null');return k&&typeof k.r==='number'?k:{r:-1,m:'any'}}catch(e){return {r:-1,m:'any'}}})();
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const keyLbl=()=>keyLock.r<0?(keyLock.m==='any'?'any':keyLock.m==='moll'?'any m':'any maj'):KEYN[keyLock.r]+(keyLock.m==='moll'?'m':keyLock.m==='dur'?'':'');
 /* set right after the key is chosen and before rhythm, top line and sounds are made, so all of them are made in the locked key */
-function applyKey(P,R0){if(keyLock.r>=0)P.root=keyLock.r;if(keyLock.m==='any'||P.mode===keyLock.m)return;P.mode=keyLock.m;
+/* (v540) the scale of new ideas: 'stil' = the style's own (the eastern styles have one, the rest plain), 'av' = always plain
+   minor / major, or always one eastern scale (164 STX_SC) – picked in the key menu of the idea screen, kept on this device */
+let scLock=(()=>{try{const v=localStorage.getItem('blonda.duo.sc');return v==='av'||(typeof STX_SC!=='undefined'&&STX_SC[v])?v:'stil'}catch(e){return 'stil'}})();
+function applySc(P,R0){P.sc=scLock==='stil'?((R0&&R0.sc)||''):scLock==='av'?'':scLock}
+function applyKey(P,R0){applySc(P,R0);if(keyLock.r>=0)P.root=keyLock.r;if(keyLock.m==='any'||P.mode===keyLock.m)return;P.mode=keyLock.m;
   if(R0){P.custom={mode:P.mode,ch:styChords(R0,P.mode),nm:R0.nm};return}
   if(P.custom)P.custom={mode:P.mode,ch:stxRoll(P)};else P.prog=Math.floor(Math.random()*STX_BANK[P.mode].length)}
 let bpmLock=(()=>{try{return localStorage.getItem('blonda.duo.bpmlock')==='1'}catch(e){return false}})();
@@ -12453,7 +12521,8 @@ function melClear(){const pi=S.pat;if(!S.roll[pi])S.roll[pi]={};MELT.forEach(ti=
 const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällskap':'house','sakta':'house','moln':'trap','spring':'hiphop','lämna':'trap','burk':'trap',
   'efterlyst':'lofi','inte nog':'house','grime':'brk','grime dyk':'drill','hotellrum':'house','jupiter':'lofi','imorgon':'electro','introspektion':'trap','ny':'hiphop',
   'annorlunda':'hiphop','berghain':'techno','miami':'disco','neon':'synthwave','tvåsteg':'garage','solnedgång':'afro','regn':'lofi','kaffe':'lofi','dimma':'lofi','sovrum':'lofi','söndag':'lofi','tegel':'lofi','kvällsljus':'lofi','london':'drill','flytande':'dnb','källare':'techhouse','gryning':'techhouse','tunnel':'techhouse','puls':'techhouse','ljusare':'techhouse','andas':'vibe','varm kram':'vibe','tuggummi':'vibe','gamla bilar':'vibe','förlåten':'vibe',
-  'pianohus':'house','syra':'techno','stjärnor':'trap','fanfar':'hiphop'};
+  'pianohus':'house','syra':'techno','stjärnor':'trap','fanfar':'hiphop',
+  'öken':'ostgrime','basar':'ostgrime','karavan':'ostgrime'};   /* (v540) eastern grime / leftfield bass, from Victory's Suno stems (142 half time) */
 /* the styles before 'berghain' are the original ones, built from Komorebi "Reconnecting" (Hanz x Sem0r) */
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
 const SC7={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
@@ -12464,7 +12533,7 @@ const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
 /* (v473) the idea screen's style groups: [the drum style its presets have (PDR), the name in the list, the line under new idea] */
-const PGRP={club:['techhouse','all blonda club','a new blonda club style each time'],vibe:['vibe','all lushi vibes','a new lushi vibe each time'],lofi:['lofi','all lo-fi','a new lo-fi style each time']};
+const PGRP={club:['techhouse','all blonda club','a new blonda club style each time'],vibe:['vibe','all lushi vibes','a new lushi vibe each time'],lofi:['lofi','all lo-fi','a new lo-fi style each time'],öst:['ostgrime','all eastern bass','a new eastern bass style each time']};
 DUO.pre=(()=>{try{const v=localStorage.getItem(DUO_PRE_K);if(!v||v==='all')return 'all';if(v==='fri')return 'fri';if(PGRP[v])return v;const i=STX_PRE.findIndex(r=>r.nm===v);return i>=0?i:'all'}catch(e){return 'all'}})();
 function preSave(){try{localStorage.setItem(DUO_PRE_K,typeof DUO.pre==='number'?STX_PRE[DUO.pre].nm:DUO.pre)}catch(e){globalThis.__el&&globalThis.__el(e)}}
 const preName=v=>PGRP[v]?PGRP[v][1]:v==='all'?'alla stilar':v==='fri'?'fri slump':(STX_PRE[v]?STX_PRE[v].nm:'alla stilar');
@@ -12475,6 +12544,7 @@ function styChords(R0,mode){const ch=R0.ch.map(c=>[+c[0],c[1]]),Q=new Set(R0.ch.
   const key=c=>c[0]+'|'+c[1],w=c=>Q.has(c[1])?3:1,uniq=[...new Set(ch.map(key))],r=sRnd();
   /* (v277) one style chosen: its own chords come back less often, more ideas get new ones */const lk=typeof DUO.pre==='number';
   if(r<(lk?.1:.3)||uniq.length<2)return ch;
+  if(R0.sc&&sRnd()<.7)return ch;   /* (v540) an eastern style keeps its I – ♭II most of the time: that half step is the sound */
   if(r<(lk?.55:.72)){const n=uniq.length>3&&sRnd()<.5?2:1,used=new Set(uniq);for(let k=0;k<n;k++){const tgt=sPk(uniq.slice(1)),cand=pool.filter(c=>!used.has(key(c)));if(!cand.length)break;const nc=sWp(cand,w);used.add(key(nc));
       ch.forEach((c,j)=>{if(key(c)===tgt)ch[j]=nc.slice()})}return ch}
   const map={},used=new Set();uniq.forEach((u,k)=>{let nc;if(k===0){nc=sRnd()<.5?ch.find(c=>key(c)===u):sWp(pool.filter(c=>c[0]===0),w)}else{const cand=pool.filter(c=>c[0]!==0&&!used.has(key(c)));nc=cand.length?sWp(cand,w):sPk(pool)}used.add(key(nc));map[u]=nc});
@@ -12491,7 +12561,7 @@ function styRhythm(P){if(P.pat&&Array.isArray(P.pat.sub)&&Array.isArray(P.pat.ac
     const CH=['x-------x-------','x---------------','..x-..x-..x-..x-','x-....x-....x-..','x--x--x---x--x--','...x..x...x..x..','x-----x-----x---','....x-------....','..x.......x.x...','x-------..x-x---','x---..x---..x-..','x.....x...x.....','x-..x-......x-..','......x-......x-'];
     const a=sPk(CH),b=sPk(CH);P.pat.ack=[a,a,a,sRnd()<.5?a:b]}}
 /* the top line: the same feel, new notes in the scale (most steps kept, one or two moved, a note added now and then) */
-function styKlo(P){const m=P.pat&&P.pat.klo;if(!m||typeof m!=='object'||Array.isArray(m))return;const sc=SC7[P.mode]||SC7.moll,kl=P.pat.kl||{};
+function styKlo(P){const m=P.pat&&P.pat.klo;if(!m||typeof m!=='object'||Array.isArray(m))return;const sc=stxScale(P),kl=P.pat.kl||{};   /* (v540) the scale's own steps (hijaz, dubbel …) when one is chosen */
   const toD=n=>{const o=Math.floor(n/12),pc=((n%12)+12)%12;let bi=0,bd=99;sc.forEach((v,i)=>{const d=Math.abs(v-pc);if(d<bd){bd=d;bi=i}});return o*7+bi},
     fromD=d=>Math.floor(d/7)*12+sc[((d%7)+7)%7];
   const out={},ol={},keys=Object.keys(m).map(Number).sort((a,b)=>a-b);
@@ -12565,7 +12635,7 @@ function styleIdea(si){const R0=STX_PRE[si];styGroove(si);melClear();const P=stx
   styRhythm(P);styKlo(P);if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.max(.15,Math.min(.9,P.mel.dens+(sRnd()*2-1)*.12)).toFixed(2);
   stySounds(P,R0,false);styJitter(P);calm(P,R0);kitFor(PDR[R0.nm]||'house');stmIdea(PDR[R0.nm]||'house');proMix(PDR[R0.nm]||'house');
   let b='';if(!bpmLock){const v=R0.bpm+sRi(7)-3;S.bpm=v;try{setBpm(v)}catch(e){globalThis.__el&&globalThis.__el(e)}b=' · '+v+' bpm'}
-  return 'Ny idé · stil '+R0.nm+' · '+STX_NN[P.root]+(P.mode==='moll'?'m':'')+b}
+  return 'Ny idé · stil '+R0.nm+' · '+stxKeyName(P)+b}
 /* clearer free ideas: little drive and tape, short echoes and rooms, the top line over the chords, the pad back when everything plays */
 function clarity(P){const k=P.k;k.drv=Math.min(k.drv,.3);k.tejp=Math.min(k.tejp,.5);k.eko=Math.min(k.eko,.3);k.rum=Math.min(k.rum,.3);const L=P.ls;
   if(P.lay.klo&&P.lay.ack&&(L.klo.oct||0)<(L.ack.oct||0))L.klo.oct=L.ack.oct||0;if(['ack','klo','sub','luft'].every(l=>P.lay[l]))L.luft.lv=+(L.luft.lv*.85).toFixed(2)}
@@ -12574,16 +12644,16 @@ function pickStyle(){if(typeof DUO.pre==='number')return DUO.pre;if(DUO.pre==='f
   if(PGRP[DUO.pre]){const want=PGRP[DUO.pre][0],L=STX_PRE.map((r,i)=>i).filter(i=>PDR[STX_PRE[i].nm]===want),last=S.dice&&S.dice.si;let i;do{i=L[sRi(L.length)]}while(i===last&&L.length>1);return i}const last=S.dice&&S.dice.si,cn=styCoreN();let i;
   /* "alla stilar": mostly the Komorebi / Hanz x Sem0r styles the Starter was built on, now and then one of the genre styles */
   do{i=sRnd()<.72?sRi(cn):cn+sRi(STX_PRE.length-cn)}while(i===last&&STX_PRE.length>1);return i}
-const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const n=grooveNew();if(S.dice)delete S.dice.si;melClear();const P=stx();stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';const big=fatten(P,S.dice.style);clarity(P);calm(P);kitFor(S.dice.style);stmIdea(S.dice.style);proMix(S.dice.style);const b=bpmNew();return 'Ny idé · '+n+' · '+STX_NN[P.root]+' '+P.mode+b+(big.length?' · '+big.map(e=>STX_ENGN[e]||e).join(' + '):'')},
+const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const n=grooveNew();if(S.dice)delete S.dice.si;melClear();const P=stx();stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';const big=fatten(P,S.dice.style);clarity(P);calm(P);kitFor(S.dice.style);stmIdea(S.dice.style);proMix(S.dice.style);const b=bpmNew();return 'Ny idé · '+n+' · '+stxKeyName(P)+b+(big.length?' · '+big.map(e=>STX_ENGN[e]||e).join(' + '):'')},
   /* (v254) new chords = a whole new Starter (style, key, chords, rhythm, top line, sounds) – the drums stay as they are */
   ch:()=>{const si=pickStyle();
     if(si!=null){const R0=STX_PRE[si];melClear();const P=stx();stxLoadPre(P,si);P.on=1;P.pre=-1;P.styNm=R0.nm;
       P.root=((R0.root+sRi(11)-5)%12+12)%12;P.seed=sRi(1e6);P.custom={mode:P.mode,ch:styChords(R0,P.mode),nm:R0.nm};P.prog=0;applyKey(P,R0);
       styRhythm(P);styKlo(P);if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.max(.15,Math.min(.9,P.mel.dens+(sRnd()*2-1)*.12)).toFixed(2);
       stySounds(P,R0,false);styJitter(P);calm(P,R0);stmIdea(PDR[R0.nm]||'house');if(S.dice)S.dice.si=si;
-      return 'Nya ackord · stil '+R0.nm+' · '+STX_NN[P.root]+(P.mode==='moll'?'m':'')+' · drums kept'}
+      return 'Nya ackord · stil '+R0.nm+' · '+stxKeyName(P)+' · drums kept'}
     melClear();const P=stx(),st=(S.dice&&S.dice.style)||'house';stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';fatten(P,st);clarity(P);calm(P);stmIdea(st);
-    return 'Nya ackord · '+STX_NN[P.root]+' '+P.mode+' · drums kept'},
+    return 'Nya ackord · '+stxKeyName(P)+' · drums kept'},
   gr:()=>'Nytt groove · '+grooveNew(),
   snd:()=>{const si=curSty();if(si!=null){kitFor(PDR[STX_PRE[si].nm]||'house');stySounds(stx(),STX_PRE[si],true);styJitter(stx());stmIdea(PDR[STX_PRE[si].nm]||'house');proMix(PDR[STX_PRE[si].nm]||'house');return 'Nya ljud · stil '+STX_PRE[si].nm}
     soundsNew();stmIdea((S.dice&&S.dice.style)||'house');proMix((S.dice&&S.dice.style)||'house');const P=stx(),e=[...new Set(Object.values(P.ls).filter(L=>L.snd&&L.snd.startsWith('e:')).map(L=>STX_ENGN[L.snd.slice(2)]||L.snd.slice(2)))];return 'Nya ljud'+(e.length?' · '+e.join(' + '):'')}};
@@ -12605,7 +12675,8 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
 {const BUT={lofi:{amount:.5,boom:.3,shack:.35,punch:.35,sustain:.3,drive:.45,glue:.5,air:.12},
     trap:{amount:.55,boom:.6,shack:.2,punch:.5,sustain:.25,drive:.3,glue:.4,air:.3},hiphop:{amount:.55,boom:.5,shack:.3,punch:.5,sustain:.25,drive:.35,glue:.45,air:.22},
     vibe:{amount:.55,boom:.55,shack:.3,punch:.45,sustain:.3,drive:.4,glue:.5,air:.15},   /* (v473) warm and round, as Lushi's beats */
-    techhouse:{amount:.55,boom:.55,shack:.2,punch:.55,sustain:.22,drive:.32,glue:.5,air:.2},   /* (v473) weight and punch, a dark top as the demos */
+    techhouse:{amount:.55,boom:.55,shack:.2,punch:.55,sustain:.22,drive:.32,glue:.5,air:.2},
+    ostgrime:{amount:.55,boom:.65,shack:.25,punch:.5,sustain:.25,drive:.4,glue:.45,air:.22},   /* (v540) a heavy low kick, a dry snap */   /* (v473) weight and punch, a dark top as the demos */
     def:{amount:.5,boom:.45,shack:.25,punch:.5,sustain:.2,drive:.3,glue:.4,air:.32}};
   const butterOn=()=>{try{const RK=window.__rk;if(!RK||!RK.DEFS||!RK.DEFS.butter)return;const st=(S.dice&&S.dice.style)||'house',B=BUT[st]||(st==='drill'?BUT.trap:BUT.def),pi=S.pat;
     const has=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i>=0&&S.pats[pi]&&S.pats[pi][i]&&S.pats[pi][i].some(c=>c.v>0)};
@@ -12630,9 +12701,13 @@ el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const u=b.dataset.u===
 $d('.d-play').onclick=()=>{initAudio();ctx.resume();play();paint()};
 $d('.d-x').onclick=()=>close();
 $d('.d-key2').onclick=()=>{const L=['any key (as before)','any minor key','any major key'],V=[{r:-1,m:'any'},{r:-1,m:'moll'},{r:-1,m:'dur'}],G=['any','any','any'];
+  /* (v540) the scale of new ideas, right under "any": as the style has it, always plain minor / major, or always an eastern scale (198 scLock) */
+  const SCL={stil:'scale: as the style',av:'scale: plain minor / major',hijaz:'scale: hijaz (phrygian dominant)',dubbel:'scale: dubbel (double harmonic)',frygisk:'scale: frygisk (phrygian)',ungersk:'scale: ungersk (hungarian minor)'};
+  for(const k in SCL){L.push((scLock===k?'● ':'')+SCL[k]);V.push({sc:k});G.push('scale')}
   for(const m of ['moll','dur'])KEYN.forEach((n,r)=>{L.push(n+(m==='moll'?' minor':' major'));V.push({r,m});G.push(m==='moll'?'minor':'major')});
   const cur=V.findIndex(v=>v.r===keyLock.r&&v.m===keyLock.m);
-  const go=k=>{keyLock=V[k];try{localStorage.setItem('blonda.duo.key',JSON.stringify(keyLock))}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(keyLock.r<0&&keyLock.m==='any'?'Key: new ideas pick freely':'Key: new ideas in '+L[k])};
+  const go=k=>{if(V[k].sc){scLock=V[k].sc;try{localStorage.setItem('blonda.duo.sc',scLock)}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(scLock==='stil'?'Scale: as each style has it':scLock==='av'?'Scale: plain minor / major':'Scale: new ideas in '+scLock);return}
+    keyLock=V[k];try{localStorage.setItem('blonda.duo.key',JSON.stringify(keyLock))}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(keyLock.r<0&&keyLock.m==='any'?'Key: new ideas pick freely':'Key: new ideas in '+L[k])};
   if(window.pickShow)pickShow($d('.d-key2'),L,cur,go,G);else go((cur+1)%V.length)};
 $d('.d-lk').onclick=()=>{bpmLock=!bpmLock;try{localStorage.setItem('blonda.duo.bpmlock',bpmLock?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(bpmLock?'Tempot är låst · ny idé behåller '+S.bpm+' bpm':'Tempot är öppet · ny idé väljer tempo efter stilen')};
 /* iPhone: a long press on these must not zoom, select or open a menu (they use pointer events, not click) */
@@ -12662,14 +12737,14 @@ el.querySelectorAll('[data-m]').forEach(b=>{const i=+b.dataset.m;let t=0,held=fa
   b.addEventListener('pointerup',()=>{up();if(held)return;const m=S.duoMem[i];if(!m){S.duoMem[i]={k:snapI(),l:label()};memCur=i;save();paint();toast('Sparat i '+(i+1));return}push();loadI(m.k);memCur=i;paint();toast('Minne '+(i+1))})});
 function sndLbl(P){const e=[...new Set(['sub','ack','luft','klo'].filter(l=>P.lay[l]&&P.ls[l].snd&&P.ls[l].snd.startsWith('e:')).map(l=>STX_ENGN[S.inst[ROLE_TRK[l]]]||P.ls[l].snd.slice(2)))];return e.length?e.join(' + '):stxSndName(P.ls.ack.snd)}
 function styLbl(){let P=null;try{P=stx()}catch(e){globalThis.__el&&globalThis.__el(e)}return (P&&P.styNm)||((S.dice&&STY[S.dice.style]&&STY[S.dice.style].name)||'')}
-function label(){const P=stx();return STX_NN[P.root]+(P.mode==='moll'?'m':'')+' · '+styLbl()}
+function label(){const P=stx();return stxKeyName(P)+' · '+styLbl()}
 /* paint the chips, buttons and the circle */
 function paint(){if(!DUO.open)return;const P=stx();
   [...drC.children].forEach((b,k)=>{const i=DR[k],mu=!!S.mute[i],empty=!S.pats[S.pat][i].some(c=>c.v);b.classList.toggle('mut',mu);b.classList.toggle('tom',!mu&&empty);b.title=mu?'Tyst · tryck = på':empty?'Tom · tryck = nytt mönster':'Tryck = tysta · håll = nytt mönster'});
   [...stC.children].forEach((b,k)=>{const l=DLAY[k][0];const on=l[0]==='s'&&l.length===2?!!(P.smp[+l[1]]&&P.smp[+l[1]].on):!!P.lay[l];b.classList.toggle('off',!on||!P.on)});
   $d('[data-pl]').textContent=preName(DUO.pre);
   {const y=$d('.d-sty');if(y)y.textContent=typeof DUO.pre==='number'?'i stilen '+preName(DUO.pre):DUO.pre==='fri'?'helt fri slump':PGRP[DUO.pre]?PGRP[DUO.pre][2]:'en ny stil varje gång'}
-  $d('.t').textContent=S.bpm;{const kb=$d('.d-key2');kb.querySelector('b').textContent=keyLbl();kb.classList.toggle('d-on',!(keyLock.r<0&&keyLock.m==='any'))}{const lk=$d('.d-lk');lk.classList.toggle('d-on',bpmLock);lk.innerHTML=bpmLock?LK_ON:LK_OFF;lk.title=bpmLock?'Tempot är låst – tryck för att öppna':'Tempot är öppet – ny idé väljer tempo · tryck för att låsa'}$d('.d-play').innerHTML=playing?PAUSE:PLAY;
+  $d('.t').textContent=S.bpm;{const kb=$d('.d-key2');kb.querySelector('b').textContent=keyLbl();kb.querySelector('small').textContent=scLock==='stil'?'key':scLock==='av'?'plain':scLock;kb.classList.toggle('d-on',!(keyLock.r<0&&keyLock.m==='any')||scLock!=='stil')}{const lk=$d('.d-lk');lk.classList.toggle('d-on',bpmLock);lk.innerHTML=bpmLock?LK_ON:LK_OFF;lk.title=bpmLock?'Tempot är låst – tryck för att öppna':'Tempot är öppet – ny idé väljer tempo · tryck för att låsa'}$d('.d-play').innerHTML=playing?PAUSE:PLAY;
   if(!Array.isArray(S.duoMem))S.duoMem=[null,null,null,null];   /* (v403) a new project starts without them */
   el.querySelectorAll('[data-m]').forEach((b,i)=>{const m=S.duoMem[i];b.classList.toggle('full',!!m);b.classList.toggle('cur',i===memCur&&!!m);b.querySelector('small').textContent=m?m.l:'tom'});draw();try{trkPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}}
 /* v212: the ring's box size is kept by a ResizeObserver instead of being measured every frame (that forced a layout 60 times a second) */
@@ -12714,7 +12789,7 @@ function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,
   c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(o,o,s1-6,0,Math.PI*2);c.fill();
   c.textAlign='center';c.fillStyle='#ECE8DC';c.font='400 '+Math.round(R*.17)+'px "BLONDA Dot","BLONDA Mono",monospace';c.fillText(ch?ch.name:'–',o,o+R*.03);
   /* the key line shrinks to stay inside the inner circle (long synth names) */
-  {const t=(P.on?'':'av · ')+STX_NN[P.root]+' '+P.mode+' · '+sndLbl(P),y=R*.14,mw=2*Math.sqrt(Math.max(1,(s1-16)*(s1-16)-y*y));let fs=Math.max(9,Math.round(R*.055));c.font='500 '+fs+'px "BLONDA Mono",monospace';
+  {const t=(P.on?'':'av · ')+STX_NN[P.root]+' '+(P.sc&&STX_SC[P.sc]?P.sc:P.mode)+' · '+sndLbl(P),y=R*.14,mw=2*Math.sqrt(Math.max(1,(s1-16)*(s1-16)-y*y));let fs=Math.max(9,Math.round(R*.055));c.font='500 '+fs+'px "BLONDA Mono",monospace';
    while(fs>8&&c.measureText(t).width>mw){fs--;c.font='500 '+fs+'px "BLONDA Mono",monospace'}c.fillStyle='rgba(236,232,220,.55)';c.fillText(t,o,o+y)}
   c.font='500 '+Math.max(9,Math.round(R*.055))+'px "BLONDA Mono",monospace';c.fillStyle='rgba(236,232,220,.35)';c.fillText(styLbl(),o,o+R*.22);
   const bars=g>=0?(((g%64)+64)%64)>>4:-1;for(let b=0;b<4;b++){c.beginPath();c.arc(o-R*.09+b*R*.06,o-R*.15,R*.014,0,Math.PI*2);c.fillStyle=b===bars?'#E9C54A':'rgba(236,232,220,.25)';c.fill()}
@@ -12722,6 +12797,7 @@ function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,
 cv.addEventListener('click',e=>{const q=cv.getBoundingClientRect(),x=e.clientX-q.left-q.width/2,y=e.clientY-q.top-q.height/2;if(Math.hypot(x,y)<q.width*.2){initAudio();ctx.resume();play();paint()}});
 /* (v477) the style dice can be leaned on from outside the idea screen (256zj, likes): pickStyle, DUO, PGRP and PDR live in here */
 window.__ideaPick={wrap:f=>{pickStyle=f(pickStyle,{DUO,PGRP,PDR})}};
+window.__ideaSc={get:()=>scLock,set:v=>{scLock=v}};   /* (v540) the scale of new ideas (198), for the tests and other pieces */
 /* ---------- compact tracker (computer) ----------
    (v486) the tracker is a view that can be made more than once (trkView): the idea screen has one, and the studio's tracker
    shows a second one as its "simple" mode (piece 256zs, through DUO.trk). Each view has its own bar / follow state; all of
@@ -13500,7 +13576,7 @@ body.look-studio .sm-cvw{border-radius:4px;background:#0E0F10}`;document.head.ap
   showApply();paintUI();requestAnimationFrame(frame);
   const FIT={house:['glas','piano','varm','orgel'],techno:['varm','kör','glas'],disco:['sträng','piano','orgel'],afro:['orgel','piano','glas','klocka'],garage:['piano','orgel','glas'],
     lofi:['piano','mjuk','kör'],hiphop:['piano','mjuk','orgel','kör'],trap:['klocka','mjuk','sträng','kör'],drill:['klocka','sträng','kör'],synthwave:['sträng','varm','glas'],
-    dnb:['sträng','varm','glas'],electro:['glas','varm','kör'],brk:['orgel','kör','piano']};
+    ostgrime:['sträng','kör','varm'],dnb:['sträng','varm','glas'],electro:['glas','varm','kör'],brk:['orgel','kör','piano']};
   function idea(genre){const m=M();if(!m.on)return '';const R0=Math.random,pk=a=>a[Math.floor(R0()*a.length)],L=(FIT[genre]||Object.keys(SND)).filter(x=>x!==m.snd);
     m.src='starter';m.snd=pk(L.length?L:Object.keys(SND));m.n=pk([0,5,6,6,7,8]);m.gl=+(.25+R0()*.55).toFixed(2);m.ton=+(.4+R0()*.3).toFixed(2);m.rum=+(.25+R0()*.3).toFixed(2);
     vsKey='';chC=null;try{save()}catch(e){globalThis.__el&&globalThis.__el(e)}setParams();paintUI();return m.snd}
@@ -13620,7 +13696,9 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
        the hat, open hat and percussion further out (in the songs the top is spread, in the ideas it sat near the middle). */
     vibe:{pump:.15,dGlue:.5,dDrive:.1,dFilt:-.16,syGlue:.2,st:{eko:.16,rum:.2,tejp:.4,drv:.1,br:.68},hatTone:.34,hatLv:.5,wide:1,late:.06,mst:{glue:.5,width:1.08,eqL:.6,eqH:-1.5}},
     techhouse:{pump:.5,dGlue:.5,dDrive:.06,dFilt:0,syGlue:.24,st:{eko:.18,rum:.12,tejp:.2,drv:.1,br:.68},hatTone:.42,hatLv:.75,wide:1,mst:{glue:.58,width:1.1,eqL:.7,eqH:-.6}},
-    drill:{pump:.2,dGlue:.4,dDrive:.08,dFilt:0,syGlue:.2,st:{eko:.2,rum:.16,tejp:.2,drv:.08,br:.75},hatTone:.5,mst:{glue:.5,width:1.08,eqL:.8,eqH:.3}}};
+    drill:{pump:.2,dGlue:.4,dDrive:.08,dFilt:0,syGlue:.2,st:{eko:.2,rum:.16,tejp:.2,drv:.08,br:.75},hatTone:.5,mst:{glue:.5,width:1.08,eqL:.8,eqH:.3}},
+    /* (v540) eastern grime (Victory's Suno stems): no pump, a wide lofi top, long echoes and a long room allowed (cap), the low end heavy */
+    ostgrime:{pump:0,dGlue:.45,dDrive:.12,dFilt:-.05,syGlue:.2,st:{eko:.3,rum:.32,tejp:.38,drv:.15,br:.95},cap:{eko:.4,rum:.45},drl:{snare:1,hat:1,ohat:.6,perc:.3},hatTone:.56,hatLv:1,wide:1,mst:{glue:.5,width:1.14,eqL:.9,eqH:-.4}}};
   /* the hat models are not equally loud on top at the same level (measured 5–14 kHz, level and tone alike: tick −42.5 dB,
      909 −41.8, metal −38.9, silk −37.0, shaker −35.4): in the dark families they are brought to the quietest one's level */
   const HATM={'':.67,'909':.92,silk:.53,shaker:.45,tick:1};
@@ -13632,7 +13710,8 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
     if(PC>=0&&pat[PC])pat[PC].forEach(c=>{if(c&&c.v&&!(S.lock&&S.lock.perc))c.vel=clamp(.62+(R()-.5)*.25,.3,1)})}
   function mixFor(genre){const g=G[genre]||G.house;
     /* drums: levels, pan, sends, the hats a little darker in the dusty styles */
-    for(const id in BASE){const i=TRACKS.findIndex(t=>t.id===id);if(i<0||(S.lock&&S.lock[id]))continue;const p=S.params[id];if(!p)continue;Object.assign(p,BASE[id]);if(id==='hat'||id==='ohat'){p.tone=g.hatTone;if(g.hatLv){const dk=String(S.dk[id==='ohat'&&S.dk.ohat==null?'hat':id]||'');p.level=+(p.level*g.hatLv*(HATM[dk]??1)).toFixed(3)}}if(g.wide&&WIDE[id]!=null)p.pan=WIDE[id]}
+    for(const id in BASE){const i=TRACKS.findIndex(t=>t.id===id);if(i<0||(S.lock&&S.lock[id]))continue;const p=S.params[id];if(!p)continue;Object.assign(p,BASE[id]);if(g.drl&&g.drl[id]!=null)p.level=g.drl[id];   /* (v540) a family's own drum levels (eastern: the hats and snare up front, as in the stems) */
+      if(id==='hat'||id==='ohat'){p.tone=g.hatTone;if(g.hatLv){const dk=String(S.dk[id==='ohat'&&S.dk.ohat==null?'hat':id]||'');p.level=+(p.level*g.hatLv*(HATM[dk]??1)).toFixed(3)}}if(g.wide&&WIDE[id]!=null)p.pan=WIDE[id]}
     try{grooveDrums(g)}catch(e){globalThis.__el&&globalThis.__el(e)}
     /* buses: glue (compression) on the drums, a light one on the synths, drive/filter for the dusty styles */
     try{const dr=busOf('dr');dr.glue=g.dGlue;dr.drive=g.dDrive;dr.filter=g.dFilt;const sy=busOf('sy');sy.glue=g.syGlue;sy.drive=0;sy.filter=0;sy.lv=1;dr.lv=1}catch(e){globalThis.__el&&globalThis.__el(e)}
@@ -13642,7 +13721,7 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
     try{const P=stx();if(P&&P.k&&P.ls){
       /* v199: the style's own echo, room, tape, drive and brightness are its character – keep them (leaning a little toward the
          genre) and only rein in the extremes; the layer balance keeps the style's own proportions, scaled to the mix levels */
-      const own=!!P.styNm,w=own?.25:.5,cap={eko:.32,rum:.3,tejp:.6,drv:.3,br:1};
+      const own=!!P.styNm,w=own?.25:.5,cap=Object.assign({eko:.32,rum:.3,tejp:.6,drv:.3,br:1},g.cap||{});
       /* running auto-mix again starts from the same source values (not from its own last result), unless you turned a knob since */
       const km=P._kmx||{},ks=P._ksrc||{};P._kmx={};P._ksrc={};
       for(const q in g.st){let v=P.k[q]==null?g.st[q]:+P.k[q];if(km[q]!=null&&Math.abs(v-km[q])<1e-6&&ks[q]!=null)v=ks[q];P._ksrc[q]=v;
@@ -13660,7 +13739,7 @@ body.bg-light .card .cap .mms button{background:rgba(17,18,17,.08)}
      genre wants it (a few dB under the drums in house/techno, close to them in lofi). Measured twice, a few seconds each. */
   /* targets from the mix as it sounds (the synth bus sits about 6 dB under the drum bus on average); only ideas that are more than
      2.5 dB off are corrected, toward the target – it evens out the extremes without changing the character */
-  const TD={house:-7,techno:-7.5,disco:-6,garage:-6.5,afro:-6,synthwave:-5,electro:-6.5,brk:-6,dnb:-6.5,lofi:-4,hiphop:-4.5,trap:-6.5,drill:-6.5,vibe:-3.5,techhouse:-5.5};
+  const TD={house:-7,techno:-7.5,disco:-6,garage:-6.5,afro:-6,synthwave:-5,electro:-6.5,brk:-6,dnb:-6.5,lofi:-4,hiphop:-4.5,trap:-6.5,drill:-6.5,ostgrime:-6,vibe:-3.5,techhouse:-5.5};
   let LV=null,taps=null,tapE=null;
   function tapsNow(){if(typeof A==='undefined'||!A||!A.buses)return null;if(taps)return taps;const c=A.buses.dr.pg.context,a1=c.createAnalyser(),a2=c.createAnalyser();a1.fftSize=a2.fftSize=2048;A.buses.dr.pg.connect(a1);A.buses.sy.pg.connect(a2);taps={dr:a1,st:a2,b:new Float32Array(2048)};return taps}
   function level(genre){LV={genre,pass:0,e:{dr:0,st:0},n:0,t0:0}}
@@ -14281,6 +14360,10 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
     {n:'Freeze wash',fx:[['stretch',{speed:0,size:120},null,{pat:[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1]}],['hall',{mix:.25}]]},
     {n:'Scratch break',fx:[['scratch',{div:1,depth:.5},null,{pat:[0,0,0,0,0,0,0,0,0,0,1,1,0,0,1,1]}]]},
     {n:'Gated grain',fx:[['grain',{mix:.7,density:30},null,{pat:[1,0,1,1,0,1,1,0,1,0,1,1,0,1,0,1],gate:1}]]},
+    /* (v540) from Victory's Suno stems: granular cuts, delayed fragments, long hollow reverb tails */
+    {n:'Delayed fragments',fx:[['repeat',{div:1,gate:.6,decay:.35},null,{pat:[0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,1]}],['pingpong',{sync:4,feedback:.55,tone:2600,mix:.35}],['hall',{decay:6,lowcut:350,damp:.3,mix:.22}]]},
+    {n:'Granular cuts',fx:[['grain',{size:60,density:40,spread:.7,drift:.3,mix:.75},null,{pat:[1,0,0,1,0,0,1,0,1,1,0,0,1,0,1,0]}],['stretch',{speed:.5,size:70},null,{pat:[0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0]}]]},
+    {n:'Hollow tail',fx:[['hpf',{freq:180}],['hall',{decay:9,predelay:60,size:1.8,damp:.25,mod:.6,lowcut:420,mix:.42}]]},
     {n:'Pad bloom',fx:[['unison',{voices:6,detune:12,width:1,sub:.3}],['split',{mode:0,f1:150,f2:4000},[[['hpf',{freq:90}]],[],[['shimmer',{mix:.4}]]]],['ott',{depth:.25}]]}];
   const mkFx=([t,p,lanes])=>{const e={id:uid(),t,on:1,p:Object.assign(defP(t),p||{})};if(lanes)e.lanes=lanes.map(L=>L.map(([t2,p2])=>({id:uid(),t:t2,on:1,p:Object.assign(defP(t2),p2||{})})));return e};
   function addChain(tg,i){const C=CHAINS[i];if(!C)return false;const A2=arrOf(tg);if(A2.length+C.fx.length>MAX){toast('Room for '+(MAX-A2.length)+' more effects · this chain has '+C.fx.length);return false}initAudio();C.fx.forEach(x=>{const e=mkFx(x);A2.push(e);const m=x[3];if(m&&m.pat&&window.__links)try{__links.togglePat(tg,e.id);const r=__links.patOf(tg,e.id);if(r)r.st=m.pat.slice()}catch(err){globalThis.__el&&globalThis.__el(err)}});changed(null,true,tg);toast(C.n+' · '+tgName(tg));return true}
@@ -16673,7 +16756,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
   function putE(R,k,L,rot){R.s.fill(0);R.l=L;R.rot=rot;euclid(k,L,rot).forEach((v,q)=>R.s[q]=v)}
   /* (v348) a new idea gives Orbit a new pattern too, in the idea's style – when Orbit is in use (an empty Orbit stays empty,
      so it never adds drums nobody asked for). Its sounds are the kit, which the idea already changes. */
-  const IDEA_GR={house:0,techno:0,disco:0,minimal:1,brk:2,breaks:2,electro:3,synthwave:3,psy:4,trap:5,drill:5,hiphop:6,lofi:6,garage:7,afro:7,dub:8};
+  const IDEA_GR={house:0,techno:0,disco:0,minimal:1,brk:2,breaks:2,electro:3,synthwave:3,psy:4,trap:5,drill:5,ostgrime:5,hiphop:6,lofi:6,garage:7,afro:7,dub:8};
   window.orbIdea=()=>{const o=ost();if(!o.r.some(R=>R.s.some(x=>x)))return false;const st=S.dice&&S.dice.style,g=st!=null&&IDEA_GR[st]!=null?IDEA_GR[st]:o.sty;
     o.sty=g;genPattern(g);done();return true};
   /* (v447) the generator breeds, the way Sonic Charge's Patternarium does (every pattern there is the cross of two others,
@@ -18663,7 +18746,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
      drawn for the top line, and no whistle or chip lead. A style preset keeps its own sounds more often: its top line changes
      in 4 of 10 ideas, the other layers in 3 of 10 – always to sounds of the style's family, never the last three tops. */
   const FAMILY={techhouse:'club',house:'club',techno:'club',afro:'club',disco:'club',garage:'club',electro:'club',brk:'club',
-    vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth'};
+    vibe:'vibe',hiphop:'vibe',lofi:'vibe',trap:'vibe',drill:'vibe',synthwave:'synth',dnb:'synth',ostgrime:'east'};
   const PAL={
     club:{klo:['glas','dx-mallet','plock','klocka','mallet','marimba'],ack:['juno','stack','keys','dx-piano','rhodes','plock','orgel'],sub:['kort','sinus','moog','dx-bas'],luft:['moln','mjuk','juno'],
       big:{bris:['Glaspluck','Arp-klocka'],mini:['Prog lead'],sh101:['Arp-bubbla']},bigP:.25,strak:['Dark ensemble','Solina','Ensemble'],strakP:.3},
@@ -18671,6 +18754,10 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
       big:{bris:['Glaspluck']},bigP:.12,strak:['Ensemble','Dark ensemble','Chamber','Solina'],strakP:.35},
     synth:{klo:['glas','plock','klocka','mallet'],ack:['juno','stack','keys','plock'],sub:['moog','kort','sinus','dx-bas'],luft:['moln','juno','mjuk'],
       big:{sh101:['Lead 101','PWM-sträng'],mini:['Prog lead','Mässing','Svep'],bris:['Solo såg','Fyrkant lead']},bigP:.4,strak:['Solina','Glass strings','Ensemble'],strakP:.35},
+    /* (v540) eastern bass (Victory's Suno stems): plucked and gliding tops (oud-like plucks, a Moog flute or lead, a 101), analog keys,
+       hollow airs; the sub stays the style's grime bass most of the time */
+    east:{klo:['plock','kalimba','gitarr','dx-mallet','glas','klocka'],ack:['plock','juno','stack','keys','gitarr'],sub:['808','sinus','kort'],luft:['moln','kör','mjuk'],
+      big:{mini:['Prog lead','Flöjt'],sh101:['Lead 101'],bris:['Glaspluck','Solo såg']},bigP:.45,strak:['Dark ensemble','Chamber'],strakP:.3},
     any:{klo:['dx-mallet','marimba','kalimba','vibrafon','gitarr','rhodes','glas','klocka','plock','mallet','flygel'],ack:['dx-piano','rhodes','flygel','gitarr','juno','keys','stack','mjuk','plock','vibrafon','korn','moln'],sub:['sinus','kort','808','moog','fingerbas','dx-bas'],luft:['mjuk','moln','kör','korn','juno'],
       big:null,bigP:.3,strak:['Ensemble','Solina','Dark ensemble','Glass strings'],strakP:.3}};
   const famOf=()=>PAL[FAMILY[(S.dice&&S.dice.style)||'']||'any'];window.__ideaFam=()=>FAMILY[(S.dice&&S.dice.style)||'']||'any';window.__ideaPal=PAL;   /* (v483) the palettes, for the deep search (256zr) */
@@ -22020,6 +22107,7 @@ pattern is enough. Say what you did with the patterns.
   const chorus=(m)=>E('chorus',{rate:r(.25,.7),depth:r(.3,.5),delay:r(9,15),voices:3,width:1,mix:m||r(.28,.4)});
   const plate=(m,dk)=>E('plate',{decay:dk||r(.4,.6),predelay:Math.round(r(8,24)),size:1,damp:r(.35,.6),tone:r(.45,.65),mod:.4,lowcut:r(220,320),mix:m});
   const hall=(m,dk)=>E('hall',{decay:dk||r(3,5),predelay:Math.round(r(18,40)),size:1.2,damp:r(.5,.7),mod:.5,lowcut:r(180,260),mix:m});
+  const hollow=(m,dk)=>E('hall',{decay:dk,predelay:Math.round(r(40,70)),size:r(1.6,2),damp:r(.2,.3),mod:.6,lowcut:r(350,500),mix:m});   /* (v540) long and hollow */
   const room=(m)=>E('room',{decay:r(.5,.9),predelay:Math.round(r(2,8)),size:1,damp:.45,early:.7,mod:.25,lowcut:200,mix:m});
   const ping=(sy,m,tone)=>E('pingpong',{sync:sy,feedback:r(.32,.48),tone:tone||r(2400,3600),width:1,mix:m});
   const techo=(sy,m)=>E('tapeecho',{sync:sy,feedback:r(.3,.42),wow:r(.25,.45),tone:r(2000,2800),drive:.25,mix:m});
@@ -22037,6 +22125,11 @@ pattern is enough. Say what you did with the patterns.
     synth:{ack:[()=>[chorus(.42),plate(r(.16,.22))],()=>[sweep(1300,2200),chorus(.35),ping(4,r(.12,.18))]],
       klo:[()=>[ping(4,r(.22,.3),r(3000,4500)),hall(r(.18,.26),r(2.5,3.5))],()=>[chorus(.3),ping(6,r(.18,.24))]],
       luft:[()=>[chorus(.55),hall(r(.3,.4))]],sub:[()=>[weight()]]},
+    /* (v540) eastern bass: delayed fragments on the top line (echoes in time, a long hall), tape and echo on the stabs, a long hollow
+       hall on the air (a high low-cut, little damping: the "long hollow reverb tails" of the stems); the sub only weight */
+    east:{ack:[()=>[tapeW(r(.3,.45)),ping(4,r(.18,.24),r(2000,2800)),hall(r(.16,.22),r(4,6))],()=>[chorus(.35),techo(pk([4,6]),r(.2,.26)),hall(r(.18,.24),r(4.5,6.5))]],
+      klo:[()=>[ping(4,r(.24,.32),r(2200,3200)),hall(r(.2,.28),r(5,8))],()=>[techo(pk([4,6]),r(.24,.3)),hall(r(.2,.26),r(5,7))]],
+      luft:[()=>[chorus(.45),hollow(r(.4,.5),r(7,10))],()=>[tapeW(r(.3,.45)),hollow(r(.38,.48),r(6,9))]],sub:[()=>[weight()]]},
     any:{ack:[()=>[chorus(),plate(r(.12,.18))],()=>[sweep(1100,1800),chorus(.3),room(.14)]],klo:[()=>[ping(pk([3,4]),r(.16,.24)),plate(r(.12,.18))]],
       luft:[()=>[chorus(.5),hall(r(.26,.34))]],sub:[()=>[weight()]]}};
   /* the drums' top: in the songs the hats and percussion are spread out (side 4–6 dB under the middle above 2.5 kHz), in the
@@ -22044,6 +22137,7 @@ pattern is enough. Say what you did with the patterns.
      The kick, snare and clap keep their butter (199) and stay in the middle. */
   const air=(m)=>E('room',{decay:r(.32,.5),predelay:Math.round(r(1,5)),size:1,damp:r(.06,.14),early:.8,mod:.25,lowcut:300,mix:m});   /* a bright short room: it spreads the top too */
   const DR={club:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.26,.34))],perc:()=>[ping(pk([3,4]),r(.14,.2),r(2500,3500))]},
+    east:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.3,.38))],perc:()=>[ping(pk([3,4]),r(.2,.28),r(2200,3200))]},
     vibe:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.28,.36))],perc:()=>[room(r(.18,.26))]},
     any:{hat:()=>[air(r(.2,.28))],ohat:()=>[air(r(.2,.28))],perc:()=>[room(r(.14,.2))]}};
   /* and the small percussion (shaker, ride, tambourine, the extra drum tracks) is placed left and right of the hat, which sits
@@ -22064,7 +22158,7 @@ pattern is enough. Say what you did with the patterns.
   function apply(){try{const P=stx();if(!P||!P.ls)return;const fam=(window.__ideaFam&&__ideaFam())||'any',C=CH[fam]||CH.any;
       for(const l in LTRK){const id=LTRK[l];if(S.lock&&S.lock[id])continue;put(id,P.on&&P.lay&&P.lay[l]&&P.ls[l]?pk(C[l])():[])}
       const D=DR[fam]||DR.any;for(const id in D){if(S.lock&&S.lock[id])continue;put(id,plays(id)?D[id]():[])}
-      if(fam==='club'||fam==='vibe')spread()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+      if(fam==='club'||fam==='vibe'||fam==='east')spread()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   ['idea','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);apply();return m}});
   /* with the idea in the idea screen's undo and memories (197) */
   const IDS=()=>[...Object.values(LTRK),'hat','ohat','perc'];
@@ -22635,7 +22729,7 @@ pattern is enough. Say what you did with the patterns.
     finally{ctx=real;VOIC1=kV;if(!hadI)delete S.inst[AID];S.eng[e]=JSON.parse(kE);if(kR)S.rsPre=JSON.parse(kR);else delete S.rsPre;if(kC)S.clP=JSON.parse(kC);else delete S.clP;try{delete VMS[AID]}catch(_){}}});
     oc.__end();if(!ok){oc.startRendering().catch(log);return null}const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1),ev)}
   /* ---- the choice ---- */
-  const FAMS=['club','vibe','synth','any'],PALS=window.__ideaPal||null;if(!PALS)return;
+  const FAMS=['club','vibe','synth','east','any']   /* (v540) east: the eastern bass styles */,PALS=window.__ideaPal||null;if(!PALS)return;
   /* where a layer should sit per family: its centre of weight (Hz, weighted by power – so near the fundamentals) and the most
      of it that may be harsh. Set from measuring every candidate with 5 ideas' parts (v483): the style lists' own sounds
      sit inside, the outliers (a bass with its weight at 225 Hz, a lead with a quarter of its power at 2.5–7 kHz) outside. */
@@ -23064,7 +23158,7 @@ body .daw .tq .tq-top .tq-sm button.sm-on{background:rgb(var(--dk-ink))!importan
    "auto" and picks it like the other values (auto = S.chord on, every other value = S.chord off); a new project starts
    with auto off (135 freshData), saved projects keep theirs. */
 (()=>{const SC={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
-  const key=()=>{try{const P=stx();return {root:(((P.root|0)%12)+12)%12,sc:SC[P.mode]||SC.moll,k:(P.root|0)+':'+P.mode}}catch(e){return {root:0,sc:SC.moll,k:'0'}}};
+  const key=()=>{try{const P=stx();return {root:(((P.root|0)%12)+12)%12,sc:typeof stxScale==='function'?stxScale(P):(SC[P.mode]||SC.moll),k:(P.root|0)+':'+P.mode+':'+(P.sc||'')}}   /* (v540) the Starter's scale, eastern ones too */catch(e){return {root:0,sc:SC.moll,k:'0'}}};
   const inSc=(K,n)=>K.sc.includes((((n-K.root)%12)+12)%12);
   const snap=(K,n)=>{if(inSc(K,n))return n;for(let d=1;d<7;d++){if(inSc(K,n-d))return n-d;if(inSc(K,n+d))return n+d}return n};
   const up=(K,n,deg)=>{let m=n;for(let k=0;k<deg;k++){do{m++}while(!inSc(K,m))}return m};
@@ -24808,6 +24902,89 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
   if(act&&RK)['idea','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);extras();return m}});
   /* a link the user turns in the links tab is theirs: it loses the idea mark (as an effect does in 213) */
   window.__capture={capture,wav};
+})();
+/* ================= (v540) DROPS and the EASTERN BASS ideas =================
+   From Victory's Suno stems ("… taut 130 BPM builds tension into sharply contrasted releases … long hollow reverb tails and abrupt
+   drops into near-silence, afro beat grime, leftfield bass"). Measured on the stems: the drums and the bass leave for six bars
+   while the synths go on (bars 9–14), and two- or three-bar holes where almost everything stops come again and again; then
+   everything hits at once. SEQ.3's ideas were one loop that never stopped.
+   1) DROPS: an idea can now make its own silences over 16 bars and come back. One map of 16 bars, a level per bar:
+      0 = all plays · 1 = the drums and the bass out (the synths go on) · 2 = near silence (everything out, the air very low).
+      It is made of links (256zzh): one "seq" row per channel that plays, one step a bar (rt .25 → 16 bars), on the channel's volume
+      (amt −1: the step's 1 = silent). So it plays in the C++ engine exactly as on the page (Seq3::linksBlock, seq, counted from
+      play), is saved with the project and undone with S.links (PKEYS), and needs no engine change. The volume gain sits after the
+      channel's rack and before its sends (104: pg → lk → g → echo / space), so what is cut is the dry sound and its own rack, while
+      the shared echo and space that were already sounding ring out into the silence: the "long tails into near silence".
+      Rows are marked an:'drop'; the next idea, new chords, new groove or new sounds make them again for what plays then.
+      When: the "drops" button in the idea screen's top bar – "style" (the default: the styles that have them, 164 drops:1, the
+      eastern ones), "on" (every idea) or "off"; kept on this device. A link row moved by hand in the links tab loses the mark
+      and stays (as the idea's links do, 256zzk).
+   2) EASTERN BASS ideas (the family 'east', 256k): after the family's chains (256zm) the top line or the chords now and then get
+      the stems' "granular cuts and delayed fragments" (213 chains: Delayed fragments / Granular cuts – time effects playing a
+      pattern, marked auto:'idea' / an:'idea' like 256zzk's extras), and the top line, chords, air, snare and percussion send
+      more to the shared echo and space so the drops have tails. The synth tracks' sends are put back as they were when an idea
+      of another family comes (the drums' sends are set by every idea anyway, 210).
+   Thought through: links max 32 (the rows stop there; one per playing channel is at most 14 with every track on); a locked track
+   keeps its sound and is still dropped (a drop is the song's form, not the track's sound) – lock nothing to keep it out, or turn
+   drops off; the idea screen's memories (197) keep the Starter and racks but not links, so going back to an older idea keeps the
+   newest drops until the next idea (as 256zzk); the iPad / iPhone / Mac top bar gets one short button (checked at 390 px). ================= */
+(()=>{const log=e=>{globalThis.__el&&globalThis.__el(e)},R=Math.random,uid=()=>Math.random().toString(36).slice(2,9);
+  const act=window.__duoActs,RK=window.__rk;if(!act||typeof act.idea!=='function')return;
+  const LT=typeof STX_LTRK!=='undefined'?STX_LTRK:{ack:'keys',klo:'lead',sub:'bass',luft:'pad'};
+  /* the maps (16 bars): tension, then a sharp return – the stems' six-bar breakdown and their short holes */
+  const MAPS=[[0,0,0,0,0,0,0,2,0,0,0,0,0,0,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,2],[0,0,0,2,0,0,0,0,0,0,0,2,0,0,1,1],[0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,1],
+    [0,0,0,0,0,0,0,1,0,0,0,0,0,2,2,2],[0,0,0,0,0,0,0,2,0,0,0,0,1,1,1,2]];
+  let mode=(()=>{try{const v=localStorage.getItem('blonda.duo.drops');return v==='on'||v==='off'?v:'style'}catch(e){return 'style'}})();
+  const plays=i=>{const t=TRACKS[i];if(!t||!S.pats)return false;for(let p=0;p<4;p++){if(t.mel){const n=S.roll&&S.roll[p]&&S.roll[p][t.id];if(Array.isArray(n)&&n.length)return true}
+      else{const c=S.pats[p]&&S.pats[p][i];if(Array.isArray(c)&&c.some(x=>x&&x.v>0))return true}}return false};
+  const L=()=>window.__links;
+  /* a synth track the Starter plays counts as playing even before its notes are written (the Starter writes on its tick, 181) */
+  const starterPlays=id=>{try{const P=stx();if(!P||!P.on||!P.lay)return false;for(const l in LT)if(LT[l]===id&&P.lay[l])return true}catch(e){log(e)}return false};
+  function clear(){const l=L();if(!l)return;const a=l.list();for(let i=a.length-1;i>=0;i--)if(a[i]&&a[i].an==='drop')a.splice(i,1)}
+  function current(){const l=L();if(!l)return null;const r=l.list().find(x=>x&&x.an==='drop'&&Array.isArray(x.dm));return r?r.dm:null}
+  /* the rows for a map: drums and the bass leave at 1, every other synth at 2 (the air stays very low) */
+  function build(map){const l=L();if(!l)return 0;clear();const a=l.list();let n=0;
+    TRACKS.forEach((t,i)=>{if(a.length>=32||!(plays(i)||(t.mel&&starterPlays(t.id))))return;const bassy=!t.mel||t.id===LT.sub,air=t.id===LT.luft,st=map.map(v=>bassy?(v>=1?1:0):(v>=2?1:0));if(!st.some(Boolean))return;
+      a.push({id:uid(),src:'',how:'seq',st,rt:.25,gl:0,tg:'c:'+t.id,fx:'',k:'vol',op:'add',amt:air?-.85:-1,a:.003,r:.05,an:'drop',dm:map.slice()});n++});
+    try{l.paint()}catch(e){log(e)}return n}
+  const styleOf=()=>{const si=S.dice&&typeof S.dice.si==='number'?S.dice.si:null,P=stx();return si!=null&&STX_PRE[si]&&P&&P.styNm===STX_PRE[si].nm?STX_PRE[si]:null};
+  const wants=()=>mode==='on'||(mode==='style'&&!!(styleOf()||{}).drops);
+  const pick=()=>{const last=current();let m;do{m=MAPS[Math.floor(R()*MAPS.length)]}while(last&&MAPS.length>1&&m.join()===last.join());return m};
+  /* ---- the eastern family's extras: granular cuts / delayed fragments, and sends for the tails ---- */
+  const SND={lead:{space:.3,echo:.2},keys:{space:.24,echo:.14},pad:{space:.36,echo:.06}},DRS={snare:{space:.3},perc:{space:.3,echo:.3},clap:{space:.3}};
+  const free=id=>!(S.lock&&S.lock[id]);
+  function sends(east){try{for(const id in SND){const p=S.params&&S.params[id],i=TRACKS.findIndex(t=>t.id===id);if(!p||i<0||!free(id))continue;
+        if(east){if(!p._eastPrev)p._eastPrev={space:p.space,echo:p.echo};Object.assign(p,SND[id])}
+        else if(p._eastPrev){p.space=p._eastPrev.space;p.echo=p._eastPrev.echo;delete p._eastPrev}else continue;
+        try{applyTrack(i)}catch(e){log(e)}}
+      if(east)for(const id in DRS){const p=S.params&&S.params[id],i=TRACKS.findIndex(t=>t.id===id);if(!p||i<0||!free(id))continue;Object.assign(p,DRS[id]);try{applyTrack(i)}catch(e){log(e)}}}catch(e){log(e)}}
+  function eastFx(){try{if(!RK||!RK.CHAINS||!RK.DEFS)return;const P=stx(),l=L();if(!P||!P.lay||!l)return;
+      const one=(lay,name)=>{const id=LT[lay];if(!P.lay[lay]||!free(id))return;const C=RK.CHAINS.find(c=>c.n===name);if(!C)return;const tg='c:'+id,A=RK.arrOf(tg);
+        const x=C.fx[0];if(A.length>=8||A.some(e=>e.t===x[0]))return;const p={};RK.DEFS[x[0]].ps.forEach(q=>p[q.k]=q.def);Object.assign(p,x[1]||{});
+        const e={id:uid(),t:x[0],on:1,p,auto:'idea'};A.push(e);RK.changed(null,true,tg);
+        if(x[3]&&x[3].pat){const PD=RK.DEFS[x[0]].ps.some(q=>q.k==='hold');const row={id:uid(),src:'',how:'seq',st:x[3].pat.slice(),rt:4,gl:0,tg,fx:e.id,k:PD?'hold':'mix',op:PD?'add':'mul',amt:1,a:.005,r:.2,pt:1,an:'idea'};l.stamp(row);l.list().push(row)}};
+      const x=R();if(x<.3)one('klo','Delayed fragments');else if(x<.5)one('ack','Granular cuts');else if(x<.62)one('luft','Granular cuts');
+      try{l.paint()}catch(e){globalThis.__el&&globalThis.__el(e)}}catch(e){log(e)}}
+  const fam=()=>(window.__ideaFam&&__ideaFam())||'any';
+  function after(kind){try{const east=fam()==='east';
+      if(kind==='idea'||kind==='snd'){sends(east);if(east&&kind==='idea')eastFx()}
+      if(kind==='idea'){if(wants())build(pick());else clear()}
+      else{const m=current();if(m)build(m)}   /* new chords / groove / sounds: the same map for what plays now */
+      paintBtn()}catch(e){log(e)}}
+  ['idea','ch','gr','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);after(k);return m}});
+  /* ---- the button in the idea screen's top bar ---- */
+  const LBL={style:'drops · style',on:'drops · on',off:'drops · off'};
+  function paintBtn(){const b=document.querySelector('.duo .d-drp');if(!b)return;b.classList.toggle('d-on',!!current());b.title='Drops – the idea goes quiet now and then and comes back (16 bars). Now: '+LBL[mode]+'. Tap to change.'}
+  function mount(){const top=document.querySelector('.duo .d-top'),trk=top&&top.querySelector('[data-trk]');if(!top||!trk||top.querySelector('.d-drp'))return;
+    const b=document.createElement('button');b.className='d-tb d-drp';b.textContent='drops';b.setAttribute('aria-label','Drops');top.insertBefore(b,trk);
+    b.onclick=()=>{mode=mode==='style'?'on':mode==='on'?'off':'style';try{localStorage.setItem('blonda.duo.drops',mode)}catch(e){log(e)}
+      try{pushHist()}catch(e){log(e)}
+      if(mode==='off')clear();else if(wants())build(current()||pick());else clear();
+      try{save()}catch(e){log(e)}paintBtn();
+      try{toast(mode==='style'?'Drops: the styles that have them (eastern bass)':mode==='on'?'Drops: every idea goes quiet now and then':'Drops: off')}catch(e){log(e)}};
+    const st=document.createElement('style');st.textContent='.duo .d-drp.d-on{box-shadow:inset 0 0 0 1px #E9C54A!important;color:#E9C54A!important}';document.head.appendChild(st);paintBtn()}
+  mount();
+  window.__drops={build,clear,current,MAPS,mode:()=>mode,setMode:m=>{mode=m},paint:paintBtn};
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

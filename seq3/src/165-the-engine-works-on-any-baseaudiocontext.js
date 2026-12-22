@@ -270,7 +270,7 @@ function stxSmpLoad(id){if(!id||STX.sb[id]||typeof SMP==='undefined')return;
     for(let ch=0;ch<buf.numberOfChannels;ch++){const a=buf.getChannelData(ch),b=rv.getChannelData(ch);for(let i=0,n=a.length;i<n;i++)b[i]=a[n-1-i]}
     let sl=r.sl;const one=stx().smp.find(q=>q.id===id&&q.mode==='ett');if(one&&sl.length){const a=sl[0].a,b=buf.duration,nn=r.hint!=null?48+r.hint:sl.reduce((m,x)=>x.b-x.a>m.b-m.a?x:m,sl[0]).n;sl=[{a,b,n:nn}]}
     STX.sb[id]={buf,rev:rv,sl,norm:r.norm};if(window.stxPaint)try{stxPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}}).catch(()=>{delete STX.sb[id]})}
-function stxPlanCached(){const P=stx(),k=JSON.stringify([P.root,P.mode,P.prog,P.custom,P.rn,P.rh,P.arp,P.seed,P.mel,P.ed,P.pat,P.vc,P.subLo,(P.smp||[]).map(q=>[q.on,q.mode,q.amt,q.fx,q.id]),P.ls.ack.arp,P.ls.luft.arp,P.src,P.src==='piano'&&STX.live?STX.live.name:0]);if(k!==STX.pk||!STX.plan){STX.pk=k;STX.plan=stxPlan(P)}return STX.plan}
+function stxPlanCached(){const P=stx(),k=JSON.stringify([P.root,P.mode,P.sc||'',P.prog,P.custom,P.rn,P.rh,P.arp,P.seed,P.mel,P.ed,P.pat,P.vc,P.subLo,(P.smp||[]).map(q=>[q.on,q.mode,q.amt,q.fx,q.id]),P.ls.ack.arp,P.ls.luft.arp,P.src,P.src==='piano'&&STX.live?STX.live.name:0]);if(k!==STX.pk||!STX.plan){STX.pk=k;STX.plan=stxPlan(P)}return STX.plan}
 function stxEnsure(){if(STX.E||!ctx||!A||!A.buses)return STX.E;STX.E=stxEngine(ctx,A.buses.sy.in);STX.E.apply(stx());
   if(ctx.audioWorklet&&!STX.loading){STX.loading=true;stxFxNode(ctx).then(n=>{STX.E.useFx(n)}).catch(e=>{STX.err=String(e&&e.message||e)})}return STX.E}
 function stxTick(t0){const P=stx();if(!ctx||!A||!A.buses)return;if(typeof ARR!=='undefined'&&ARR&&ARR.active&&!ARR.stx)return;if(!P.on&&!(P.k.pump>0&&STX.E))return;const E=stxEnsure();if(!E)return;

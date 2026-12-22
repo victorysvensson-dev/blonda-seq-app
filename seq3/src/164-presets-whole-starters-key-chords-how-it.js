@@ -220,7 +220,34 @@ const STX_PRE=[
   {nm:'förlåten',bpm:80,root:4,mode:'moll',ch:[[0,'m9'],[5,'m9'],[3,'maj7'],[10,'add9']],
     rh:['x---------------','x---------------','x---------------','x-------........'],
     lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('juno',{lv:.7,len:.85,ton:.4}),klo:L_('mallet',{lv:.34,len:.45,ton:.4}),sub:L_('808',{lv:.7}),luft:L_('moln',{lv:.35,ton:.35})},mel:{dens:.14,reg:1},
-    k:{tail:.7,ton:.34,len:.8,drv:.12,tejp:.55,eko:.2,rum:.24,br:.6,pump:.06,vol:.72},fx:{}}];
+    k:{tail:.7,ton:.34,len:.8,drv:.12,tejp:.55,eko:.2,rum:.24,br:.6,pump:.06,vol:.72},fx:{}},
+  /* (v540) EASTERN BASS – from Victory's Suno stems (eastern style, hip hop beat, deep basses and analog synths, wide lofi mix, granular
+     cuts and delayed fragments, long hollow reverb tails, abrupt drops into near-silence, afro beat grime, leftfield bass). The song:
+     142 bpm in half time, E♭ double harmonic (E♭ F♭ G A♭ B♭ C♭ D), a sub that holds on the root and slides a half step up and back,
+     analog phrases rather than chords, a wide top, drops. sc = the style's scale (164 STX_SC), drops = the idea makes its silences
+     (256zzl). The chords are written in minor and come out in the scale (a minor tonic becomes the scale's major one). */
+  /* Öken (142, E♭ double harmonic): the song itself – a held sub on the root sliding to the ♭2, sparse analog stabs, a gliding Moog
+     line with half-step turns, a hollow pad, long echoes */
+  {nm:'öken',bpm:142,root:3,mode:'moll',sc:'dubbel',drops:1,subLo:28,ch:[[0,'m'],[0,'m'],[1,''],[0,'m']],eng:{grime:1},ep:{bris:'Stab 90',mini:'Prog lead'},
+    pat:{ack:['x-----..........','..........x-----','x-----..........','x-------..x-x-..'],sub:['x---------------','x-----------x-^-','x---------------','x-------x---^---'],
+      luft:['x---------------','x---------------','x---------------','x---------------'],
+      klo:{0:12,3:13,4:12,6:11,7:12,10:8,12:7,14:8,15:7,24:5,26:4,27:5,28:4,30:1,31:0,32:12,35:13,36:16,38:13,39:12,42:11,44:12,52:8,54:7,55:8,56:7,58:4,60:1,62:0},
+      kl:{0:3,7:3,15:6,28:2,31:1,39:3,44:6,56:2,62:2}},
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.5,len:.5,ton:.4}),klo:L_('e:mini',{lv:.58,ton:.5}),sub:L_('e:grime',{lv:.72}),luft:L_('moln',{lv:.5,ton:.36})},
+    k:{tail:.7,ton:.6,len:.5,drv:.3,tejp:.4,eko:.32,rum:.38,br:.95,pump:0,vol:.72},fx:{1:1,3:1,6:1},smp:[{on:1,amt:.35},{on:0}]},
+  /* Basar (140, D hijaz): afro grime – oud-like plucks in 3-3-2, a diving sub with octave jumps, an ornamented 101 line, more percussion */
+  {nm:'basar',bpm:140,root:2,mode:'moll',sc:'hijaz',drops:1,subLo:30,ch:[[0,'m'],[1,''],[0,'m'],[10,'m']],eng:{grime:4},ep:{sh101:'Lead 101'},
+    pat:{ack:['x..x..x...x..x..','x..x..x...x.....','x..x..x...x..x..','x..x..x.x.x.x...'],sub:['x-----x---x-----','x-----x-----^---','x-----x---x-----','x---x-x---^-x-x-'],
+      klo:{0:7,2:8,3:7,4:5,6:4,8:5,10:4,11:1,12:0,20:7,22:10,23:8,24:7,32:12,34:13,35:12,36:10,38:8,40:7,48:8,50:7,51:5,52:4,54:1,56:0},kl:{12:6,24:6,40:6,56:6}},
+    lay:{ack:1,klo:1,sub:1,luft:0},ls:{ack:L_('plock',{lv:.58,len:.3,ton:.5}),klo:L_('e:sh101',{lv:.52,ton:.5}),sub:L_('e:grime',{lv:.72}),luft:L_('kör',{lv:.32})},
+    k:{tail:.4,ton:.64,len:.35,drv:.25,tejp:.3,eko:.26,rum:.26,br:.85,pump:0,vol:.72},fx:{2:1,6:1},smp:[{on:1,amt:.3},{on:0}]},
+  /* Karavan (138, E phrygian): dark and slow to move – a drone for chords, a talking sub that leaves gaps, a few glass notes far apart */
+  {nm:'karavan',bpm:138,root:4,mode:'moll',sc:'frygisk',drops:1,subLo:28,ch:[[0,'m'],[0,'m'],[1,''],[1,'']],eng:{grime:7},ep:{bris:'Drönare'},
+    pat:{ack:['x---------------','x---------------','x---------------','x-------x-------'],sub:['x-------........','x-------....x-^-','x-------........','x-------x-------'],
+      luft:['x---------------','x---------------','x---------------','x---------------'],
+      klo:{0:12,6:13,8:12,14:10,16:8,28:7,30:8,32:12,38:15,40:13,42:12,48:10,56:8,58:7,60:5,62:7},kl:{0:5,8:5,16:8,30:2,32:5,42:5,48:7}},
+    lay:{ack:1,klo:1,sub:1,luft:1},ls:{ack:L_('e:bris',{lv:.42,len:.9,ton:.35}),klo:L_('glas',{lv:.55,ton:.45}),sub:L_('e:grime',{lv:.7}),luft:L_('moln',{lv:.5,ton:.34})},
+    k:{tail:.8,ton:.45,len:.7,drv:.35,tejp:.5,eko:.35,rum:.45,br:.95,pump:0,vol:.72},fx:{3:1,4:1,6:1}}];
 /* where the factory voice (röst) and one-shot (ljud) come in, per preset: [on, how often] */
 {const M={'mulet':[[1,.3],[1,.22]],'mulet natt':[[1,.35],[0]],'hotellrum':[[1,.5],[1,.2]],'lämna':[[0],[1,.4]],'inte nog':[[1,.3],[0]],'spring':[[1,.25],[0]],'moln':[[1,.3],[0]],
   'efterlyst':[[0],[1,.3]],'jupiter':[[1,.3],[0]],'imorgon':[[1,.35],[0]],'annorlunda':[[1,.25],[1,.2]],'ny':[[0],[1,.25]],'grime':[[1,.3],[0]],'grime dyk':[[0],[1,.35]],'sakta':[[1,.25],[0]]};
@@ -231,7 +258,7 @@ const STX_PRE=[
   STX_PRE.forEach(p=>{const t=T[p.nm];if(!t)return;if(t.ton!=null)p.k.ton=t.ton;if(t.br!=null)p.k.br=t.br;if(t.tail!=null)p.k.tail=t.tail;if(t.sub!=null&&p.ls.sub)p.ls.sub.lv=t.sub;if(t.aoct!=null&&p.ls.ack)p.ls.ack.oct=t.aoct;if(t.rh)p.rh=t.rh;if(t.fo)p.fo=t.fo})}
 /* load a preset into the Starter: keeps on/off, volume and how the patterns follow */
 function stxLoadPre(P,i){const R=STX_PRE[i];if(!R)return P;const d=STX_DEF();
-  P.pre=i;P.styNm='';P.src='starter';P.fo=R.fo||null;P.root=R.root;P.mode=R.mode;P.prog=0;P.custom={mode:R.mode,ch:R.ch.map(e=>e.slice()),nm:R.nm};P.pat=R.pat?JSON.parse(JSON.stringify(R.pat)):null;
+  P.pre=i;P.styNm='';P.src='starter';P.fo=R.fo||null;P.root=R.root;P.mode=R.mode;P.sc=R.sc||'';P.prog=0;P.custom={mode:R.mode,ch:R.ch.map(e=>e.slice()),nm:R.nm};P.pat=R.pat?JSON.parse(JSON.stringify(R.pat)):null;
   P.rn=R.rn||'puls';P.rh=R.rh?R.rh.slice():null;P.vc=R.vc||'tät';P.subLo=R.subLo||33;P.arp=R.arp||'melodi';P.seed=R.seed||7;P.form=R.form||'allt';P.lay={...d.lay,...R.lay};
   P.ls=JSON.parse(JSON.stringify(STX_LDEF));for(const l in P.ls){Object.assign(P.ls[l],R.ls&&R.ls[l]||{});const a=R.ls&&R.ls[l]&&R.ls[l].arp;if(l==='ack'||l==='luft')P.ls[l].arp={...STX_ADEF,...(a||{})};else delete P.ls[l].arp}
   const vol=P.k&&P.k.vol!=null?P.k.vol:d.k.vol;P.k={...d.k,...R.k,vol};P.fx={...(R.fx||{})};P.mel={...d.mel,...(R.mel||{})};P.g={...d.g,...(R.g||{})};P.ed={klo:{},ack:{},sub:{},luft:{}};
@@ -242,8 +269,33 @@ function stxLoadPre(P,i){const R=STX_PRE[i];if(!R)return P;const d=STX_DEF();
 const stxIsOwn=P=>!!(P.custom&&P.custom.mode===P.mode);
 const stxProgName=P=>P.src==='piano'?'pianot':stxIsOwn(P)?(P.custom.nm||'egen'):STX_BANK[P.mode][Math.min(P.prog,STX_BANK[P.mode].length-1)][0];
 const stxProg=P=>stxIsOwn(P)?P.custom.ch:STX_BANK[P.mode][Math.min(P.prog,STX_BANK[P.mode].length-1)][1];
+/* (v540) EASTERN SCALES as a choice next to minor and major (Victory: "som val överallt"). P.sc = '' (plain minor / major as
+   P.mode says) or one of STX_SC; P.mode stays 'moll' or 'dur' underneath, so everything that only knows minor / major (the
+   chord banks, the dice, old saved projects, the native engine, which only gets notes) keeps working. The scale acts where the
+   notes are made: the chords (stxChords: the root on a tone of the scale, the third, fifth and seventh as the scale has them,
+   the 9ths–13ths left out, so a minor chord becomes the scale's own chord: Cm9 in C hijaz = C E G Bb), so the voicings, the
+   sub's roots, the arpeggios, Stämmor (it reads stxChords) and the chord names follow; the top line (stxPlan snaps the style's
+   written notes; 199 styKlo moves them by the scale's steps); the pattern synths that follow "skala" (166). Saved with the
+   Starter (S.stx: projects, undo, memories). Downstream checked: the plan cache key has P.sc (165); the chords' names change with
+   the scale, so notes you edited by hand on a chord stay with that chord's name (as when a chord is changed). ================= */
+const STX_SC={hijaz:[0,1,4,5,7,8,10],dubbel:[0,1,4,5,7,8,11],frygisk:[0,1,3,5,7,8,10],ungersk:[0,2,3,6,7,8,11]};
+const STX_SCN=Object.keys(STX_SC);
+function stxScale(P){return (P&&P.sc&&STX_SC[P.sc])||(P&&P.mode==='dur'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10])}
+function stxKeyName(P){return STX_NN[((P.root%12)+12)%12]+(P.sc&&STX_SC[P.sc]?' '+P.sc:P.mode==='moll'?'m':'')}
+function stxScSet(P){return new Set(STX_SC[P.sc].map(v=>(v+P.root)%12))}
+function stxScChord(P,c){if(!P||!P.sc||!STX_SC[P.sc]||!c||!c.iv)return c;const set=stxScSet(P),near=x=>{for(let d=0;d<7;d++){if(set.has(((x+d)%12+12)%12))return x+d;if(set.has(((x-d)%12+12)%12))return x-d}return x};
+  /* the root: the nearest tone of the scale, preferring one whose fifth is in the scale too (no chord on a leading tone with no fifth) */
+  let r=c.r%12;if(!set.has(r)){const cs=[1,-1,2,-2].map(d=>((r+d)%12+12)%12).filter(x=>set.has(x));r=cs.find(x=>set.has((x+7)%12))??cs[0]??r}/* the scale's own chord on that root: the scale tones two, four (and six, when the chord had a seventh) steps up – a triad or a
+     seventh chord of the scale (in C hijaz: C E G Bb, D♭ F A♭ C, E G B♭ D♭ …); sus, 6th and 9th–13th colours are left out (in
+     these scales they only make clusters – the colour is the top line's) */
+  const sc=[...set].map(x=>((x-r)%12+12)%12).sort((a,b)=>a-b),iv=[0,sc[2],sc[4]];if(c.iv.some(v=>{const m=((v%12)+12)%12;return m===10||m===11}))iv.push(sc[6]);
+  iv.sort((a,b)=>a-b);const q=stxNearQ(iv),ps=new Set(iv.map(v=>v%12)),same=STX_Q[q]&&STX_Q[q].length===ps.size&&STX_Q[q].every(v=>ps.has(v%12));
+  /* the name: the named quality when it is exactly these tones, otherwise spelled from the tones (C(b5), Cmaj7, Cm(b9) …) */
+  const h=x=>ps.has(x),sev=h(11)?'maj7':h(10)?'7':'',alt=(h(6)&&!h(7)?'(b5)':h(8)&&!h(7)?'(#5)':'')+(h(1)?'(b9)':''),
+    nm=same?(STX_QN[q]??q):h(3)?'m'+(sev==='maj7'?'(maj7)':sev)+alt:h(4)?sev+alt:sev+(h(5)?'sus4':h(2)?'sus2':'5')+alt;
+  return {r,q,iv,name:STX_NN[r]+nm}}
 const stxCh=(P,e)=>Array.isArray(e)?(()=>{const r=(P.root+e[0])%12;return {r,q:e[1],iv:STX_Q[e[1]]||STX_Q[''],name:STX_NN[r]+(STX_QN[e[1]]??e[1])}})():{r:e.r,iv:e.iv,name:e.name};
-function stxChords(P){if(P.src==='piano'&&STX.live)return [0,1,2,3].map(()=>({r:STX.live.r,iv:STX.live.iv,name:STX.live.name}));return stxProg(P).map(e=>stxCh(P,e))}
+function stxChords(P){if(P.src==='piano'&&STX.live)return [0,1,2,3].map(()=>({r:STX.live.r,iv:STX.live.iv,name:STX.live.name}));return stxProg(P).map(e=>stxScChord(P,stxCh(P,e)))}
 /* the nearest named quality for a set of intervals (used when a piano chord gets edited) */
 function stxNearQ(iv){const pc=new Set(iv.map(v=>v%12));let best='',bs=-9;for(const q in STX_Q){const qp=new Set(STX_Q[q].map(v=>v%12));let sc=0;qp.forEach(v=>sc+=pc.has(v)?1:-1);pc.forEach(v=>{if(!qp.has(v))sc-=.5});if(sc>bs){bs=sc;best=q}}return best}
 function stxRoll(P){const p=STX_POOL[P.mode],out=[P.mode==='moll'?[0,'m9']:[0,'add9']],n=Math.random()<.5?4:8;
@@ -313,12 +365,13 @@ function stxPlan(P){const ch=stxChords(P),two=ch.length>4,V=P.vc==='vid'?stxVoic
   const pool=v=>{const o=new Set();v.forEach(n=>{for(const k of [-12,0,12,24]){const m=n+k;if(m>=ctr-12&&m<=ctr+12)o.add(m)}});return [...o].sort((a,b)=>a-b)};
   const isX=g=>(R[(g>>4)&3]||'')[g&15]==='x';let mi=null;
   if(P.pat){const T=P.pat,ciOf=g=>two?(g>>4)*2+((g&15)<8?0:1):(g>>4),str=(k,g)=>((T[k]||[])[g>>4]||'')[g&15]||'.',lo=P.subLo??33,sn=r=>lo+(((r-lo)%12)+12)%12;
+    const kS=P.sc&&STX_SC[P.sc]?(()=>{const set=stxScSet(P);return n=>stxSnap(n,set)})():n=>n;   /* (v540) the style's top line in the chosen scale */
     const run=(k,g)=>{let e=g+1;while(e<64&&str(k,e)==='-')e++;return e-g},ref=60+P.root,kl=T.klo||{},kn=Object.keys(kl).map(Number).filter(g=>g>=0&&g<64).sort((a,b)=>a-b);
     for(let g=0;g<64;g++){if(!isX(g))continue;const ci=ciOf(g),ev={ci};out[g]=ev;
       if(str('ack',g)==='x'){ev.ack={ns:V[ci],l:run('ack',g),re:false}}
       const u=str('sub',g);if(u==='x'||u==='>'||u==='^'){const cj=u==='>'?(ciOf(((g|15)+1)%64)):ci,es=edOf('sub',cj);ev.sub={n:(es?es.n:sn(ch[cj].r))+(u==='^'?12:0),l:run('sub',g)}}
       const lf=T.luft?str('luft',g):str('ack',g);if(lf==='x'){const el=edOf('luft',ci);ev.luft={ns:el&&el.ns.length?el.ns.slice():V[ci].map(n=>n-12),l:T.luft?run('luft',g):run('ack',g)}}
-      const ki=kn.indexOf(g);if(ki>=0){const nx=ki+1<kn.length?kn[ki+1]:64;ev.klo={n:ref+kl[g],l:Math.max(1,Math.min(nx-g,(T.kl||{})[g]||2)),gl:false}}}}
+      const ki=kn.indexOf(g);if(ki>=0){const nx=ki+1<kn.length?kn[ki+1]:64;ev.klo={n:kS(ref+kl[g]),l:Math.max(1,Math.min(nx-g,(T.kl||{})[g]||2)),gl:false}}}}
   else for(let b=0;b<4;b++){const r=R[b]||'',at=s=>two?b*2+(s<8?0:1):b;let s=0,ai=0;
     while(s<16){if(r[s]!=='x'){s++;continue}let e=s;while(e<16&&r[e]==='x')e++;
       {const G=b*16+s;let rest=0;while(rest<16&&!isX((G-1-rest+64)%64))rest++;if(rest>=3)sw[(G-2+64)%64]={ns:V[at(s)],l:2}}

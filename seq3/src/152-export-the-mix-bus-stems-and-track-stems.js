@@ -125,7 +125,7 @@ function exViz(){initAudio();if(!exAn&&ctx&&A&&A.out){exAn=ctx.createAnalyser();
 const expFolder=k=>k==='mix'?'':k.startsWith('trk-')?'multitrack/':k.startsWith('stx-')?'starter/':'stems/';
 const expPname=()=>((typeof curP==='function'&&curP()&&curP().name)||(document.getElementById('projName')||{}).textContent||'project').replace(/[\\/:*?"<>|]/g,'').trim()||'project';
 /* (v457) the package: one top folder with the files, plus MIDI, the project and a README */
-function expKey(){try{const P=stx();if(P&&P.on&&typeof STX_NN!=='undefined')return STX_NN[P.root]+' '+(P.mode==='dur'?'major':'minor')}catch(e){globalThis.__el&&globalThis.__el(e)}return ''}
+function expKey(){try{const P=stx();if(P&&P.on&&typeof STX_NN!=='undefined')return STX_NN[P.root]+' '+(P.sc&&typeof STX_SC!=='undefined'&&STX_SC[P.sc]?P.sc:P.mode==='dur'?'major':'minor')}catch(e){globalThis.__el&&globalThis.__el(e)}return ''}
 function expNames(){const pname=expPname(),bpm=Math.round(S.bpm),key=expKey(),song=!!(EXP.song&&songBars()),bars=song?songBars():EXP.bars;
   const top=(pname+' – '+bpm+' BPM'+(key?' – '+key:'')+' – '+(song?(expArrOn()?'arrangement ':'song ')+bars+' bars':bars+(bars===1?' bar':' bars'))).replace(/[\\/:*?"<>|]/g,'').trim();
   return {pname,bpm,key,song,bars,top,zip:top+'.zip',file:p=>top+'/'+expFolder(p.k)+pname+' – '+p.name+'.wav'}}

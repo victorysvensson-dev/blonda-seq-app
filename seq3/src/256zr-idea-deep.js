@@ -123,7 +123,7 @@
     finally{ctx=real;VOIC1=kV;if(!hadI)delete S.inst[AID];S.eng[e]=JSON.parse(kE);if(kR)S.rsPre=JSON.parse(kR);else delete S.rsPre;if(kC)S.clP=JSON.parse(kC);else delete S.clP;try{delete VMS[AID]}catch(_){}}});
     oc.__end();if(!ok){oc.startRendering().catch(log);return null}const b=await oc.startRendering();return measure(b.getChannelData(0),b.getChannelData(1),ev)}
   /* ---- the choice ---- */
-  const FAMS=['club','vibe','synth','any'],PALS=window.__ideaPal||null;if(!PALS)return;
+  const FAMS=['club','vibe','synth','east','any']   /* (v540) east: the eastern bass styles */,PALS=window.__ideaPal||null;if(!PALS)return;
   /* where a layer should sit per family: its centre of weight (Hz, weighted by power – so near the fundamentals) and the most
      of it that may be harsh. Set from measuring every candidate with 5 ideas' parts (v483): the style lists' own sounds
      sit inside, the outliers (a bass with its weight at 225 Hz, a lead with a quarter of its power at 2.5–7 kHz) outside. */

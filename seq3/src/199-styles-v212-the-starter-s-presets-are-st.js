@@ -4,7 +4,8 @@
 const PDR={'mulet':'house','mulet natt':'house','håll om mig':'hiphop','sällskap':'house','sakta':'house','moln':'trap','spring':'hiphop','lämna':'trap','burk':'trap',
   'efterlyst':'lofi','inte nog':'house','grime':'brk','grime dyk':'drill','hotellrum':'house','jupiter':'lofi','imorgon':'electro','introspektion':'trap','ny':'hiphop',
   'annorlunda':'hiphop','berghain':'techno','miami':'disco','neon':'synthwave','tvåsteg':'garage','solnedgång':'afro','regn':'lofi','kaffe':'lofi','dimma':'lofi','sovrum':'lofi','söndag':'lofi','tegel':'lofi','kvällsljus':'lofi','london':'drill','flytande':'dnb','källare':'techhouse','gryning':'techhouse','tunnel':'techhouse','puls':'techhouse','ljusare':'techhouse','andas':'vibe','varm kram':'vibe','tuggummi':'vibe','gamla bilar':'vibe','förlåten':'vibe',
-  'pianohus':'house','syra':'techno','stjärnor':'trap','fanfar':'hiphop'};
+  'pianohus':'house','syra':'techno','stjärnor':'trap','fanfar':'hiphop',
+  'öken':'ostgrime','basar':'ostgrime','karavan':'ostgrime'};   /* (v540) eastern grime / leftfield bass, from Victory's Suno stems (142 half time) */
 /* the styles before 'berghain' are the original ones, built from Komorebi "Reconnecting" (Hanz x Sem0r) */
 const styCoreN=()=>{const i=STX_PRE.findIndex(r=>r.nm==='berghain');return i>0?i:STX_PRE.length},styCore=R0=>!!R0&&STX_PRE.indexOf(R0)>=0&&STX_PRE.indexOf(R0)<styCoreN();
 const SC7={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
@@ -15,7 +16,7 @@ const sRnd=Math.random,sRi=n=>Math.floor(sRnd()*n),sPk=a=>a[sRi(a.length)];
 const sWp=(arr,w)=>{let t=0;arr.forEach(c=>t+=w(c));let x=sRnd()*t;for(const c of arr){x-=w(c);if(x<=0)return c}return arr[0]};
 const DUO_PRE_K='blonda.duo.pre2';
 /* (v473) the idea screen's style groups: [the drum style its presets have (PDR), the name in the list, the line under new idea] */
-const PGRP={club:['techhouse','all blonda club','a new blonda club style each time'],vibe:['vibe','all lushi vibes','a new lushi vibe each time'],lofi:['lofi','all lo-fi','a new lo-fi style each time']};
+const PGRP={club:['techhouse','all blonda club','a new blonda club style each time'],vibe:['vibe','all lushi vibes','a new lushi vibe each time'],lofi:['lofi','all lo-fi','a new lo-fi style each time'],öst:['ostgrime','all eastern bass','a new eastern bass style each time']};
 DUO.pre=(()=>{try{const v=localStorage.getItem(DUO_PRE_K);if(!v||v==='all')return 'all';if(v==='fri')return 'fri';if(PGRP[v])return v;const i=STX_PRE.findIndex(r=>r.nm===v);return i>=0?i:'all'}catch(e){return 'all'}})();
 function preSave(){try{localStorage.setItem(DUO_PRE_K,typeof DUO.pre==='number'?STX_PRE[DUO.pre].nm:DUO.pre)}catch(e){globalThis.__el&&globalThis.__el(e)}}
 const preName=v=>PGRP[v]?PGRP[v][1]:v==='all'?'alla stilar':v==='fri'?'fri slump':(STX_PRE[v]?STX_PRE[v].nm:'alla stilar');
@@ -26,6 +27,7 @@ function styChords(R0,mode){const ch=R0.ch.map(c=>[+c[0],c[1]]),Q=new Set(R0.ch.
   const key=c=>c[0]+'|'+c[1],w=c=>Q.has(c[1])?3:1,uniq=[...new Set(ch.map(key))],r=sRnd();
   /* (v277) one style chosen: its own chords come back less often, more ideas get new ones */const lk=typeof DUO.pre==='number';
   if(r<(lk?.1:.3)||uniq.length<2)return ch;
+  if(R0.sc&&sRnd()<.7)return ch;   /* (v540) an eastern style keeps its I – ♭II most of the time: that half step is the sound */
   if(r<(lk?.55:.72)){const n=uniq.length>3&&sRnd()<.5?2:1,used=new Set(uniq);for(let k=0;k<n;k++){const tgt=sPk(uniq.slice(1)),cand=pool.filter(c=>!used.has(key(c)));if(!cand.length)break;const nc=sWp(cand,w);used.add(key(nc));
       ch.forEach((c,j)=>{if(key(c)===tgt)ch[j]=nc.slice()})}return ch}
   const map={},used=new Set();uniq.forEach((u,k)=>{let nc;if(k===0){nc=sRnd()<.5?ch.find(c=>key(c)===u):sWp(pool.filter(c=>c[0]===0),w)}else{const cand=pool.filter(c=>c[0]!==0&&!used.has(key(c)));nc=cand.length?sWp(cand,w):sPk(pool)}used.add(key(nc));map[u]=nc});
@@ -42,7 +44,7 @@ function styRhythm(P){if(P.pat&&Array.isArray(P.pat.sub)&&Array.isArray(P.pat.ac
     const CH=['x-------x-------','x---------------','..x-..x-..x-..x-','x-....x-....x-..','x--x--x---x--x--','...x..x...x..x..','x-----x-----x---','....x-------....','..x.......x.x...','x-------..x-x---','x---..x---..x-..','x.....x...x.....','x-..x-......x-..','......x-......x-'];
     const a=sPk(CH),b=sPk(CH);P.pat.ack=[a,a,a,sRnd()<.5?a:b]}}
 /* the top line: the same feel, new notes in the scale (most steps kept, one or two moved, a note added now and then) */
-function styKlo(P){const m=P.pat&&P.pat.klo;if(!m||typeof m!=='object'||Array.isArray(m))return;const sc=SC7[P.mode]||SC7.moll,kl=P.pat.kl||{};
+function styKlo(P){const m=P.pat&&P.pat.klo;if(!m||typeof m!=='object'||Array.isArray(m))return;const sc=stxScale(P),kl=P.pat.kl||{};   /* (v540) the scale's own steps (hijaz, dubbel …) when one is chosen */
   const toD=n=>{const o=Math.floor(n/12),pc=((n%12)+12)%12;let bi=0,bd=99;sc.forEach((v,i)=>{const d=Math.abs(v-pc);if(d<bd){bd=d;bi=i}});return o*7+bi},
     fromD=d=>Math.floor(d/7)*12+sc[((d%7)+7)%7];
   const out={},ol={},keys=Object.keys(m).map(Number).sort((a,b)=>a-b);
@@ -116,7 +118,7 @@ function styleIdea(si){const R0=STX_PRE[si];styGroove(si);melClear();const P=stx
   styRhythm(P);styKlo(P);if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.max(.15,Math.min(.9,P.mel.dens+(sRnd()*2-1)*.12)).toFixed(2);
   stySounds(P,R0,false);styJitter(P);calm(P,R0);kitFor(PDR[R0.nm]||'house');stmIdea(PDR[R0.nm]||'house');proMix(PDR[R0.nm]||'house');
   let b='';if(!bpmLock){const v=R0.bpm+sRi(7)-3;S.bpm=v;try{setBpm(v)}catch(e){globalThis.__el&&globalThis.__el(e)}b=' · '+v+' bpm'}
-  return 'Ny idé · stil '+R0.nm+' · '+STX_NN[P.root]+(P.mode==='moll'?'m':'')+b}
+  return 'Ny idé · stil '+R0.nm+' · '+stxKeyName(P)+b}
 /* clearer free ideas: little drive and tape, short echoes and rooms, the top line over the chords, the pad back when everything plays */
 function clarity(P){const k=P.k;k.drv=Math.min(k.drv,.3);k.tejp=Math.min(k.tejp,.5);k.eko=Math.min(k.eko,.3);k.rum=Math.min(k.rum,.3);const L=P.ls;
   if(P.lay.klo&&P.lay.ack&&(L.klo.oct||0)<(L.ack.oct||0))L.klo.oct=L.ack.oct||0;if(['ack','klo','sub','luft'].every(l=>P.lay[l]))L.luft.lv=+(L.luft.lv*.85).toFixed(2)}
@@ -125,16 +127,16 @@ function pickStyle(){if(typeof DUO.pre==='number')return DUO.pre;if(DUO.pre==='f
   if(PGRP[DUO.pre]){const want=PGRP[DUO.pre][0],L=STX_PRE.map((r,i)=>i).filter(i=>PDR[STX_PRE[i].nm]===want),last=S.dice&&S.dice.si;let i;do{i=L[sRi(L.length)]}while(i===last&&L.length>1);return i}const last=S.dice&&S.dice.si,cn=styCoreN();let i;
   /* "alla stilar": mostly the Komorebi / Hanz x Sem0r styles the Starter was built on, now and then one of the genre styles */
   do{i=sRnd()<.72?sRi(cn):cn+sRi(STX_PRE.length-cn)}while(i===last&&STX_PRE.length>1);return i}
-const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const n=grooveNew();if(S.dice)delete S.dice.si;melClear();const P=stx();stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';const big=fatten(P,S.dice.style);clarity(P);calm(P);kitFor(S.dice.style);stmIdea(S.dice.style);proMix(S.dice.style);const b=bpmNew();return 'Ny idé · '+n+' · '+STX_NN[P.root]+' '+P.mode+b+(big.length?' · '+big.map(e=>STX_ENGN[e]||e).join(' + '):'')},
+const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const n=grooveNew();if(S.dice)delete S.dice.si;melClear();const P=stx();stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';const big=fatten(P,S.dice.style);clarity(P);calm(P);kitFor(S.dice.style);stmIdea(S.dice.style);proMix(S.dice.style);const b=bpmNew();return 'Ny idé · '+n+' · '+stxKeyName(P)+b+(big.length?' · '+big.map(e=>STX_ENGN[e]||e).join(' + '):'')},
   /* (v254) new chords = a whole new Starter (style, key, chords, rhythm, top line, sounds) – the drums stay as they are */
   ch:()=>{const si=pickStyle();
     if(si!=null){const R0=STX_PRE[si];melClear();const P=stx();stxLoadPre(P,si);P.on=1;P.pre=-1;P.styNm=R0.nm;
       P.root=((R0.root+sRi(11)-5)%12+12)%12;P.seed=sRi(1e6);P.custom={mode:P.mode,ch:styChords(R0,P.mode),nm:R0.nm};P.prog=0;applyKey(P,R0);
       styRhythm(P);styKlo(P);if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.max(.15,Math.min(.9,P.mel.dens+(sRnd()*2-1)*.12)).toFixed(2);
       stySounds(P,R0,false);styJitter(P);calm(P,R0);stmIdea(PDR[R0.nm]||'house');if(S.dice)S.dice.si=si;
-      return 'Nya ackord · stil '+R0.nm+' · '+STX_NN[P.root]+(P.mode==='moll'?'m':'')+' · drums kept'}
+      return 'Nya ackord · stil '+R0.nm+' · '+stxKeyName(P)+' · drums kept'}
     melClear();const P=stx(),st=(S.dice&&S.dice.style)||'house';stxDiceAll(P);applyKey(P,null);P.on=1;P.styNm='';fatten(P,st);clarity(P);calm(P);stmIdea(st);
-    return 'Nya ackord · '+STX_NN[P.root]+' '+P.mode+' · drums kept'},
+    return 'Nya ackord · '+stxKeyName(P)+' · drums kept'},
   gr:()=>'Nytt groove · '+grooveNew(),
   snd:()=>{const si=curSty();if(si!=null){kitFor(PDR[STX_PRE[si].nm]||'house');stySounds(stx(),STX_PRE[si],true);styJitter(stx());stmIdea(PDR[STX_PRE[si].nm]||'house');proMix(PDR[STX_PRE[si].nm]||'house');return 'Nya ljud · stil '+STX_PRE[si].nm}
     soundsNew();stmIdea((S.dice&&S.dice.style)||'house');proMix((S.dice&&S.dice.style)||'house');const P=stx(),e=[...new Set(Object.values(P.ls).filter(L=>L.snd&&L.snd.startsWith('e:')).map(L=>STX_ENGN[L.snd.slice(2)]||L.snd.slice(2)))];return 'Nya ljud'+(e.length?' · '+e.join(' + '):'')}};
@@ -156,7 +158,8 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
 {const BUT={lofi:{amount:.5,boom:.3,shack:.35,punch:.35,sustain:.3,drive:.45,glue:.5,air:.12},
     trap:{amount:.55,boom:.6,shack:.2,punch:.5,sustain:.25,drive:.3,glue:.4,air:.3},hiphop:{amount:.55,boom:.5,shack:.3,punch:.5,sustain:.25,drive:.35,glue:.45,air:.22},
     vibe:{amount:.55,boom:.55,shack:.3,punch:.45,sustain:.3,drive:.4,glue:.5,air:.15},   /* (v473) warm and round, as Lushi's beats */
-    techhouse:{amount:.55,boom:.55,shack:.2,punch:.55,sustain:.22,drive:.32,glue:.5,air:.2},   /* (v473) weight and punch, a dark top as the demos */
+    techhouse:{amount:.55,boom:.55,shack:.2,punch:.55,sustain:.22,drive:.32,glue:.5,air:.2},
+    ostgrime:{amount:.55,boom:.65,shack:.25,punch:.5,sustain:.25,drive:.4,glue:.45,air:.22},   /* (v540) a heavy low kick, a dry snap */   /* (v473) weight and punch, a dark top as the demos */
     def:{amount:.5,boom:.45,shack:.25,punch:.5,sustain:.2,drive:.3,glue:.4,air:.32}};
   const butterOn=()=>{try{const RK=window.__rk;if(!RK||!RK.DEFS||!RK.DEFS.butter)return;const st=(S.dice&&S.dice.style)||'house',B=BUT[st]||(st==='drill'?BUT.trap:BUT.def),pi=S.pat;
     const has=id=>{const i=TRACKS.findIndex(t=>t.id===id);return i>=0&&S.pats[pi]&&S.pats[pi][i]&&S.pats[pi][i].some(c=>c.v>0)};
@@ -181,9 +184,13 @@ el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const u=b.dataset.u===
 $d('.d-play').onclick=()=>{initAudio();ctx.resume();play();paint()};
 $d('.d-x').onclick=()=>close();
 $d('.d-key2').onclick=()=>{const L=['any key (as before)','any minor key','any major key'],V=[{r:-1,m:'any'},{r:-1,m:'moll'},{r:-1,m:'dur'}],G=['any','any','any'];
+  /* (v540) the scale of new ideas, right under "any": as the style has it, always plain minor / major, or always an eastern scale (198 scLock) */
+  const SCL={stil:'scale: as the style',av:'scale: plain minor / major',hijaz:'scale: hijaz (phrygian dominant)',dubbel:'scale: dubbel (double harmonic)',frygisk:'scale: frygisk (phrygian)',ungersk:'scale: ungersk (hungarian minor)'};
+  for(const k in SCL){L.push((scLock===k?'● ':'')+SCL[k]);V.push({sc:k});G.push('scale')}
   for(const m of ['moll','dur'])KEYN.forEach((n,r)=>{L.push(n+(m==='moll'?' minor':' major'));V.push({r,m});G.push(m==='moll'?'minor':'major')});
   const cur=V.findIndex(v=>v.r===keyLock.r&&v.m===keyLock.m);
-  const go=k=>{keyLock=V[k];try{localStorage.setItem('blonda.duo.key',JSON.stringify(keyLock))}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(keyLock.r<0&&keyLock.m==='any'?'Key: new ideas pick freely':'Key: new ideas in '+L[k])};
+  const go=k=>{if(V[k].sc){scLock=V[k].sc;try{localStorage.setItem('blonda.duo.sc',scLock)}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(scLock==='stil'?'Scale: as each style has it':scLock==='av'?'Scale: plain minor / major':'Scale: new ideas in '+scLock);return}
+    keyLock=V[k];try{localStorage.setItem('blonda.duo.key',JSON.stringify(keyLock))}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(keyLock.r<0&&keyLock.m==='any'?'Key: new ideas pick freely':'Key: new ideas in '+L[k])};
   if(window.pickShow)pickShow($d('.d-key2'),L,cur,go,G);else go((cur+1)%V.length)};
 $d('.d-lk').onclick=()=>{bpmLock=!bpmLock;try{localStorage.setItem('blonda.duo.bpmlock',bpmLock?'1':'0')}catch(e){globalThis.__el&&globalThis.__el(e)}paint();toast(bpmLock?'Tempot är låst · ny idé behåller '+S.bpm+' bpm':'Tempot är öppet · ny idé väljer tempo efter stilen')};
 /* iPhone: a long press on these must not zoom, select or open a menu (they use pointer events, not click) */
@@ -213,14 +220,14 @@ el.querySelectorAll('[data-m]').forEach(b=>{const i=+b.dataset.m;let t=0,held=fa
   b.addEventListener('pointerup',()=>{up();if(held)return;const m=S.duoMem[i];if(!m){S.duoMem[i]={k:snapI(),l:label()};memCur=i;save();paint();toast('Sparat i '+(i+1));return}push();loadI(m.k);memCur=i;paint();toast('Minne '+(i+1))})});
 function sndLbl(P){const e=[...new Set(['sub','ack','luft','klo'].filter(l=>P.lay[l]&&P.ls[l].snd&&P.ls[l].snd.startsWith('e:')).map(l=>STX_ENGN[S.inst[ROLE_TRK[l]]]||P.ls[l].snd.slice(2)))];return e.length?e.join(' + '):stxSndName(P.ls.ack.snd)}
 function styLbl(){let P=null;try{P=stx()}catch(e){globalThis.__el&&globalThis.__el(e)}return (P&&P.styNm)||((S.dice&&STY[S.dice.style]&&STY[S.dice.style].name)||'')}
-function label(){const P=stx();return STX_NN[P.root]+(P.mode==='moll'?'m':'')+' · '+styLbl()}
+function label(){const P=stx();return stxKeyName(P)+' · '+styLbl()}
 /* paint the chips, buttons and the circle */
 function paint(){if(!DUO.open)return;const P=stx();
   [...drC.children].forEach((b,k)=>{const i=DR[k],mu=!!S.mute[i],empty=!S.pats[S.pat][i].some(c=>c.v);b.classList.toggle('mut',mu);b.classList.toggle('tom',!mu&&empty);b.title=mu?'Tyst · tryck = på':empty?'Tom · tryck = nytt mönster':'Tryck = tysta · håll = nytt mönster'});
   [...stC.children].forEach((b,k)=>{const l=DLAY[k][0];const on=l[0]==='s'&&l.length===2?!!(P.smp[+l[1]]&&P.smp[+l[1]].on):!!P.lay[l];b.classList.toggle('off',!on||!P.on)});
   $d('[data-pl]').textContent=preName(DUO.pre);
   {const y=$d('.d-sty');if(y)y.textContent=typeof DUO.pre==='number'?'i stilen '+preName(DUO.pre):DUO.pre==='fri'?'helt fri slump':PGRP[DUO.pre]?PGRP[DUO.pre][2]:'en ny stil varje gång'}
-  $d('.t').textContent=S.bpm;{const kb=$d('.d-key2');kb.querySelector('b').textContent=keyLbl();kb.classList.toggle('d-on',!(keyLock.r<0&&keyLock.m==='any'))}{const lk=$d('.d-lk');lk.classList.toggle('d-on',bpmLock);lk.innerHTML=bpmLock?LK_ON:LK_OFF;lk.title=bpmLock?'Tempot är låst – tryck för att öppna':'Tempot är öppet – ny idé väljer tempo · tryck för att låsa'}$d('.d-play').innerHTML=playing?PAUSE:PLAY;
+  $d('.t').textContent=S.bpm;{const kb=$d('.d-key2');kb.querySelector('b').textContent=keyLbl();kb.querySelector('small').textContent=scLock==='stil'?'key':scLock==='av'?'plain':scLock;kb.classList.toggle('d-on',!(keyLock.r<0&&keyLock.m==='any')||scLock!=='stil')}{const lk=$d('.d-lk');lk.classList.toggle('d-on',bpmLock);lk.innerHTML=bpmLock?LK_ON:LK_OFF;lk.title=bpmLock?'Tempot är låst – tryck för att öppna':'Tempot är öppet – ny idé väljer tempo · tryck för att låsa'}$d('.d-play').innerHTML=playing?PAUSE:PLAY;
   if(!Array.isArray(S.duoMem))S.duoMem=[null,null,null,null];   /* (v403) a new project starts without them */
   el.querySelectorAll('[data-m]').forEach((b,i)=>{const m=S.duoMem[i];b.classList.toggle('full',!!m);b.classList.toggle('cur',i===memCur&&!!m);b.querySelector('small').textContent=m?m.l:'tom'});draw();try{trkPaint()}catch(e){globalThis.__el&&globalThis.__el(e)}}
 /* v212: the ring's box size is kept by a ResizeObserver instead of being measured every frame (that forced a layout 60 times a second) */
@@ -265,7 +272,7 @@ function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,
   c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(o,o,s1-6,0,Math.PI*2);c.fill();
   c.textAlign='center';c.fillStyle='#ECE8DC';c.font='400 '+Math.round(R*.17)+'px "BLONDA Dot","BLONDA Mono",monospace';c.fillText(ch?ch.name:'–',o,o+R*.03);
   /* the key line shrinks to stay inside the inner circle (long synth names) */
-  {const t=(P.on?'':'av · ')+STX_NN[P.root]+' '+P.mode+' · '+sndLbl(P),y=R*.14,mw=2*Math.sqrt(Math.max(1,(s1-16)*(s1-16)-y*y));let fs=Math.max(9,Math.round(R*.055));c.font='500 '+fs+'px "BLONDA Mono",monospace';
+  {const t=(P.on?'':'av · ')+STX_NN[P.root]+' '+(P.sc&&STX_SC[P.sc]?P.sc:P.mode)+' · '+sndLbl(P),y=R*.14,mw=2*Math.sqrt(Math.max(1,(s1-16)*(s1-16)-y*y));let fs=Math.max(9,Math.round(R*.055));c.font='500 '+fs+'px "BLONDA Mono",monospace';
    while(fs>8&&c.measureText(t).width>mw){fs--;c.font='500 '+fs+'px "BLONDA Mono",monospace'}c.fillStyle='rgba(236,232,220,.55)';c.fillText(t,o,o+y)}
   c.font='500 '+Math.max(9,Math.round(R*.055))+'px "BLONDA Mono",monospace';c.fillStyle='rgba(236,232,220,.35)';c.fillText(styLbl(),o,o+R*.22);
   const bars=g>=0?(((g%64)+64)%64)>>4:-1;for(let b=0;b<4;b++){c.beginPath();c.arc(o-R*.09+b*R*.06,o-R*.15,R*.014,0,Math.PI*2);c.fillStyle=b===bars?'#E9C54A':'rgba(236,232,220,.25)';c.fill()}
@@ -273,3 +280,4 @@ function draw(){if(!DUO.open)return;const {sz,d}=fitC(),c=cx;c.setTransform(d,0,
 cv.addEventListener('click',e=>{const q=cv.getBoundingClientRect(),x=e.clientX-q.left-q.width/2,y=e.clientY-q.top-q.height/2;if(Math.hypot(x,y)<q.width*.2){initAudio();ctx.resume();play();paint()}});
 /* (v477) the style dice can be leaned on from outside the idea screen (256zj, likes): pickStyle, DUO, PGRP and PDR live in here */
 window.__ideaPick={wrap:f=>{pickStyle=f(pickStyle,{DUO,PGRP,PDR})}};
+window.__ideaSc={get:()=>scLock,set:v=>{scLock=v}};   /* (v540) the scale of new ideas (198), for the tests and other pieces */

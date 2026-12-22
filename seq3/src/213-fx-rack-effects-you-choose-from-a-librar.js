@@ -109,6 +109,10 @@
     {n:'Freeze wash',fx:[['stretch',{speed:0,size:120},null,{pat:[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1]}],['hall',{mix:.25}]]},
     {n:'Scratch break',fx:[['scratch',{div:1,depth:.5},null,{pat:[0,0,0,0,0,0,0,0,0,0,1,1,0,0,1,1]}]]},
     {n:'Gated grain',fx:[['grain',{mix:.7,density:30},null,{pat:[1,0,1,1,0,1,1,0,1,0,1,1,0,1,0,1],gate:1}]]},
+    /* (v540) from Victory's Suno stems: granular cuts, delayed fragments, long hollow reverb tails */
+    {n:'Delayed fragments',fx:[['repeat',{div:1,gate:.6,decay:.35},null,{pat:[0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,1]}],['pingpong',{sync:4,feedback:.55,tone:2600,mix:.35}],['hall',{decay:6,lowcut:350,damp:.3,mix:.22}]]},
+    {n:'Granular cuts',fx:[['grain',{size:60,density:40,spread:.7,drift:.3,mix:.75},null,{pat:[1,0,0,1,0,0,1,0,1,1,0,0,1,0,1,0]}],['stretch',{speed:.5,size:70},null,{pat:[0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0]}]]},
+    {n:'Hollow tail',fx:[['hpf',{freq:180}],['hall',{decay:9,predelay:60,size:1.8,damp:.25,mod:.6,lowcut:420,mix:.42}]]},
     {n:'Pad bloom',fx:[['unison',{voices:6,detune:12,width:1,sub:.3}],['split',{mode:0,f1:150,f2:4000},[[['hpf',{freq:90}]],[],[['shimmer',{mix:.4}]]]],['ott',{depth:.25}]]}];
   const mkFx=([t,p,lanes])=>{const e={id:uid(),t,on:1,p:Object.assign(defP(t),p||{})};if(lanes)e.lanes=lanes.map(L=>L.map(([t2,p2])=>({id:uid(),t:t2,on:1,p:Object.assign(defP(t2),p2||{})})));return e};
   function addChain(tg,i){const C=CHAINS[i];if(!C)return false;const A2=arrOf(tg);if(A2.length+C.fx.length>MAX){toast('Room for '+(MAX-A2.length)+' more effects · this chain has '+C.fx.length);return false}initAudio();C.fx.forEach(x=>{const e=mkFx(x);A2.push(e);const m=x[3];if(m&&m.pat&&window.__links)try{__links.togglePat(tg,e.id);const r=__links.patOf(tg,e.id);if(r)r.st=m.pat.slice()}catch(err){globalThis.__el&&globalThis.__el(err)}});changed(null,true,tg);toast(C.n+' · '+tgName(tg));return true}

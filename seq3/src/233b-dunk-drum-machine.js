@@ -472,7 +472,7 @@
   function putE(R,k,L,rot){R.s.fill(0);R.l=L;R.rot=rot;euclid(k,L,rot).forEach((v,q)=>R.s[q]=v)}
   /* (v348) a new idea gives Orbit a new pattern too, in the idea's style – when Orbit is in use (an empty Orbit stays empty,
      so it never adds drums nobody asked for). Its sounds are the kit, which the idea already changes. */
-  const IDEA_GR={house:0,techno:0,disco:0,minimal:1,brk:2,breaks:2,electro:3,synthwave:3,psy:4,trap:5,drill:5,hiphop:6,lofi:6,garage:7,afro:7,dub:8};
+  const IDEA_GR={house:0,techno:0,disco:0,minimal:1,brk:2,breaks:2,electro:3,synthwave:3,psy:4,trap:5,drill:5,ostgrime:5,hiphop:6,lofi:6,garage:7,afro:7,dub:8};
   window.orbIdea=()=>{const o=ost();if(!o.r.some(R=>R.s.some(x=>x)))return false;const st=S.dice&&S.dice.style,g=st!=null&&IDEA_GR[st]!=null?IDEA_GR[st]:o.sty;
     o.sty=g;genPattern(g);done();return true};
   /* (v447) the generator breeds, the way Sonic Charge's Patternarium does (every pattern there is the cross of two others,

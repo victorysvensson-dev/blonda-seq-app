@@ -112,14 +112,28 @@ STY.vibe={name:'vibe beats',sw:.2,K:['X.........X.....','X......X..X.....','X...
   H:['x...x...x...x...','x.x.x.x.x.x.x.x.','x...x...x.x.x...','x.......x.x.....'],O:[''],P:['','......g.......g.','..........g.....'],
   B:'kick',bassLong:1,KY:['x-------........','x---------------','x-----..x-------'],L:['x...x...','..x.....','x.....x.'],pad:.6,bassOct:0,
   kit:{kick:['808','soft','thump'],snare:['rim','lofi','808'],hat:['tick','shaker','silk'],perc:['','conga']},eng:{bass:['sub','mini'],keys:['bris','fm','pluck'],lead:['pluck','fm','bris'],pad:['super','bris']}};
-['garage','afro','lofi','synthwave','drill','dnb','techhouse','vibe'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
-const BPMR={vibe:[75,92],techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
+/* (v540) eastern grime / leftfield bass – measured from Victory's Suno stems ("eastern style, crazy hip hop beat … afro beat grime,
+   leftfield bass", 11 stems): 142 bpm felt in half time, the snare on beat 3 only, a broken kick that is often not on the one
+   (0 + 12, 7, 6 + 15, the last sixteenth), busy sixteenth hats with gaps and rolls, now and then a tom or a darbuka-like conga,
+   a long sub that holds and slides. Kick and sub in the middle, the top wide. */
+STY.ostgrime={name:'eastern grime',sw:.04,K:['X...........x...','X......x........','X.....x........x','X...........X..x','X.......x.......','X..........x....'],
+  S:['........X.......','........X......g','.g......X..g.g..','........X...g...'],C:[''],
+  H:['x.gxx.gxx.gxx.gx','xgxxx.x...xgxxgx','x.gxx.gxxgxgx.gx','xgxxx...x.x.xgxx','x.xg..xgx.xg..xx'],O:['','..........x.....','..............x.'],
+  P:['','......g.......g.','...g......g..g..','..........g.g...'],
+  B:'kick',KY:['x-------........','x-------x-------'],L:['x...x...','..x...x.'],pad:.55,bassOct:0,bassLong:1,
+  kit:{kick:['808','deep'],snare:['909','rim','tight'],hat:['tick','silk'],perc:['tom','conga']},eng:{bass:['grime','sub'],keys:['mini','bris','fm'],lead:['mini','pluck','bris'],pad:['super','bris']}};
+['garage','afro','lofi','synthwave','drill','dnb','techhouse','vibe','ostgrime'].forEach(k=>{if(!STY_K.includes(k))STY_K.push(k)});
+const BPMR={ostgrime:[138,144],vibe:[75,92],techhouse:[124,131],house:[118,126],techno:[124,134],hiphop:[84,96],electro:[108,126],trap:[130,150],disco:[112,122],brk:[126,140],garage:[130,136],afro:[120,124],lofi:[76,88],synthwave:[96,108],drill:[138,146],dnb:[170,176]};
 /* (v254) the key of new ideas: any (as before), or locked to one key, or to minor / major only */
 let keyLock=(()=>{try{const k=JSON.parse(localStorage.getItem('blonda.duo.key')||'null');return k&&typeof k.r==='number'?k:{r:-1,m:'any'}}catch(e){return {r:-1,m:'any'}}})();
 const KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const keyLbl=()=>keyLock.r<0?(keyLock.m==='any'?'any':keyLock.m==='moll'?'any m':'any maj'):KEYN[keyLock.r]+(keyLock.m==='moll'?'m':keyLock.m==='dur'?'':'');
 /* set right after the key is chosen and before rhythm, top line and sounds are made, so all of them are made in the locked key */
-function applyKey(P,R0){if(keyLock.r>=0)P.root=keyLock.r;if(keyLock.m==='any'||P.mode===keyLock.m)return;P.mode=keyLock.m;
+/* (v540) the scale of new ideas: 'stil' = the style's own (the eastern styles have one, the rest plain), 'av' = always plain
+   minor / major, or always one eastern scale (164 STX_SC) – picked in the key menu of the idea screen, kept on this device */
+let scLock=(()=>{try{const v=localStorage.getItem('blonda.duo.sc');return v==='av'||(typeof STX_SC!=='undefined'&&STX_SC[v])?v:'stil'}catch(e){return 'stil'}})();
+function applySc(P,R0){P.sc=scLock==='stil'?((R0&&R0.sc)||''):scLock==='av'?'':scLock}
+function applyKey(P,R0){applySc(P,R0);if(keyLock.r>=0)P.root=keyLock.r;if(keyLock.m==='any'||P.mode===keyLock.m)return;P.mode=keyLock.m;
   if(R0){P.custom={mode:P.mode,ch:styChords(R0,P.mode),nm:R0.nm};return}
   if(P.custom)P.custom={mode:P.mode,ch:stxRoll(P)};else P.prog=Math.floor(Math.random()*STX_BANK[P.mode].length)}
 let bpmLock=(()=>{try{return localStorage.getItem('blonda.duo.bpmlock')==='1'}catch(e){return false}})();

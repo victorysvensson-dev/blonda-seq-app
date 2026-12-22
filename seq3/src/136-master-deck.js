@@ -50,7 +50,7 @@ function deckFrame(now){if(now-dkLast<33)return;dkLast=now;
     /* (v386) the project's name (the colour worlds are gone), and a row for the newer modules: the Starter's key and the chord
        playing now, the loops playing / in slots, the synth tracks in use */
     {const pn=$('#projName');$('#dkWorld').textContent=pn&&pn.textContent?pn.textContent:'seq.3'}
-    try{const P=S.stx;if(P&&P.on){setDM($('#dkKey'),STX_NN[P.root]+(P.mode==='dur'?' MAJ':' MIN'));const pl=typeof stxPlanCached==='function'?stxPlanCached():null,g=playing?Math.max(0,gstep):0,per=pl&&pl.ch&&pl.ch.length?64/pl.ch.length:16,ci=pl&&pl.ch&&pl.ch.length?Math.floor((g%64)/per)%pl.ch.length:0;$('#dkCh').textContent=pl&&pl.ch&&pl.ch[ci]?pl.ch[ci].name:'--'}else{setDM($('#dkKey'),'OFF');$('#dkCh').textContent='--'}}catch(e){globalThis.__el&&globalThis.__el(e)}
+    try{const P=S.stx;if(P&&P.on){setDM($('#dkKey'),STX_NN[P.root]+(P.sc&&typeof STX_SC!=='undefined'&&STX_SC[P.sc]?' '+P.sc.slice(0,3).toUpperCase():P.mode==='dur'?' MAJ':' MIN'));const pl=typeof stxPlanCached==='function'?stxPlanCached():null,g=playing?Math.max(0,gstep):0,per=pl&&pl.ch&&pl.ch.length?64/pl.ch.length:16,ci=pl&&pl.ch&&pl.ch.length?Math.floor((g%64)/per)%pl.ch.length:0;$('#dkCh').textContent=pl&&pl.ch&&pl.ch[ci]?pl.ch[ci].name:'--'}else{setDM($('#dkKey'),'OFF');$('#dkCh').textContent='--'}}catch(e){globalThis.__el&&globalThis.__el(e)}
     {const L=Array.isArray(S.loops)?S.loops:[],n=L.filter(l=>l&&l.sid).length,on=L.filter(l=>l&&l.sid&&l.on).length;setDM($('#dkLp'),n?on+'/'+n:'--')}
     {const sy=typeof trkSyns==='function'?trkSyns():[];setDM($('#dkSy'),String(sy.length))}
     $('#dkPos').textContent=playing?'takt '+String(bar+1).padStart(2,'0')+(S.song&&chainIdx>=0?' · del '+(chainIdx+1):''):'stopp';

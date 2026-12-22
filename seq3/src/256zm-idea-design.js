@@ -30,6 +30,7 @@
   const chorus=(m)=>E('chorus',{rate:r(.25,.7),depth:r(.3,.5),delay:r(9,15),voices:3,width:1,mix:m||r(.28,.4)});
   const plate=(m,dk)=>E('plate',{decay:dk||r(.4,.6),predelay:Math.round(r(8,24)),size:1,damp:r(.35,.6),tone:r(.45,.65),mod:.4,lowcut:r(220,320),mix:m});
   const hall=(m,dk)=>E('hall',{decay:dk||r(3,5),predelay:Math.round(r(18,40)),size:1.2,damp:r(.5,.7),mod:.5,lowcut:r(180,260),mix:m});
+  const hollow=(m,dk)=>E('hall',{decay:dk,predelay:Math.round(r(40,70)),size:r(1.6,2),damp:r(.2,.3),mod:.6,lowcut:r(350,500),mix:m});   /* (v540) long and hollow */
   const room=(m)=>E('room',{decay:r(.5,.9),predelay:Math.round(r(2,8)),size:1,damp:.45,early:.7,mod:.25,lowcut:200,mix:m});
   const ping=(sy,m,tone)=>E('pingpong',{sync:sy,feedback:r(.32,.48),tone:tone||r(2400,3600),width:1,mix:m});
   const techo=(sy,m)=>E('tapeecho',{sync:sy,feedback:r(.3,.42),wow:r(.25,.45),tone:r(2000,2800),drive:.25,mix:m});
@@ -47,6 +48,11 @@
     synth:{ack:[()=>[chorus(.42),plate(r(.16,.22))],()=>[sweep(1300,2200),chorus(.35),ping(4,r(.12,.18))]],
       klo:[()=>[ping(4,r(.22,.3),r(3000,4500)),hall(r(.18,.26),r(2.5,3.5))],()=>[chorus(.3),ping(6,r(.18,.24))]],
       luft:[()=>[chorus(.55),hall(r(.3,.4))]],sub:[()=>[weight()]]},
+    /* (v540) eastern bass: delayed fragments on the top line (echoes in time, a long hall), tape and echo on the stabs, a long hollow
+       hall on the air (a high low-cut, little damping: the "long hollow reverb tails" of the stems); the sub only weight */
+    east:{ack:[()=>[tapeW(r(.3,.45)),ping(4,r(.18,.24),r(2000,2800)),hall(r(.16,.22),r(4,6))],()=>[chorus(.35),techo(pk([4,6]),r(.2,.26)),hall(r(.18,.24),r(4.5,6.5))]],
+      klo:[()=>[ping(4,r(.24,.32),r(2200,3200)),hall(r(.2,.28),r(5,8))],()=>[techo(pk([4,6]),r(.24,.3)),hall(r(.2,.26),r(5,7))]],
+      luft:[()=>[chorus(.45),hollow(r(.4,.5),r(7,10))],()=>[tapeW(r(.3,.45)),hollow(r(.38,.48),r(6,9))]],sub:[()=>[weight()]]},
     any:{ack:[()=>[chorus(),plate(r(.12,.18))],()=>[sweep(1100,1800),chorus(.3),room(.14)]],klo:[()=>[ping(pk([3,4]),r(.16,.24)),plate(r(.12,.18))]],
       luft:[()=>[chorus(.5),hall(r(.26,.34))]],sub:[()=>[weight()]]}};
   /* the drums' top: in the songs the hats and percussion are spread out (side 4–6 dB under the middle above 2.5 kHz), in the
@@ -54,6 +60,7 @@
      The kick, snare and clap keep their butter (199) and stay in the middle. */
   const air=(m)=>E('room',{decay:r(.32,.5),predelay:Math.round(r(1,5)),size:1,damp:r(.06,.14),early:.8,mod:.25,lowcut:300,mix:m});   /* a bright short room: it spreads the top too */
   const DR={club:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.26,.34))],perc:()=>[ping(pk([3,4]),r(.14,.2),r(2500,3500))]},
+    east:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.3,.38))],perc:()=>[ping(pk([3,4]),r(.2,.28),r(2200,3200))]},
     vibe:{hat:()=>[air(r(.26,.34))],ohat:()=>[air(r(.28,.36))],perc:()=>[room(r(.18,.26))]},
     any:{hat:()=>[air(r(.2,.28))],ohat:()=>[air(r(.2,.28))],perc:()=>[room(r(.14,.2))]}};
   /* and the small percussion (shaker, ride, tambourine, the extra drum tracks) is placed left and right of the hat, which sits
@@ -74,7 +81,7 @@
   function apply(){try{const P=stx();if(!P||!P.ls)return;const fam=(window.__ideaFam&&__ideaFam())||'any',C=CH[fam]||CH.any;
       for(const l in LTRK){const id=LTRK[l];if(S.lock&&S.lock[id])continue;put(id,P.on&&P.lay&&P.lay[l]&&P.ls[l]?pk(C[l])():[])}
       const D=DR[fam]||DR.any;for(const id in D){if(S.lock&&S.lock[id])continue;put(id,plays(id)?D[id]():[])}
-      if(fam==='club'||fam==='vibe')spread()}catch(e){globalThis.__el&&globalThis.__el(e)}}
+      if(fam==='club'||fam==='vibe'||fam==='east')spread()}catch(e){globalThis.__el&&globalThis.__el(e)}}
   ['idea','snd'].forEach(k=>{const f=act[k];if(typeof f!=='function')return;act[k]=function(){const m=f.apply(this,arguments);apply();return m}});
   /* with the idea in the idea screen's undo and memories (197) */
   const IDS=()=>[...Object.values(LTRK),'hat','ohat','perc'];

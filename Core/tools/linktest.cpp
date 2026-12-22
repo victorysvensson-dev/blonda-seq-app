@@ -60,6 +60,13 @@ int main(int argc, char** argv) {
         expect(dm < 1e-6 && hf(m1) > ha * 3, "a macro at 0 changes nothing, at 1 it opens the low pass");
         expect(d0 < 1e-6, "the XY pad in the middle changes nothing");
         expect(hf(x1) > hf(xh) * 1.05 && hf(xh) > ha * 1.3, "towards the corner the morph grows (half way, then the corner)"); }
+    {   // (v540) a drop (256zzl): a seq row on the volume, one step a bar (rt .25), amt -1 – bar 1 plays, bar 2 is silent, bar 3 plays again
+        const double bpm = base.at("bpm").numOr(120), bar = 240.0 / bpm; const size_t B = (size_t)(bar * 48000);
+        const auto y = render(make(R"([{"id":"d","src":"","how":"seq","st":[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"rt":0.25,"gl":0,"op":"add","tg":"c:bass","fx":"","k":"vol","amt":-1,"a":0.003,"r":0.05,"an":"drop"}])", false), bar * 3 + .1);
+        const double r1 = rms(y, B / 8, B), r2 = rms(y, B + 4800, 2 * B), r3 = rms(y, 2 * B + B / 8, 3 * B);
+        std::printf("     a drop on the bass: bar 1 %.4f · bar 2 %.6f · bar 3 %.4f\n", r1, r2, r3);
+        expect(r1 > 1e-3 && r3 > 1e-3, "the bars around the drop play");
+        expect(r2 < r1 * .01, "the dropped bar is silent (the bass's own sound)"); }
     {   // (v537) patterns: a seq row adds (all 0 = nothing, all 1 = opens), a mul row gates (all 1 = nothing, all 0 = closed)
         const auto a = render(make(nullptr, true), T); const double ha = hf(a);
         auto pat = [&](const char* st, const char* op) { std::string j = R"([{"id":"p","src":"","how":"seq","st":ST,"rt":4,"gl":0,"op":"OP","tg":"c:bass","fx":"f1","k":"freq","amt":AMT,"lo":200,"hi":20000,"lg":1,"int":0}])";

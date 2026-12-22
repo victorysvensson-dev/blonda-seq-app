@@ -26,7 +26,7 @@
    "auto" and picks it like the other values (auto = S.chord on, every other value = S.chord off); a new project starts
    with auto off (135 freshData), saved projects keep theirs. */
 (()=>{const SC={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
-  const key=()=>{try{const P=stx();return {root:(((P.root|0)%12)+12)%12,sc:SC[P.mode]||SC.moll,k:(P.root|0)+':'+P.mode}}catch(e){return {root:0,sc:SC.moll,k:'0'}}};
+  const key=()=>{try{const P=stx();return {root:(((P.root|0)%12)+12)%12,sc:typeof stxScale==='function'?stxScale(P):(SC[P.mode]||SC.moll),k:(P.root|0)+':'+P.mode+':'+(P.sc||'')}}   /* (v540) the Starter's scale, eastern ones too */catch(e){return {root:0,sc:SC.moll,k:'0'}}};
   const inSc=(K,n)=>K.sc.includes((((n-K.root)%12)+12)%12);
   const snap=(K,n)=>{if(inSc(K,n))return n;for(let d=1;d<7;d++){if(inSc(K,n-d))return n-d;if(inSc(K,n+d))return n+d}return n};
   const up=(K,n,deg)=>{let m=n;for(let k=0;k<deg;k++){do{m++}while(!inSc(K,m))}return m};
