@@ -1,0 +1,121 @@
+/* ================= (v535) LINKS – one channel moves a knob anywhere (modular step 2) =================
+   Victory: "mer att saker kan påverka varandra, mer ihop kopplat" (Strukt, KAZU, Modular Fiasco: everything can modulate
+   everything). A link takes a source on one channel and moves something on another:
+   - source: a track's hits (an envelope started by every hit / note: attack, then a release; the hit's level scales it) or its
+     level (a follower on what the channel sounds like, −48…0 dB → 0…1, with its own attack and release);
+   - destination: any knob of any fx rack (master, every channel, loops, Orbit, chop – the effects' own knobs, the Split's too),
+     or a channel's volume (×, so −100 % at full = silent: ducking / pumping) or its pan;
+   - amount −100…+100 % of the knob's whole range, on top of the knob's own value (as the modulation does, 256d): the saved value
+     never changes, the link is added while it plays and taken away when it goes.
+   Saved in S.links (PKEYS: projects, undo). Each row: {id, src, how 'hit'|'level', tg, fx (an effect's id, or '' for the channel),
+   k (the knob, or 'vol' / 'pan'), amt, a, r (seconds)}; a knob row also keeps the knob's range (lo, hi, lg, int) for the engine.
+   The C++ engine (Seq3::linksBlock) does the same per block (2.7 ms): hits from trigger(), the level from the channel's meter,
+   the same envelope; this page does it every 10 ms for its own audio (and leaves it to the engine when native audio is on).
+   Where: the "links" tab in the mastering window (templates, the list, a meter per row), and a "link" button on every rack card.
+   Thought through: rack knobs go through the rack's own send (213 __mrack.send, the node of that effect id) – a knob that the
+   master modulation (256d) also moves is moved by the link while the link is on; the volume is a gain of its own after the
+   pump (lk, inserted once between pg and the fader), so the fader, mute and solo stay as they are; the pan is the channel's own
+   panner (base + link) and goes back to the channel's pan (applyTrack) when the link goes. A link whose source or target is
+   gone (a track not in use, an effect removed) does nothing. Undo / project load replace S.links, the next tick follows. ================= */
+(()=>{const log=e=>{globalThis.__el&&globalThis.__el(e)},cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const LS=()=>{if(!Array.isArray(S.links))S.links=[];return S.links};
+  const uid=()=>Math.random().toString(36).slice(2,9);
+  /* ---- the hits: every trigger (drums and synth notes), its time and level ---- */
+  const HIT={};
+  if(typeof trigger0==='function'){const _t=trigger0;trigger0=function(i,t,vel){try{const tr=TRACKS[i];if(tr&&ctx){const h=HIT[tr.id]||(HIT[tr.id]=[]);h.push({t,v:cl(+vel||1,0,1)});if(h.length>8)h.shift()}}catch(e){log(e)}return _t.apply(this,arguments)}}
+  /* the envelope of the latest hit at time T (the C++ engine: the same function) */
+  const hitEnv=(id,T,a,r)=>{const h=HIT[id];if(!h)return 0;for(let k=h.length-1;k>=0;k--){const x=h[k];if(x.t>T)continue;const dt=T-x.t;if(dt>20)return 0;return x.v*(dt<a?dt/Math.max(1e-4,a):Math.exp(-(dt-a)/Math.max(1e-3,r)))}return 0};
+  /* ---- the levels: an analyser on the channel (after its fader), read when a link needs it ---- */
+  const AN={},buf=new Float32Array(1024);
+  const levelOf=i=>{const c=A&&A.ch&&A.ch[i];if(!c)return 0;let an=AN[i];if(!an||an.c!==ctx){an=ctx.createAnalyser();an.fftSize=1024;an.c=ctx;try{c.g.connect(an)}catch(e){log(e)}AN[i]=an}
+    an.getFloatTimeDomainData(buf);let q=0;for(let x=0;x<buf.length;x++)q+=buf[x]*buf[x];const db=10*Math.log10(q/buf.length+1e-12);return cl((db+48)/48,0,1)};
+  /* ---- targets ---- */
+  const rk=()=>window.__rk;
+  const TGS=()=>['m',...TRACKS.map((t,i)=>({t,i})).filter(({i})=>!window.trkOn||trkOn(i)).map(({t})=>'c:'+t.id),'b:lp','l:0','l:1','l:2','l:3','b:or','o:0','o:1','o:2','o:3','o:4','o:5','o:6','o:7','b:ch'];
+  const tgName=tg=>tg==='m'?'master':tg==='b:lp'?'loops':/^l:/.test(tg)?'loop '+(+tg[2]+1):tg==='b:or'?'orbit':/^o:/.test(tg)?'orbit '+(+tg[2]+1):tg==='b:ch'?'chop':((TRACKS.find(t=>'c:'+t.id===tg)||{}).name||tg).toLowerCase();
+  const fxOf=(tg,id)=>{try{return rk().arrOf(tg).find(e=>e.id===id)||null}catch(e){return null}};
+  const knobs=e=>{const d=e&&rk().DEFS[e.t];return d?d.ps.filter(q=>!q.opts):[]};
+  const toN=(q,v)=>q.log?Math.log(Math.max(1e-9,v)/q.min)/Math.log(q.max/q.min):(v-q.min)/(q.max-q.min);
+  const fromN=(q,u)=>{u=cl(u,0,1);let v=q.log?q.min*Math.pow(q.max/q.min,u):q.min+u*(q.max-q.min);if(q.int)v=Math.round(v);return v};
+  /* a row keeps its knob's range, for the engine */
+  const stamp=r=>{if(!r.fx){delete r.lo;delete r.hi;delete r.lg;delete r.int;return}const e=fxOf(r.tg,r.fx),q=e&&knobs(e).find(x=>x.k===r.k);if(q){r.lo=q.min;r.hi=q.max;r.lg=q.log?1:0;r.int=q.int?1:0}};
+  /* ---- the sound (this page's audio) ---- */
+  const lk=i=>{const c=A.ch[i];if(!c)return null;if(c.lk&&c.lk.context===ctx)return c.lk;const g=ctx.createGain();try{c.pg.disconnect(c.g)}catch(e){log(e)}c.pg.connect(g);g.connect(c.g);c.lk=g;return g};
+  const ENV={},SV={};let was={fx:new Map(),vol:new Set(),pan:new Set()},last=0;
+  function tick(){if(typeof ctx==='undefined'||!ctx||!A||!A.ch)return;const L=LS(),nat=!!(window.__natOn&&__natOn());
+    const now=performance.now(),dt=last?Math.min(.1,(now-last)/1000):.01;last=now;const T=ctx.currentTime;
+    const fx=new Map(),vol={},pan={};
+    if(!nat)L.forEach(r=>{if(!r||!r.amt)return;const si=TRACKS.findIndex(t=>t.id===r.src);if(si<0)return;let s=0;const a=Math.max(.0005,+r.a||.005),rl=Math.max(.005,+r.r||.2);
+      if(r.how==='level'){const x=levelOf(si),e=ENV[r.id]||0;ENV[r.id]=e+(x-e)*(1-Math.exp(-dt/(x>e?a:rl)));s=ENV[r.id]}else s=hitEnv(r.src,T,a,rl);
+      const d=r.amt*s;SV[r.id]=s;
+      if(!r.fx){const ti=TRACKS.findIndex(t=>'c:'+t.id===r.tg);if(ti<0)return;if(r.k==='pan')pan[ti]=(pan[ti]||0)+d;else vol[ti]=(vol[ti]||0)+d;return}
+      const e=fxOf(r.tg,r.fx);if(!e)return;const key=r.tg+'|'+e.id;let o=fx.get(key);if(!o){o={e,acc:{}};fx.set(key,o)}o.acc[r.k]=(o.acc[r.k]||0)+d});
+    const R=window.__mrack;
+    fx.forEach((o,key)=>{const d=rk().DEFS[o.e.t];if(!d||!R)return;const p2=Object.assign({},o.e.p);for(const k in o.acc){const q=d.ps.find(x=>x.k===k);if(q)p2[k]=fromN(q,toN(q,o.e.p[k])+o.acc[k])}R.send(o.e,p2)});
+    was.fx.forEach((e,key)=>{if(!fx.has(key)&&R)R.sendP(e)});
+    for(const i in vol){const g=lk(+i);if(g)g.gain.setTargetAtTime(cl(1+vol[i],0,2),ctx.currentTime,.004)}
+    was.vol.forEach(i=>{if(vol[i]==null){const g=A.ch[i]&&A.ch[i].lk;if(g)g.gain.setTargetAtTime(1,ctx.currentTime,.01)}});
+    for(const i in pan){const c=A.ch[+i];if(c&&c.pan)c.pan.pan.setTargetAtTime(cl((S.params[TRACKS[+i].id].pan||0)+pan[i],-1,1),ctx.currentTime,.004)}
+    was.pan.forEach(i=>{if(pan[i]==null)try{applyTrack(+i)}catch(e){log(e)}});
+    was={fx:new Map([...fx].map(([k,o])=>[k,o.e])),vol:new Set(Object.keys(vol)),pan:new Set(Object.keys(pan))}}
+  setInterval(()=>{try{tick()}catch(e){log(e)}},10);
+  /* ---- making links ---- */
+  function add(r){const L=LS();if(L.length>=32){try{toast('Max 32 links')}catch(_){}return null}const row=Object.assign({id:uid(),src:'kick',how:'hit',tg:'c:bass',fx:'',k:'vol',amt:-.6,a:.004,r:.18},r||{});stamp(row);try{pushHist()}catch(e){log(e)}L.push(row);save();paint(true);return row}
+  /* templates: one tap, set up (an effect the link needs is added to the target when it has none) */
+  const ensureFx=(tg,t,p)=>{const A2=rk().arrOf(tg);let e=A2.find(x=>x.t===t);if(!e)e=rk().addFx(tg,t);if(e&&p){Object.assign(e.p,p);rk().changed(e,false,tg)}return e};
+  const firstMel=()=>{const t=TRACKS.find((t,i)=>t.mel&&(!window.trkOn||trkOn(i)));return t?t.id:'bass'};
+  const TPL=[
+    {n:'kick ducks bass',do:()=>add({src:'kick',how:'hit',tg:'c:bass',fx:'',k:'vol',amt:-.75,a:.002,r:.16})},
+    {n:'kick pumps the synths',do:()=>TRACKS.forEach((t,i)=>{if(t.mel&&(!window.trkOn||trkOn(i))&&t.id!=='bass')add({src:'kick',how:'hit',tg:'c:'+t.id,fx:'',k:'vol',amt:-.5,a:.004,r:.22})})},
+    {n:'kick opens bass filter',do:()=>{const e=ensureFx('c:bass','lpf',{freq:900,reso:.35});if(e)add({src:'kick',how:'hit',tg:'c:bass',fx:e.id,k:'freq',amt:.45,a:.003,r:.25})}},
+    {n:'snare throws reverb',do:()=>{const tg='c:'+firstMel(),e=ensureFx(tg,'plate',{mix:.05});if(e)add({src:'snare',how:'hit',tg,fx:e.id,k:'mix',amt:.5,a:.01,r:.6})}},
+    {n:'hat moves the lead',do:()=>add({src:'hat',how:'hit',tg:'c:lead',fx:'',k:'pan',amt:.35,a:.005,r:.12})},
+    {n:'bass drives the pad',do:()=>{const e=ensureFx('c:pad','fold',{drive:.1});if(e)add({src:'bass',how:'level',tg:'c:pad',fx:e.id,k:'drive',amt:.4,a:.02,r:.3})}}];
+  /* from a rack card: a link onto that effect (its first knob) from the first drum that plays */
+  function newFor(tg,id){const e=fxOf(tg,id);if(!e)return;const q=knobs(e)[0];if(!q)return;const src=(TRACKS.find((t,i)=>!t.mel&&(!window.trkOn||trkOn(i)))||{id:'kick'}).id;
+    add({src,how:'hit',tg,fx:id,k:q.k,amt:.4,a:.005,r:.25});open()}
+  /* ---- the "links" tab ---- */
+  let pane=null;
+  function open(){if(!window.__pqOv)return;__pqOv.open('links');paint(true)}
+  const opt=(v,t,sel)=>`<option value="${v}"${sel?' selected':''}>${t}</option>`;
+  function rowEl(r){const el=document.createElement('div');el.className='lk-row';el.dataset.id=r.id;
+    const srcs=TRACKS.map((t,i)=>({t,i})).filter(({i})=>!window.trkOn||trkOn(i)||TRACKS[i].id===r.src).map(({t})=>opt(t.id,t.name.toLowerCase(),t.id===r.src)).join('');
+    const tgs=TGS().concat(TGS().includes(r.tg)?[]:[r.tg]).map(tg=>opt(tg,tgName(tg),tg===r.tg)).join('');
+    const fxs=[opt('','channel',!r.fx),...(()=>{try{return rk().arrOf(r.tg).map(e=>opt(e.id,rk().DEFS[e.t].n.toLowerCase(),e.id===r.fx))}catch(e){return []}})()].join('');
+    const e=r.fx?fxOf(r.tg,r.fx):null,ks=r.fx?knobs(e).map(q=>opt(q.k,q.l,q.k===r.k)).join(''):[opt('vol','volume',r.k!=='pan'),opt('pan','pan',r.k==='pan')].join('');
+    el.innerHTML=`<i class="lk-m"></i><div class="lk-src"><select data-f="src">${srcs}</select><select data-f="how">${opt('hit','hits',r.how!=='level')}${opt('level','level',r.how==='level')}</select></div><span class="lk-ar">→</span>
+      <div class="lk-dst"><select data-f="tg">${tgs}</select><select data-f="fx">${fxs}</select><select data-f="k">${ks}</select></div><div class="lk-kn"></div><button class="lk-x" title="Remove">✕</button>`;
+    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const f=s.dataset.f;try{pushHist()}catch(e){log(e)}r[f]=s.value;
+      if(f==='tg'){r.fx='';r.k='vol'}if(f==='fx'){const e2=fxOf(r.tg,r.fx),q=knobs(e2)[0];r.k=r.fx?(q?q.k:''):'vol'}stamp(r);save();paint(true)});
+    el.querySelector('.lk-x').onclick=()=>{try{pushHist()}catch(e){log(e)}const L=LS(),j=L.indexOf(r);if(j>=0)L.splice(j,1);save();paint(true)};
+    const kb=el.querySelector('.lk-kn'),K=(lab,get,set,o)=>window.__dknob&&__dknob(kb,Object.assign({label:lab,get,set:v=>{set(v);clearTimeout(el._t);el._t=setTimeout(()=>save(),300)}},o));
+    K('amount',()=>r.amt,v=>r.amt=+v.toFixed(3),{min:-1,max:1,def:0,bi:1,fmt:v=>Math.round(v*100)+'%'});
+    K('attack',()=>r.a,v=>r.a=+v.toFixed(4),{min:.0005,max:.5,def:.005,toN:v=>Math.log(v/.0005)/Math.log(1000),fromN:u=>.0005*Math.pow(1000,u),fmt:v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s'});
+    K('release',()=>r.r,v=>r.r=+v.toFixed(4),{min:.01,max:3,def:.2,toN:v=>Math.log(v/.01)/Math.log(300),fromN:u=>.01*Math.pow(300,u),fmt:v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s'});
+    return el}
+  function paint(full){if(!pane||pane.hidden)return;const L=LS();
+    if(full){const list=pane.querySelector('.lk-list');list.innerHTML='';L.forEach(r=>list.appendChild(rowEl(r)));pane.querySelector('.lk-empty').hidden=L.length>0}
+    pane.querySelectorAll('.lk-row').forEach(el=>{const r=L.find(x=>x.id===el.dataset.id);if(!r)return;const m=el.querySelector('.lk-m');m.style.setProperty('--v',String(cl(SV[r.id]||0,0,1)))})}
+  if(window.__pqOv){pane=__pqOv.addTab('links','links',()=>paint(true));
+    pane.innerHTML=`<div class="lk-top"><b>links</b><span>one channel moves a knob anywhere – hits or level, onto any effect, a channel's volume or pan</span></div>
+      <div class="lk-tpl">${TPL.map((t,i)=>`<button data-i="${i}">${t.n}</button>`).join('')}<button class="lk-new">+ link</button></div><div class="lk-list"></div><div class="lk-empty">no links yet · pick one above</div>`;
+    pane.querySelector('.lk-tpl').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.classList.contains('lk-new')){add({});return}const t=TPL[+b.dataset.i];if(t){try{initAudio()}catch(e){log(e)}t.do();paint(true);try{toast('link · '+t.n)}catch(_){}}}}
+  /* keep in step: undo and project loads replace S.links; the meters move while it plays */
+  {let k0='';setInterval(()=>{const k=JSON.stringify(LS().map(r=>[r.id,r.src,r.how,r.tg,r.fx,r.k]));if(k!==k0){k0=k;paint(true)}else paint(false)},120)}
+  window.__links={add,newFor,open,list:LS,env:hitEnv,TPL};
+  const st=document.createElement('style');st.textContent=`
+.lk-top{display:flex;align-items:baseline;gap:10px;font:11px var(--f-mono)}.lk-top b{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase}.lk-top span{opacity:.5}
+.lk-tpl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.lk-tpl button{font:500 10px var(--f-mono);padding:6px 10px;border:0;border-radius:var(--dk-r2,5px);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(233,197,74,.35);color:inherit;cursor:pointer}
+.lk-tpl button:hover{box-shadow:inset 0 0 0 1px #E9C54A}.lk-tpl .lk-new{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.lk-list{display:flex;flex-direction:column;gap:8px}
+.lk-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--dk-r2,8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.lk-m{flex:0 0 8px;height:44px;border-radius:4px;background:linear-gradient(to top,#E9C54A calc(var(--v,0)*100%),rgba(255,255,255,.08) 0)}
+.lk-src,.lk-dst{display:flex;flex-direction:column;gap:4px}
+.lk-row select{font:500 10px var(--f-mono);padding:4px 6px;border:0;border-radius:var(--dk-r2,4px);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:inherit;max-width:150px}
+.lk-ar{font:14px var(--f-mono);opacity:.5}
+.lk-kn{display:flex;gap:6px;margin-left:auto}
+.lk-x{width:24px;height:24px;border:0;border-radius:var(--dk-r2,4px);background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:inherit;opacity:.55;cursor:pointer}.lk-x:hover{opacity:1}
+.lk-empty{font:11px var(--f-mono);opacity:.45;padding:16px 4px}.lk-empty[hidden]{display:none}
+@media (max-width:760px){.lk-row{flex-wrap:wrap}.lk-kn{margin-left:0}}`;document.head.appendChild(st);
+})();

@@ -114,6 +114,9 @@ struct Project {
     std::array<MotorState, kMel> motor;
     int world = 0;   // web: S.world (colour world, the sound does not change)
     float glitchAmt = 0; int glitchMask = 0x7F;
+    // (v535) links (web 256zzh S.links): a track's hits or level moves a rack knob, a channel's volume or its pan
+    struct LinkRow { int src = -1, how = 0, rack = -1, fx = -1, key = -1, kind = 0, trk = -1; float amt = 0, a = .005f, r = .2f, lo = 0, hi = 1; bool lg = false, isInt = false; std::string fxId; };   // kind 0 knob, 1 volume, 2 pan
+    std::vector<LinkRow> links;
     std::array<std::vector<FxEntry>, kRacks> racks;   // FX racks: [0] the master's (S.master.rack), [1 + i] channel i's (S.tfx[id].rack), [kLoopRack] the loops' (S.tfx['@lp'].rack)
     std::array<bool, kTracks> gxEx{}; bool gxExStx = false, gxExLp = false;   // S.gxEx: sounds kept out of the glitch (a track, '@stx' the Starter, '@lp' the loops)
     std::array<int, 8> glitchPar{-1, -1, -1, -1, -1, -1, -1, -1};   // S.glitch.par[fx]: the chosen value index per effect (-1 none)
@@ -471,6 +474,8 @@ private:
     // master rack's knob `key`), the rack entries it moves (copies without their id, so changing them allocates nothing)
     struct MfxT { int kind = -1, key = -1; }; std::array<MfxT, 24> mfxT_{}; bool mfxWas_ = false; std::array<FxEntry, 8> mfxE_{};
     float mfxDrive_ = 0; int mfxBits_ = 6;
+    void linksBlock(long long b0, int n);   // (v535) links: before the strips, so the racks and the channels have this block's values
+    double hitT_[kTracks][2] = {}; float hitV_[kTracks][2] = {}; float lkEnv_[32] = {}, lkS_[32] = {}; float lkVol_[kTracks] = {}, lkVolT_[kTracks] = {}, lkPan_[kTracks] = {}, lkPanT_[kTracks] = {}; bool lkOn_[kRacks][8] = {}, lkVolOn_[kTracks] = {}, lkPanOn_[kTracks] = {}; std::array<std::array<FxEntry, 8>, kRacks> lkW_;
     void mfxResolve(); void mfxBlock(double t); void masterTargets(const MasterParams& m, const FxParams& X);
     std::vector<float> rpBuf_[2][2]; int rpPh_ = 0, rpCur_ = 0, rpCap_ = 1, rpW_ = 0, rpPos_ = 0, rpLen_ = 1, rpNew_ = 1, rpShort_ = 0; long long rpT_ = 0; bool rpLoop_ = false;
     std::vector<float> dlL_, dlR_; int dlW_ = 0; Smoother dlTime_, fb_, dRet_, rRet_, pre_, post_, tapeF_, crushWet_, crushDry_, lpF_, hpF_, out_;

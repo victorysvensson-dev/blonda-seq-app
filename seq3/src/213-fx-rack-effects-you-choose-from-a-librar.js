@@ -197,14 +197,14 @@
      after(full): repaint the place they are in (a card added, moved or taken away rebuilds it; on / bypass only updates). */
   function cardsInto(box,tg,rack,after){
   rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
-        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
+        card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b rk-lnk" data-a="k" title="Link: let another channel move this effect">⟜</button><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');
         d.ps.forEach(q=>{if(q.hideIf&&q.hideIf(e.p))return;
           /* (v401) an off / on choice (delta, listen) is a button, not a knob */
           if(q.opts&&q.opts.length===2&&q.opts[0]==='off'){const b=document.createElement('button');b.className='rk-tgl'+(e.p[q.k]?' on':'');b.textContent=q.l;b.title=q.k==='delta'?'Hear only what it takes away':'Hear only the band';b.onclick=()=>{e.p[q.k]=e.p[q.k]?0:1;b.classList.toggle('on',!!e.p[q.k]);changed(e,false,tg)};kb.appendChild(b);return}
           const k=__dknob(kb,{light:q.k==='mix',label:d.split&&/^l[0-2]$/.test(q.k)?LANE_N[Math.max(0,Math.min(3,Math.round(e.p.mode||0)))][+q.k[1]]+' level':q.l,min:0,max:1,def:toN(q,q.def),fmt:u=>{const f=fmt(q,fromN(q,u));return f.n+(f.u&&f.u!=='%'?' '+f.u:f.u)},get:()=>toN(q,e.p[q.k]),set:u=>{const v=fromN(q,u);if(v===e.p[q.k])return;e.p[q.k]=v;sendP(e);paintTiles();clearTimeout(card._t);const later=()=>{if(box.querySelector('.dk.active')){card._t=setTimeout(later,200);return}save();if(q.k==='sync'||(d.split&&q.k==='mode'))after(true)};card._t=setTimeout(later,300)}});k.classList.add('rk-kn')});
         card.querySelector('.rk-on').onclick=()=>{e.on=e.on?0:1;changed(e,false,tg);after(false)};
-        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='x'){r.splice(j,1);changed(null,true,tg);after(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);after(true)});
+        card.querySelectorAll('.rk-b').forEach(b=>b.onclick=()=>{const a=b.dataset.a,r=arrOf(tg),j=r.indexOf(e);if(a==='k'){if(window.__links)__links.newFor(tg,e.id);return}if(a==='x'){r.splice(j,1);changed(null,true,tg);after(true);return}const k2=a==='l'?j-1:j+1;if(k2<0||k2>=r.length)return;[r[j],r[k2]]=[r[k2],r[j]];changed(null,true,tg);after(true)});
         if(d.split)try{laneUI(card,e,tg,after,box)}catch(err){globalThis.__el&&globalThis.__el(err)}
         if(window.__rkView)try{window.__rkView(card,e,tg,()=>changed(e,false,tg))}catch(err){globalThis.__el&&globalThis.__el(err)}
         box.appendChild(card)});

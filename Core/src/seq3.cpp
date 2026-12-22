@@ -258,6 +258,20 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     rackOf(S["tfx"]["@lp"]["rack"], racks[kLoopRack]);   // (v426) the loops' rack (web 213 'b:lp')
     for (int k = 0; k < 4; ++k) rackOf(S["tfx"]["@lp" + std::to_string(k + 1)]["rack"], racks[kLoopSlotRack + k]);   // (v435) each loop slot's own rack (web 213 'l:k')
     rackOf(S["tfx"]["@ch"]["rack"], racks[kChopRack]);   // (v482) the chop module's rack (web 213 'b:ch')
+    // (v535) links (web 256zzh): the rows resolved to a source track, a rack (and an effect in it) or a channel
+    links.clear();
+    if (S["links"].type == json::Value::Array) for (const auto& L : S["links"].arr) { if (links.size() >= 32) break; if (L.type != json::Value::Object) continue; LinkRow r;
+        const std::string src = L["src"].strOr(""), tg = L["tg"].strOr(""), k = L["k"].strOr(""); for (int i = 0; i < kTracks; ++i) if (src == kTrackIds[i]) r.src = i; if (r.src < 0) continue;
+        r.how = L["how"].strOr("hit") == "level" ? 1 : 0; r.amt = (float)L["amt"].numOr(0); r.a = (float)std::max(.0005, L["a"].numOr(.005)); r.r = (float)std::max(.005, L["r"].numOr(.2));
+        if (tg == "m") r.rack = 0; else if (tg == "b:lp") r.rack = kLoopRack; else if (tg == "b:or") r.rack = kOrbRack; else if (tg == "b:ch") r.rack = kChopRack;
+        else if (tg.size() == 3 && tg[0] == 'l' && tg[1] == ':' && tg[2] >= '0' && tg[2] <= '3') r.rack = kLoopSlotRack + (tg[2] - '0');
+        else if (tg.size() == 3 && tg[0] == 'o' && tg[1] == ':' && tg[2] >= '0' && tg[2] <= '7') r.rack = kOrbSlotRack + (tg[2] - '0');
+        else if (tg.size() > 2 && tg[0] == 'c' && tg[1] == ':') { for (int i = 0; i < kTracks; ++i) if (tg.compare(2, std::string::npos, kTrackIds[i]) == 0) { r.trk = i; r.rack = 1 + i; } }
+        if (r.rack < 0) continue; r.fxId = L["fx"].strOr("");
+        if (r.fxId.empty()) { if (r.trk < 0) continue; r.kind = k == "pan" ? 2 : 1; }
+        else { r.kind = 0; const auto& R = racks[r.rack]; for (int s = 0; s < (int)R.size() && s < 8; ++s) if (R[s].id == r.fxId) r.fx = s; if (r.fx < 0) continue; r.key = fxKeyOf(k); if (r.key < 0 || !fxHasKey(R[r.fx].type, r.key)) continue;
+            r.lo = (float)L["lo"].numOr(0); r.hi = (float)L["hi"].numOr(1); r.lg = L["lg"].numOr(0) != 0; r.isInt = L["int"].numOr(0) != 0; if (r.hi == r.lo || (r.lg && r.lo <= 0)) continue; }
+        links.push_back(r); }
     rackOf(S["tfx"]["@or"]["rack"], racks[kOrbRack]);   // (v468) Orbit's bus rack (web 213 'b:or')
     for (int c = 0; c < 8; ++c) rackOf(S["tfx"]["@or" + std::to_string(c + 1)]["rack"], racks[kOrbSlotRack + c]);   // (v468) each Orbit sound's own rack (web 213 'o:c')
     gxEx.fill(false); gxExStx = gxExLp = false;
@@ -668,6 +682,32 @@ void Seq3::mfxResolve() {
 }
 // every block: the rows' sum per knob (normalized: the amount × the source, on top of the knob's own value), then the master's targets
 // and the rack's knobs with it; when the last row goes, everything back to the knobs
+// (v535) links (web 256zzh tick): every row's source now – the latest hit's envelope (attack, then release, × its level) or a
+// follower on the channel's level (its meter, −48…0 dB → 0…1) – times its amount, added to the knob's own value (normalized, as the
+// page's fromN(toN(v) + d)); a channel's volume × (1 + Σ) (0…2) and its pan + Σ. What a link no longer moves goes back.
+void Seq3::linksBlock(long long b0, int n) {
+    const auto& Lk = P_.links; const double t = (double)b0 / sr_, dt = (double)n / sr_;
+    bool vOn[kTracks] = {}, pOn[kTracks] = {}; float vS[kTracks] = {}, pS[kTracks] = {}; bool fxOn[kRacks][8] = {};
+    for (int li = 0; li < (int)Lk.size() && li < 32; ++li) { const auto& L = Lk[li]; float s = 0;
+        if (L.how == 1) { const float ms = trkMs_[L.src], x = std::max(0.f, std::min(1.f, (float)((10 * std::log10(ms + 1e-12) + 48) / 48))); float& e = lkEnv_[li]; e += (x - e) * (float)(1 - std::exp(-dt / (x > e ? L.a : L.r))); s = e; }
+        else for (int h = 0; h < 2; ++h) { const double th = hitT_[L.src][h]; if (th > t) continue; const double d = t - th; if (d <= 20) s = (float)(hitV_[L.src][h] * (d < L.a ? d / std::max(1e-4f, L.a) : std::exp(-(d - L.a) / std::max(1e-3f, L.r)))); break; }
+        lkS_[li] = s; if (!L.amt) continue; const float d = L.amt * s;
+        if (L.kind == 1) { vOn[L.trk] = true; vS[L.trk] += d; } else if (L.kind == 2) { pOn[L.trk] = true; pS[L.trk] += d; } else fxOn[L.rack][L.fx] = true; }
+    for (int i = 0; i < kTracks; ++i) {
+        if (vOn[i]) { lkVolT_[i] = std::max(-1.f, std::min(1.f, vS[i])); lkVolOn_[i] = true; } else if (lkVolOn_[i]) { lkVolT_[i] = 0; if (std::fabs(lkVol_[i]) < 1e-4f) { lkVol_[i] = 0; lkVolOn_[i] = false; } }   // the offset from ×1 (0…2)
+        if (pOn[i]) { lkPanT_[i] = pS[i]; lkPanOn_[i] = true; } else if (lkPanOn_[i]) { lkPanT_[i] = 0; if (std::fabs(lkPan_[i]) < 1e-4f) { lkPan_[i] = 0; lkPanOn_[i] = false; } } }
+    auto mv = [](float v, float lo, float hi, bool lg, bool in, float d) { float u = lg ? std::log(std::max(1e-9f, v) / lo) / std::log(hi / lo) : (v - lo) / (hi - lo);
+        u = std::max(0.f, std::min(1.f, u + d)); float o = lg ? lo * std::pow(hi / lo, u) : lo + u * (hi - lo); return in ? std::round(o) : o; };
+    for (int r = 0; r < kRacks; ++r) { FxRack* rk = rack_[r]; const auto& E = P_.racks[r]; const bool ok = rk && rk->n == (int)E.size();
+        for (int s = 0; s < 8; ++s) {
+            if (!fxOn[r][s]) { if (lkOn_[r][s]) { lkOn_[r][s] = false; if (ok && s < rk->n && rk->fx[s]->type() == E[s].type) rk->fx[s]->set(E[s], P_.bpm); } continue; }
+            if (!ok || s >= rk->n || rk->fx[s]->type() != E[s].type) continue;
+            const FxEntry& B = E[s]; FxEntry& W = lkW_[r][s]; W.type = B.type; W.on = B.on; W.p = B.p; W.has = B.has; bool done[FkKeys] = {};
+            for (int li = 0; li < (int)Lk.size() && li < 32; ++li) { const auto& L = Lk[li]; if (L.kind || L.rack != r || L.fx != s || done[L.key]) continue; done[L.key] = true; float sum = 0;
+                for (int lj = li; lj < (int)Lk.size() && lj < 32; ++lj) { const auto& M = Lk[lj]; if (!M.kind && M.rack == r && M.fx == s && M.key == L.key) sum += M.amt * lkS_[lj]; }
+                const float base = B.has[L.key] ? B.p[L.key] : fxDefault(B.type, L.key); W.p[L.key] = mv(base, L.lo, L.hi, L.lg, L.isInt, sum); W.has[L.key] = true; }
+            rk->fx[s]->set(W, P_.bpm); lkOn_[r][s] = true; } }
+}
 void Seq3::mfxBlock(double t) {
     const ModSet& M = P_.mods[13]; bool any = false; for (int i = 0; i < M.nrows; ++i) if (M.rows[i].amt != 0 && mfxT_[i].kind >= 0) any = true;
     FxRack* rk = rack_[0]; const bool rackOk = rk && rk->n == (int)P_.racks[0].size();
@@ -1038,6 +1078,7 @@ void Seq3::pump(double t) {
 
 // ---------------------------------------------------------------- sequencer (port of schedule())
 void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide) {
+    if (i >= 0 && i < kTracks) { hitT_[i][1] = hitT_[i][0]; hitV_[i][1] = hitV_[i][0]; hitT_[i][0] = (double)f / sr_; hitV_[i][0] = std::max(0.f, std::min(1.f, vel)); }   // (v535) links: the hits
     // (v528) motion (motion.hpp, web 109 trigger0 + 256zzf): a sequenced hit of a channel with motion gets its own pitch, sweep, length,
     // tone, level and a little lateness. Live notes (the keys, the pads) play as they are.
     MotionHit mh; bool mo = false;
@@ -1368,6 +1409,7 @@ void Seq3::render(float* L, float* R, int frames) {
         const long long b0 = frame_;
         if (plug_) plug_->blockStart(b0);   // (v511) PLUG: which slots run, what they tap (before the notes of this block)
         schedule(b0); liveDue(b0 + n); dispatch(b0, n); knobRun(b0 + n);
+        linksBlock(b0, n);   // (v535) links: this block's knob, volume and pan values (after the hits of this block are known)
         while (arrR_ < arrW_ && arrQ_[arrR_ & 7].f < b0 + n) {   // a new section's mutes, on its first bar
             const int idx = arrQ_[arrR_++ & 7].idx; if (idx >= 0 && idx < (int)P_.arr.size()) arrMute_ = P_.arr[idx].m; applyParams(); }
         std::fill(std::begin(trkPk_), std::end(trkPk_), 0.f); std::fill(std::begin(trkAcc_), std::end(trkAcc_), 0.f);   // meters: this block
@@ -1432,7 +1474,8 @@ void Seq3::render(float* L, float* R, int frames) {
             for (int x = 0; x < n; ++x) {
                 const double t = (double)(b0 + x) / sr_;
                 const float bg = gate_[isMelT(i) ? 1 : 0][x];
-                const float g = (hasRack ? 1.f : s.mk.next()) * s.pg.valueAt(t) * s.g.next(), se = s.se.next() * bg, ss = s.ss.next() * bg, pan = s.pan.next();
+                if (lkVolOn_[i]) lkVol_[i] += (lkVolT_[i] - lkVol_[i]) * .0052f; if (lkPanOn_[i]) lkPan_[i] += (lkPanT_[i] - lkPan_[i]) * .0052f;   // (v535) links (web setTargetAtTime .004)
+                const float g = (hasRack ? 1.f : s.mk.next()) * s.pg.valueAt(t) * s.g.next() * (1 + lkVol_[i]), se = s.se.next() * bg, ss = s.ss.next() * bg, pan = std::max(-1.f, std::min(1.f, s.pan.next() + lkPan_[i]));
                 float l = cl[x] * g, r = cr[x] * g;
                 dInL_[x] += l * se; dInR_[x] += r * se; rInL_[x] += l * ss; rInR_[x] += r * ss;
                 panStereo(l, r, pan);   // Chrome's per-track compressor always outputs stereo, so every panner sees two channels
