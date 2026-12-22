@@ -59,6 +59,8 @@ target_link_libraries(dunkab blonda_core)
 add_executable(motortest tools/motortest.cpp)
 target_link_libraries(motortest blonda_core)
 
+add_executable(modtest tools/modtest.cpp)
+target_link_libraries(modtest blonda_core)
 add_executable(fxab tools/fxab.cpp)
 target_link_libraries(fxab blonda_core)
 

@@ -1,4 +1,5 @@
 #include "blonda/seq3.hpp"
+#include "blonda/fxjson.hpp"
 #include <climits>
 #include <cstring>
 #include <map>
@@ -252,9 +253,7 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     glitchAmt = (float)S["glitch"]["amt"].numOr(0); glitchMask = (int)S["glitch"]["mask"].numOr(0x7F) & 0x7F;
     for (auto& r : racks) r.clear();
     auto rackOf = [](const json::Value& a, std::vector<FxEntry>& out) { if (a.type != json::Value::Array) return;
-        for (const auto& e : a.arr) { if (out.size() >= 8) break; FxEntry f; f.type = fxTypeOf(e["t"].strOr("")); if (f.type < 0) continue; f.id = e["id"].strOr(""); f.on = e["on"].numOr(1) != 0;
-            if (e["p"].type == json::Value::Object) for (const auto& kv : e["p"].obj) { const int k = fxKeyOf(kv.first); if (k >= 0 && kv.second.type == json::Value::Number) { f.p[k] = (float)kv.second.num; f.has[k] = true; } }
-            out.push_back(f); } };
+        for (const auto& e : a.arr) { if (out.size() >= 8) break; FxEntry f; if (!fxEntryOf(e, f)) continue; out.push_back(std::move(f)); } };   // (v534) fxjson.hpp: a split's lanes too
     rackOf(S["master"]["rack"], racks[0]); for (int i = 0; i < kTracks; ++i) rackOf(S["tfx"][kTrackIds[i]]["rack"], racks[1 + i]);
     rackOf(S["tfx"]["@lp"]["rack"], racks[kLoopRack]);   // (v426) the loops' rack (web 213 'b:lp')
     for (int k = 0; k < 4; ++k) rackOf(S["tfx"]["@lp" + std::to_string(k + 1)]["rack"], racks[kLoopSlotRack + k]);   // (v435) each loop slot's own rack (web 213 'l:k')

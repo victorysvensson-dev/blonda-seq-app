@@ -2,6 +2,7 @@
 // engine hot-swap and a retire queue so every allocation/free happens off the audio thread.
 // Used by the iOS/macOS AVAudioEngine host (App/Sources/Engine/BLONDAEngine.mm) and tested on Linux (tools/hosttest.cpp).
 #pragma once
+#include "fxjson.hpp"
 #include <set>
 #include "seq3.hpp"
 #include "dice.hpp"
@@ -782,7 +783,7 @@ private:
     bool buildRacks(const Project& p, std::array<FxRack*, kRacks>& out) {
         bool any = false;
         for (int t = 0; t < kRacks; ++t) {
-            std::string sig; for (const auto& e : p.racks[t]) { sig += e.id; sig += ':'; sig += std::to_string(e.type); sig += ','; }
+            std::string sig; for (const auto& e : p.racks[t]) fxSig(e, sig);   // (v534) a split's lanes count
             if (sig == rackSig_[t]) continue; rackSig_[t] = sig; any = true;
             auto* R = new FxRack(); for (const auto& e : p.racks[t]) if (R->n < 8) R->fx[R->n++] = new blonda::Fx(e.type, sampleRate, e, p.bpm);
             out[t] = R;

@@ -42,8 +42,8 @@
   function look(){const b=document.body.classList;sec.classList.toggle('dots',b.contains('look-dots'));sec.classList.toggle('studio',b.contains('look-studio')||(b.contains('daw-on')&&!b.contains('look-dots')))}
   function bg(){let el=sec.parentNode;while(el&&el!==document.documentElement){const c=getComputedStyle(el).backgroundColor;if(c&&c!=='transparent'&&!/rgba\(.*,\s*0\)$/.test(c)){sec.style.setProperty('--dm-bg',c);return}el=el.parentNode}}
   function fillLib(r){if(lib.childElementCount)return;
-    lib.innerHTML=Object.keys(r.CAT).map(c=>`<div class="rk-cat" style="--cc:${r.CAT[c].c}"><b>${r.CAT[c].n}</b>${r.ORDER.filter(t=>r.DEFS[t].cat===c).map(t=>`<button data-t="${t}">${r.DEFS[t].n}</button>`).join('')}</div>`).join('');
-    lib.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b||!tg)return;const e=window.__rk.addFx(tg,b.dataset.t);if(e){libOpen=false;build()}})}
+    lib.innerHTML=r.libHTML?r.libHTML():'';
+    lib.addEventListener('click',ev=>{const ch=ev.target.closest('button[data-chain]');if(ch&&tg){if(window.__rk.addChain(tg,+ch.dataset.chain)){libOpen=false;build()}return}const b=ev.target.closest('button[data-t]');if(!b||!tg)return;const e=window.__rk.addFx(tg,b.dataset.t);if(e){libOpen=false;build()}})}
   function build(){const r=window.__rk;if(!r||!r.cardsInto)return;const t=TRACKS[TI()];if(!t)return;tg='c:'+t.id;const A=r.arrOf(tg);
     chain.innerHTML='';r.cardsInto(chain,tg,A,full=>{if(full)build();else r.cardState(chain,A)});
     const add=document.createElement('button');add.className='rk-addc';add.innerHTML='<b>+</b><span>add effect</span>';add.hidden=A.length>=r.MAX;add.onclick=()=>{libOpen=!libOpen;lib.hidden=!libOpen};chain.appendChild(add);

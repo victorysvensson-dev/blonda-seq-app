@@ -212,6 +212,7 @@
 209-the-play-clock-for-the-eyes-v197-which-s.js
 210-pro-mix-v197-every-idea-is-mixed-like-an.js
 211-master-eq-like-a-channel-eq-in-a-daw-eig.js
+211z-fx-modular-worklet.js
 212-multiband-compressor-in-the-mastering-ch.js
 213-fx-rack-effects-you-choose-from-a-librar.js
 214-studio-look-for-the-mastering-window-eq-.js
