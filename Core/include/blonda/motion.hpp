@@ -11,6 +11,7 @@
 // bars, so a loop repeats exactly – the page computes the same numbers (the same hash), so the browser and the app agree.
 // Unlocked, each hit draws anew. Real-time safe: plain arithmetic, no allocation.
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -35,5 +36,20 @@ template <class Uni> inline MotionHit moHit(const Motion& m, long long g, Uni&& 
     h.dc = a * m.d * .35f * u(4); h.lsMul = std::exp2(a * m.d * 1.2f * u(4));
     h.tn = a * m.t * .4f * u(5); h.lv = 1.f - a * m.l * .65f * r[6]; h.dl = a * m.j * .03f * r[7];
     return h;
+}
+// (v538) a drum track's map (web 256zzj S.dmap[id]): a path of up to 16 points (x dark..bright, y short..long); each sequenced hit takes the
+// next (forward, backward, ping-pong, random, walk), with an orbit round it and a slow drift. The offsets add to motion's.
+struct DrumMap { int n = 0; float x[16] = {}, y[16] = {}; int mode = 0; float o = 0, s = .3f, d = 0, t = 0; uint32_t kid = 0; };
+struct MapHit { float st = 0, dc = 0, tn = 0; };
+inline MapHit mapHit(const DrumMap& m, long long n, int& walk) {
+    MapHit h; if (m.n <= 0) return h; const int N = m.n; const uint32_t g64 = (uint32_t)(((n % 64) + 64) % 64); auto rr = [&](uint32_t k) { return moRnd(12345u, m.kid, g64, k); };
+    int i = 0;
+    if (m.mode == 1) i = N - 1 - (int)(n % N); else if (m.mode == 2) { if (N > 1) { const int q = (int)(n % (2 * N - 2)); i = q < N ? q : 2 * N - 2 - q; } }
+    else if (m.mode == 3) i = std::min(N - 1, (int)std::floor(rr(0) * N)); else if (m.mode == 4) { i = ((walk % N) + N) % N; walk += rr(0) < .5f ? -1 : 1; } else i = (int)(n % N);
+    double x = m.x[i], y = m.y[i];
+    if (m.o > 0) { const double th = n * (.35 + std::max(0.f, std::min(1.f, m.s)) * 2.2); x += m.o * .6 * std::cos(th); y += m.o * .6 * std::sin(th); }
+    if (m.d > 0) { const double ph = (m.kid % 1000) / 1000.0 * 6.2832; x += m.d * .4 * std::sin(n * .071 + ph); y += m.d * .4 * std::cos(n * .053 + ph); }
+    x = std::max(-1.0, std::min(1.0, x)); y = std::max(-1.0, std::min(1.0, y));
+    h.st = (float)(x * std::max(0.f, std::min(12.f, m.t))); h.dc = (float)(y * .35); h.tn = (float)(x * .45); return h;
 }
 }  // namespace blonda

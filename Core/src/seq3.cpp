@@ -265,6 +265,11 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
         if (tg.size() == 3 && tg[0] == 'o' && tg[1] == ':' && tg[2] >= '0' && tg[2] <= '7') return kOrbSlotRack + (tg[2] - '0');
         if (tg.size() > 2 && tg[0] == 'c' && tg[1] == ':') for (int i = 0; i < kTracks; ++i) if (tg.compare(2, std::string::npos, kTrackIds[i]) == 0) { trk = i; return 1 + i; }
         return -1; };
+    // (v538) drum maps (web 256zzj)
+    for (auto& d : dmap) d = DrumMap{};
+    if (S["dmap"].type == json::Value::Object) for (int i = 0; i < kTracks; ++i) { const auto& M = S["dmap"][kTrackIds[i]]; if (M.type != json::Value::Object || M["p"].type != json::Value::Array) continue; DrumMap& d = dmap[i];
+        for (const auto& q : M["p"].arr) { if (d.n >= 16) break; if (q.type != json::Value::Array || q.arr.size() < 2) continue; d.x[d.n] = (float)q.arr[0].numOr(0); d.y[d.n] = (float)q.arr[1].numOr(0); ++d.n; }
+        d.mode = (int)M["m"].numOr(0); d.o = (float)M["o"].numOr(0); d.s = (float)M["s"].numOr(.3); d.d = (float)M["d"].numOr(0); d.t = (float)M["t"].numOr(0); d.kid = moFnv(kTrackIds[i]); }
     // (v536) macros and XY morph per rack (web 256zzi)
     for (auto& m : mac) m.fill(0); for (auto& X : xy) { X.x = X.y = 0; X.ks.clear(); }
     if (S["mac"].type == json::Value::Object) for (const auto& kv : S["mac"].obj) { int t2; const int r = rackOfTg(kv.first, t2); if (r < 0 || kv.second.type != json::Value::Array) continue;
@@ -1088,6 +1093,7 @@ void Seq3::waveMods(int k, double T) {
 void Seq3::play() { if (playing_) { stop(); return; } arrFresh_ = true; arrR_ = arrW_; for (auto& m : marks_) m = {-1, -1}; playing_ = true; step_ = 0; gstep_ = 0; bar_ = 0; songStart_ = true; nextT_ = (double)frame_ / sr_ + preroll_; preroll_ = .06;
     brisModT0_ = nextT_ - .01;   // web MOD_T0 on the engine clock
     for (int k = 0; k < kMel; ++k) { const double lead = (nextT_ - (double)frame_ / sr_) - .01; mel_[k].modT0 = mel_[k].now() + lead; stx_[k].modT0 = stx_[k].now() + lead; msx_[k].modT0 = msx_[k].now() + lead; }   // web MOD_T0 = play + .05 (first step + .06), in each track's own clock
+    for (int q = 0; q < kTracks; ++q) { mapN_[q] = 0; mapW_[q] = 0; }   // (v538) the drum maps start again
     nextF_ = (long long)std::llround(nextT_ * sr_); playF0_ = nextF_; outPush({nextF_, 2}); }
 void Seq3::stop() { stm_.stop((double)frame_ / sr_); stxFx_.clear(); if (P_.stx.eng) stxBus_.kill((double)frame_ / sr_); stxBus_.stopAtm((double)frame_ / sr_);   // (v358) the bed stops whatever the Starter's state clipPlay_.fill(-1); clipLp_ = clipStx_ = false; clipActive_ = false; clipQ_ = ClipQ{};
     knobR_ = knobW_; arrR_ = arrW_; if (arrActive_) { arrActive_ = false; arrIdx_ = -1; applyParams(); } if (playing_) outPush({frame_, 3}); killLoops(-1); playing_ = false; curStep_ = -1; audible_ = -1; for (auto& m : marks_) m = {-1, -1}; if (queued_ >= 0) { P_.pat = queued_; queued_ = -1; } }
@@ -1117,6 +1123,7 @@ void Seq3::trigger(int i, long long f, float vel, int note, float ls, int glide)
     MotionHit mh; bool mo = false;
     if (!liveCall_ && i >= 0 && i < kTracks && P_.moT[i].on()) { mo = true; mh = moHit(P_.moT[i], gstep_, [&] { return prob_.uni(); });
         f += (long long)std::llround(mh.dl * sr_); vel *= mh.lv; if (isMelT(i)) ls = (ls > 0 ? ls : 1.f) * mh.lsMul; }
+    if (!liveCall_ && i >= 0 && i < kTracks && isDrumT(i) && P_.dmap[i].n > 0) { const MapHit mp = mapHit(P_.dmap[i], mapN_[i]++, mapW_[i]); if (!mo) { mo = true; mh = MotionHit{}; } mh.st += mp.st; mh.dc += mp.dc; mh.tn += mp.tn; }   // (v538) the drum map (web 256zzj)
     auto cl01 = [](float x) { return std::max(0.f, std::min(1.f, x)); };
     if (!liveCall_) { outPush({f, 0, i, note, vel, (float)(stepDur() * (ls > 0 ? ls : 1))}); if (plug_) plug_->note(f, i, isMelT(i) ? (int)std::lround(note + P_.params[i].tune) : 36 + i, vel, (float)std::max(.03, stepDur() * (ls > 0 ? ls : 1) * .9)); }   // (v511) and to a PLUG module that takes this track's notes (as the browser's 256zw: a drum track is note 36 + its number, off at 90 % of the length)
     if (i == T_KICK && !isMuted(i)) stm_.kick((double)f / sr_, nowT_);   // web 207: the kick ducks Stämmor

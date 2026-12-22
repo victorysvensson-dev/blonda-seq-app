@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v537</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v538</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -5523,7 +5523,7 @@ $('#sinsX').onclick=closeInsp;$('#sinsScrim').onclick=closeInsp;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sins)closeInsp()});
 
 /* ---------------- project library ---------------- */
-const PKEYS=['xy','mac'/* (v536) perform: XY pads, macros (256zzi) */,'links'/* (v535) links (256zzh) */,'mo'/* (v528) motion (256zzf) */,'et','mt','rp','eg','mg','rpg'/* (v526) every channel's own synth (256zze) */,'vm'/* (v521) the synth screen's voice (poly / mono / legato) and glide: before this it was neither saved with a project nor sent to the app engine, which then always played poly */,'tname'/* (v518) track names the user gave (101 uName) */,'mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
+const PKEYS=['dmap'/* (v538) drum maps (256zzj) */,'xy','mac'/* (v536) perform: XY pads, macros (256zzi) */,'links'/* (v535) links (256zzh) */,'mo'/* (v528) motion (256zzf) */,'et','mt','rp','eg','mg','rpg'/* (v526) every channel's own synth (256zze) */,'vm'/* (v521) the synth screen's voice (poly / mono / legato) and glide: before this it was neither saved with a project nor sent to the app engine, which then always played poly */,'tname'/* (v518) track names the user gave (101 uName) */,'mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
 const LIBK=KEY+'-lib',CURK=KEY+'-cur';
 const pjData=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))};
 const pjId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -5574,7 +5574,7 @@ function loadProject(p,data){if(playing)stop();
   try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{globalThis.__liveNat&&globalThis.__liveNat.rpt(0,0);window.__natHalf&&window.__natHalf(0);window.__natPerfReset&&window.__natPerfReset()}catch(e){globalThis.__el&&globalThis.__el(e)}
 const d=JSON.parse(JSON.stringify(data||p.data));
-  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};if(!d.tname||typeof d.tname!=='object')S.tname={};if(!d.vm||typeof d.vm!=='object')S.vm={};if(!d.mo||typeof d.mo!=='object')S.mo={};if(!Array.isArray(d.links))S.links=[];if(!d.xy||typeof d.xy!=='object')S.xy={};if(!d.mac||typeof d.mac!=='object')S.mac={};if(!d.et||typeof d.et!=='object'){S.et=null;S.mt=null;S.rp=null;S.eg=null;S.mg=null;S.rpg=null}/* (v526) a project from before: its shared synth settings become each channel's (256zze) */if(!d.mid||typeof d.mid!=='object')S.mid={};/* (v518) names and MIDI synth settings belong to their project *//* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
+  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};if(!d.tname||typeof d.tname!=='object')S.tname={};if(!d.vm||typeof d.vm!=='object')S.vm={};if(!d.mo||typeof d.mo!=='object')S.mo={};if(!Array.isArray(d.links))S.links=[];if(!d.xy||typeof d.xy!=='object')S.xy={};if(!d.dmap||typeof d.dmap!=='object')S.dmap={};if(!d.mac||typeof d.mac!=='object')S.mac={};if(!d.et||typeof d.et!=='object'){S.et=null;S.mt=null;S.rp=null;S.eg=null;S.mg=null;S.rpg=null}/* (v526) a project from before: its shared synth settings become each channel's (256zze) */if(!d.mid||typeof d.mid!=='object')S.mid={};/* (v518) names and MIDI synth settings belong to their project *//* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
@@ -12269,7 +12269,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v537</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v538</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -19091,6 +19091,7 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       {l:'solo',on:!!(S.solos&&S.solos[i]),k:S.solos&&S.solos[i]?'on':'off',f:()=>{const s=strip(i);if(s&&s.querySelector('.s'))s.querySelector('.s').click();else{soloTog(i);applyAll();renderSel();save()}}},
       ...(lockEl?[{l:'lock from the dice',on:locked,k:locked?'on':'off',f:()=>lockEl.click()}]:[]),'-',
       {l:'motion',on:!!(window.MOTION&&MOTION.on(t.id)),k:window.MOTION&&MOTION.on(t.id)?Math.round(S.mo[t.id].a*100)+'%':'off',f:()=>{if(window.MOTION)MOTION.open(t.id,x,y)}},   /* (v528) 256zzf */
+      ...(!t.mel&&window.__dmap?[{l:'map',on:!!(S.dmap&&S.dmap[t.id]&&S.dmap[t.id].p&&S.dmap[t.id].p.length),k:S.dmap&&S.dmap[t.id]&&S.dmap[t.id].p&&S.dmap[t.id].p.length?S.dmap[t.id].p.length+' points':'off',f:()=>__dmap.open(t.id,x,y)}]:[]),   /* (v538) 256zzj */
       {l:'rename',k:uName(t.id)?'own name':'',f:()=>renameDlg(i,x,y)},
       {l:t.mel?'open synth':'open editor',k:'full screen',f:()=>{select(i);const c=document.querySelector(`.card[data-card="${card}"]`);const fb=c&&c.querySelector('.cfull');if(fb&&!c.closest('.fullhost'))fb.click()}}])}
   /* (v518) rename a track */
@@ -24659,6 +24660,83 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
 .pf-btns button:hover{box-shadow:inset 0 0 0 1px #E9C54A}.pf-btns button.on{background:#E9C54A;color:#17181A;box-shadow:none}
 .pf-mac{display:grid!important;grid-template-columns:repeat(4,minmax(52px,1fr));gap:6px}
 .pq-ov.dots .pf-btns button.on{background:#ECEAE3}`;document.head.appendChild(st);
+})();
+/* ================= (v538) MAP – a drum track's sound as a map, played by a path (modular step 5, after Neutone Terra) =================
+   Victory: "kolla in och ta insp från … neutone terra": the drum sound is a place on a map; points chained into a path (and an orbit
+   round them) make every hit a little different and keep a beat alive.
+   - The map: left ⇄ right = dark ⇄ bright (the drum's tone, and with "pitch" a little of its tune), down ⇄ up = short ⇄ long (decay).
+   - A path: up to 16 points; each sequenced hit takes the next one – forward, backward, ping-pong, random or a random walk.
+   - Orbit: round the point, a circle as big as "orbit" (bigger = more variation), a step round it every hit ("speed").
+   - Drift: the whole path wanders slowly, so a loop never repeats exactly.
+   Saved in S.dmap[track id] = {p: [[x, y] …], m: mode 0–4, o: orbit 0–1, s: speed 0–1, d: drift 0–1, t: pitch 0–12 st}.
+   How: an offset added to the hit exactly where motion's is (109 trigger0 through MOTION.hit; C++ Seq3::trigger, mapHit in motion.hpp),
+   so it reaches every drum the way motion does (the drum's tune / decay / tone, DUNK's too). The hit count per track starts at 0 with
+   every play (both engines count only sequenced hits, so the page and the app take the same points; random uses motion's hash).
+   Where: the long-press menu of a drum track → "map" (a dialog: the map – tap to add a point, drag to move, double-tap to remove –
+   the path's mode, orbit, speed, drift, pitch and dice for a new path).
+   Thought through: undo (pushHist), projects (PKEYS 'dmap'), a track without points plays as before, motion and the map add up. ================= */
+(()=>{const log=e=>{globalThis.__el&&globalThis.__el(e)},cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  if(!window.MOTION)return;
+  const DM=()=>{if(!S.dmap||typeof S.dmap!=='object')S.dmap={};return S.dmap};
+  const CNT={},WALK={};
+  /* the offsets of hit n (the C++ engine: mapHit, the same arithmetic) */
+  function mapHit(id,n){const m=DM()[id];if(!m||!Array.isArray(m.p)||!m.p.length)return null;const P=m.p,N=P.length,kid=MOTION._fnv(id),rr=(k)=>MOTION._rnd(12345,kid,((n%64)+64)%64,k);
+    let i=0;const md=m.m|0;
+    if(md===1)i=N-1-(n%N);else if(md===2)i=N>1?(()=>{const q=n%(2*N-2);return q<N?q:2*N-2-q})():0;else if(md===3)i=Math.min(N-1,Math.floor(rr(0)*N));
+    else if(md===4){const w=WALK[id]|0;i=((w%N)+N)%N;WALK[id]=w+(rr(0)<.5?-1:1)}else i=n%N;
+    let x=+P[i][0]||0,y=+P[i][1]||0;const o=cl(+m.o||0,0,1);
+    if(o>0){const th=n*(.35+cl(+m.s||0,0,1)*2.2);x+=o*.6*Math.cos(th);y+=o*.6*Math.sin(th)}
+    const d=cl(+m.d||0,0,1);if(d>0){const ph=(kid%1000)/1000*6.2832;x+=d*.4*Math.sin(n*.071+ph);y+=d*.4*Math.cos(n*.053+ph)}
+    x=cl(x,-1,1);y=cl(y,-1,1);return {st:x*cl(+m.t||0,0,12),dc:y*.35,tn:x*.45,x,y,i}}
+  /* every sequenced hit: motion's offsets plus the map's */
+  const DEF={st:0,ct:0,sw:0,tau:.05,dc:0,lsMul:1,tn:0,lv:1,dl:0};
+  {const _h=MOTION.hit;MOTION.hit=function(key){const h=_h.apply(this,arguments);try{const tr=TRACKS.find(t=>t.id===key);if(!tr||tr.mel)return h;const m=DM()[key];if(!m||!Array.isArray(m.p)||!m.p.length)return h;
+    const n=CNT[key]|0;CNT[key]=n+1;const mp=mapHit(key,n);if(!mp)return h;LAST[key]=mp;const o=Object.assign({},h||DEF);o.st+=mp.st;o.dc+=mp.dc;o.tn+=mp.tn;return o}catch(e){log(e);return h}}}
+  const LAST={};
+  /* the count starts again with every play */
+  if(typeof play==='function'){const _p=play;play=function(){for(const k in CNT)delete CNT[k];for(const k in WALK)delete WALK[k];return _p.apply(this,arguments)}}
+  /* ---- the dialog ---- */
+  let dlg=null;const close=()=>{if(dlg){dlg.bg.remove();dlg.el.remove();dlg=null}};
+  const MODES=['forward','backward','ping-pong','random','walk'];
+  function open(id,x0,y0){close();try{initAudio()}catch(e){}const tr=TRACKS.find(t=>t.id===id);if(!tr)return;const M=DM();let m=M[id];if(!m)m=M[id]={p:[],m:0,o:0,s:.3,d:0,t:0};
+    const bg=document.createElement('div');bg.className='mo-bg';bg.addEventListener('pointerdown',e=>{e.preventDefault();close()});
+    const el=document.createElement('div');el.className='mo-dlg dm-dlg';el.style.setProperty('--c','#E9C54A');
+    el.innerHTML=`<div class="mo-h"><i></i><b>map</b><small>${tr.name.toLowerCase()} · tap to add a point, drag to move, double-tap to remove</small><button class="mo-x" aria-label="Close">×</button></div>
+      <div class="dm-map"><canvas></canvas><span class="dm-l dm-l0">dark</span><span class="dm-l dm-l1">bright</span><span class="dm-l dm-l2">long</span><span class="dm-l dm-l3">short</span></div>
+      <div class="mo-row dm-modes">${MODES.map((n,i)=>`<button data-m="${i}">${n}</button>`).join('')}<button class="dm-dice">dice</button><button class="dm-clr">clear</button></div><div class="dm-k mo-box knobs"></div>`;
+    el.querySelector('.mo-x').onclick=close;document.body.append(bg,el);
+    const cv=el.querySelector('canvas'),box=el.querySelector('.dm-map');
+    const draw=()=>{const W=box.clientWidth,H=box.clientHeight,d=Math.min(2,devicePixelRatio||1);if(cv.width!==W*d){cv.width=W*d;cv.height=H*d}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
+      const X=x=>(x+1)/2*W,Y=y=>(1-y)/2*H;
+      for(let i=0;i<=14;i++)for(let j=0;j<=10;j++){c.fillStyle='rgba(236,232,220,.1)';c.beginPath();c.arc(W*i/14,H*j/10,1.2,0,6.2832);c.fill()}
+      if(m.p.length>1){c.strokeStyle='rgba(233,197,74,.45)';c.lineWidth=1.2;c.beginPath();m.p.forEach((q,i)=>i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1])));if((m.m|0)===0)c.closePath();c.stroke()}
+      m.p.forEach((q,i)=>{if(+m.o>0){c.strokeStyle='rgba(233,197,74,.25)';c.beginPath();c.arc(X(q[0]),Y(q[1]),+m.o*.6*W/2,0,6.2832);c.stroke()}c.fillStyle='#E9C54A';c.beginPath();c.arc(X(q[0]),Y(q[1]),6,0,6.2832);c.fill();c.fillStyle='#17181A';c.font='600 8px "BLONDA Mono",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),X(q[0]),Y(q[1])+.5)});
+      const L=LAST[id];if(L&&typeof playing!=='undefined'&&playing){c.strokeStyle='#ECEAE3';c.lineWidth=1.5;c.beginPath();c.arc(X(L.x),Y(L.y),10,0,6.2832);c.stroke()}
+      el.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===(m.m|0)))};
+    let drag=-1,lastTap=0,lastIdx=-1;const pos=ev=>{const r=box.getBoundingClientRect();return [cl((ev.clientX-r.left)/r.width*2-1,-1,1),cl(1-(ev.clientY-r.top)/r.height*2,-1,1)]};
+    const near=(p)=>{let b=-1,bd=.12;m.p.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=i}});return b};
+    cv.addEventListener('pointerdown',ev=>{ev.preventDefault();const p=pos(ev),i=near(p),now=performance.now();try{pushHist()}catch(e){log(e)}
+      if(i>=0&&i===lastIdx&&now-lastTap<300){m.p.splice(i,1);lastIdx=-1;save();draw();return}lastTap=now;lastIdx=i;
+      if(i>=0)drag=i;else if(m.p.length<16){m.p.push([+p[0].toFixed(3),+p[1].toFixed(3)]);drag=m.p.length-1;lastIdx=drag}try{cv.setPointerCapture(ev.pointerId)}catch(_){}draw()});
+    cv.addEventListener('pointermove',ev=>{if(drag<0)return;const p=pos(ev);m.p[drag]=[+p[0].toFixed(3),+p[1].toFixed(3)];draw()});
+    const up=()=>{if(drag>=0){drag=-1;save()}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+    el.querySelector('.dm-modes').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;try{pushHist()}catch(e){log(e)}
+      if(b.dataset.m!=null)m.m=+b.dataset.m;else if(b.classList.contains('dm-dice')){const n=3+Math.floor(Math.random()*6),cx=Math.random()*1.2-.6,cy=Math.random()*1.2-.6;m.p=[];for(let k=0;k<n;k++)m.p.push([+cl(cx+(Math.random()*2-1)*.55,-1,1).toFixed(3),+cl(cy+(Math.random()*2-1)*.55,-1,1).toFixed(3)]);m.m=Math.floor(Math.random()*5)}
+      else if(b.classList.contains('dm-clr'))m.p=[];save();draw()};
+    const kb=el.querySelector('.dm-k'),K=(lab,k,o)=>window.__dknob&&__dknob(kb,Object.assign({label:lab,min:0,max:1,def:0,get:()=>+m[k]||0,set:v=>{m[k]=+v.toFixed(3);draw();clearTimeout(kb._t);kb._t=setTimeout(()=>save(),300)},fmt:v=>Math.round(v*100)+'%'},o));
+    K('orbit','o');K('speed','s',{def:.3});K('drift','d');K('pitch','t',{min:0,max:12,fmt:v=>'±'+v.toFixed(1)+' st'});
+    const r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight;let L=x0!=null?x0+12:(W-r.width)/2,T=y0!=null?y0-20:(H-r.height)/2;if(L+r.width>W-8)L=Math.max(8,(x0||W)-r.width-12);if(L<8)L=8;if(T+r.height>H-8)T=H-r.height-8;if(T<8)T=8;el.style.left=L+'px';el.style.top=T+'px';
+    const tm=setInterval(()=>{if(!dlg){clearInterval(tm);return}draw()},80);dlg={bg,el};requestAnimationFrame(draw)}
+  addEventListener('keydown',e=>{if(dlg&&e.key==='Escape')close()},true);
+  window.__dmap={open,close,hit:mapHit,count:CNT};
+  const st=document.createElement('style');st.textContent=`
+.dm-map{position:relative;height:220px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);background:rgba(0,0,0,.2);margin-bottom:10px}
+.dm-map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.dm-l{position:absolute;font:600 8px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.45;pointer-events:none}
+.dm-l0{left:6px;top:50%;transform:translateY(-50%)}.dm-l1{right:6px;top:50%;transform:translateY(-50%)}.dm-l2{top:5px;left:50%;transform:translateX(-50%)}.dm-l3{bottom:5px;left:50%;transform:translateX(-50%)}
+.dm-modes button{font:500 10px var(--f-mono);padding:5px 9px;border:0;border-radius:5px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:inherit;cursor:pointer}
+.dm-modes button.on{background:#E9C54A;color:#17181A;box-shadow:none}.dm-modes .dm-dice{margin-left:auto;box-shadow:inset 0 0 0 1px rgba(233,197,74,.5)}
+.dm-k{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}`;document.head.appendChild(st);
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

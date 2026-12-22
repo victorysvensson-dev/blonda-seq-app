@@ -120,6 +120,7 @@ struct Project {
         float st[16] = {}, rt = 4, gl = 0; bool mul = false; };   // (v537) how 4 seq: a 16-step pattern (rt steps a beat, gl glide); mul: the knob × (1 + amt·(s − 1))   // (v536) how 2 lfo (beats per cycle, shape, phase), 3 macro (a rack's macro knob)
     // (v536) XY morph per rack (web S.xy[tg]): the pad's place and four corners, each a set of knob targets (normalized), morphed on top of the knobs
     struct XyRack { float x = 0, y = 0; struct K { int fx = -1, key = -1; float lo = 0, hi = 1; bool lg = false, isInt = false; float u[4] = {}; bool has[4] = {}; }; std::vector<K> ks; };
+    std::array<DrumMap, kTracks> dmap;   // (v538) drum maps (web S.dmap)
     std::array<XyRack, kRacks> xy; std::array<std::array<float, 4>, kRacks> mac{};   // (v536) S.mac[tg]: a rack's four macro knobs (0..1)
     std::vector<LinkRow> links;
     std::array<std::vector<FxEntry>, kRacks> racks;   // FX racks: [0] the master's (S.master.rack), [1 + i] channel i's (S.tfx[id].rack), [kLoopRack] the loops' (S.tfx['@lp'].rack)
@@ -479,6 +480,7 @@ private:
     // master rack's knob `key`), the rack entries it moves (copies without their id, so changing them allocates nothing)
     struct MfxT { int kind = -1, key = -1; }; std::array<MfxT, 24> mfxT_{}; bool mfxWas_ = false; std::array<FxEntry, 8> mfxE_{};
     float mfxDrive_ = 0; int mfxBits_ = 6;
+    long long mapN_[kTracks] = {}; int mapW_[kTracks] = {};   // (v538) the drum maps' hit counts and walk places (from 0 at every play)
     void linksBlock(long long b0, int n);   // (v535) links: before the strips, so the racks and the channels have this block's values
     double hitT_[kTracks][2] = {}; float hitV_[kTracks][2] = {}; float lkEnv_[32] = {}, lkS_[32] = {}; float lkVol_[kTracks] = {}, lkVolT_[kTracks] = {}, lkPan_[kTracks] = {}, lkPanT_[kTracks] = {}; bool lkOn_[kRacks][8] = {}, lkVolOn_[kTracks] = {}, lkPanOn_[kTracks] = {}; std::array<std::array<FxEntry, 8>, kRacks> lkW_;
     void mfxResolve(); void mfxBlock(double t); void masterTargets(const MasterParams& m, const FxParams& X);

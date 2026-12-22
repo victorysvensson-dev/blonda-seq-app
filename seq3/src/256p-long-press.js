@@ -74,6 +74,7 @@ html.coarse .row .rl,.ms .mlab,.ms .nm,.patseg .pat{-webkit-touch-callout:none;-
       {l:'solo',on:!!(S.solos&&S.solos[i]),k:S.solos&&S.solos[i]?'on':'off',f:()=>{const s=strip(i);if(s&&s.querySelector('.s'))s.querySelector('.s').click();else{soloTog(i);applyAll();renderSel();save()}}},
       ...(lockEl?[{l:'lock from the dice',on:locked,k:locked?'on':'off',f:()=>lockEl.click()}]:[]),'-',
       {l:'motion',on:!!(window.MOTION&&MOTION.on(t.id)),k:window.MOTION&&MOTION.on(t.id)?Math.round(S.mo[t.id].a*100)+'%':'off',f:()=>{if(window.MOTION)MOTION.open(t.id,x,y)}},   /* (v528) 256zzf */
+      ...(!t.mel&&window.__dmap?[{l:'map',on:!!(S.dmap&&S.dmap[t.id]&&S.dmap[t.id].p&&S.dmap[t.id].p.length),k:S.dmap&&S.dmap[t.id]&&S.dmap[t.id].p&&S.dmap[t.id].p.length?S.dmap[t.id].p.length+' points':'off',f:()=>__dmap.open(t.id,x,y)}]:[]),   /* (v538) 256zzj */
       {l:'rename',k:uName(t.id)?'own name':'',f:()=>renameDlg(i,x,y)},
       {l:t.mel?'open synth':'open editor',k:'full screen',f:()=>{select(i);const c=document.querySelector(`.card[data-card="${card}"]`);const fb=c&&c.querySelector('.cfull');if(fb&&!c.closest('.fullhost'))fb.click()}}])}
   /* (v518) rename a track */
