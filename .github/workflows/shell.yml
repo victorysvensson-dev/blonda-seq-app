@@ -9,7 +9,7 @@ on:
 
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: xcode-27   # (v539) macos-15 got no machines for hours (GitHub: "capacity constraints … macOS arm64"); studio and testflight run here
     timeout-minutes: 30
     permissions:
       contents: write
@@ -68,7 +68,7 @@ jobs:
         run: grep -q "^ALL OK" shell-out/summary.txt
 
   shell:
-    runs-on: macos-15
+    runs-on: xcode-27   # (v539) as mac above
     timeout-minutes: 100
     permissions:
       contents: write
