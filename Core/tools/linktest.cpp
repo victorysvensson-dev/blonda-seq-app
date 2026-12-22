@@ -45,5 +45,20 @@ int main(int argc, char** argv) {
     {   const auto a = render(make(nullptr, true), T), b = render(make(R"([{"id":"z","src":"kick","how":"hit","tg":"c:bass","fx":"f1","k":"freq","amt":0,"a":0.002,"r":0.4,"lo":200,"hi":20000,"lg":1,"int":0}])", true), T);
         double d = 0; for (size_t i = 0; i < a.size(); ++i) d = std::max(d, (double)std::fabs(a[i] - b[i])); std::printf("     a link at 0 %%: largest difference %.2e\n", d);
         expect(d < 1e-6, "a link at 0 % changes nothing"); }
+    {   // (v536) an lfo, a macro and the XY pad on the same low pass
+        auto with = [&](const char* links, const char* extra) { V p; blonda::json::parse(make(links, true), p); if (extra) { V x; blonda::json::parse(extra, x); for (const auto& kv : x.obj) p.at(kv.first) = kv.second; } return blonda::json::dump(p); };
+        const auto a = render(make(nullptr, true), T); const double ha = hf(a);
+        const auto l = render(with(R"([{"id":"l","src":"","how":"lfo","bt":2,"sh":0,"ph":0.25,"tg":"c:bass","fx":"f1","k":"freq","amt":0.8,"lo":200,"hi":20000,"lg":1,"int":0}])", nullptr), T);
+        const auto m0 = render(with(R"([{"id":"m","src":"","how":"mac","mt":"c:bass","mi":1,"tg":"c:bass","fx":"f1","k":"freq","amt":0.8,"lo":200,"hi":20000,"lg":1,"int":0}])", R"({"mac":{"c:bass":[0,0,0,0]}})"), T);
+        const auto m1 = render(with(R"([{"id":"m","src":"","how":"mac","mt":"c:bass","mi":1,"tg":"c:bass","fx":"f1","k":"freq","amt":0.8,"lo":200,"hi":20000,"lg":1,"int":0}])", R"({"mac":{"c:bass":[0,1,0,0]}})"), T);
+        const char* XY = R"({"xy":{"c:bass":{"x":XX,"y":XX,"c":[{},{"f1.freq":0.95},{},{}],"rg":{"f1.freq":[200,20000,1,0]},"lk":[0,0,0,0]}}})";
+        auto xyAt = [&](const char* v) { std::string j = XY; for (size_t q; (q = j.find("XX")) != std::string::npos;) j.replace(q, 2, v); return render(with(nullptr, j.c_str()), T); };
+        const auto x0 = xyAt("0"), x1 = xyAt("1"), xh = xyAt("0.5");
+        double d0 = 0, dm = 0; for (size_t i = 0; i < a.size(); ++i) { d0 = std::max(d0, (double)std::fabs(a[i] - x0[i])); dm = std::max(dm, (double)std::fabs(a[i] - m0[i])); }
+        std::printf("     highs: none %.5f · lfo %.5f · macro 0 / 1: %.5f / %.5f · xy middle / half / corner: %.5f / %.5f / %.5f\n", ha, hf(l), hf(m0), hf(m1), hf(x0), hf(xh), hf(x1));
+        expect(hf(l) > ha * 1.3, "an lfo in time moves the low pass");
+        expect(dm < 1e-6 && hf(m1) > ha * 3, "a macro at 0 changes nothing, at 1 it opens the low pass");
+        expect(d0 < 1e-6, "the XY pad in the middle changes nothing");
+        expect(hf(x1) > hf(xh) * 1.05 && hf(xh) > ha * 1.3, "towards the corner the morph grows (half way, then the corner)"); }
     std::printf(fails ? "LINKTEST FAILED\n" : "LINKTEST OK\n"); return fails ? 1 : 0;
 }

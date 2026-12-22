@@ -196,6 +196,7 @@
   /* (v523) the effect cards of one target, built the same wherever they show: the fx window, and the synth screen (256zzc).
      after(full): repaint the place they are in (a card added, moved or taken away rebuilds it; on / bypass only updates). */
   function cardsInto(box,tg,rack,after){
+  if(rack.length&&window.__perf)try{box.appendChild(__perf.card(tg,after))}catch(err){globalThis.__el&&globalThis.__el(err)}   /* (v536) PERFORM first in every chain (256zzi) */
   rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
         card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b rk-lnk" data-a="k" title="Link: let another channel move this effect">⟜</button><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');

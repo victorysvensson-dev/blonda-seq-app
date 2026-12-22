@@ -259,14 +259,33 @@ bool Project::loadJSON(const std::string& text, std::string* err) {
     for (int k = 0; k < 4; ++k) rackOf(S["tfx"]["@lp" + std::to_string(k + 1)]["rack"], racks[kLoopSlotRack + k]);   // (v435) each loop slot's own rack (web 213 'l:k')
     rackOf(S["tfx"]["@ch"]["rack"], racks[kChopRack]);   // (v482) the chop module's rack (web 213 'b:ch')
     // (v535) links (web 256zzh): the rows resolved to a source track, a rack (and an effect in it) or a channel
+    auto rackOfTg = [](const std::string& tg, int& trk) { trk = -1;
+        if (tg == "m") return 0; if (tg == "b:lp") return kLoopRack; if (tg == "b:or") return kOrbRack; if (tg == "b:ch") return kChopRack;
+        if (tg.size() == 3 && tg[0] == 'l' && tg[1] == ':' && tg[2] >= '0' && tg[2] <= '3') return kLoopSlotRack + (tg[2] - '0');
+        if (tg.size() == 3 && tg[0] == 'o' && tg[1] == ':' && tg[2] >= '0' && tg[2] <= '7') return kOrbSlotRack + (tg[2] - '0');
+        if (tg.size() > 2 && tg[0] == 'c' && tg[1] == ':') for (int i = 0; i < kTracks; ++i) if (tg.compare(2, std::string::npos, kTrackIds[i]) == 0) { trk = i; return 1 + i; }
+        return -1; };
+    // (v536) macros and XY morph per rack (web 256zzi)
+    for (auto& m : mac) m.fill(0); for (auto& X : xy) { X.x = X.y = 0; X.ks.clear(); }
+    if (S["mac"].type == json::Value::Object) for (const auto& kv : S["mac"].obj) { int t2; const int r = rackOfTg(kv.first, t2); if (r < 0 || kv.second.type != json::Value::Array) continue;
+        for (int i = 0; i < 4 && i < (int)kv.second.arr.size(); ++i) mac[r][i] = (float)std::max(0.0, std::min(1.0, kv.second.arr[i].numOr(0))); }
+    if (S["xy"].type == json::Value::Object) for (const auto& kv : S["xy"].obj) { int t2; const int r = rackOfTg(kv.first, t2); const auto& X = kv.second; if (r < 0 || X.type != json::Value::Object) continue;
+        XyRack& D = xy[r]; D.x = (float)std::max(-1.0, std::min(1.0, X["x"].numOr(0))); D.y = (float)std::max(-1.0, std::min(1.0, X["y"].numOr(0)));
+        if (X["rg"].type != json::Value::Object || X["c"].type != json::Value::Array) continue;
+        for (const auto& g : X["rg"].obj) { const auto dot = g.first.find('.'); if (dot == std::string::npos || g.second.type != json::Value::Array || g.second.arr.size() < 4) continue;
+            const std::string id = g.first.substr(0, dot), kn = g.first.substr(dot + 1); XyRack::K k; const auto& R = racks[r];
+            for (int q = 0; q < (int)R.size() && q < 8; ++q) if (R[q].id == id) k.fx = q; if (k.fx < 0) continue; k.key = fxKeyOf(kn); if (k.key < 0 || !fxHasKey(R[k.fx].type, k.key)) continue;
+            k.lo = (float)g.second.arr[0].numOr(0); k.hi = (float)g.second.arr[1].numOr(1); k.lg = g.second.arr[2].numOr(0) != 0; k.isInt = g.second.arr[3].numOr(0) != 0; if (k.hi == k.lo || (k.lg && k.lo <= 0)) continue;
+            bool any = false; for (int c = 0; c < 4 && c < (int)X["c"].arr.size(); ++c) { const auto& C = X["c"].arr[c]; if (C.type != json::Value::Object) continue; const auto& u = C[g.first]; if (u.type == json::Value::Number) { k.u[c] = (float)u.num; k.has[c] = true; any = true; } }
+            if (any) D.ks.push_back(k); } }
     links.clear();
     if (S["links"].type == json::Value::Array) for (const auto& L : S["links"].arr) { if (links.size() >= 32) break; if (L.type != json::Value::Object) continue; LinkRow r;
-        const std::string src = L["src"].strOr(""), tg = L["tg"].strOr(""), k = L["k"].strOr(""); for (int i = 0; i < kTracks; ++i) if (src == kTrackIds[i]) r.src = i; if (r.src < 0) continue;
-        r.how = L["how"].strOr("hit") == "level" ? 1 : 0; r.amt = (float)L["amt"].numOr(0); r.a = (float)std::max(.0005, L["a"].numOr(.005)); r.r = (float)std::max(.005, L["r"].numOr(.2));
-        if (tg == "m") r.rack = 0; else if (tg == "b:lp") r.rack = kLoopRack; else if (tg == "b:or") r.rack = kOrbRack; else if (tg == "b:ch") r.rack = kChopRack;
-        else if (tg.size() == 3 && tg[0] == 'l' && tg[1] == ':' && tg[2] >= '0' && tg[2] <= '3') r.rack = kLoopSlotRack + (tg[2] - '0');
-        else if (tg.size() == 3 && tg[0] == 'o' && tg[1] == ':' && tg[2] >= '0' && tg[2] <= '7') r.rack = kOrbSlotRack + (tg[2] - '0');
-        else if (tg.size() > 2 && tg[0] == 'c' && tg[1] == ':') { for (int i = 0; i < kTracks; ++i) if (tg.compare(2, std::string::npos, kTrackIds[i]) == 0) { r.trk = i; r.rack = 1 + i; } }
+        const std::string src = L["src"].strOr(""), tg = L["tg"].strOr(""), k = L["k"].strOr(""), how = L["how"].strOr("hit"); for (int i = 0; i < kTracks; ++i) if (src == kTrackIds[i]) r.src = i;
+        r.how = how == "level" ? 1 : how == "lfo" ? 2 : how == "mac" ? 3 : 0;
+        if (r.how == 2) { r.bt = (float)std::max(.0625, L["bt"].numOr(4)); r.ph = (float)L["ph"].numOr(0); r.sh = (int)L["sh"].numOr(0); uint32_t h = 2166136261u; for (char ch : L["id"].strOr("")) { h ^= (uint8_t)ch; h *= 16777619u; } r.seed = h | 1; }
+        else if (r.how == 3) { int t2; r.macR = rackOfTg(L["mt"].strOr(""), t2); r.macI = (int)L["mi"].numOr(0); if (r.macR < 0 || r.macI < 0 || r.macI > 3) continue; }
+        else if (r.src < 0) continue; r.amt = (float)L["amt"].numOr(0); r.a = (float)std::max(.0005, L["a"].numOr(.005)); r.r = (float)std::max(.005, L["r"].numOr(.2));
+        r.rack = rackOfTg(tg, r.trk);
         if (r.rack < 0) continue; r.fxId = L["fx"].strOr("");
         if (r.fxId.empty()) { if (r.trk < 0) continue; r.kind = k == "pan" ? 2 : 1; }
         else { r.kind = 0; const auto& R = racks[r.rack]; for (int s = 0; s < (int)R.size() && s < 8; ++s) if (R[s].id == r.fxId) r.fx = s; if (r.fx < 0) continue; r.key = fxKeyOf(k); if (r.key < 0 || !fxHasKey(R[r.fx].type, r.key)) continue;
@@ -685,11 +704,15 @@ void Seq3::mfxResolve() {
 // (v535) links (web 256zzh tick): every row's source now – the latest hit's envelope (attack, then release, × its level) or a
 // follower on the channel's level (its meter, −48…0 dB → 0…1) – times its amount, added to the knob's own value (normalized, as the
 // page's fromN(toN(v) + d)); a channel's volume × (1 + Σ) (0…2) and its pan + Σ. What a link no longer moves goes back.
+static float lkRnd(uint32_t seed, long long n) { uint32_t x = seed ^ (uint32_t)(n * 2654435761LL); x ^= x << 13; x ^= x >> 17; x ^= x << 5; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return (float)(x / 4294967296.0 * 2 - 1); }   // (v536) the lfo's sample and hold (web lkRnd)
 void Seq3::linksBlock(long long b0, int n) {
     const auto& Lk = P_.links; const double t = (double)b0 / sr_, dt = (double)n / sr_;
     bool vOn[kTracks] = {}, pOn[kTracks] = {}; float vS[kTracks] = {}, pS[kTracks] = {}; bool fxOn[kRacks][8] = {};
     for (int li = 0; li < (int)Lk.size() && li < 32; ++li) { const auto& L = Lk[li]; float s = 0;
         if (L.how == 1) { const float ms = trkMs_[L.src], x = std::max(0.f, std::min(1.f, (float)((10 * std::log10(ms + 1e-12) + 48) / 48))); float& e = lkEnv_[li]; e += (x - e) * (float)(1 - std::exp(-dt / (x > e ? L.a : L.r))); s = e; }
+        else if (L.how == 2) { const double beats = (playing_ ? (double)(b0 - playF0_) : (double)b0) / sr_ * P_.bpm / 60, c = beats / L.bt + L.ph, f = c - std::floor(c);   // (v536) an lfo in time (web 256zzh lfoAt)
+            s = L.sh == 1 ? (float)(4 * std::fabs(f - .5) - 1) : L.sh == 2 ? (float)(2 * f - 1) : L.sh == 3 ? (f < .5 ? 1.f : -1.f) : L.sh == 4 ? lkRnd(L.seed, (long long)std::floor(c)) : (float)std::sin(2 * 3.14159265358979 * f); }
+        else if (L.how == 3) s = P_.mac[L.macR][L.macI];
         else for (int h = 0; h < 2; ++h) { const double th = hitT_[L.src][h]; if (th > t) continue; const double d = t - th; if (d <= 20) s = (float)(hitV_[L.src][h] * (d < L.a ? d / std::max(1e-4f, L.a) : std::exp(-(d - L.a) / std::max(1e-3f, L.r)))); break; }
         lkS_[li] = s; if (!L.amt) continue; const float d = L.amt * s;
         if (L.kind == 1) { vOn[L.trk] = true; vS[L.trk] += d; } else if (L.kind == 2) { pOn[L.trk] = true; pS[L.trk] += d; } else fxOn[L.rack][L.fx] = true; }
@@ -698,14 +721,21 @@ void Seq3::linksBlock(long long b0, int n) {
         if (pOn[i]) { lkPanT_[i] = pS[i]; lkPanOn_[i] = true; } else if (lkPanOn_[i]) { lkPanT_[i] = 0; if (std::fabs(lkPan_[i]) < 1e-4f) { lkPan_[i] = 0; lkPanOn_[i] = false; } } }
     auto mv = [](float v, float lo, float hi, bool lg, bool in, float d) { float u = lg ? std::log(std::max(1e-9f, v) / lo) / std::log(hi / lo) : (v - lo) / (hi - lo);
         u = std::max(0.f, std::min(1.f, u + d)); float o = lg ? lo * std::pow(hi / lo, u) : lo + u * (hi - lo); return in ? std::round(o) : o; };
+    auto toN = [](float v, float lo, float hi, bool lg) { return lg ? std::log(std::max(1e-9f, v) / lo) / std::log(hi / lo) : (v - lo) / (hi - lo); };
+    auto fromN = [](float u, float lo, float hi, bool lg, bool in) { u = std::max(0.f, std::min(1.f, u)); const float o = lg ? lo * std::pow(hi / lo, u) : lo + u * (hi - lo); return in ? std::round(o) : o; };
     for (int r = 0; r < kRacks; ++r) { FxRack* rk = rack_[r]; const auto& E = P_.racks[r]; const bool ok = rk && rk->n == (int)E.size();
+        // (v536) the XY pad: corner weights by distance (TL, TR, BL, BR; 0 in the middle, 1 on a corner)
+        const Project::XyRack& X = P_.xy[r]; float w[4] = {}; const bool xyOn = !X.ks.empty() && (std::fabs(X.x) > 1e-4f || std::fabs(X.y) > 1e-4f);
+        if (xyOn) { const float cx[4] = {-1, 1, -1, 1}, cy[4] = {1, 1, -1, -1}; for (int c = 0; c < 4; ++c) w[c] = std::max(0.f, 1 - std::hypot(X.x - cx[c], X.y - cy[c]) / 1.41421356f); for (const auto& k : X.ks) fxOn[r][k.fx] = true; }
         for (int s = 0; s < 8; ++s) {
             if (!fxOn[r][s]) { if (lkOn_[r][s]) { lkOn_[r][s] = false; if (ok && s < rk->n && rk->fx[s]->type() == E[s].type) rk->fx[s]->set(E[s], P_.bpm); } continue; }
             if (!ok || s >= rk->n || rk->fx[s]->type() != E[s].type) continue;
             const FxEntry& B = E[s]; FxEntry& W = lkW_[r][s]; W.type = B.type; W.on = B.on; W.p = B.p; W.has = B.has; bool done[FkKeys] = {};
+            if (xyOn) for (const auto& k : X.ks) { if (k.fx != s) continue; const float base = B.has[k.key] ? B.p[k.key] : fxDefault(B.type, k.key), u0 = toN(base, k.lo, k.hi, k.lg); float u = u0;
+                for (int c = 0; c < 4; ++c) if (k.has[c]) u += w[c] * (k.u[c] - u0); W.p[k.key] = fromN(u, k.lo, k.hi, k.lg, k.isInt); W.has[k.key] = true; }
             for (int li = 0; li < (int)Lk.size() && li < 32; ++li) { const auto& L = Lk[li]; if (L.kind || L.rack != r || L.fx != s || done[L.key]) continue; done[L.key] = true; float sum = 0;
                 for (int lj = li; lj < (int)Lk.size() && lj < 32; ++lj) { const auto& M = Lk[lj]; if (!M.kind && M.rack == r && M.fx == s && M.key == L.key) sum += M.amt * lkS_[lj]; }
-                const float base = B.has[L.key] ? B.p[L.key] : fxDefault(B.type, L.key); W.p[L.key] = mv(base, L.lo, L.hi, L.lg, L.isInt, sum); W.has[L.key] = true; }
+                const float base = W.has[L.key] ? W.p[L.key] : fxDefault(B.type, L.key); W.p[L.key] = mv(base, L.lo, L.hi, L.lg, L.isInt, sum); W.has[L.key] = true; }   // on top of the XY morph
             rk->fx[s]->set(W, P_.bpm); lkOn_[r][s] = true; } }
 }
 void Seq3::mfxBlock(double t) {
@@ -1673,6 +1703,14 @@ bool Seq3::motSet(const char* key, float v) {
     const char* s = key; char a[8], b[24], c[24]; part(s, a, sizeof a); part(s, b, sizeof b); const char* rest = s; part(s, c, sizeof c);
     auto track = [&](const char* id) { for (int i = 0; i < kTracks; ++i) if (!std::strcmp(id, kTrackIds[i])) return i; return -1; };
     auto setF = [&](float& f) { if (std::fabs(f - v) < 1e-6f) return false; f = v; return true; };
+    if (!std::strcmp(a, "xy") || !std::strcmp(a, "mc")) {   // (v536) an XY pad moved / a macro turned, live (web 256zzi): the project follows at the next sync
+        int t2 = -1; const std::string tg = b; int r = -1;
+        if (tg == "m") r = 0; else if (tg == "b:lp") r = kLoopRack; else if (tg == "b:or") r = kOrbRack; else if (tg == "b:ch") r = kChopRack;
+        else if (tg.size() == 3 && tg[0] == 'l' && tg[1] == ':') r = kLoopSlotRack + (tg[2] - '0'); else if (tg.size() == 3 && tg[0] == 'o' && tg[1] == ':') r = kOrbSlotRack + (tg[2] - '0');
+        else if (tg.size() > 2 && tg[0] == 'c' && tg[1] == ':') t2 = track(tg.c_str() + 2), r = t2 >= 0 ? 1 + t2 : -1;
+        if (r < 0 || r >= kRacks) return false;
+        if (a[0] == 'x') { if (c[0] == 'x') P_.xy[r].x = std::max(-1.f, std::min(1.f, v)); else if (c[0] == 'y') P_.xy[r].y = std::max(-1.f, std::min(1.f, v)); return false; }
+        const int i = std::atoi(c); if (i >= 0 && i < 4) P_.mac[r][i] = std::max(0.f, std::min(1.f, v)); return false; }
     if (!std::strcmp(a, "pb") || !std::strcmp(a, "mw")) {   // (v520) the MIDI keyboard's pitch wheel (cents) / mod wheel (0..1) on a synth track (melK index)
         const int k = std::atoi(b); if (k < 0 || k >= kMel) return false;
         if (a[0] == 'p') { mel_[k].bendC = v; bris_[k].bendC = v; if (wav_[k]) wav_[k]->setBend(v / 100.f); }

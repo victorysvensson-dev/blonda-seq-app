@@ -3016,7 +3016,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v535</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v536</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -5523,7 +5523,7 @@ $('#sinsX').onclick=closeInsp;$('#sinsScrim').onclick=closeInsp;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sins)closeInsp()});
 
 /* ---------------- project library ---------------- */
-const PKEYS=['links'/* (v535) links (256zzh) */,'mo'/* (v528) motion (256zzf) */,'et','mt','rp','eg','mg','rpg'/* (v526) every channel's own synth (256zze) */,'vm'/* (v521) the synth screen's voice (poly / mono / legato) and glide: before this it was neither saved with a project nor sent to the app engine, which then always played poly */,'tname'/* (v518) track names the user gave (101 uName) */,'mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
+const PKEYS=['xy','mac'/* (v536) perform: XY pads, macros (256zzi) */,'links'/* (v535) links (256zzh) */,'mo'/* (v528) motion (256zzf) */,'et','mt','rp','eg','mg','rpg'/* (v526) every channel's own synth (256zze) */,'vm'/* (v521) the synth screen's voice (poly / mono / legato) and glide: before this it was neither saved with a project nor sent to the app engine, which then always played poly */,'tname'/* (v518) track names the user gave (101 uName) */,'mid'/* (v517) the MIDI synth per track (256zy) */,'plug'/* (v505) the PLUG card's four slots (256zw); the modules' code is kept on the device by hash */,'nfx'/* (v491) note tools per synth track (256zt) */,'chp','wv','midiMap','kitName','chopHold','nrep','dunk','orb','stxw','smpk','enk','trk','ck','gxEx','clips','duoMem','stxSnap','mods','userPre','rsPre','arr','mot','motL','stx','gfx','bus','solos','chop','se','glitch','eu','len','lock','tfx','dk','loops','bpm','pats','roll','inst','params','master','world','eng','synth','fx','chain','song','chord','glideT','mute','solo','pat','sel'];
 const LIBK=KEY+'-lib',CURK=KEY+'-cur';
 const pjData=()=>{const o={};PKEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))};
 const pjId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -5574,7 +5574,7 @@ function loadProject(p,data){if(playing)stop();
   try{if(typeof GX!=='undefined'&&GX&&Array.isArray(GX.hs)&&GX.hs.length){GX.hs.length=0;gxSend()}}catch(e){globalThis.__el&&globalThis.__el(e)}
   try{globalThis.__liveNat&&globalThis.__liveNat.rpt(0,0);window.__natHalf&&window.__natHalf(0);window.__natPerfReset&&window.__natPerfReset()}catch(e){globalThis.__el&&globalThis.__el(e)}
 const d=JSON.parse(JSON.stringify(data||p.data));
-  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};if(!d.tname||typeof d.tname!=='object')S.tname={};if(!d.vm||typeof d.vm!=='object')S.vm={};if(!d.mo||typeof d.mo!=='object')S.mo={};if(!Array.isArray(d.links))S.links=[];if(!d.et||typeof d.et!=='object'){S.et=null;S.mt=null;S.rp=null;S.eg=null;S.mg=null;S.rpg=null}/* (v526) a project from before: its shared synth settings become each channel's (256zze) */if(!d.mid||typeof d.mid!=='object')S.mid={};/* (v518) names and MIDI synth settings belong to their project *//* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
+  PKEYS.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});try{window.__clipsFollowReset&&window.__clipsFollowReset()}catch(e){globalThis.__el&&globalThis.__el(e)}if(!d.nfx||typeof d.nfx!=='object')S.nfx={};if(!d.tname||typeof d.tname!=='object')S.tname={};if(!d.vm||typeof d.vm!=='object')S.vm={};if(!d.mo||typeof d.mo!=='object')S.mo={};if(!Array.isArray(d.links))S.links=[];if(!d.xy||typeof d.xy!=='object')S.xy={};if(!d.mac||typeof d.mac!=='object')S.mac={};if(!d.et||typeof d.et!=='object'){S.et=null;S.mt=null;S.rp=null;S.eg=null;S.mg=null;S.rpg=null}/* (v526) a project from before: its shared synth settings become each channel's (256zze) */if(!d.mid||typeof d.mid!=='object')S.mid={};/* (v518) names and MIDI synth settings belong to their project *//* (v491) a project without note tools must not keep the last project's */if(!Array.isArray(d.midiMap))S.midiMap=[];/* (v427) a project saved before mappings were per project starts without them */try{window.__mlSync&&window.__mlSync()}catch(e){globalThis.__el&&globalThis.__el(e)}window.__healed=[];window.__healNoted=0;try{stateHeal()}catch(e){console.error('stateHeal',e)}if(!d.glitch)S.glitch={amt:0,mask:127};if(!d.se)S.se={};if(!d.ck)S.ck={};if(!d.trk)S.trk=null;if(!d.enk)S.enk={};if(!d.stxw)S.stxw={};if(!d.nrep)S.nrep={};if(!d.smpk)S.smpk={};if(!d.chop)S.chop={};if(!d.chopHold)S.chopHold={};if(!d.bus)S.bus=null;if(!d.gfx)S.gfx={};if(!d.stx)S.stx=null;if(!d.arr)S.arr=null;if(!d.clips)S.clips=null;if(!d.gxEx)S.gxEx={};if(!d.mods)S.mods=null;if(!d.mot)S.mot={};if(!d.motL)S.motL={};if(!d.solos){S.solos=[];if(d.solo>=0)S.solos[d.solo]=1}S.solo=-1;if(!d.dk)S.dk={};if(!d.orb)S.orb=null;if(!d.tfx)S.tfx={};if(!d.len)S.len={};if(!d.lock)S.lock={};if(!d.loops)S.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));if(typeof loopsKill==='function'){loopsKill();renderLoops();warmSamples()}
   TRACKS.forEach(t=>{if(!S.params[t.id])S.params[t.id]=JSON.parse(JSON.stringify(DEF_P[t.id]))});while(S.mute.length<TRACKS.length)S.mute.push(0);
   for(const e in DEFS.eng)S.eng[e]=Object.assign({},DEFS.eng[e],S.eng[e]||{});
   try{stateHealEng()}catch(e){console.error('stateHealEng',e)}healNote();if(window.trkFix)trkFix();CUR=p.id;HIST.length=0;REDO.length=0;if(typeof rSel!=='undefined')rSel.clear();
@@ -12269,7 +12269,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v535</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v536</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -14331,6 +14331,7 @@ const BFX_SRC="/* BLONDA fx \u2013 one AudioWorklet processor, one effect per no
   /* (v523) the effect cards of one target, built the same wherever they show: the fx window, and the synth screen (256zzc).
      after(full): repaint the place they are in (a card added, moved or taken away rebuilds it; on / bypass only updates). */
   function cardsInto(box,tg,rack,after){
+  if(rack.length&&window.__perf)try{box.appendChild(__perf.card(tg,after))}catch(err){globalThis.__el&&globalThis.__el(err)}   /* (v536) PERFORM first in every chain (256zzi) */
   rack.forEach((e,i)=>{const d=DEFS[e.t],card=document.createElement('div');card.className='rk-card';card.dataset.id=e.id;card.style.setProperty('--cc',CAT[d.cat].c);
         card.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>${d.n}</b></span><small class="rk-cg">${CAT[d.cat].n}</small><button class="rk-b rk-lnk" data-a="k" title="Link: let another channel move this effect">⟜</button><button class="rk-b" data-a="l" title="Move left">◀</button><button class="rk-b" data-a="r" title="Move right">▶</button><button class="rk-b" data-a="x" title="Ta bort">✕</button></div><button class="rk-on"></button><div class="rk-k knobs"></div>`;
         const kb=card.querySelector('.rk-k');
@@ -17194,7 +17195,7 @@ function findLoop(L,R,sr,a0,b0,root,opt){
       if(ok&&to-now>.002&&to-now<2.5){NA.note(i,Math.round(n),0,false,to-VC.off);return}NA.note(i,Math.round(n),0,false)},
     timed:()=>!!(K.on&&VC.off!=null),
     /* (v352) a knob moved live (the keyboard's slide, a learned MIDI knob): the engine takes it now, the project follows at the next sync */
-    knob(key,v){if(!K.on||!NA.knob||!/^([espfmxwo]|pb|mw)\./.test(key))return;   /* (v520) pb / mw: the MIDI keyboard's wheels (256zzb) */
+    knob(key,v){if(!K.on||!NA.knob||!/^([espfmxwo]|pb|mw|xy|mc)\./.test(key))return;   /* (v536) xy / mc: a rack's XY pad and macros (256zzi) */   /* (v520) pb / mw: the MIDI keyboard's wheels (256zzb) */
     NA.knob(key,v)},   /* (v500) o.: the efter chain's knobs */   /* (v445) w.: BLONDA WAVE knobs */
     /* (v351) every note on a track off (the keyboard's all-off: nothing it started can ring on in the engine) */
     allOff(i){if(!K.on)return;for(let n=0;n<128;n++)NA.note(i,n,0,false);for(const k of [...NOTE_T.keys()])if(Math.floor(k/128)===i)NOTE_T.delete(k)},
@@ -24342,6 +24343,13 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
   if(typeof trigger0==='function'){const _t=trigger0;trigger0=function(i,t,vel){try{const tr=TRACKS[i];if(tr&&ctx){const h=HIT[tr.id]||(HIT[tr.id]=[]);h.push({t,v:cl(+vel||1,0,1)});if(h.length>8)h.shift()}}catch(e){log(e)}return _t.apply(this,arguments)}}
   /* the envelope of the latest hit at time T (the C++ engine: the same function) */
   const hitEnv=(id,T,a,r)=>{const h=HIT[id];if(!h)return 0;for(let k=h.length-1;k>=0;k--){const x=h[k];if(x.t>T)continue;const dt=T-x.t;if(dt>20)return 0;return x.v*(dt<a?dt/Math.max(1e-4,a):Math.exp(-(dt-a)/Math.max(1e-3,r)))}return 0};
+  /* (v536) an lfo in time (bipolar), and its sample and hold (the C++ engine: lkRnd, the same numbers) */
+  const seedOf=id=>{let h=2166136261;for(const ch of String(id||''))h=Math.imul(h^(ch.charCodeAt(0)&255),16777619)>>>0;return (h|1)>>>0};
+  const lkRnd=(seed,n)=>{let x=(seed^Math.imul(n|0,2654435761|0))>>>0;for(let k=0;k<2;k++){x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0}return x/4294967296*2-1};
+  const lfoAt=(r,T)=>{const beats=(typeof playing!=='undefined'&&playing?T-startT:T)*S.bpm/60,c=beats/Math.max(.0625,+r.bt||4)+(+r.ph||0),f=c-Math.floor(c),sh=r.sh|0;
+    return sh===1?4*Math.abs(f-.5)-1:sh===2?2*f-1:sh===3?(f<.5?1:-1):sh===4?lkRnd(seedOf(r.id),Math.floor(c)):Math.sin(2*Math.PI*f)};
+  /* (v536) the XY pad's corner weights: 0 in the middle, 1 on a corner (TL, TR, BL, BR) – the C++ engine the same */
+  const xyW=(x,y)=>[[-1,1],[1,1],[-1,-1],[1,-1]].map(([cx,cy])=>Math.max(0,1-Math.hypot(x-cx,y-cy)/Math.SQRT2));
   /* ---- the levels: an analyser on the channel (after its fader), read when a link needs it ---- */
   const AN={},buf=new Float32Array(1024);
   const levelOf=i=>{const c=A&&A.ch&&A.ch[i];if(!c)return 0;let an=AN[i];if(!an||an.c!==ctx){an=ctx.createAnalyser();an.fftSize=1024;an.c=ctx;try{c.g.connect(an)}catch(e){log(e)}AN[i]=an}
@@ -24362,13 +24370,19 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
   function tick(){if(typeof ctx==='undefined'||!ctx||!A||!A.ch)return;const L=LS(),nat=!!(window.__natOn&&__natOn());
     const now=performance.now(),dt=last?Math.min(.1,(now-last)/1000):.01;last=now;const T=ctx.currentTime;
     const fx=new Map(),vol={},pan={};
-    if(!nat)L.forEach(r=>{if(!r||!r.amt)return;const si=TRACKS.findIndex(t=>t.id===r.src);if(si<0)return;let s=0;const a=Math.max(.0005,+r.a||.005),rl=Math.max(.005,+r.r||.2);
-      if(r.how==='level'){const x=levelOf(si),e=ENV[r.id]||0;ENV[r.id]=e+(x-e)*(1-Math.exp(-dt/(x>e?a:rl)));s=ENV[r.id]}else s=hitEnv(r.src,T,a,rl);
+    /* (v536) the XY pads first: what each corner wants, by the pad's place (on top of the knobs' own values) */
+    const fxo=(tg,e)=>{const key=tg+'|'+e.id;let o=fx.get(key);if(!o){o={e,xv:{},acc:{}};fx.set(key,o)}return o};
+    if(!nat&&S.xy)for(const tg in S.xy){const X=S.xy[tg];if(!X||!(Math.abs(+X.x||0)>1e-4||Math.abs(+X.y||0)>1e-4)||!X.rg||!Array.isArray(X.c))continue;const w=xyW(+X.x||0,+X.y||0);
+      for(const key in X.rg){const j=key.indexOf('.'),id=key.slice(0,j),k=key.slice(j+1),e=fxOf(tg,id),g=X.rg[key];if(!e||!Array.isArray(g))continue;const q={min:g[0],max:g[1],log:g[2],int:g[3]},u0=toN(q,e.p[k]);let u=u0;
+        for(let c=0;c<4;c++){const C=X.c[c];if(C&&typeof C[key]==='number')u+=w[c]*(C[key]-u0)}fxo(tg,e).xv[k]=fromN(q,u)}}
+    if(!nat)L.forEach(r=>{if(!r||!r.amt)return;const si=TRACKS.findIndex(t=>t.id===r.src);if(si<0&&r.how!=='lfo'&&r.how!=='mac')return;let s=0;const a=Math.max(.0005,+r.a||.005),rl=Math.max(.005,+r.r||.2);
+      if(r.how==='lfo')s=lfoAt(r,T);else if(r.how==='mac'){const m=S.mac&&S.mac[r.mt];s=m?cl(+m[r.mi|0]||0,0,1):0}
+      else if(r.how==='level'){const x=levelOf(si),e=ENV[r.id]||0;ENV[r.id]=e+(x-e)*(1-Math.exp(-dt/(x>e?a:rl)));s=ENV[r.id]}else s=hitEnv(r.src,T,a,rl);
       const d=r.amt*s;SV[r.id]=s;
       if(!r.fx){const ti=TRACKS.findIndex(t=>'c:'+t.id===r.tg);if(ti<0)return;if(r.k==='pan')pan[ti]=(pan[ti]||0)+d;else vol[ti]=(vol[ti]||0)+d;return}
-      const e=fxOf(r.tg,r.fx);if(!e)return;const key=r.tg+'|'+e.id;let o=fx.get(key);if(!o){o={e,acc:{}};fx.set(key,o)}o.acc[r.k]=(o.acc[r.k]||0)+d});
+      const e=fxOf(r.tg,r.fx);if(!e)return;const o=fxo(r.tg,e);o.acc[r.k]=(o.acc[r.k]||0)+d});
     const R=window.__mrack;
-    fx.forEach((o,key)=>{const d=rk().DEFS[o.e.t];if(!d||!R)return;const p2=Object.assign({},o.e.p);for(const k in o.acc){const q=d.ps.find(x=>x.k===k);if(q)p2[k]=fromN(q,toN(q,o.e.p[k])+o.acc[k])}R.send(o.e,p2)});
+    fx.forEach((o,key)=>{const d=rk().DEFS[o.e.t];if(!d||!R)return;const p2=Object.assign({},o.e.p,o.xv);for(const k in o.acc){const q=d.ps.find(x=>x.k===k);if(q)p2[k]=fromN(q,toN(q,p2[k])+o.acc[k])}R.send(o.e,p2)});
     was.fx.forEach((e,key)=>{if(!fx.has(key)&&R)R.sendP(e)});
     for(const i in vol){const g=lk(+i);if(g)g.gain.setTargetAtTime(cl(1+vol[i],0,2),ctx.currentTime,.004)}
     was.vol.forEach(i=>{if(vol[i]==null){const g=A.ch[i]&&A.ch[i].lk;if(g)g.gain.setTargetAtTime(1,ctx.currentTime,.01)}});
@@ -24400,13 +24414,18 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
     const tgs=TGS().concat(TGS().includes(r.tg)?[]:[r.tg]).map(tg=>opt(tg,tgName(tg),tg===r.tg)).join('');
     const fxs=[opt('','channel',!r.fx),...(()=>{try{return rk().arrOf(r.tg).map(e=>opt(e.id,rk().DEFS[e.t].n.toLowerCase(),e.id===r.fx))}catch(e){return []}})()].join('');
     const e=r.fx?fxOf(r.tg,r.fx):null,ks=r.fx?knobs(e).map(q=>opt(q.k,q.l,q.k===r.k)).join(''):[opt('vol','volume',r.k!=='pan'),opt('pan','pan',r.k==='pan')].join('');
-    el.innerHTML=`<i class="lk-m"></i><div class="lk-src"><select data-f="src">${srcs}</select><select data-f="how">${opt('hit','hits',r.how!=='level')}${opt('level','level',r.how==='level')}</select></div><span class="lk-ar">→</span>
+    const SH=['sine','triangle','saw','square','random'],first=r.how==='lfo'?`<select data-f="sh">${SH.map((n,i)=>opt(i,n,(r.sh|0)===i)).join('')}</select>`:r.how==='mac'?`<select data-f="mi">${[0,1,2,3].map(i=>opt(i,'macro '+(i+1)+' · '+['tone','space','drive','motion'][i],(r.mi|0)===i)).join('')}</select>`:`<select data-f="src">${srcs}</select>`;
+    el.innerHTML=`<i class="lk-m"></i><div class="lk-src">${first}<select data-f="how">${opt('hit','hits',r.how==='hit'||!r.how)}${opt('level','level',r.how==='level')}${opt('lfo','lfo',r.how==='lfo')}${opt('mac','macro',r.how==='mac')}</select></div><span class="lk-ar">→</span>
       <div class="lk-dst"><select data-f="tg">${tgs}</select><select data-f="fx">${fxs}</select><select data-f="k">${ks}</select></div><div class="lk-kn"></div><button class="lk-x" title="Remove">✕</button>`;
-    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const f=s.dataset.f;try{pushHist()}catch(e){log(e)}r[f]=s.value;
+    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const f=s.dataset.f;try{pushHist()}catch(e){log(e)}r[f]=f==='sh'||f==='mi'?+s.value:s.value;
+      if(f==='how'){if(r.how==='lfo'){r.bt=r.bt||4;r.sh=r.sh|0;r.ph=r.ph||0}if(r.how==='mac'){r.mt=r.mt||r.tg;r.mi=r.mi|0}if((r.how==='hit'||r.how==='level')&&!r.src)r.src=(TRACKS.find((t,i)=>!t.mel&&(!window.trkOn||trkOn(i)))||{id:'kick'}).id}
       if(f==='tg'){r.fx='';r.k='vol'}if(f==='fx'){const e2=fxOf(r.tg,r.fx),q=knobs(e2)[0];r.k=r.fx?(q?q.k:''):'vol'}stamp(r);save();paint(true)});
     el.querySelector('.lk-x').onclick=()=>{try{pushHist()}catch(e){log(e)}const L=LS(),j=L.indexOf(r);if(j>=0)L.splice(j,1);save();paint(true)};
     const kb=el.querySelector('.lk-kn'),K=(lab,get,set,o)=>window.__dknob&&__dknob(kb,Object.assign({label:lab,get,set:v=>{set(v);clearTimeout(el._t);el._t=setTimeout(()=>save(),300)}},o));
     K('amount',()=>r.amt,v=>r.amt=+v.toFixed(3),{min:-1,max:1,def:0,bi:1,fmt:v=>Math.round(v*100)+'%'});
+    if(r.how==='lfo'){K('rate',()=>r.bt||4,v=>r.bt=+v.toFixed(4),{min:.25,max:32,def:4,toN:v=>Math.log(v/.25)/Math.log(128),fromN:u=>{const v=.25*Math.pow(128,u),st=[.25,.5,1,2,3,4,6,8,12,16,24,32];return st.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a)},fmt:v=>v>=4?(v/4)+(v===4?' bar':' bars'):v+(v===1?' beat':' beats')});
+      K('phase',()=>r.ph||0,v=>r.ph=+v.toFixed(3),{min:0,max:1,def:0,fmt:v=>Math.round(v*360)+'°'});return el}
+    if(r.how==='mac')return el;
     K('attack',()=>r.a,v=>r.a=+v.toFixed(4),{min:.0005,max:.5,def:.005,toN:v=>Math.log(v/.0005)/Math.log(1000),fromN:u=>.0005*Math.pow(1000,u),fmt:v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s'});
     K('release',()=>r.r,v=>r.r=+v.toFixed(4),{min:.01,max:3,def:.2,toN:v=>Math.log(v/.01)/Math.log(300),fromN:u=>.01*Math.pow(300,u),fmt:v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s'});
     return el}
@@ -24419,7 +24438,7 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
     pane.querySelector('.lk-tpl').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.classList.contains('lk-new')){add({});return}const t=TPL[+b.dataset.i];if(t){try{initAudio()}catch(e){log(e)}t.do();paint(true);try{toast('link · '+t.n)}catch(_){}}}}
   /* keep in step: undo and project loads replace S.links; the meters move while it plays */
   {let k0='';setInterval(()=>{const k=JSON.stringify(LS().map(r=>[r.id,r.src,r.how,r.tg,r.fx,r.k]));if(k!==k0){k0=k;paint(true)}else paint(false)},120)}
-  window.__links={add,newFor,open,list:LS,env:hitEnv,TPL};
+  window.__links={add,newFor,open,list:LS,env:hitEnv,TPL,lfoAt,xyW,toN,fromN,knobs,fxOf,stamp,paint:()=>paint(true)};
   const st=document.createElement('style');st.textContent=`
 .lk-top{display:flex;align-items:baseline;gap:10px;font:11px var(--f-mono)}.lk-top b{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase}.lk-top span{opacity:.5}
 .lk-tpl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -24435,6 +24454,127 @@ body.vis-motion .row.live-k .rl{box-shadow:0 0 14px -4px var(--tc)}`;document.he
 .lk-x{width:24px;height:24px;border:0;border-radius:var(--dk-r2,4px);background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:inherit;opacity:.55;cursor:pointer}.lk-x:hover{opacity:1}
 .lk-empty{font:11px var(--f-mono);opacity:.45;padding:16px 4px}.lk-empty[hidden]{display:none}
 @media (max-width:760px){.lk-row{flex-wrap:wrap}.lk-kn{margin-left:0}}`;document.head.appendChild(st);
+})();
+/* ================= (v536) PERFORM – an XY pad, Roll, Evolve, ANIMATE and four macros on every fx chain (modular step 3) =================
+   Victory: "mer modular och mer fx driven" (Exo Audio Strukt: the XY pad that morphs the whole chain, Roll / Evolve; Phase Fiasco
+   KAZU: ANIMATE – one press and the whole rack moves; Annulus: four macros across the chain).
+   Every rack (master, a channel, loops, Orbit, chop) gets a PERFORM card first in its chain (213 cardsInto, so the fx window and the
+   synth screen show the same):
+   - XY: the middle is the chain as its knobs are; each corner is a variation (DRY, BRIGHT, DARK, BUSY). Dragging morphs every knob
+     the corners hold, by distance (256zzh xyW: 0 in the middle, 1 on a corner, two corners shared on an edge). Double-click = middle.
+     A corner's name can be tapped to lock it (Roll leaves it). Saved in S.xy[tg] = {x, y, c: four {'<fx id>.<knob>': 0..1},
+     rg: {'<fx id>.<knob>': [lo, hi, log, int]}, lk: four 0 / 1}; the morph is added on top of the knobs (as the links are), so
+     the saved knob values never change and turning a knob edits the middle.
+   - ROLL: new corners from the chain as it is now – each corner a themed random variation of every knob (dry: less wet; bright /
+     dark: tone, cutoff, damping …; busy: rate, depth, feedback, drive, voices …). Locked corners stay.
+   - EVOLVE: one change to the chain itself per press – an effect swapped for another of its kind, one added, one taken away, two
+     swapped round, a curve / mode changed, or an effect put into one of a Split's lanes. Undo takes it back.
+   - ANIMATE: links of the lfo kind (256zzh) on two to four knobs across the chain, in time (half a bar to four bars), with spread
+     phases – the chain moves by itself. Press again: they go.
+   - MACROS: four knobs (tone, space, drive, motion); MAP links each to the knobs of that kind in the chain (links of the macro kind,
+     S.mac[tg] holds the four values). Turning a macro moves all of its knobs at once.
+   Native: S.xy, S.mac and the links go with the project; while the pad or a macro moves, the engine gets the value at once
+   (234c knob 'xy.<tg>.x|y', 'mc.<tg>.<i>'; Seq3::motSet) and does the morph per block (Seq3::linksBlock: XY first, then links).
+   Thought through: undo (pushHist before every change), project loads (PKEYS 'xy', 'mac'), an effect removed (its corner entries
+   and links are skipped everywhere), the Split's lanes (not morphed yet – their knobs live inside the Split). ================= */
+(()=>{const log=e=>{globalThis.__el&&globalThis.__el(e)},cl=(v,a,b)=>Math.max(a,Math.min(b,v)),R=Math.random,uid=()=>Math.random().toString(36).slice(2,9);
+  const rk=()=>window.__rk,LK=()=>window.__links;
+  const XY=tg=>{if(!S.xy||typeof S.xy!=='object')S.xy={};let X=S.xy[tg];if(!X||typeof X!=='object')X=S.xy[tg]={x:0,y:0,c:[{},{},{},{}],rg:{},lk:[0,0,0,0]};if(!Array.isArray(X.c))X.c=[{},{},{},{}];if(!X.rg)X.rg={};if(!Array.isArray(X.lk))X.lk=[0,0,0,0];return X};
+  const MAC=tg=>{if(!S.mac||typeof S.mac!=='object')S.mac={};let m=S.mac[tg];if(!Array.isArray(m))m=S.mac[tg]=[0,0,0,0];return m};
+  const CN=['dry','bright','dark','busy'],MN=['tone','space','drive','motion'];
+  const nat=(k,v)=>{try{window.NATIVE&&NATIVE.knob&&NATIVE.knob(k,v)}catch(e){log(e)}};
+  const toN=(q,v)=>q.log?Math.log(Math.max(1e-9,v)/q.min)/Math.log(q.max/q.min):(v-q.min)/(q.max-q.min);
+  /* the knobs a corner may hold: the continuous ones (a choice or a whole number stays as it is) */
+  const kOf=e=>{const d=rk().DEFS[e.t];return d?d.ps.filter(q=>!q.opts&&!q.int&&!(q.hideIf&&q.hideIf(e.p))):[]};
+  const isA=(q,re)=>re.test(q.k)||re.test(String(q.l||''));
+  /* ---- ROLL ---- */
+  const BRIGHT=/^(tone|freq|cutoff|center|hf|high|air|shimmer|lf|f2|f3)$/,DAMP=/^(damp|lowcut)$/,BUSY=/^(rate|depth|feedback|drive|detune|density|voices|decay|spread|wobble|drift|punch|crunch|up|down|reso|width)$/;
+  function roll(tg){const A=rk().arrOf(tg);if(!A.length)return;const X=XY(tg);try{pushHist()}catch(e){log(e)}
+    const keep=new Set(A.map(e=>e.id));for(const k of Object.keys(X.rg))if(!keep.has(k.slice(0,k.indexOf('.'))))delete X.rg[k];
+    for(let c=0;c<4;c++){if(X.lk[c])continue;const C={};
+      A.forEach(e=>{if(!e.on)return;kOf(e).forEach(q=>{const u0=cl(toN(q,e.p[q.k]),0,1),j=(R()*2-1);let u=u0+j*.06;
+        if(c===0){if(q.k==='mix')u=u0*(.25+R()*.2)}
+        else if(c===1){if(BRIGHT.test(q.k))u=u0+.22+R()*.2;else if(DAMP.test(q.k))u=u0-.25-R()*.15}
+        else if(c===2){if(BRIGHT.test(q.k))u=u0-.28-R()*.2;else if(DAMP.test(q.k))u=u0+.25+R()*.15}
+        else{if(BUSY.test(q.k))u=u0+.22+R()*.25;else if(q.k==='mix')u=u0+.12+R()*.12}
+        const key=e.id+'.'+q.k;C[key]=+cl(u,0,1).toFixed(4);X.rg[key]=[q.min,q.max,q.log?1:0,q.int?1:0]})});X.c[c]=C}
+    save();try{toast('roll · new corners'+(X.lk.some(Boolean)?' · locked ones kept':''))}catch(_){}}
+  /* ---- EVOLVE ---- */
+  const ADD=['unison','formant','fold','chorus','phaser','plate','pingpong','autofilter','grain','harmony','tapeecho','lofi'];
+  function evolve(tg){const r=rk(),A=r.arrOf(tg),D=r.DEFS,ok=t=>D[t]&&!D[t].nat&&D[t].cat!=='mst';try{pushHist()}catch(e){log(e)}
+    const defP=t=>{const o={};D[t].ps.forEach(q=>o[q.k]=q.def);return o},mk=t=>({id:uid(),t,on:1,p:defP(t)});
+    const moves=[];
+    const free=A.map((e,j)=>j).filter(j=>!(D[A[j].t]&&D[A[j].t].split));   /* a Split is the chain's frame: evolve never swaps it out or takes it away (its lanes evolve instead) */
+    if(free.length)moves.push(['swap',3]);if(A.length<r.MAX)moves.push(['add',A.length<2?5:2]);if(A.length>2&&free.length)moves.push(['drop',1]);if(A.length>1)moves.push(['order',1]);
+    if(A.some(e=>D[e.t]&&D[e.t].ps.some(q=>q.opts&&q.k!=='sync'&&!D[e.t].split)))moves.push(['mode',2]);if(A.some(e=>D[e.t]&&D[e.t].split))moves.push(['lane',3]);
+    let tot=moves.reduce((a,m)=>a+m[1],0),pick=R()*tot,mv='add';for(const [m,w] of moves){if((pick-=w)<0){mv=m;break}}
+    let msg='';
+    if(mv==='swap'){const j=free[Math.floor(R()*free.length)],e=A[j],c=D[e.t]&&D[e.t].cat,alt=r.ORDER.filter(t=>t!==e.t&&ok(t)&&D[t].cat===c&&!D[t].split);const t=alt.length?alt[Math.floor(R()*alt.length)]:ADD[Math.floor(R()*ADD.length)];A[j]=mk(t);msg=D[e.t].n+' → '+D[t].n}
+    else if(mv==='add'){const t=ADD.filter(t=>!A.some(e=>e.t===t));const x=t.length?t[Math.floor(R()*t.length)]:ADD[0];A.splice(Math.floor(R()*(A.length+1)),0,mk(x));msg='+ '+D[x].n}
+    else if(mv==='drop'){const j=free[Math.floor(R()*free.length)];msg='− '+D[A[j].t].n;A.splice(j,1)}
+    else if(mv==='order'){const j=Math.floor(R()*(A.length-1));[A[j],A[j+1]]=[A[j+1],A[j]];msg=D[A[j+1].t].n+' ⇄ '+D[A[j].t].n}
+    else if(mv==='mode'){const es=A.filter(e=>D[e.t]&&!D[e.t].split&&D[e.t].ps.some(q=>q.opts&&q.k!=='sync'));const e=es[Math.floor(R()*es.length)],q=D[e.t].ps.find(q=>q.opts&&q.k!=='sync');let v=Math.round(e.p[q.k]),n=q.opts.length;v=(v+1+Math.floor(R()*(n-1)))%n;e.p[q.k]=v;msg=D[e.t].n+' · '+q.l+' '+q.opts[v]}
+    else if(mv==='lane'){const sp=A.filter(e=>D[e.t].split),e=sp[Math.floor(R()*sp.length)];if(!Array.isArray(e.lanes))e.lanes=[[],[],[]];const md=Math.round(e.p.mode||0),nl=md===1||md===2?2:3,j=Math.floor(R()*nl),L=e.lanes[j]||(e.lanes[j]=[]);
+      const cand=ADD.filter(t=>r.LANE_OK&&r.LANE_OK(t)),t=cand[Math.floor(R()*cand.length)];if(L.length>=4||(L.length&&R()<.4)){const k=Math.floor(R()*L.length);msg='lane '+(j+1)+' · '+D[L[k].t].n+' → '+D[t].n;L[k]=mk(t)}else{L.push(mk(t));msg='lane '+(j+1)+' + '+D[t].n}}
+    r.changed(null,true,tg);try{toast('evolve · '+msg)}catch(_){}}
+  /* ---- ANIMATE ---- */
+  const MOVE=/^(freq|tone|cutoff|center|mix|vowel|depth|drive|detune|width|shift|reso|bias|feedback|f1|f2|l0|l1|l2|size|spread)$/;
+  const animOn=tg=>LK()&&LK().list().some(r=>r&&r.an===tg);
+  function animate(tg){const L=LK();if(!L)return;try{pushHist()}catch(e){log(e)}const list=L.list();
+    if(animOn(tg)){for(let i=list.length-1;i>=0;i--)if(list[i]&&list[i].an===tg)list.splice(i,1);save();L.paint();try{toast('animate · off')}catch(_){}return}
+    const A=rk().arrOf(tg).filter(e=>e.on),cand=[];A.forEach(e=>kOf(e).forEach(q=>{if(MOVE.test(q.k))cand.push({e,q})}));
+    if(!cand.length){try{toast('animate · nothing here moves yet · add an effect')}catch(_){}return}
+    for(let i=cand.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
+    const n=Math.min(cand.length,2+Math.floor(R()*3)),base=[2,4,8,16][Math.floor(R()*4)];
+    for(let k=0;k<n&&list.length<32;k++){const {e,q}=cand[k],bt=k===0?base:[2,4,8,16][Math.floor(R()*4)],sh=R()<.2?4:R()<.3?1:0,amt=+((R()<.5?-1:1)*(.08+R()*.2)).toFixed(3);
+      const row={id:uid(),src:'',how:'lfo',bt,sh,ph:+(k/n).toFixed(3),tg,fx:e.id,k:q.k,amt,a:.005,r:.2,an:tg};L.stamp(row);list.push(row)}
+    save();L.paint();try{toast('animate · '+n+' knobs move')}catch(_){}}
+  /* ---- MACROS ---- */
+  const MRE=[/^(tone|freq|cutoff|center|hf|vowel|f2)$/,/^(mix|decay|size|feedback|predelay)$/,/^(drive|amount|punch|crunch|bits|bias)$/,/^(rate|depth|detune|width|density|spread|drift)$/];
+  function mapMac(tg){const L=LK();if(!L)return;try{pushHist()}catch(e){log(e)}const list=L.list();for(let i=list.length-1;i>=0;i--)if(list[i]&&list[i].mk===tg)list.splice(i,1);
+    const A=rk().arrOf(tg).filter(e=>e.on),D=rk().DEFS;let n=0;
+    MRE.forEach((re,mi)=>{A.forEach(e=>kOf(e).forEach(q=>{if(!re.test(q.k)||list.length>=32)return;if(mi===1&&q.k==='mix'&&!/verb|dly/.test(D[e.t].cat))return;
+      const row={id:uid(),src:'',how:'mac',mt:tg,mi,tg,fx:e.id,k:q.k,amt:q.k==='bits'?-.5:.5,a:.005,r:.2,mk:tg};L.stamp(row);list.push(row);n++}))});
+    save();L.paint();try{toast('macros · '+n+' knobs mapped')}catch(_){}}
+  /* ---- the PERFORM card ---- */
+  function card(tg,after){const el=document.createElement('div');el.className='rk-card pf-card';el.style.setProperty('--cc','#E9C54A');
+    el.innerHTML=`<div class="rk-ch"><span class="rk-n"><b>Perform</b></span><small class="rk-cg">xy · macros</small></div>
+      <div class="pf-row"><div class="pf-xy"><canvas></canvas>${CN.map((n,c)=>`<button class="pf-c pf-c${c}" data-c="${c}" title="Tap to lock this corner (Roll keeps it)">${n}</button>`).join('')}</div>
+      <div class="pf-btns"><button data-a="roll" title="New corners for the pad">roll</button><button data-a="evolve" title="One change to the chain itself">evolve</button><button data-a="anim" title="The chain moves by itself, in time">animate</button><button data-a="map" title="Link the four macros to the chain's knobs">map</button></div></div>
+      <div class="pf-mac knobs"></div>`;
+    const X=XY(tg),cv=el.querySelector('canvas'),xy=el.querySelector('.pf-xy');
+    const draw=()=>{const W=xy.clientWidth||150,H=xy.clientHeight||150,d=Math.min(2,devicePixelRatio||1);if(cv.width!==W*d){cv.width=W*d;cv.height=H*d}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
+      const has=X.c.some(o=>o&&Object.keys(o).length),px=(X.x+1)/2*W,py=(1-X.y)/2*H;
+      for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){const x=W*i/10,y=H*j/10,dd=Math.hypot(x-px,y-py),a=has?.12+.5*Math.max(0,1-dd/(W*.35)):.1;c.fillStyle=`rgba(236,232,220,${a.toFixed(3)})`;c.beginPath();c.arc(x,y,1.3,0,6.2832);c.fill()}
+      c.strokeStyle='rgba(233,197,74,.35)';c.lineWidth=1;c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.moveTo(0,py);c.lineTo(W,py);c.stroke();
+      c.fillStyle=has?'#E9C54A':'rgba(236,232,220,.4)';c.beginPath();c.arc(px,py,7,0,6.2832);c.fill();c.fillStyle='#17181A';c.beginPath();c.arc(px,py,2.2,0,6.2832);c.fill();
+      el.querySelectorAll('.pf-c').forEach(b=>b.classList.toggle('lk',!!X.lk[+b.dataset.c]))};
+    let dn=false,id=null,tSave=0,lastTap=0;
+    const put=ev=>{const r=xy.getBoundingClientRect();X.x=+cl((ev.clientX-r.left)/r.width*2-1,-1,1).toFixed(3);X.y=+cl(1-(ev.clientY-r.top)/r.height*2,-1,1).toFixed(3);nat('xy.'+tg+'.x',X.x);nat('xy.'+tg+'.y',X.y);draw()};
+    cv.addEventListener('pointerdown',ev=>{ev.preventDefault();const n=performance.now();if(n-lastTap<280){X.x=0;X.y=0;nat('xy.'+tg+'.x',0);nat('xy.'+tg+'.y',0);draw();save();lastTap=0;return}lastTap=n;
+      if(!X.c.some(o=>o&&Object.keys(o).length))roll(tg);try{initAudio()}catch(e){log(e)}dn=true;id=ev.pointerId;try{cv.setPointerCapture(id)}catch(_){}put(ev)});
+    cv.addEventListener('pointermove',ev=>{if(dn&&ev.pointerId===id)put(ev)});
+    const up=()=>{if(!dn)return;dn=false;clearTimeout(tSave);tSave=setTimeout(()=>save(),150)};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+    el.querySelectorAll('.pf-c').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;X.lk[c]=X.lk[c]?0:1;save();draw()});
+    el.querySelector('.pf-btns').onclick=ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;try{initAudio()}catch(e){log(e)}const a=b.dataset.a;
+      if(a==='roll'){roll(tg);draw()}else if(a==='evolve'){evolve(tg);after(true)}else if(a==='anim'){animate(tg);b.classList.toggle('on',animOn(tg))}else if(a==='map'){mapMac(tg)}};
+    el.querySelector('[data-a="anim"]').classList.toggle('on',animOn(tg));
+    const mb=el.querySelector('.pf-mac'),M=MAC(tg);MN.forEach((n,i)=>{const k=window.__dknob&&__dknob(mb,{label:n,min:0,max:1,def:0,get:()=>M[i],set:v=>{M[i]=+v.toFixed(3);nat('mc.'+tg+'.'+i,M[i]);clearTimeout(mb._t);mb._t=setTimeout(()=>save(),300)},fmt:v=>Math.round(v*100)+'%'});if(k)k.classList.add('rk-kn')});
+    requestAnimationFrame(draw);el._draw=draw;return el}
+  window.__perf={card,roll,evolve,animate,mapMac,XY,MAC};
+  const st=document.createElement('style');st.textContent=`
+.rk-card.pf-card{min-width:300px;max-width:380px}
+.pf-row{display:flex;gap:10px;align-items:stretch}
+.pf-xy{position:relative;width:150px;height:150px;flex:0 0 150px;border-radius:var(--dk-r2,8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);background:rgba(0,0,0,.18)}
+.pf-xy canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.pf-c{position:absolute;font:600 8px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;padding:2px 4px;border:0;background:transparent;color:inherit;opacity:.55;cursor:pointer}
+.pf-c:hover{opacity:1}.pf-c.lk{opacity:1;color:#E9C54A}.pf-c.lk::after{content:' •'}
+.pf-c0{left:2px;top:2px}.pf-c1{right:2px;top:2px}.pf-c2{left:2px;bottom:2px}.pf-c3{right:2px;bottom:2px}
+.pf-btns{display:flex;flex-direction:column;gap:6px;flex:1}
+.pf-btns button{font:600 10px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;padding:7px 8px;border:0;border-radius:var(--dk-r2,5px);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:inherit;cursor:pointer;text-align:left}
+.pf-btns button:hover{box-shadow:inset 0 0 0 1px #E9C54A}.pf-btns button.on{background:#E9C54A;color:#17181A;box-shadow:none}
+.pf-mac{display:grid!important;grid-template-columns:repeat(4,minmax(52px,1fr));gap:6px}
+.pq-ov.dots .pf-btns button.on{background:#ECEAE3}`;document.head.appendChild(st);
 })();
 /* ================= the mixer gets the buses: trummor · synth · loopar strips between the channels and the master =================
    fader = bus level, m / s = bus mute / solo (several), meter = the bus output; a small "pump" lamp when the bus pumps. */

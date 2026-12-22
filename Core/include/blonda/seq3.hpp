@@ -115,7 +115,11 @@ struct Project {
     int world = 0;   // web: S.world (colour world, the sound does not change)
     float glitchAmt = 0; int glitchMask = 0x7F;
     // (v535) links (web 256zzh S.links): a track's hits or level moves a rack knob, a channel's volume or its pan
-    struct LinkRow { int src = -1, how = 0, rack = -1, fx = -1, key = -1, kind = 0, trk = -1; float amt = 0, a = .005f, r = .2f, lo = 0, hi = 1; bool lg = false, isInt = false; std::string fxId; };   // kind 0 knob, 1 volume, 2 pan
+    struct LinkRow { int src = -1, how = 0, rack = -1, fx = -1, key = -1, kind = 0, trk = -1; float amt = 0, a = .005f, r = .2f, lo = 0, hi = 1; bool lg = false, isInt = false; std::string fxId;   // kind 0 knob, 1 volume, 2 pan
+        float bt = 4, ph = 0; int sh = 0; uint32_t seed = 1; int macR = -1, macI = 0; };   // (v536) how 2 lfo (beats per cycle, shape, phase), 3 macro (a rack's macro knob)
+    // (v536) XY morph per rack (web S.xy[tg]): the pad's place and four corners, each a set of knob targets (normalized), morphed on top of the knobs
+    struct XyRack { float x = 0, y = 0; struct K { int fx = -1, key = -1; float lo = 0, hi = 1; bool lg = false, isInt = false; float u[4] = {}; bool has[4] = {}; }; std::vector<K> ks; };
+    std::array<XyRack, kRacks> xy; std::array<std::array<float, 4>, kRacks> mac{};   // (v536) S.mac[tg]: a rack's four macro knobs (0..1)
     std::vector<LinkRow> links;
     std::array<std::vector<FxEntry>, kRacks> racks;   // FX racks: [0] the master's (S.master.rack), [1 + i] channel i's (S.tfx[id].rack), [kLoopRack] the loops' (S.tfx['@lp'].rack)
     std::array<bool, kTracks> gxEx{}; bool gxExStx = false, gxExLp = false;   // S.gxEx: sounds kept out of the glitch (a track, '@stx' the Starter, '@lp' the loops)

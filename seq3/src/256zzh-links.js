@@ -25,6 +25,13 @@
   if(typeof trigger0==='function'){const _t=trigger0;trigger0=function(i,t,vel){try{const tr=TRACKS[i];if(tr&&ctx){const h=HIT[tr.id]||(HIT[tr.id]=[]);h.push({t,v:cl(+vel||1,0,1)});if(h.length>8)h.shift()}}catch(e){log(e)}return _t.apply(this,arguments)}}
   /* the envelope of the latest hit at time T (the C++ engine: the same function) */
   const hitEnv=(id,T,a,r)=>{const h=HIT[id];if(!h)return 0;for(let k=h.length-1;k>=0;k--){const x=h[k];if(x.t>T)continue;const dt=T-x.t;if(dt>20)return 0;return x.v*(dt<a?dt/Math.max(1e-4,a):Math.exp(-(dt-a)/Math.max(1e-3,r)))}return 0};
+  /* (v536) an lfo in time (bipolar), and its sample and hold (the C++ engine: lkRnd, the same numbers) */
+  const seedOf=id=>{let h=2166136261;for(const ch of String(id||''))h=Math.imul(h^(ch.charCodeAt(0)&255),16777619)>>>0;return (h|1)>>>0};
+  const lkRnd=(seed,n)=>{let x=(seed^Math.imul(n|0,2654435761|0))>>>0;for(let k=0;k<2;k++){x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0}return x/4294967296*2-1};
+  const lfoAt=(r,T)=>{const beats=(typeof playing!=='undefined'&&playing?T-startT:T)*S.bpm/60,c=beats/Math.max(.0625,+r.bt||4)+(+r.ph||0),f=c-Math.floor(c),sh=r.sh|0;
+    return sh===1?4*Math.abs(f-.5)-1:sh===2?2*f-1:sh===3?(f<.5?1:-1):sh===4?lkRnd(seedOf(r.id),Math.floor(c)):Math.sin(2*Math.PI*f)};
+  /* (v536) the XY pad's corner weights: 0 in the middle, 1 on a corner (TL, TR, BL, BR) – the C++ engine the same */
+  const xyW=(x,y)=>[[-1,1],[1,1],[-1,-1],[1,-1]].map(([cx,cy])=>Math.max(0,1-Math.hypot(x-cx,y-cy)/Math.SQRT2));
   /* ---- the levels: an analyser on the channel (after its fader), read when a link needs it ---- */
   const AN={},buf=new Float32Array(1024);
   const levelOf=i=>{const c=A&&A.ch&&A.ch[i];if(!c)return 0;let an=AN[i];if(!an||an.c!==ctx){an=ctx.createAnalyser();an.fftSize=1024;an.c=ctx;try{c.g.connect(an)}catch(e){log(e)}AN[i]=an}
@@ -45,13 +52,19 @@
   function tick(){if(typeof ctx==='undefined'||!ctx||!A||!A.ch)return;const L=LS(),nat=!!(window.__natOn&&__natOn());
     const now=performance.now(),dt=last?Math.min(.1,(now-last)/1000):.01;last=now;const T=ctx.currentTime;
     const fx=new Map(),vol={},pan={};
-    if(!nat)L.forEach(r=>{if(!r||!r.amt)return;const si=TRACKS.findIndex(t=>t.id===r.src);if(si<0)return;let s=0;const a=Math.max(.0005,+r.a||.005),rl=Math.max(.005,+r.r||.2);
-      if(r.how==='level'){const x=levelOf(si),e=ENV[r.id]||0;ENV[r.id]=e+(x-e)*(1-Math.exp(-dt/(x>e?a:rl)));s=ENV[r.id]}else s=hitEnv(r.src,T,a,rl);
+    /* (v536) the XY pads first: what each corner wants, by the pad's place (on top of the knobs' own values) */
+    const fxo=(tg,e)=>{const key=tg+'|'+e.id;let o=fx.get(key);if(!o){o={e,xv:{},acc:{}};fx.set(key,o)}return o};
+    if(!nat&&S.xy)for(const tg in S.xy){const X=S.xy[tg];if(!X||!(Math.abs(+X.x||0)>1e-4||Math.abs(+X.y||0)>1e-4)||!X.rg||!Array.isArray(X.c))continue;const w=xyW(+X.x||0,+X.y||0);
+      for(const key in X.rg){const j=key.indexOf('.'),id=key.slice(0,j),k=key.slice(j+1),e=fxOf(tg,id),g=X.rg[key];if(!e||!Array.isArray(g))continue;const q={min:g[0],max:g[1],log:g[2],int:g[3]},u0=toN(q,e.p[k]);let u=u0;
+        for(let c=0;c<4;c++){const C=X.c[c];if(C&&typeof C[key]==='number')u+=w[c]*(C[key]-u0)}fxo(tg,e).xv[k]=fromN(q,u)}}
+    if(!nat)L.forEach(r=>{if(!r||!r.amt)return;const si=TRACKS.findIndex(t=>t.id===r.src);if(si<0&&r.how!=='lfo'&&r.how!=='mac')return;let s=0;const a=Math.max(.0005,+r.a||.005),rl=Math.max(.005,+r.r||.2);
+      if(r.how==='lfo')s=lfoAt(r,T);else if(r.how==='mac'){const m=S.mac&&S.mac[r.mt];s=m?cl(+m[r.mi|0]||0,0,1):0}
+      else if(r.how==='level'){const x=levelOf(si),e=ENV[r.id]||0;ENV[r.id]=e+(x-e)*(1-Math.exp(-dt/(x>e?a:rl)));s=ENV[r.id]}else s=hitEnv(r.src,T,a,rl);
       const d=r.amt*s;SV[r.id]=s;
       if(!r.fx){const ti=TRACKS.findIndex(t=>'c:'+t.id===r.tg);if(ti<0)return;if(r.k==='pan')pan[ti]=(pan[ti]||0)+d;else vol[ti]=(vol[ti]||0)+d;return}
-      const e=fxOf(r.tg,r.fx);if(!e)return;const key=r.tg+'|'+e.id;let o=fx.get(key);if(!o){o={e,acc:{}};fx.set(key,o)}o.acc[r.k]=(o.acc[r.k]||0)+d});
+      const e=fxOf(r.tg,r.fx);if(!e)return;const o=fxo(r.tg,e);o.acc[r.k]=(o.acc[r.k]||0)+d});
     const R=window.__mrack;
-    fx.forEach((o,key)=>{const d=rk().DEFS[o.e.t];if(!d||!R)return;const p2=Object.assign({},o.e.p);for(const k in o.acc){const q=d.ps.find(x=>x.k===k);if(q)p2[k]=fromN(q,toN(q,o.e.p[k])+o.acc[k])}R.send(o.e,p2)});
+    fx.forEach((o,key)=>{const d=rk().DEFS[o.e.t];if(!d||!R)return;const p2=Object.assign({},o.e.p,o.xv);for(const k in o.acc){const q=d.ps.find(x=>x.k===k);if(q)p2[k]=fromN(q,toN(q,p2[k])+o.acc[k])}R.send(o.e,p2)});
     was.fx.forEach((e,key)=>{if(!fx.has(key)&&R)R.sendP(e)});
     for(const i in vol){const g=lk(+i);if(g)g.gain.setTargetAtTime(cl(1+vol[i],0,2),ctx.currentTime,.004)}
     was.vol.forEach(i=>{if(vol[i]==null){const g=A.ch[i]&&A.ch[i].lk;if(g)g.gain.setTargetAtTime(1,ctx.currentTime,.01)}});
@@ -83,13 +96,18 @@
     const tgs=TGS().concat(TGS().includes(r.tg)?[]:[r.tg]).map(tg=>opt(tg,tgName(tg),tg===r.tg)).join('');
     const fxs=[opt('','channel',!r.fx),...(()=>{try{return rk().arrOf(r.tg).map(e=>opt(e.id,rk().DEFS[e.t].n.toLowerCase(),e.id===r.fx))}catch(e){return []}})()].join('');
     const e=r.fx?fxOf(r.tg,r.fx):null,ks=r.fx?knobs(e).map(q=>opt(q.k,q.l,q.k===r.k)).join(''):[opt('vol','volume',r.k!=='pan'),opt('pan','pan',r.k==='pan')].join('');
-    el.innerHTML=`<i class="lk-m"></i><div class="lk-src"><select data-f="src">${srcs}</select><select data-f="how">${opt('hit','hits',r.how!=='level')}${opt('level','level',r.how==='level')}</select></div><span class="lk-ar">→</span>
+    const SH=['sine','triangle','saw','square','random'],first=r.how==='lfo'?`<select data-f="sh">${SH.map((n,i)=>opt(i,n,(r.sh|0)===i)).join('')}</select>`:r.how==='mac'?`<select data-f="mi">${[0,1,2,3].map(i=>opt(i,'macro '+(i+1)+' · '+['tone','space','drive','motion'][i],(r.mi|0)===i)).join('')}</select>`:`<select data-f="src">${srcs}</select>`;
+    el.innerHTML=`<i class="lk-m"></i><div class="lk-src">${first}<select data-f="how">${opt('hit','hits',r.how==='hit'||!r.how)}${opt('level','level',r.how==='level')}${opt('lfo','lfo',r.how==='lfo')}${opt('mac','macro',r.how==='mac')}</select></div><span class="lk-ar">→</span>
       <div class="lk-dst"><select data-f="tg">${tgs}</select><select data-f="fx">${fxs}</select><select data-f="k">${ks}</select></div><div class="lk-kn"></div><button class="lk-x" title="Remove">✕</button>`;
-    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const f=s.dataset.f;try{pushHist()}catch(e){log(e)}r[f]=s.value;
+    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const f=s.dataset.f;try{pushHist()}catch(e){log(e)}r[f]=f==='sh'||f==='mi'?+s.value:s.value;
+      if(f==='how'){if(r.how==='lfo'){r.bt=r.bt||4;r.sh=r.sh|0;r.ph=r.ph||0}if(r.how==='mac'){r.mt=r.mt||r.tg;r.mi=r.mi|0}if((r.how==='hit'||r.how==='level')&&!r.src)r.src=(TRACKS.find((t,i)=>!t.mel&&(!window.trkOn||trkOn(i)))||{id:'kick'}).id}
       if(f==='tg'){r.fx='';r.k='vol'}if(f==='fx'){const e2=fxOf(r.tg,r.fx),q=knobs(e2)[0];r.k=r.fx?(q?q.k:''):'vol'}stamp(r);save();paint(true)});
     el.querySelector('.lk-x').onclick=()=>{try{pushHist()}catch(e){log(e)}const L=LS(),j=L.indexOf(r);if(j>=0)L.splice(j,1);save();paint(true)};
     const kb=el.querySelector('.lk-kn'),K=(lab,get,set,o)=>window.__dknob&&__dknob(kb,Object.assign({label:lab,get,set:v=>{set(v);clearTimeout(el._t);el._t=setTimeout(()=>save(),300)}},o));
     K('amount',()=>r.amt,v=>r.amt=+v.toFixed(3),{min:-1,max:1,def:0,bi:1,fmt:v=>Math.round(v*100)+'%'});
+    if(r.how==='lfo'){K('rate',()=>r.bt||4,v=>r.bt=+v.toFixed(4),{min:.25,max:32,def:4,toN:v=>Math.log(v/.25)/Math.log(128),fromN:u=>{const v=.25*Math.pow(128,u),st=[.25,.5,1,2,3,4,6,8,12,16,24,32];return st.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a)},fmt:v=>v>=4?(v/4)+(v===4?' bar':' bars'):v+(v===1?' beat':' beats')});
+      K('phase',()=>r.ph||0,v=>r.ph=+v.toFixed(3),{min:0,max:1,def:0,fmt:v=>Math.round(v*360)+'°'});return el}
+    if(r.how==='mac')return el;
     K('attack',()=>r.a,v=>r.a=+v.toFixed(4),{min:.0005,max:.5,def:.005,toN:v=>Math.log(v/.0005)/Math.log(1000),fromN:u=>.0005*Math.pow(1000,u),fmt:v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s'});
     K('release',()=>r.r,v=>r.r=+v.toFixed(4),{min:.01,max:3,def:.2,toN:v=>Math.log(v/.01)/Math.log(300),fromN:u=>.01*Math.pow(300,u),fmt:v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s'});
     return el}
@@ -102,7 +120,7 @@
     pane.querySelector('.lk-tpl').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.classList.contains('lk-new')){add({});return}const t=TPL[+b.dataset.i];if(t){try{initAudio()}catch(e){log(e)}t.do();paint(true);try{toast('link · '+t.n)}catch(_){}}}}
   /* keep in step: undo and project loads replace S.links; the meters move while it plays */
   {let k0='';setInterval(()=>{const k=JSON.stringify(LS().map(r=>[r.id,r.src,r.how,r.tg,r.fx,r.k]));if(k!==k0){k0=k;paint(true)}else paint(false)},120)}
-  window.__links={add,newFor,open,list:LS,env:hitEnv,TPL};
+  window.__links={add,newFor,open,list:LS,env:hitEnv,TPL,lfoAt,xyW,toN,fromN,knobs,fxOf,stamp,paint:()=>paint(true)};
   const st=document.createElement('style');st.textContent=`
 .lk-top{display:flex;align-items:baseline;gap:10px;font:11px var(--f-mono)}.lk-top b{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase}.lk-top span{opacity:.5}
 .lk-tpl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
