@@ -299,6 +299,10 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             }
         case "export":
             exportAudio(b)
+        case "capture":   // (v539) the last seconds of the engine's master, saved like an export (256zzk)
+            let id = (b["id"] as? NSNumber)?.intValue ?? 0
+            let data = NativeAudio.shared().captureWav(secs: (b["secs"] as? NSNumber)?.doubleValue ?? 60)
+            if data.count < 1000 { reply(id, ok: false, code: "empty") } else { saveData(id, name: (b["name"] as? String) ?? "capture.wav", data: data) }
         case "save":
             save(b)
         case "audio-in":

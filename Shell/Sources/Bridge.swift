@@ -93,6 +93,7 @@ try{const P=navigator.permissions;if(P&&P.query){const q=P.query.bind(P);P.query
 N.saves={};let sid=0;
 /* export in native audio: the engine renders the project offline and the zip is saved like any file (resolves when saved) */
 N.exportAudio=o=>new Promise((res,rej)=>{const id=++sid;N.saves[id]={res,rej};post(Object.assign({t:'export',id},o))});
+N.capture=o=>new Promise((res,rej)=>{const id=++sid;N.saves[id]={res,rej};post(Object.assign({t:'capture',id},o))});   // (v539) the engine's last seconds as a WAV (256zzk)
 N.exportCancel=()=>post({t:'export',cancel:true});
 /* the page's meters while the engine plays (its analysers hear nothing then): asked for while something reads them */
 N.metersOn=n=>post({t:'meters',on:true,n:n|0});N.metersOff=()=>post({t:'meters',on:false});

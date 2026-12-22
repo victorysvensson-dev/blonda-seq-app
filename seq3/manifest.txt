@@ -322,6 +322,7 @@
 256zzh-links.js
 256zzi-perform.js
 256zzj-drum-map.js
+256zzk-capture-ideas.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-mixer-ssl-strips.js

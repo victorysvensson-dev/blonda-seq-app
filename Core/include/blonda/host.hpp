@@ -235,6 +235,17 @@ public:
     int glitchMask() const { return ui.glitchMask; }
     void setGlitchMask(int m) { ui.glitchMask = m & 0x7F; Cmd c; c.type = GlitchMask; c.a = ui.glitchMask; send(c); }
     int glitchActive() const { return glitchShown_.load(std::memory_order_relaxed); }   // which effect sounds now (0 none)
+    // (v539) CAPTURE (web 256zzk, after Exo Audio Strukt): the master output is always kept for the last ~87 s (16-bit, written by the
+    // audio thread next to the scope); captureWav(secs) gives the last secs as a WAV file (UI thread; the newest block may be torn)
+    static constexpr unsigned kCap = 1u << 22;
+    std::vector<uint8_t> captureWav(double secs) const {
+        const unsigned w = capW_.load(std::memory_order_acquire), have = std::min<unsigned>(w, kCap), want = (unsigned)std::max(0.0, std::min((double)have, secs * sampleRate));
+        std::vector<uint8_t> o; if (!want) return o; const uint32_t data = want * 4, sr = (uint32_t)sampleRate; o.resize(44 + data);
+        auto u32 = [&](size_t at, uint32_t v) { for (int k = 0; k < 4; ++k) o[at + k] = (uint8_t)(v >> (8 * k)); }; auto u16 = [&](size_t at, uint16_t v) { o[at] = (uint8_t)v; o[at + 1] = (uint8_t)(v >> 8); };
+        std::memcpy(&o[0], "RIFF", 4); u32(4, 36 + data); std::memcpy(&o[8], "WAVEfmt ", 8); u32(16, 16); u16(20, 1); u16(22, 2); u32(24, sr); u32(28, sr * 4); u16(32, 4); u16(34, 16); std::memcpy(&o[36], "data", 4); u32(40, data);
+        for (unsigned k = 0; k < want; ++k) { const unsigned i = (w - want + k) & (kCap - 1); u16(44 + k * 4, (uint16_t)cap_[i * 2]); u16(46 + k * 4, (uint16_t)cap_[i * 2 + 1]); }
+        return o;
+    }
     // the last n (≤ kScope) master samples, oldest first (UI thread; a torn read only shows as one odd frame)
     static constexpr int kScope = 8192;
     int scope(float* l, float* r, int n) const {
@@ -706,6 +717,12 @@ public:
             for (int x = 0; x < frames; ++x) { scopeL_[w & (kScope - 1)] = L[x]; scopeR_[w & (kScope - 1)] = R[x]; ++w; }
             scopeW_.store(w, std::memory_order_release);
         }
+        {   // (v539) capture: the master, 16-bit, always
+            unsigned w = capW_.load(std::memory_order_relaxed);
+            auto q = [](float v) { const float c = std::max(-1.f, std::min(1.f, v)); return (int16_t)std::lround(c * 32767.f); };
+            for (int x = 0; x < frames; ++x) { const unsigned i = w & (kCap - 1); cap_[i * 2] = q(L[x]); cap_[i * 2 + 1] = q(R[x]); ++w; }
+            capW_.store(w, std::memory_order_release);
+        }
         audioPat_.store(engine_->pattern(), std::memory_order_relaxed); chainIdx_.store(engine_->chainIndex(), std::memory_order_relaxed);
         plugBus_->callbackEnd(blockFrame_.load(std::memory_order_relaxed), frames, engine_->playing(), engine_->bpmNow(), engine_->currentStep());   // (v511) PLUG: transport, and this callback's input frames to the worker
     }
@@ -715,6 +732,7 @@ public:
 private:
     float scopeL_[kScope] = {}, scopeR_[kScope] = {};
     std::atomic<unsigned> scopeW_{0};
+    std::vector<int16_t> cap_ = std::vector<int16_t>(2 * (size_t)kCap); std::atomic<unsigned> capW_{0};   // (v539) capture
     struct Snap { Cell cells[kPatterns][kTracks][kSteps]; std::vector<RollNote> roll[kPatterns][4]; std::array<int, kTracks> len, mute, solos; int solo; };
     Snap snap() const { Snap s; std::memcpy(s.cells, ui.cells, sizeof(ui.cells)); for (int p = 0; p < kPatterns; ++p) for (int k = 0; k < 4; ++k) s.roll[p][k] = ui.roll[p][k];
         s.len = ui.len; s.mute = ui.mute; s.solos = ui.solos; s.solo = ui.solo; return s; }

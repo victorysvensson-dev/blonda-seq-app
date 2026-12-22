@@ -243,4 +243,8 @@
              @"measured": @(!known), @"ms": @[@((int)std::lround((t1 - t0) * 1000)), @((int)std::lround((t2 - t1) * 1000))]};   // ms: build, level test
 }
 - (void)clearWave:(NSInteger)track { _host->setWave((int)track, nullptr); }
+- (NSData *)captureWav:(double)secs {   // (v539) Host::captureWav (the audio thread keeps writing; the newest block may be torn)
+    const std::vector<uint8_t> w = _host->captureWav(secs);
+    return [NSData dataWithBytes:w.data() length:w.size()];
+}
 @end

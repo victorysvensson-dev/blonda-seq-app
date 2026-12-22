@@ -67,6 +67,8 @@ NS_ASSUME_NONNULL_BEGIN
           progress:(void (^)(double))progress done:(void (^)(NSData * _Nullable zip, NSString * _Nullable error))done
     NS_SWIFT_NAME(exportAudio(json:plan:secs:song:tail:progress:done:));
 - (void)cancelExport;
+/// (v539) Capture: the master's last secs (the engine always keeps ~87 s) as a 16-bit stereo WAV; empty when nothing has played
+- (NSData *)captureWav:(double)secs NS_SWIFT_NAME(captureWav(secs:));
 /// The page's meters (its analysers hear nothing while the engine plays): the last n master samples (Float32, left then right,
 /// base64 in "s"), and per track / bus the peak since the last call ("tp", "bp") and the rms now ("tr", "br").
 - (NSDictionary *)meters:(NSInteger)n NS_SWIFT_NAME(meters(scope:));

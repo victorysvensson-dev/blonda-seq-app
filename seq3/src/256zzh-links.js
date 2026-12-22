@@ -103,11 +103,11 @@
     const SH=['sine','triangle','saw','square','random'],first=r.how==='lfo'?`<select data-f="sh">${SH.map((n,i)=>opt(i,n,(r.sh|0)===i)).join('')}</select>`:r.how==='mac'?`<select data-f="mi">${[0,1,2,3].map(i=>opt(i,'macro '+(i+1)+' · '+['tone','space','drive','motion'][i],(r.mi|0)===i)).join('')}</select>`:`<select data-f="src">${srcs}</select>`;
     el.innerHTML=`<i class="lk-m"></i><div class="lk-src">${first}<select data-f="how">${opt('hit','hits',r.how==='hit'||!r.how)}${opt('level','level',r.how==='level')}${opt('lfo','lfo',r.how==='lfo')}${opt('mac','macro',r.how==='mac')}</select></div><span class="lk-ar">→</span>
       <div class="lk-dst"><select data-f="tg">${tgs}</select><select data-f="fx">${fxs}</select><select data-f="k">${ks}</select></div><div class="lk-kn"></div><button class="lk-x" title="Remove">✕</button>`;
-    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const f=s.dataset.f;try{pushHist()}catch(e){log(e)}r[f]=f==='sh'||f==='mi'?+s.value:s.value;
+    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const f=s.dataset.f;try{pushHist()}catch(e){log(e)}r[f]=f==='sh'||f==='mi'?+s.value:s.value;if(r.an==='idea')delete r.an;
       if(f==='how'){if(r.how==='lfo'){r.bt=r.bt||4;r.sh=r.sh|0;r.ph=r.ph||0}if(r.how==='mac'){r.mt=r.mt||r.tg;r.mi=r.mi|0}if((r.how==='hit'||r.how==='level')&&!r.src)r.src=(TRACKS.find((t,i)=>!t.mel&&(!window.trkOn||trkOn(i)))||{id:'kick'}).id}
       if(f==='tg'){r.fx='';r.k='vol'}if(f==='fx'){const e2=fxOf(r.tg,r.fx),q=knobs(e2)[0];r.k=r.fx?(q?q.k:''):'vol'}stamp(r);save();paint(true)});
     el.querySelector('.lk-x').onclick=()=>{try{pushHist()}catch(e){log(e)}const L=LS(),j=L.indexOf(r);if(j>=0)L.splice(j,1);save();paint(true)};
-    const kb=el.querySelector('.lk-kn'),K=(lab,get,set,o)=>window.__dknob&&__dknob(kb,Object.assign({label:lab,get,set:v=>{set(v);clearTimeout(el._t);el._t=setTimeout(()=>save(),300)}},o));
+    const kb=el.querySelector('.lk-kn'),K=(lab,get,set,o)=>window.__dknob&&__dknob(kb,Object.assign({label:lab,get,set:v=>{set(v);if(r.an==='idea')delete r.an;clearTimeout(el._t);el._t=setTimeout(()=>save(),300)}},o));   /* (v539) a link an idea made, turned by hand, is yours */
     K('amount',()=>r.amt,v=>r.amt=+v.toFixed(3),{min:-1,max:1,def:0,bi:1,fmt:v=>Math.round(v*100)+'%'});
     if(r.how==='lfo'){K('rate',()=>r.bt||4,v=>r.bt=+v.toFixed(4),{min:.25,max:32,def:4,toN:v=>Math.log(v/.25)/Math.log(128),fromN:u=>{const v=.25*Math.pow(128,u),st=[.25,.5,1,2,3,4,6,8,12,16,24,32];return st.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a)},fmt:v=>v>=4?(v/4)+(v===4?' bar':' bars'):v+(v===1?' beat':' beats')});
       K('phase',()=>r.ph||0,v=>r.ph=+v.toFixed(3),{min:0,max:1,def:0,fmt:v=>Math.round(v*360)+'°'});return el}
