@@ -6,6 +6,7 @@
 006-js.js
 007-html.html
 007b-error-log.js
+007c-resize-observer.js
 008-js.js
 009-v233-the-audio-graph-no-longer-grows-whi.js
 010-html.html
