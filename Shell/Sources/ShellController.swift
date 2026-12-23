@@ -880,8 +880,8 @@ extension UIScrollView {
     /// (v544) Victory, on the Mac: "den har fortfarande dom här sträcken när man skrollar". On the Mac (Catalyst, optimised for
     /// Mac) the bar was still drawn: the flags above are not the whole story there. So, at every layout, the indicator views
     /// themselves (UIKit's scroll indicator / the Mac's overlay scroller, found by their class name) are hidden and made
-    /// transparent, the same for such layers, and the indicators' insets push them outside the scroll view, where they are
-    /// clipped – whichever of these the system honours, nothing is left to see. The page's own scrolling is not touched.
+    /// transparent, the same for such layers. The page's own scrolling is not touched. (Pushing the indicators out with their
+    /// insets was tried first: changing the insets during layout asks for another layout, and the app hung at launch.)
     @objc func blonda_hideIndicatorViews() {
         func isBar(_ n: String) -> Bool { n.contains("ScrollIndicator") || n.contains("Scroller") || n.contains("ScrollerImp") }
         for v in subviews where isBar(NSStringFromClass(type(of: v))) {
@@ -891,9 +891,6 @@ extension UIScrollView {
         for l in layer.sublayers ?? [] where isBar(NSStringFromClass(type(of: l))) || isBar(l.name ?? "") {
             if !l.isHidden { l.isHidden = true }
         }
-        let away = UIEdgeInsets(top: 0, left: 0, bottom: -80, right: -80)
-        if verticalScrollIndicatorInsets != away { verticalScrollIndicatorInsets = away }
-        if horizontalScrollIndicatorInsets != away { horizontalScrollIndicatorInsets = away }
     }
     @objc func blonda_setShowsV(_ on: Bool) { blonda_setShowsV(false) }
     @objc func blonda_setShowsH(_ on: Bool) { blonda_setShowsH(false) }
