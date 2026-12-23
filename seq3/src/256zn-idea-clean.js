@@ -95,7 +95,7 @@
     ['xy','mac'].forEach(k=>{try{const O=S[k];if(O&&typeof O==='object')for(const tg in O)if(!tgLocked(tg))delete O[tg]}catch(e){log(e)}});
     ['mo','dmap'].forEach(k=>{try{const O=S[k];if(O&&typeof O==='object')for(const id in O)if(!locked(id))delete O[id]}catch(e){log(e)}});
     try{if(typeof applyMaster==='function')applyMaster()}catch(e){log(e)}try{if(typeof applyMastering==='function')applyMastering()}catch(e){log(e)}
-    try{if(typeof applyBuses==='function')applyBuses()}catch(e){log(e)}try{if(typeof gxPaintPads==='function')gxPaintPads()}catch(e){log(e)}
+    try{if(typeof applyBuses==='function')applyBuses()}catch(e){log(e)}try{if(typeof gxPaintPads==='function')gxPaintPads();if(typeof gxPaintBig==='function')gxPaintBig()}catch(e){log(e)}
     try{if(typeof masterKnobs!=='undefined')masterKnobs.forEach(k=>k.refresh&&k.refresh())}catch(e){log(e)}try{if(window.busPaint)busPaint()}catch(e){log(e)}
     try{if(window.__rk)__rk.paint()}catch(e){log(e)}}
   /* the clip grid for the tracks that were cleaned: scene 1–4 = pattern A–D where there is something, the rest empty */

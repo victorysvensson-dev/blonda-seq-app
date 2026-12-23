@@ -5612,7 +5612,9 @@ function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
   /* (v386) and empty loop slots (the loops of the project before stayed) */
   d.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));
   /* (v427) and no MIDI mappings (they belong to the project now, 142) */
-  d.midiMap=[];return d}
+  d.midiMap=[];
+  /* (v544) and glitch at rest: no slump, no chosen values, no written blocks (S_DEF is taken before glitch exists, so this was null and healed later) */
+  d.glitch={amt:0,mask:127};d.gfx={};return d}
 
 /* fan UI */
 const pj=$('#proj'),stage=$('#pjStage');let pjFocus=0,pjF=0,pjV=0,pjRaf=0,pjEls=[],pjOrder=[],delArm=0;
@@ -9593,7 +9595,9 @@ const GXS_SL=[.5,1,1,1,1,1,.5],GXS_COL=['#E2F53C','#FF9A52','#7FD3E8','#B9A6FF',
     box.querySelectorAll('.gxs-r').forEach(r=>{const fx=+r.dataset.fx;r.classList.toggle('live',act.includes(fx));
       r.querySelectorAll('.gxs-b').forEach(b=>{const s=+b.dataset.s,bl=L().find(x=>x.fx===fx&&x.s===s);b.classList.toggle('on',!!(bl&&pp!=null&&pp>=bl.s&&pp<bl.s+bl.len))})});
   })();
-  {const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);try{paint()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
+  /* (v544) and the glitch card itself – slump %, its dots and slider, each effect's chosen value: a new or opened project, undo and
+     a new idea change S.glitch, but the card kept showing the old 'slump 45 %' (it was painted only when it was touched) */
+  {const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);try{paint()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(!S.glitch||typeof S.glitch!=='object')S.glitch={amt:0,mask:127};gxPaintPads();gxPaintBig()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
   paint()})();
 
 /* ================= no text selection: iPadOS starts selecting on a long press — stop it (typing fields excepted) ================= */
@@ -22280,7 +22284,7 @@ pattern is enough. Say what you did with the patterns.
     ['xy','mac'].forEach(k=>{try{const O=S[k];if(O&&typeof O==='object')for(const tg in O)if(!tgLocked(tg))delete O[tg]}catch(e){log(e)}});
     ['mo','dmap'].forEach(k=>{try{const O=S[k];if(O&&typeof O==='object')for(const id in O)if(!locked(id))delete O[id]}catch(e){log(e)}});
     try{if(typeof applyMaster==='function')applyMaster()}catch(e){log(e)}try{if(typeof applyMastering==='function')applyMastering()}catch(e){log(e)}
-    try{if(typeof applyBuses==='function')applyBuses()}catch(e){log(e)}try{if(typeof gxPaintPads==='function')gxPaintPads()}catch(e){log(e)}
+    try{if(typeof applyBuses==='function')applyBuses()}catch(e){log(e)}try{if(typeof gxPaintPads==='function')gxPaintPads();if(typeof gxPaintBig==='function')gxPaintBig()}catch(e){log(e)}
     try{if(typeof masterKnobs!=='undefined')masterKnobs.forEach(k=>k.refresh&&k.refresh())}catch(e){log(e)}try{if(window.busPaint)busPaint()}catch(e){log(e)}
     try{if(window.__rk)__rk.paint()}catch(e){log(e)}}
   /* the clip grid for the tracks that were cleaned: scene 1–4 = pattern A–D where there is something, the rest empty */

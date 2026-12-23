@@ -37,6 +37,8 @@ const GXS_SL=[.5,1,1,1,1,1,.5],GXS_COL=['#E2F53C','#FF9A52','#7FD3E8','#B9A6FF',
     box.querySelectorAll('.gxs-r').forEach(r=>{const fx=+r.dataset.fx;r.classList.toggle('live',act.includes(fx));
       r.querySelectorAll('.gxs-b').forEach(b=>{const s=+b.dataset.s,bl=L().find(x=>x.fx===fx&&x.s===s);b.classList.toggle('on',!!(bl&&pp!=null&&pp>=bl.s&&pp<bl.s+bl.len))})});
   })();
-  {const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);try{paint()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
+  /* (v544) and the glitch card itself – slump %, its dots and slider, each effect's chosen value: a new or opened project, undo and
+     a new idea change S.glitch, but the card kept showing the old 'slump 45 %' (it was painted only when it was touched) */
+  {const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);try{paint()}catch(e){globalThis.__el&&globalThis.__el(e)}try{if(!S.glitch||typeof S.glitch!=='object')S.glitch={amt:0,mask:127};gxPaintPads();gxPaintBig()}catch(e){globalThis.__el&&globalThis.__el(e)}}}
   paint()})();
 

@@ -79,7 +79,9 @@ function freshData(){const KEEP=new Set(['userPre','rsPre']),d={};
   /* (v386) and empty loop slots (the loops of the project before stayed) */
   d.loops=[0,1,2,3].map(()=>({sid:null,on:1,vol:.8,bars:0}));
   /* (v427) and no MIDI mappings (they belong to the project now, 142) */
-  d.midiMap=[];return d}
+  d.midiMap=[];
+  /* (v544) and glitch at rest: no slump, no chosen values, no written blocks (S_DEF is taken before glitch exists, so this was null and healed later) */
+  d.glitch={amt:0,mask:127};d.gfx={};return d}
 
 /* fan UI */
 const pj=$('#proj'),stage=$('#pjStage');let pjFocus=0,pjF=0,pjV=0,pjRaf=0,pjEls=[],pjOrder=[],delArm=0;

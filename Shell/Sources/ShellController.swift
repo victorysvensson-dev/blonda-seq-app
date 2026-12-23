@@ -797,6 +797,24 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private var testStep = "start"          // the self-test's last step, and where the page's process ended (if it did)
     private var testCrashes: [String] = []
 
+    /// (v544) for the self-test: every scroll view in the page, whether its indicators are off, and the class names of what it
+    /// holds that is not the page (an indicator or scroller that is still visible shows up here as "visible").
+    private func scrollProbe() -> [String] {
+        var out: [String] = []
+        func walk(_ v: UIView, _ d: Int) {
+            if let sv = v as? UIScrollView, out.count < 40 {
+                let kids = sv.subviews.map { k -> String in
+                    let n = NSStringFromClass(type(of: k)); return n + ((k.isHidden || k.alpha == 0) ? "" : " visible")
+                }.filter { !$0.hasPrefix("WK") }
+                let lays = (sv.layer.sublayers ?? []).map { NSStringFromClass(type(of: $0)) + ($0.isHidden ? "" : " visible") }.filter { $0.contains("Scroll") || $0.contains("Indicator") }
+                out.append("\(NSStringFromClass(type(of: sv))) \(Int(sv.frame.width))x\(Int(sv.frame.height)) v=\(sv.showsVerticalScrollIndicator) [\(kids.joined(separator: ", "))] {\(lays.joined(separator: ", "))}")
+            }
+            if d < 40 { for s in v.subviews { walk(s, d + 1) } }
+        }
+        walk(web, 0)
+        return out
+    }
+
     private func finishSelfTest(_ page: [String: Any]) {
         guard !testDone else { return }
         testDone = true
@@ -811,6 +829,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             r["midiNative"] = midi.diag
             r["lastStep"] = testStep
             r["webCrashes"] = testCrashes
+            r["scrollViews"] = scrollProbe()   // (v544) what each scroll view holds, so a bar left on the Mac can be named
             let data = (try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys])) ?? Data()
             let text = String(data: data, encoding: .utf8) ?? "{}"
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -856,6 +875,25 @@ extension UIScrollView {
         blonda_layoutSubviews()   // the original (exchanged)
         if showsVerticalScrollIndicator { blonda_setShowsV(false) }
         if showsHorizontalScrollIndicator { blonda_setShowsH(false) }
+        blonda_hideIndicatorViews()
+    }
+    /// (v544) Victory, on the Mac: "den har fortfarande dom här sträcken när man skrollar". On the Mac (Catalyst, optimised for
+    /// Mac) the bar was still drawn: the flags above are not the whole story there. So, at every layout, the indicator views
+    /// themselves (UIKit's scroll indicator / the Mac's overlay scroller, found by their class name) are hidden and made
+    /// transparent, the same for such layers, and the indicators' insets push them outside the scroll view, where they are
+    /// clipped – whichever of these the system honours, nothing is left to see. The page's own scrolling is not touched.
+    @objc func blonda_hideIndicatorViews() {
+        func isBar(_ n: String) -> Bool { n.contains("ScrollIndicator") || n.contains("Scroller") || n.contains("ScrollerImp") }
+        for v in subviews where isBar(NSStringFromClass(type(of: v))) {
+            if !v.isHidden { v.isHidden = true }
+            if v.alpha != 0 { v.alpha = 0 }
+        }
+        for l in layer.sublayers ?? [] where isBar(NSStringFromClass(type(of: l))) || isBar(l.name ?? "") {
+            if !l.isHidden { l.isHidden = true }
+        }
+        let away = UIEdgeInsets(top: 0, left: 0, bottom: -80, right: -80)
+        if verticalScrollIndicatorInsets != away { verticalScrollIndicatorInsets = away }
+        if horizontalScrollIndicatorInsets != away { horizontalScrollIndicatorInsets = away }
     }
     @objc func blonda_setShowsV(_ on: Bool) { blonda_setShowsV(false) }
     @objc func blonda_setShowsH(_ on: Bool) { blonda_setShowsH(false) }
