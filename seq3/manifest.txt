@@ -325,6 +325,7 @@
 256zzj-drum-map.js
 256zzk-capture-ideas.js
 256zzl-eastern-drops.js
+256zzm-sound-bank.js
 257-the-mixer-gets-the-buses-trummor-synth-l.js
 257a-mixer-tidy.js
 257b-mixer-ssl-strips.js

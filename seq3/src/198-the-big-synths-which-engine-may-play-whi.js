@@ -59,9 +59,16 @@ function waveLayers(P,prob){const R=Math.random,pk=a=>a[Math.floor(R()*a.length)
     const free=l=>{const id=ROLE_TRK[l],i=TRACKS.findIndex(t=>t.id===id);return i>=0&&!(S.lock&&S.lock[id])&&!S.mute[i]};
     /* (v475) the top line by style: no screaming leads in the soft styles (vibe / lo-fi / hip hop: plucks, bells, keys) */
     const fam=window.__ideaFam?__ideaFam():'any',KIND=fam==='vibe'?Object.assign({},FAV_KIND,{klo:['pluck','bell','keys']}):fam==='club'?Object.assign({},FAV_KIND,{klo:['pluck','bell','lead']}):FAV_KIND,FW=(window.FAV&&FAV.list('eng:wave'))||[];if(FW.length)prob=Math.min(.6,prob+.15);
-    ['sub','ack','luft','klo'].sort(()=>R()-.5).forEach(l=>{if(out.length>=2||!P.lay[l]||!L[l]||!free(l)||R()>=prob)return;
-      const pool=W.st.idx.filter(f=>KIND[l].includes(presetType(f.name)));if(!pool.length)return;const fp=pool.filter(f=>FW.includes(f.rel)),f=fp.length&&R()<.6?pk(fp):pk(pool),id=ROLE_TRK[l];
-      L[l].snd='e:wave';L[l].ch=id;S.inst[id]='wave';if(!S.wv)S.wv={};S.wv[id]={rel:f.rel,name:f.name,c:{}};L[l].lv=.75;L[l].oct=0;out.push(f.name);
+    /* (v542) the sound bank (256zzm): measured and checked presets of the layer's role, at the octave each needs; up to three
+       layers. Without bank presets on this device the old way, with the bass now two octaves up (Serum basses sound two octaves
+       under the key, and the bass layer writes C1–C2: the idea's bass came out at 8–16 Hz). */
+    const SB=window.__soundBank,useB=SB&&SB.has(),used=new Set();
+    ['sub','ack','luft','klo'].sort(()=>R()-.5).forEach(l=>{if(out.length>=(useB?3:2)||!P.lay[l]||!L[l]||!free(l)||R()>=(useB?SB.PROB[l]:prob))return;
+      let f=null,oct=0;
+      if(useB){const g=SB.pick(l,fam,used);if(!g)return;f=g.f;oct=g.oct}
+      else{const pool=W.st.idx.filter(f=>KIND[l].includes(presetType(f.name)));if(!pool.length)return;const fp=pool.filter(f=>FW.includes(f.rel));f=fp.length&&R()<.6?pk(fp):pk(pool);oct=l==='sub'?2:0}
+      used.add(f.rel);const id=ROLE_TRK[l];
+      L[l].snd='e:wave';L[l].ch=id;S.inst[id]='wave';if(!S.wv)S.wv={};S.wv[id]={rel:f.rel,name:f.name,c:{}};L[l].lv=.75;L[l].oct=oct;out.push(f.name);
       const k=W.MEL_IDS.indexOf(id);if(k>=0)W.load(k,f.rel)});
     if(out.length){if(window.__natIsOn&&!__natIsOn()&&window.__natSetOn)__natSetOn(true);engRefresh()}}catch(err){globalThis.__el&&globalThis.__el(err)}
   return out}

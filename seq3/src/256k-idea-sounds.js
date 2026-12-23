@@ -40,7 +40,8 @@
         if(cur.startsWith('e:'))used.delete(cur.slice(2));
         const F=famOf(),styled=!!(P.styNm&&S.dice&&typeof S.dice.si==='number'),BK=F.big||BIG.klo;
         /* a Serum (Wave) top chosen for this idea just before (199 waveLayers) stays in 7 of 10 */
-        const keepTop=(cur==='e:wave'&&R()<.7)||(styled&&!cur.startsWith('e:')&&cur!=='röst'&&cur!=='sinus'&&R()>=.4);
+        const keepTop=(cur==='e:wave'&&(R()<.7||(window.__soundBank&&__soundBank.octOf((S.wv&&S.wv.lead&&S.wv.lead.rel)||'')!=null)))||   /* (v542) a bank sound always stays */
+          (styled&&!cur.startsWith('e:')&&cur!=='röst'&&cur!=='sinus'&&R()>=.4);
         const engs=Object.keys(BK).filter(e=>BK[e]&&BIG.klo[e]&&!used.has(e));
         if(keepTop){remember('klo',cur)}
         else if(engs.length&&R()<F.bigP){const e=pk(engs),pn=pk(BK[e]);L.klo.snd='e:'+e;L.klo.ch='lead';S.inst.lead=e;L.klo.lv=BIG_LV[e]||.7;L.klo.oct=Math.min(0,octOf(e,'klo',pn));engLoad(e,pn,'lead');used.add(e);remember('klo','e:'+e+':'+pn)}
