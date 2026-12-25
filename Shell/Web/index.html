@@ -3025,7 +3025,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v546</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v547</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12336,7 +12336,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v546</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v547</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -22714,6 +22714,13 @@ pattern is enough. Say what you did with the patterns.
    - when the loop is not heard yet the idea waits for it: in deep the box says what it hears ("listening to loop 1 …") and the
      idea plays when it is built; in fast the idea is built around the loop as soon as it is heard. A loop with no clear key (a drum
      loop) gives its tempo, swing and drums only – the idea keeps its own key and chords.
+   (v547) Victory: "jag tror inte den lyssnar så noga?". Measured instead of guessed: 100 of his own pack loops with the key in the
+   file name (the key was right in 42, now 56; the rest mostly never play their home note clearly) and his own export of project
+   17 (a Suno vocal chop loop): the voice was taken for chords and a bass, the idea's top line sat an octave over it and shrill
+   (median MIDI 90), the drums 10 dB over the loop. Now: a better key (below), roles from how the notes stack and from the sound
+   itself (low share, pitch clarity), the idea's top line kept to the loop's own notes and away from its melody (at most C6),
+   chords and bass answering a melody in its gaps or locking to a chord loop's accents, never a doubled top line, and the loop
+   heard: its slot up, the idea's drum and synth buses a step down. The search, undo, projects and the native engine: as above.
 
    Thought through before building:
    - it only sets what an idea already sets (S.bpm, S.master.swing, S.stx: root, mode, sc, custom chords, layers, top line, drum
@@ -22757,6 +22764,17 @@ pattern is enough. Say what you did with the patterns.
       /* the backbeat must stand out over the kick's own click on 1 and 3 */out.snare=on>=Math.ceil(B/2)&&all<=8&&ab>ak*1.6}catch(e){log(e)}
     try{const h=await bandHits(buf,bpm,B,{sr:22050,f:[['highpass',7000],['highpass',7000]],decay:.06});out.hats=h.hit.reduce((a,b)=>a+b,0)/B>=4&&h.hit.filter((v,i)=>v&&i%4).length/B>=2}   /* hats play between the beats too, not only a click on each beat */catch(e){log(e)}
     return out}
+  /* (v547) what kind of sound the loop is, measured on its own: how much of it lies under 150 Hz (a bass, not a voice whose low
+     notes the ear's bass line can mistake for one), and how clear its pitch is in the middle band – a voice, a lead or a pluck
+     line has one clear pitch at a time (autocorrelation close to 1), chords and stacks do not – with that pitch's register. */
+  async function voiceCheck(buf,useS){const out={low:0,clar:0,f0:null};try{const sr=11025,n=Math.max(2048,Math.ceil(useS*sr));
+      const oc=new OfflineAudioContext(2,n,sr),s=oc.createBufferSource();s.buffer=buf;const sp=oc.createChannelSplitter(2),mg=oc.createChannelMerger(2),lp=oc.createBiquadFilter(),hp=oc.createBiquadFilter(),lp2=oc.createBiquadFilter();
+      lp.type='lowpass';lp.frequency.value=150;hp.type='highpass';hp.frequency.value=150;lp2.type='lowpass';lp2.frequency.value=1800;
+      s.connect(lp);s.connect(hp);hp.connect(lp2);lp.connect(mg,0,0);lp2.connect(mg,0,1);mg.connect(oc.destination);s.start(0);
+      const r=await oc.startRendering(),lo=r.getChannelData(0),mid=r.getChannelData(1);let el=0,em=0;for(let i=0;i<n;i++){el+=lo[i]*lo[i];em+=mid[i]*mid[i]}out.low=el/((el+em)||1e-12);
+      const W=1024,H=512,tMin=Math.floor(sr/900),tMax=Math.ceil(sr/90),cl=[],f=[];let mx=0;const E=[];for(let o=0;o+W<=n;o+=H){let e=0;for(let i=0;i<W;i++)e+=mid[o+i]*mid[o+i];E.push(e);if(e>mx)mx=e}
+      for(let k=0,o=0;o+W<=n;k++,o+=H){if(E[k]<mx*.03)continue;let best=0,bt=0;for(let t=tMin;t<=tMax;t++){let a=0,b=0,c=0;for(let i=0;i+t<W;i+=2){const x=mid[o+i],y=mid[o+i+t];a+=x*y;b+=x*x;c+=y*y}const v=a/Math.sqrt(b*c||1e-12);if(v>best){best=v;bt=t}}cl.push(best);if(best>.75)f.push(69+12*Math.log2(sr/bt/440))}
+      cl.sort((a,b)=>a-b);out.clar=cl.length?cl[cl.length>>1]:0;f.sort((a,b)=>a-b);out.f0=f.length>4?f[f.length>>1]:null}catch(e){log(e)}return out}
   async function bandsOf(buf,bpm){if(typeof window.__deepMeasure!=='function')return null;const SR=24000,dur=Math.min(buf.duration,2*240/bpm),n=Math.max(256,Math.ceil(dur*SR));
     const oc=new OfflineAudioContext(2,n,SR),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0);const r=await oc.startRendering();
     return __deepMeasure(r.getChannelData(0),r.getChannelData(1))}
@@ -22773,13 +22791,33 @@ pattern is enough. Say what you did with the patterns.
     let C=null;try{if(window.__keyFromLoop)C=__keyFromLoop.analyze(sm)}catch(e){log(e)}
     let K=null;try{K=await drumCheck(buf,bpm,useB)}catch(e){log(e)}
     let M=null;try{M=await bandsOf(buf,bpm)}catch(e){log(e)}
-    /* the key: a vote */
-    const vote=new Map(),add=(r,m,w)=>{if(r<0||!(w>0))return;const kk=r+'|'+m;vote.set(kk,(vote.get(kk)||0)+w)};
+    const V=await voiceCheck(buf,useS);
+    /* the key (v547, measured on 100 of Victory's own pack loops whose key is in the file name: 42 right before, 56 now – the rest
+       are mostly loops that never play their home note clearly, pentatonic or modal, where only the composer's name tells):
+       the notes, with the harmonics the note model hears as notes taken out (a 12th or a 17th over a louder note), against
+       Albrecht & Shanahan's key profiles, the chroma against the same, how much of the loop lies in the key's scale (twice),
+       and a little for the first chord being the key's own. Without the note model: the old vote of the ear and the chroma. */
     const nN=N&&N.notes?N.notes.length:0;
-    if(N&&N.key&&nN>=8)add(N.key.root,N.key.mode,1.6+Math.max(0,N.key.conf||0));
-    if(E&&E.key){const r=pcOf(E.key);add(r,/minor/.test(E.key)?'moll':'dur',.8+(E.key_confidence||0))}
-    if(C)add(C.root,C.mode,C.clear?1:.4);
-    let best=null,bv=0;vote.forEach((v,kk)=>{if(v>bv){bv=v;best=kk}});
+    const AS={dur:[.238,.006,.111,.006,.137,.094,.016,.214,.009,.080,.008,.081],moll:[.220,.006,.104,.123,.019,.103,.012,.214,.062,.022,.061,.052]},SCL={dur:[0,2,4,5,7,9,11],moll:[0,2,3,5,7,8,10]};
+    const corrR=(v,P,r)=>{let sa=0,sb=0;for(let i=0;i<12;i++){sa+=v[(i+r)%12];sb+=P[i]}sa/=12;sb/=12;let a=0,da=0,db=0;for(let i=0;i<12;i++){const x=v[(i+r)%12]-sa,y=P[i]-sb;a+=x*y;da+=x*x;db+=y*y}return a/Math.sqrt(da*db||1e-12)};
+    const pcw=new Array(12).fill(0);if(nN){const NS=N.notes.filter(n=>n.s<useS);NS.forEach(n=>{let w=1;for(const m of NS){if(m===n||m.e<=n.s||m.s>=n.e||(m.v||1)<(n.v||1)*.5)continue;const d=n.p-m.p;if(d===19||d===31)w=Math.min(w,.15);else if(d===28)w=Math.min(w,.3)}pcw[n.p%12]+=(Math.min(n.e,useS)-n.s)*(n.v||1)*w})}
+    let chAll=null;try{if(window.__keyFromLoop&&__keyFromLoop.chroma)chAll=Array.from(__keyFromLoop.chroma(buf,0,useS,C?C.tune:0)[0])}catch(e){log(e)}
+    let best=null;
+    if(nN>=8){const tot=pcw.reduce((a,b)=>a+b,0)||1,fc=(N.chords||[]).find(c=>c.t<useS&&c.q!=='dim'&&c.q!=='m7b5');let bs=-1e9;
+      for(let r=0;r<12;r++)for(const m of ['dur','moll']){let v=corrR(pcw,AS[m],r)+(chAll?corrR(chAll,AS[m],r):0)+2*SCL[m].reduce((a,i)=>a+pcw[(r+i)%12],0)/tot;
+        if(fc){const mi=/^m(?!aj)/.test(fc.q);if(fc.r===r&&mi===(m==='moll'))v+=.3}if(v>bs){bs=v;best=r+'|'+m}}}
+    else{const vote=new Map(),add=(r,m,w)=>{if(r<0||!(w>0))return;const kk=r+'|'+m;vote.set(kk,(vote.get(kk)||0)+w)};
+      if(E&&E.key){const r=pcOf(E.key);add(r,/minor/.test(E.key)?'moll':'dur',.8+(E.key_confidence||0))}
+      if(C)add(C.root,C.mode,C.clear?1:.4);let bv=0;vote.forEach((v,kk)=>{if(v>bv){bv=v;best=kk}})}
+    /* no third at all (a bass of roots and fifths, a power riff): minor, as most such loops are meant */
+    if(best&&nN>=8){const [r0]=best.split('|').map(Number),tt=pcw.reduce((a,b)=>a+b,0)||1;if(pcw[(r0+3)%12]/tt<.03&&pcw[(r0+4)%12]/tt<.03)best=r0+'|moll'}
+    /* the loop's own notes (weight per pitch class): the idea's top line keeps to them, so even where the home note is a guess
+       nothing the idea plays clashes with the loop */
+    /* where the loop's notes start, per 16th over 4 bars – the idea's chords and bass can then play in its gaps */
+    const ons=[0,1,2,3].map(()=>new Array(16).fill(0));if(nN){const st=barS/16,nb=Math.min(4,bars);N.notes.forEach(n=>{if(n.s>=nb*barS)return;const i=Math.round(n.s/st),b=Math.floor(i/16)%nb,j=i%16;for(let k=b;k<4;k+=nb)ons[k][j]+=(n.v||1)*Math.min(1,(n.e-n.s)/st)})
+      /* only its accents count: per bar the steps with at least half the strongest start, at most six */
+      ons.forEach((on,b)=>{const mx=Math.max(...on)||1,keep=on.map((v,j)=>[v,j]).filter(([v])=>v>=mx*.5).sort((a,c)=>c[0]-a[0]).slice(0,6).map(x=>x[1]);ons[b]=on.map((_,j)=>keep.includes(j)?1:0)})}
+    const pcs=(()=>{const v=nN>=8?pcw:(chAll||new Array(12).fill(0));const t=v.reduce((a,b)=>a+b,0)||1;return v.map(x=>+(x/t).toFixed(3))})();
     let root=-1,mode='moll';if(best){const [r,m]=best.split('|');root=+r;mode=m}
     /* the chords, one per bar */
     const per=[];for(let b=0;b<useB;b++){const a=b*barS,e=(b+1)*barS;let ch=null;
@@ -22798,28 +22836,45 @@ pattern is enough. Say what you did with the patterns.
           const sc=c=>{const tones=(STX_Q[c.q]||STX_Q['']).map(x=>(c.r+x)%12),set2=new Set(tones);let v=0;tones.forEach((t,ix)=>v+=(ix===0?1:ix<3?.8:.45)*cv[t]/tot);for(let pc=0;pc<12;pc++)if(!set2.has(pc))v-=.35*cv[pc]/tot;return v+.6*lo[c.bass]/lt+.4*lo[c.r]/lt+c.w-(tones.length>3?.02:0)};
           let bc=null,bs2=-9;cands.forEach(c=>{const v=sc(c);if(v>bs2){bs2=v;bc=c}});if(bc&&(!ch||bc!==cands[0]))ch={r:bc.r,q:bc.q,bass:bc.bass,name:NN[bc.r]+((STX_QN&&STX_QN[bc.q])??bc.q)}}}catch(e2){log(e2)}
       per.push(ch)}
+    /* (v547) a bass line alone (most of it under 150 Hz, almost never three notes at once): its chords are the key's own triad on
+       the bar's main bass note – read as chords, a bass gave nonsense (C#m7 A# A7 … for a D minor bass) */
+    const bassOnly=V.low>.5&&nN>=6&&(()=>{let p3=0,vv=0;for(let t=0;t<useS;t+=.05){const s2=new Set(N.notes.filter(n=>n.s<=t&&n.e>t).map(n=>n.p%12));if(s2.size){vv++;if(s2.size>=3)p3++}}return vv>0&&p3/vv<.12})();
+    if(bassOnly&&root>=0){const scl=mode==='dur'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10];
+      for(let b=0;b<useB;b++){const h=new Array(12).fill(0);N.notes.forEach(n=>{const a=b*barS,e=(b+1)*barS,o=Math.min(e,n.e)-Math.max(a,n.s);if(o>0)h[n.p%12]+=o*(n.v||1)*(n.p<55?2:1)});
+        let bp=-1,bm=0;h.forEach((v,i)=>{if(v>bm){bm=v;bp=i}});if(bp<0)continue;const di=scl.indexOf(((bp-root)%12+12)%12);if(di<0)continue;
+        const t3=(scl[(di+2)%7]-scl[di]+12)%12,t5=(scl[(di+4)%7]-scl[di]+12)%12,q=t3===3&&t5===6?'dim':t3===3?'m':'';per[b]={r:bp,q,bass:bp,name:NN[bp]+((STX_QN&&STX_QN[q])??q)}}}
     /* parts: what the loop already plays */
     const P=N&&N.parts?N.parts:{bass:[],chords:[],top:[]};
-    const bassCov=Math.max(cover(P.bass||[],0,useS),E&&E.bassline?Math.min(1,E.bassline.reduce((u,q)=>u+q.len,0)/(Math.min(bars,4)*16)):0);
-    let chordCov=cover((P.chords||[]).filter(n=>(n.e-n.s)>.12),0,useS);const topCov=cover(P.top||[],0,useS);
-    /* without the note model (not on this device): a clearly tonal loop counts as holding chords */
-    if(nN<6&&C&&C.clear&&C.ton>.3)chordCov=Math.max(chordCov,.5);
-    const topMed=(()=>{const a=(P.top||[]).map(n=>n.p).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null})();
+    /* (v547) the roles, from how the notes stack (when the note model ran) and from the sound itself (always):
+       chords = three or more different notes at once for a real share of the loop; a melody = one or two at a time; a bass = real
+       energy under 150 Hz. Before, a vocal chop loop counted as chords and bass (the ear's bass line read its low notes, and a
+       tonal loop without the note model counted as chords), so the idea left out its chords, pad and sub and kept only a top line. */
+    let poly3=0,mono=0,voiced=0;if(nN>=6){const dt=.05;for(let t=0;t<useS;t+=dt){const pcs=new Set(N.notes.filter(n=>n.s<=t&&n.e>t&&(n.v||1)>.15).map(n=>n.p%12));if(!pcs.size)continue;voiced++;if(pcs.size>=3)poly3++;else mono++}}
+    const byNotes=voiced>=8,lowOk=V.low>.12;
+    let chordCov=byNotes?poly3/Math.max(1,useS/.05):(V.clar<.6&&C&&C.clear?.5:0);
+    let topCov=byNotes?mono/Math.max(1,useS/.05):(V.clar>=.72?.6:0);
+    if(!byNotes&&V.clar>=.72)chordCov=Math.min(chordCov,.15);
+    const bassCov=lowOk?Math.max(cover(P.bass||[],0,useS),E&&E.bassline?Math.min(1,E.bassline.reduce((u,q)=>u+q.len,0)/(Math.min(bars,4)*16)):0,.35):0;
+    const topMed=(()=>{const src=byNotes&&topCov>chordCov?N.notes:(P.top||[]);const a=src.map(n=>n.p).filter(p=>p>=52).sort((x,y)=>x-y);return a.length?a[a.length>>1]:(V.f0!=null?Math.round(V.f0):null)})();
     const hasKick=!!(K&&K.kick),hasSnare=!!(K&&K.snare),hasHats=!!(K&&K.hats);
     let swing=null;if((hasHats||hasSnare)&&E&&E.swing){const m=/^(\d+)/.exec(E.swing);swing=/straight/.test(E.swing)?0:m?Math.max(0,Math.min(.5,(+m[1]-50)/33)):null}
     const keyClear=root>=0&&per.length&&per.every(Boolean)&&(nN>=8||(C&&C.clear)||(E&&E.key_confidence>=.55));
-    const A={sid:sm.id,name:sm.name,bpm,bars,root,mode,per,keyClear,bassCov,chordCov,topCov,topMed,hasKick,hasSnare,hasHats,swing,m:M,
+    const A={sid:sm.id,name:sm.name,bpm,bars,root,mode,per,pcs,ons:nN?ons:null,keyClear,bassCov,chordCov,topCov,topMed,low:V.low,clar:V.clar,hasKick,hasSnare,hasHats,swing,m:M,
       by:nN>=8?'notes':E?'ear':'chroma'};
     if(keyClear)say('key '+NN[root].toLowerCase()+' '+(mode==='moll'?'minor':'major')+' · chords '+per.map(c=>c.name+(c.bass!==c.r?'/'+NN[c.bass]:'')).join(' '));
     else say('no clear key · a drum loop – the idea keeps its own key');
-    const dl=[hasKick&&'kick',hasSnare&&'snare',hasHats&&'hats'].filter(Boolean),pl=[bassCov>.3&&'bass',chordCov>.35&&'chords',topCov>.25&&'a top line'].filter(Boolean);
+    const dl=[hasKick&&'kick',hasSnare&&'snare',hasHats&&'hats'].filter(Boolean),pl=[bassCov>.3&&'bass',chordCov>.3&&'chords',topCov>.3&&chordCov<=.3&&'a melody'].filter(Boolean);
     if(dl.length||pl.length)say('in the loop: '+dl.concat(pl).join(', ')+' · left to it');
+    if(topMed!=null&&topCov>.3)say('its melody sits around '+NN[((Math.round(topMed)%12)+12)%12].toLowerCase()+Math.floor(Math.round(topMed)/12-1)+' · the idea plays around it');
     return A}
   function ensure(k,say){const key=keyOf(k);if(cache.has(key))return Promise.resolve(cache.get(key));if(job&&job.key===key)return job.p;
     const p=listen(k,say).then(A=>{cache.set(key,A);if(cache.size>8)cache.delete(cache.keys().next().value);return A}).finally(()=>{if(job&&job.key===key)job=null});job={key,p};return p}
 
   /* ---------- building ---------- */
-  function snapTop(P){const m=P.pat&&P.pat.klo;if(!m||typeof m!=='object'||Array.isArray(m))return;const sc=stxScale(P);
+  /* the top line's notes: the loop's own pitch classes (every one with 5 % or more of its notes), filled up to five from the key's
+     scale – so a guessed home note never makes the idea play a note the loop does not have */
+  function snapTop(P,A){const m=P.pat&&P.pat.klo;if(!m||typeof m!=='object'||Array.isArray(m))return;let sc=stxScale(P);
+    if(A&&A.pcs){const own=[];for(let i=0;i<12;i++)if(A.pcs[i]>=.05)own.push(((i-P.root)%12+12)%12);if(own.length>=3){const set=new Set(own);for(const v of sc){if(set.size>=5)break;set.add(v)}sc=[...set].sort((a,b)=>a-b)}}
     for(const pos in m){const n=m[pos];if(typeof n!=='number')continue;const o=Math.floor(n/12),pc=((n%12)+12)%12;let bp=sc[0],bd=99;sc.forEach(v=>{const d=Math.min(Math.abs(v-pc),12-Math.abs(v-pc));if(d<bd){bd=d;bp=v}});m[pos]=o*12+bp}}
   const TR=id=>typeof TRACKS!=='undefined'?TRACKS.findIndex(t=>t.id===id):-1;
   function clearDrum(id){const i=TR(id);if(i<0||(S.lock&&S.lock[id]))return false;let any=false;for(let b=0;b<4;b++){const row=S.pats[b]&&S.pats[b][i];if(!row)continue;row.forEach(c=>{if(c&&c.v>0){c.v=0;any=true}})}return any}
@@ -22831,15 +22886,36 @@ pattern is enough. Say what you did with the patterns.
       const ch=[];for(let i=0;i<n;i++){const c=src[i%src.length],r=(c.r+sh)%12,bs=(c.bass+sh)%12;
         if(bs===r)ch.push([((r-root)%12+12)%12,c.q]);
         else{const tones=[...new Set((STX_Q[c.q]||STX_Q['']).map(x=>((r+x-bs)%12+12)%12))].filter(x=>x!==0).sort((a,b)=>a-b);ch.push({r:bs,iv:[0,...tones],name:NN[r]+((STX_QN&&STX_QN[c.q])??c.q)+'/'+NN[bs]})}}
-      P.root=root;P.mode=A.mode;P.sc='';P.prog=0;P.src='starter';P.custom={mode:A.mode,ch,nm:'from loop'};snapTop(P);
+      P.root=root;P.mode=A.mode;P.sc='';P.prog=0;P.src='starter';P.custom={mode:A.mode,ch,nm:'from loop'};snapTop(P,{pcs:A.pcs&&A.pcs.map((_,i)=>A.pcs[((i-sh)%12+12)%12])});
       out.push(NN[root]+(A.mode==='moll'?' minor':' major'))}
     /* what the loop plays is left to it, with chance so each press differs */
-    const lay=P.lay||{},ls=P.ls||{};
-    if(A.chordCov>.35){if(lay.ack&&R()<.8)lay.ack=0;if(lay.luft&&R()<.75)lay.luft=0}
-    if(A.bassCov>.3){if(lay.sub&&R()<.9)lay.sub=0}else if(!lay.sub&&ls.sub&&R()<.8)lay.sub=1;
-    if(A.topCov>.25){if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.min(P.mel.dens,.35).toFixed(2);if(lay.klo&&R()<.3)lay.klo=0;
-      else if(ls.klo&&A.topMed!=null&&!String(ls.klo.snd||'').startsWith('e:'))ls.klo.oct=A.topMed>=72?Math.min(ls.klo.oct|0,0)-(R()<.5?1:0):Math.max(ls.klo.oct|0,1)}
-    if(!['ack','klo','sub','luft'].some(l=>lay[l]&&ls[l])){const l=ls.klo?'klo':ls.sub?'sub':'ack';lay[l]=1;if(l==='klo'&&P.mel&&P.mel.dens!=null)P.mel.dens=Math.min(P.mel.dens,.3)}
+    const lay=P.lay||{},ls=P.ls||{},own=l=>ls[l]&&!String(ls[l].snd||'').startsWith('e:');
+    const melody=A.topCov>.3&&A.chordCov<=.3,chords=A.chordCov>.3,bass=A.bassCov>.3;
+    /* (v547) the idea plays the part the loop does not have:
+       - a melody in the loop (a voice, a lead, a pluck line): the idea is its bed – chords under it (mostly), a pad now and then,
+         the sub when the loop has no bass; its own top line mostly stays out (and never doubles it), and when it plays it keeps
+         a sixth or more away from the loop's melody, never shrill (at most C6);
+       - chords in the loop: the idea's chords and pad mostly stay out; a top line over them and the sub play;
+       - a bass in the loop: no sub. */
+    if(melody){if(ls.ack&&R()<.85)lay.ack=1;if(ls.luft&&R()<.45)lay.luft=1;if(lay.klo&&R()<.7)lay.klo=0;if(ls.klo)delete ls.klo.st;if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.min(P.mel.dens,.3).toFixed(2)}
+    if(chords){if(lay.ack&&R()<.85)lay.ack=0;if(lay.luft&&R()<.7)lay.luft=0;if(ls.klo&&!lay.klo&&R()<.75)lay.klo=1}
+    if(bass){if(lay.sub&&R()<.9)lay.sub=0}else if(ls.sub&&!lay.sub&&R()<.85)lay.sub=1;
+    /* registers: the idea's top line away from the loop's melody; its chords under the melody */
+    const kl=P.pat&&P.pat.klo&&typeof P.pat.klo==='object'?Object.values(P.pat.klo).filter(v=>typeof v==='number').sort((a,b)=>a-b):[],klMed=kl.length?kl[kl.length>>1]:0;
+    if(lay.klo&&own('klo')){const at=o=>72+P.root+klMed+12*o;let best=ls.klo.oct|0,bs=-1e9;
+      for(const o of [-1,0,1]){const m=at(o),d=A.topMed!=null?Math.abs(m-A.topMed):12;let sc2=-Math.abs(o)*.5;if(d<9)sc2-=10-d;if(m>84)sc2-=(m-84)*1.5;if(m<55)sc2-=(55-m);if(sc2>bs){bs=sc2;best=o}}ls.klo.oct=best;if(ls.klo.st)ls.klo.st.oct=Math.min(ls.klo.st.oct|0,0)}
+    if(melody&&lay.ack&&own('ack')&&A.topMed!=null&&A.topMed<70)ls.ack.oct=Math.min(ls.ack.oct|0,-1);
+    /* rhythm: under a melody the idea's chords and bass answer it – they play on the one and in the loop's gaps (where no note of
+       the loop starts), about a third of the steps, instead of the style's own pulse on top of the melody */
+    if(melody&&A.ons&&Array.isArray(P.rh)&&(lay.ack||lay.sub)){P.rh=A.ons.map(on=>{let o='';for(let j=0;j<16;j++){const gap=!on[j]&&!on[(j+15)%16];o+=(j===0||(gap&&j%2===0&&R()<.6))?'x':'.'}if((o.match(/x/g)||[]).length<3)o='x.......x.......';return o})}
+    /* over the loop's chords the idea's bass and top lock to the loop's own hits (where its chords start), so they push together */
+    else if(chords&&A.ons&&Array.isArray(P.rh)){P.rh=A.ons.map(on=>{let o='';for(let j=0;j<16;j++)o+=(j===0||on[j])?'x':'.';if((o.match(/x/g)||[]).length<2)o='x.......x.......';return o})}
+    if(ls.klo)delete ls.klo.st;   /* never a doubled top line over a loop: it already fills that room */
+    if(!['ack','klo','sub','luft'].some(l=>lay[l]&&ls[l])){const l=melody&&ls.ack?'ack':ls.sub?'sub':'klo';lay[l]=1}
+    /* the mix: the loop is what the idea is built around, so it is heard – its slot up, the idea's drums and synths a step down
+       (the buses, which a new idea sets again anyway) */
+    try{if(L){L.vol=Math.max(L.vol||0,.95);try{loopVolLive(k)}catch(_){}}
+      if(typeof busOf==='function'){const d=busOf('dr'),y=busOf('sy');d.lv=+Math.min(d.lv==null?1:d.lv,A.hasKick?.85:.62).toFixed(2);y.lv=+Math.min(y.lv==null?1:y.lv,melody?.72:.8).toFixed(2);try{applyBuses()}catch(_){}}}catch(e){log(e)}
     const cl=[];if(A.hasKick&&clearDrum('kick'))cl.push('kick');if(A.hasSnare){if(clearDrum('snare'))cl.push('snare');if(clearDrum('clap'))cl.push('clap')}if(A.hasHats&&clearDrum('hat'))cl.push('hats');
     let msg='from loop '+(k+1)+' · '+Math.round(bpm)+' bpm';if(out.length){const sh=((L&&L.tr?Math.round(L.tr):0)%12+12)%12;msg+=' · '+out[0]+' · '+(stxChords(P)||[]).map(c=>c.name).join(' ')}else msg+=' · its drums and tempo';
     if(cl.length)msg+=' · '+cl.join(', ')+' left to the loop';lastMsg=msg;return msg}
