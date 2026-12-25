@@ -305,6 +305,7 @@
 256zn-idea-clean.js
 256zp-hear-notes.js
 256zq-chop-module.js
+256zqx-idea-from-loop.js
 256zr-idea-deep.js
 256zs-tracker-simple.js
 256zt-note-tools.js

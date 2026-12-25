@@ -208,10 +208,12 @@
       cs.sort((a,b)=>b.sc-a.sc);top[l]=cs.slice(0,7);top[l].all=cs}   /* (v527) deeper: seven per layer into the combinations (was five) */
     const ls=todo.filter(l=>top[l]&&top[l].length),share=(a,b)=>{let s=0;for(let i=0;i<5;i++)s+=Math.min(a.m.b[i],b.m.b[i]);return s},near=(a,b)=>Math.max(0,1-Math.abs(Math.log2(a.m.c/b.m.c))/1.2);
     const PAIR={'ack|klo':.34,'ack|luft':.2,'klo|luft':.2,'sub|ack':.12,'sub|klo':.04,'sub|luft':.1},pw=(a,b)=>PAIR[a+'|'+b]||PAIR[b+'|'+a]||0;
+    const OCC=window.__fromLoop&&__fromLoop.occupied&&__fromLoop.occupied(),LOOPM=OCC&&OCC.m&&OCC.m.b?{m:OCC.m}:null,LW={ack:.34,klo:.3,luft:.2,sub:OCC&&OCC.bassCov>.3?.3:.08};
     let best=null,bs=-1e9;const idx=ls.map(()=>0);
     if(ls.length)for(;;){const pick=ls.map((l,i)=>top[l][idx[i]]);let s=0,ok=true;const eng=new Set();
       pick.forEach(c=>{s+=c.sc;if(c.e){if(eng.has(c.e))ok=false;eng.add(c.e)}});
       if(ok){for(let i=0;i<pick.length;i++)for(let j=i+1;j<pick.length;j++){const a=pick[i],b=pick[j];s-=pw(ls[i],ls[j])*(share(a,b)*.6+near(a,b)*.4);if(!a.e&&!b.e&&a.snd===b.snd)s-=1}
+        if(LOOPM)pick.forEach((c,i)=>{s-=(LW[ls[i]]||0)*(share(c,LOOPM)*.6+near(c,LOOPM)*.4)});   /* (v546) from loop: the loop is one more layer to sit apart from */
         if(s>bs){bs=s;best=pick}}
       let q=0;while(q<ls.length&&++idx[q]>=top[ls[q]].length){idx[q]=0;q++}if(q>=ls.length)break}
     const got={};if(best)ls.forEach((l,i)=>got[l]=best[i]);
@@ -258,7 +260,12 @@
     if(names.length&&my===GEN)toast('deep · '+names.join(' · '))}
   /* halt: a new idea, undo, a memory, the switch – the search is given up (what is held back stays stopped unless told to play) */
   const halt=playIt=>{GEN++;const was=!!RUN;RUN=null;ui.done();VIS.on=false;if(HOLD){HOLD=false;if(playIt)playNow()}return was};
-  const go=kind=>{const g=GEN+1;search(kind).catch(log).finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})};
+  /* (v546) from loop (256zqx): before an idea's search, the idea waits until loop 1 is heard and is built around it; what it
+     hears is typed in the box and shown on the button. A new idea, undo or the switch during the wait gives it up as before. */
+  const go=kind=>{const g=GEN+1,say=t=>{try{bxPush(t);ui.set(0,String(t).slice(0,40))}catch(e){log(e)}};
+    const pre=kind==='idea'&&window.__fromLoop&&__fromLoop.on()?Promise.resolve(__fromLoop.settle(say)).catch(log):Promise.resolve();
+    pre.then(()=>{if(GEN+1!==g)return 'skip';return search(kind)}).catch(log).then(r=>{if(r==='skip'||GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})};
+  window.__deepMeasure=(a,b)=>measure(a,b,null);window.__deepIsOn=()=>!!deep;
   /* (v533) listening through, ahead: while deep is on and nothing plays (and no search runs), one sound not yet heard is measured
      about every 1.5 s with the current idea's parts – every sound of every layer once, so a search chooses among all of them,
      not among the few it had time to play. Victory: "att den lyssnar igenom ljuden innan och vet vad som iaf typ borde passa".

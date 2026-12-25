@@ -148,7 +148,8 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
    sections and chain stay, so song mode can be turned on again); loops taken from a song are switched off in their slots
    (the sounds stay in the library). Loops the user put in a slot themselves stay as they were. */
 {const f=act.idea;act.idea=function(){try{if(S.arr&&S.arr.on){S.arr.on=0;try{ARR.startBar=0}catch(e){}}S.song=0;try{renderChain()}catch(e){}
-  (S.loops||[]).forEach((L,k)=>{const sm=L&&L.sid&&SMP.get(L.sid);if(sm&&L.on&&(sm.stemOf||/ · bars \d+–\d+$/.test(String(sm.name||'')))){L.on=0;try{loopKillOne(k)}catch(e){}}});try{renderLoops()}catch(e){}
+  (S.loops||[]).forEach((L,k)=>{const sm=L&&L.sid&&SMP.get(L.sid);if(window.__fromLoop&&__fromLoop.srcSlot()===k)return;   /* (v546) the loop an idea is built around stays on */
+  if(sm&&L.on&&(sm.stemOf||/ · bars \d+–\d+$/.test(String(sm.name||'')))){L.on=0;try{loopKillOne(k)}catch(e){}}});try{renderLoops()}catch(e){}
   try{dawPaint()}catch(e){}}catch(e){globalThis.__el&&globalThis.__el(e)}return f.apply(this,arguments)}}
 /* (v464) butter on the drums: every new idea puts BLONDA's butter (213 / the worklet's FX.butter, Core FxButter) on the kick
    and on the snare or clap that plays, set for the style (dusty and warm for lo-fi, weight and punch for the club styles,

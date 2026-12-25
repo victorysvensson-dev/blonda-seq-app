@@ -3025,7 +3025,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v545</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v546</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12336,7 +12336,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v545</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v546</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -12685,7 +12685,8 @@ const act={idea:()=>{const si=pickStyle();if(si!=null)return styleIdea(si);const
    sections and chain stay, so song mode can be turned on again); loops taken from a song are switched off in their slots
    (the sounds stay in the library). Loops the user put in a slot themselves stay as they were. */
 {const f=act.idea;act.idea=function(){try{if(S.arr&&S.arr.on){S.arr.on=0;try{ARR.startBar=0}catch(e){}}S.song=0;try{renderChain()}catch(e){}
-  (S.loops||[]).forEach((L,k)=>{const sm=L&&L.sid&&SMP.get(L.sid);if(sm&&L.on&&(sm.stemOf||/ · bars \d+–\d+$/.test(String(sm.name||'')))){L.on=0;try{loopKillOne(k)}catch(e){}}});try{renderLoops()}catch(e){}
+  (S.loops||[]).forEach((L,k)=>{const sm=L&&L.sid&&SMP.get(L.sid);if(window.__fromLoop&&__fromLoop.srcSlot()===k)return;   /* (v546) the loop an idea is built around stays on */
+  if(sm&&L.on&&(sm.stemOf||/ · bars \d+–\d+$/.test(String(sm.name||'')))){L.on=0;try{loopKillOne(k)}catch(e){}}});try{renderLoops()}catch(e){}
   try{dawPaint()}catch(e){}}catch(e){globalThis.__el&&globalThis.__el(e)}return f.apply(this,arguments)}}
 /* (v464) butter on the drums: every new idea puts BLONDA's butter (213 / the worklet's FX.butter, Core FxButter) on the kick
    and on the snare or clap that plays, set for the style (dusty and warm for lo-fi, weight and punch for the club styles,
@@ -18731,7 +18732,7 @@ body.look-dots .card.suno .sn-bt.go{background:#E8E6DC;color:#17181A}`;document.
     P.root=A.root;P.mode=A.mode;P.prog=0;P.src='starter';P.custom={mode:A.mode,ch:A.ch.map(e=>e.slice()),nm:'from loop'};
     if(window.__stxCommit)window.__stxCommit(true);else{save();if(STX.E)STX.E.apply(P)}
     toast(`${NN[A.root]} ${A.mode==='moll'?'minor':'major'} · ${A.names.join(' ')} → Starter`);return A}
-  window.__keyFromLoop={analyze,apply};
+  window.__keyFromLoop={analyze,apply,chroma};   /* (v546) chroma: for the idea from a loop (256zqx) to measure each bar's chord candidates */
 
   /* the button in the Starter card, next to "chords from": pick a loop slot that has a sound */
   const row=document.querySelector('.card[data-card="starter"] .sx-fol')||document.querySelector('.sx-fol');if(!row)return;
@@ -22678,6 +22679,208 @@ pattern is enough. Say what you did with the patterns.
     clean:()=>{const c=cst();if(c.lock)return false;empty();try{const F=S.tfx&&S.tfx['@ch'];if(F&&Array.isArray(F.rack)&&F.rack.length){F.rack.length=0;if(window.__rk)__rk.changed(null,true,'b:ch')}}catch(e){log(e)}if(Array.isArray(S.solos))S.solos[CS]=0;try{apply()}catch(e){log(e)}return true},
     paint:()=>paint(true)};
   paint(true)})();
+/* ================= (v546) IDEA FROM A LOOP: deep listens to loop 1 and builds the idea around it =================
+   Victory: "kan man göra en deep variant … from loop … så man kan klicka i en funktion som gör att deep gör en ny idé fast den
+   analyserar loop 1 och lyssnar och tar ut ackord och sånt fast riktigt riktigt noga och bra, sen bygger upp saker som passar
+   till den loopen, och om man klickar deep igen så hittar den på något annat som passar".
+
+   A switch "loop" beside fast / deep on the idea screen, and a small "loop" pill after the deep button in the top row (not on a
+   phone, where the idea screen's switch is the way). While it is on, every new idea (deep or fast) is built around the loop in
+   loop slot 1 (or the first slot that holds a sound):
+   - listening, once per loop (kept for the session per sound and slot transpose), everything the app can hear, together:
+     · the ear (256zc): tempo by the onsets, bars, chords per half bar (Viterbi), the key with its confidence, the bass line per
+       16th, drums on 16 steps (low / snare / hats), swing, brightness, how busy;
+     · the notes (256zp, Basic Pitch on the device): every note, chords per beat with their bass (slash chords), the key from the
+       notes, the parts (bass / chords / top);
+     · the chroma (256j): key, chords and how tonal the loop is (a drum loop is not);
+     · the kick, checked on its own: a low band (under 140 Hz) per step – an onset that dies within 120 ms is a kick, one that
+       holds is a bass note (the ear's low band cannot tell them apart);
+     · the loop's weight in five bands, measured as deep measures a sound (256zr __deepMeasure), so the search can keep the
+       idea's sounds out of the loop's way.
+     The key is a vote of the three (notes count most when there are enough of them); the chords are one per bar, the one that
+     sounds longest in the bar by the notes (the ear's, then the chroma's, when the notes are not there), with its bass note
+     (from the notes or the ear's bass line) – a chord over another bass note becomes an inversion with that bass. A loop of 1 or
+     2 bars repeats its chords over the Starter's 4; 8 bars or more give 8 (the Starter plays one chord per bar).
+   - building (every press, so every idea is a new fit): the idea is made as always (style, groove, top line, sounds), then
+     · the tempo is the loop's own (it plays unstretched; the style is made again up to 3 times to find one whose tempo lies
+       near the loop's), the swing the loop's when it has drums;
+     · the key, the scale (plain: the loop's chords as heard) and the chords are the loop's, the top line moved onto the new
+       scale (transposed with the loop slot's transpose, as 256j does);
+     · what the loop already plays is left to it: chords in the loop – the idea's chord layer and pad mostly stay out; a bass in
+       the loop – no sub; a top line in the loop – the idea's top line plays less, an octave away when it would sit on it; kick,
+       snare / clap, hats in the loop – those drum tracks stay empty (the rest of the kit plays). Never everything out: at least
+       one layer always plays. Chance keeps each press different;
+     · in deep, the search (256zr) counts the loop as one more layer the idea's sounds must sit apart from.
+   - when the loop is not heard yet the idea waits for it: in deep the box says what it hears ("listening to loop 1 …") and the
+     idea plays when it is built; in fast the idea is built around the loop as soon as it is heard. A loop with no clear key (a drum
+     loop) gives its tempo, swing and drums only – the idea keeps its own key and chords.
+
+   Thought through before building:
+   - it only sets what an idea already sets (S.bpm, S.master.swing, S.stx: root, mode, sc, custom chords, layers, top line, drum
+     steps in S.pats) inside the idea's own undo step (push() before act.idea; in deep the building happens before the search,
+     still inside that step), so undo, idea memories (197 snapI: stx, bpm, swing, pats), saved projects and the native engine
+     need nothing new (NATIVE.md notes it). The switch is kept on this device ('blonda.duo.fromloop'), not in the project.
+   - the loop itself: v461 turns off loops cut from a song when an idea comes – not this one (199 asks srcSlot); a slot that is
+     off is turned on (the idea is built for it). Its effects and slot stay (256zn keeps loops). The tempo and key locks give way
+     to the loop while the switch is on (the loop decides); the eastern scales and drops still work on the idea's own parts.
+   - Orbit, chop, PLUG, the library: untouched. "new chords" / "new groove" / "new sounds" do not rebuild around the loop.
+   - iPad / Mac: the switch sits in the idea screen's top row beside fast / deep (on a phone it wraps with it); the top-row pill is
+     hidden under 760 px. ================= */
+(()=>{
+  const LS='blonda.duo.fromloop',NN=typeof STX_NN!=='undefined'?STX_NN:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const log=e=>{try{globalThis.__el&&globalThis.__el(e)}catch(_){}};
+  let on=(()=>{try{return localStorage.getItem(LS)==='1'}catch(e){return false}})();
+  const cache=new Map();let job=null,pending=false,lastMsg='';
+
+  /* the loop: slot 1, or the first slot with a sound */
+  function srcSlot(){const L=S.loops||[];const ok=k=>{const l=L[k];return !!(l&&l.sid&&typeof SMP!=='undefined'&&SMP.get(l.sid))};if(ok(0))return 0;for(let k=1;k<L.length;k++)if(ok(k))return k;return -1}
+  const keyOf=k=>{const l=S.loops[k];return l.sid+'|'+(l.tr||0)};
+
+  /* ---------- listening ---------- */
+  const pcOf=s=>{const m=/^([A-G]#?)/.exec(String(s||''));return m?NN.indexOf(m[1]):-1};
+  const QOK=q=>typeof STX_Q!=='undefined'&&STX_Q[q]?q:(q==='5'?'':null);
+  function parseChord(name){const s=String(name||'').split('|')[0].trim();const r=pcOf(s);if(r<0)return null;const rest=s.slice(NN[r].length).split('/')[0];let q=QOK(rest);
+    if(q==null&&typeof STX_QN!=='undefined')for(const k in STX_QN)if(STX_QN[k]===rest){q=k;break}return {r,q:q==null?(rest.startsWith('m')?'m':''):q}}
+  /* drums by band, on their own (the ear's bands also catch bass and chord onsets): per 16th step an onset that dies fast is a hit.
+     kick: under 140 Hz, gone within 120 ms (a bass note holds); snare / clap: 1.5–6 kHz on beats 2 and 4; hats: over 7 kHz. */
+  async function bandHits(buf,bpm,bars,o){const sr=o.sr,dur=Math.min(buf.duration,bars*240/bpm),len=Math.max(64,Math.ceil(dur*sr));
+    const oc=new OfflineAudioContext(1,len,sr),s=oc.createBufferSource();s.buffer=buf;let node=s;
+    for(const [ty,fq] of o.f){const f=oc.createBiquadFilter();f.type=ty;f.frequency.value=fq;f.Q.value=.7;node.connect(f);node=f}node.connect(oc.destination);s.start(0);
+    const x=(await oc.startRendering()).getChannelData(0),hop=Math.round(sr*.005),env=[];for(let i=0;i+hop<=x.length;i+=hop){let q=0;for(let j=0;j<hop;j++)q+=x[i+j]*x[i+j];env.push(Math.sqrt(q/hop))}
+    const fps=sr/hop,stF=fps*60/bpm/4,mx=env.reduce((a,b)=>Math.max(a,b),0)||1e-9,dk=Math.round(o.decay*fps),hit=new Array(bars*16).fill(0),amp=new Array(bars*16).fill(0);let held=0;
+    for(let s2=0;s2<bars*16;s2++){const c=Math.round(s2*stF);let pk=0,at=c;for(let f=Math.max(0,c-2);f<=Math.min(env.length-1,c+4);f++)if(env[f]>pk){pk=env[f];at=f}
+      amp[s2]=pk/mx;const before=env[Math.max(0,c-4)]||0;if(!(pk>mx*.3&&pk>before*1.8))continue;const later=env[Math.min(env.length-1,at+dk)]||0;if(later/pk<.4)hit[s2]=1;else held++}
+    return {hit,amp,held:held/Math.max(1,bars),loud:mx}}
+  async function drumCheck(buf,bpm,bars){const B=Math.min(bars,4),out={kick:false,snare:false,hats:false,per:0};
+    try{const k=await bandHits(buf,bpm,B,{sr:4000,f:[['lowpass',140],['lowpass',140]],decay:.12});const n=k.hit.reduce((a,b)=>a+b,0)/B;out.per=n;out.kick=n>=1.5&&n>=k.held*.8}catch(e){log(e)}
+    try{const sn=await bandHits(buf,bpm,B,{sr:16000,f:[['highpass',1500],['lowpass',6000]],decay:.1});let on=0,ab=0,ak=0;for(let b=0;b<B;b++){if(sn.hit[b*16+4]||sn.hit[b*16+12])on++;ab+=sn.amp[b*16+4]+sn.amp[b*16+12];ak+=sn.amp[b*16]+sn.amp[b*16+8]}const all=sn.hit.reduce((a,b)=>a+b,0)/B;
+      /* the backbeat must stand out over the kick's own click on 1 and 3 */out.snare=on>=Math.ceil(B/2)&&all<=8&&ab>ak*1.6}catch(e){log(e)}
+    try{const h=await bandHits(buf,bpm,B,{sr:22050,f:[['highpass',7000],['highpass',7000]],decay:.06});out.hats=h.hit.reduce((a,b)=>a+b,0)/B>=4&&h.hit.filter((v,i)=>v&&i%4).length/B>=2}   /* hats play between the beats too, not only a click on each beat */catch(e){log(e)}
+    return out}
+  async function bandsOf(buf,bpm){if(typeof window.__deepMeasure!=='function')return null;const SR=24000,dur=Math.min(buf.duration,2*240/bpm),n=Math.max(256,Math.ceil(dur*SR));
+    const oc=new OfflineAudioContext(2,n,SR),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0);const r=await oc.startRendering();
+    return __deepMeasure(r.getChannelData(0),r.getChannelData(1))}
+  const cover=(N,a,b)=>{const iv=N.map(n=>[Math.max(a,n.s),Math.min(b,n.e)]).filter(([x,y])=>y>x).sort((p,q)=>p[0]-q[0]);let t=0,cs=-1,ce=-1;
+    iv.forEach(([x,y])=>{if(x>ce){if(ce>cs)t+=ce-cs;cs=x;ce=y}else ce=Math.max(ce,y)});if(ce>cs)t+=ce-cs;return t/Math.max(1e-6,b-a)};
+  async function listen(k,say){say=say||(()=>{});const L=S.loops[k],sm=SMP.get(L.sid);try{initAudio()}catch(e){}
+    const buf=await ensureBuf(sm);if(!buf)throw new Error('the loop could not be read');
+    say('listening to loop '+(k+1)+' · '+sm.name);
+    let E=null;try{if(window.__ear)E=await __ear.analyze(sm)}catch(e){log(e)}
+    const bpm=sm.bpm>30?+sm.bpm:(E&&E.tempo>30?E.tempo:240*(sm.bars||4)/buf.duration);
+    const bars=Math.max(1,Math.min(16,sm.bars||(E&&E.bars)||Math.round(buf.duration*bpm/240)||4)),barS=240/bpm,useB=Math.min(bars,8),useS=Math.min(buf.duration,useB*barS);
+    say('tempo '+Math.round(bpm*10)/10+' bpm · '+bars+' bars'+(E&&E.swing&&!/straight/.test(E.swing)?' · swing '+E.swing.split(' ')[0]+' %':''));
+    say('hearing the notes');let N=null;try{if(window.__pitch&&__pitch.read)N=await __pitch.read(sm,{bpm})}catch(e){log(e)}
+    let C=null;try{if(window.__keyFromLoop)C=__keyFromLoop.analyze(sm)}catch(e){log(e)}
+    let K=null;try{K=await drumCheck(buf,bpm,useB)}catch(e){log(e)}
+    let M=null;try{M=await bandsOf(buf,bpm)}catch(e){log(e)}
+    /* the key: a vote */
+    const vote=new Map(),add=(r,m,w)=>{if(r<0||!(w>0))return;const kk=r+'|'+m;vote.set(kk,(vote.get(kk)||0)+w)};
+    const nN=N&&N.notes?N.notes.length:0;
+    if(N&&N.key&&nN>=8)add(N.key.root,N.key.mode,1.6+Math.max(0,N.key.conf||0));
+    if(E&&E.key){const r=pcOf(E.key);add(r,/minor/.test(E.key)?'moll':'dur',.8+(E.key_confidence||0))}
+    if(C)add(C.root,C.mode,C.clear?1:.4);
+    let best=null,bv=0;vote.forEach((v,kk)=>{if(v>bv){bv=v;best=kk}});
+    let root=-1,mode='moll';if(best){const [r,m]=best.split('|');root=+r;mode=m}
+    /* the chords, one per bar */
+    const per=[];for(let b=0;b<useB;b++){const a=b*barS,e=(b+1)*barS;let ch=null;
+      if(N&&N.chords&&N.chords.length&&nN>=6){let bo=0;N.chords.forEach(c=>{const o=Math.min(e,c.t+c.d)-Math.max(a,c.t);if(o>bo){bo=o;ch=c}});if(ch&&bo<barS*.25)ch=null;if(ch)ch={r:ch.r,q:QOK(ch.q)??'',bass:ch.bass!=null?ch.bass:ch.r,name:ch.name,src:'notes'}}
+      if(!ch&&E&&E.chords&&E.chords[b]){const p=parseChord(E.chords[b]);if(p)ch={r:p.r,q:p.q,bass:p.r,name:NN[p.r]+((STX_QN&&STX_QN[p.q])??p.q)}}
+      if(!ch&&C&&C.ch&&C.ch.length){const n=C.ch.length,i=Math.min(n-1,Math.floor(b*n/useB)),c=C.ch[i];const r=(C.root+c[0])%12;ch={r,q:QOK(c[1])??'',bass:r,name:NN[r]+((STX_QN&&STX_QN[c[1]])??c[1])}}
+      /* the bass note of the bar from the ear's bass line, when the notes did not give one */
+      if(ch&&ch.bass===ch.r&&E&&E.bassline&&E.bassline.length){const h=new Array(12).fill(0);E.bassline.forEach(q=>{if(q.bar===b+1){const pc=pcOf(q.note);if(pc>=0)h[pc]+=q.len}});
+        let bb=-1,bm=0;h.forEach((v,i)=>{if(v>bm){bm=v;bb=i}});const tones=(STX_Q[ch.q]||STX_Q['']).map(x=>(ch.r+x)%12);if(bb>=0&&bb!==ch.r&&tones.includes(bb)&&bm>=8)ch.bass=bb}
+      /* every candidate (notes, ear: both halves, chroma) is measured against the bar's own sound: the chord tones against the
+         rest of the bar's notes, its bass against the bar's low notes; the notes' chord gets a head start (it heard the actual notes) */
+      try{const cands=[];if(ch)cands.push(Object.assign({w:ch.src==='notes'?.12:0},ch));
+        if(E&&E.chords&&E.chords[b])String(E.chords[b]).split('|').forEach(nm=>{const p=parseChord(nm);if(p)cands.push({r:p.r,q:p.q,bass:p.r,w:0})});
+        if(C&&C.ch&&C.ch.length){const n=C.ch.length,i=Math.min(n-1,Math.floor(b*n/useB)),c=C.ch[i];cands.push({r:(C.root+c[0])%12,q:QOK(c[1])??'',bass:(C.root+c[0])%12,w:0})}
+        if(cands.length>1&&window.__keyFromLoop&&__keyFromLoop.chroma){const [cv,lo]=__keyFromLoop.chroma(buf,a,Math.min(e,buf.duration),C?C.tune:0),tot=cv.reduce((x,y)=>x+y,0)||1,lt=lo.reduce((x,y)=>x+y,0)||1;
+          const sc=c=>{const tones=(STX_Q[c.q]||STX_Q['']).map(x=>(c.r+x)%12),set2=new Set(tones);let v=0;tones.forEach((t,ix)=>v+=(ix===0?1:ix<3?.8:.45)*cv[t]/tot);for(let pc=0;pc<12;pc++)if(!set2.has(pc))v-=.35*cv[pc]/tot;return v+.6*lo[c.bass]/lt+.4*lo[c.r]/lt+c.w-(tones.length>3?.02:0)};
+          let bc=null,bs2=-9;cands.forEach(c=>{const v=sc(c);if(v>bs2){bs2=v;bc=c}});if(bc&&(!ch||bc!==cands[0]))ch={r:bc.r,q:bc.q,bass:bc.bass,name:NN[bc.r]+((STX_QN&&STX_QN[bc.q])??bc.q)}}}catch(e2){log(e2)}
+      per.push(ch)}
+    /* parts: what the loop already plays */
+    const P=N&&N.parts?N.parts:{bass:[],chords:[],top:[]};
+    const bassCov=Math.max(cover(P.bass||[],0,useS),E&&E.bassline?Math.min(1,E.bassline.reduce((u,q)=>u+q.len,0)/(Math.min(bars,4)*16)):0);
+    let chordCov=cover((P.chords||[]).filter(n=>(n.e-n.s)>.12),0,useS);const topCov=cover(P.top||[],0,useS);
+    /* without the note model (not on this device): a clearly tonal loop counts as holding chords */
+    if(nN<6&&C&&C.clear&&C.ton>.3)chordCov=Math.max(chordCov,.5);
+    const topMed=(()=>{const a=(P.top||[]).map(n=>n.p).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null})();
+    const hasKick=!!(K&&K.kick),hasSnare=!!(K&&K.snare),hasHats=!!(K&&K.hats);
+    let swing=null;if((hasHats||hasSnare)&&E&&E.swing){const m=/^(\d+)/.exec(E.swing);swing=/straight/.test(E.swing)?0:m?Math.max(0,Math.min(.5,(+m[1]-50)/33)):null}
+    const keyClear=root>=0&&per.length&&per.every(Boolean)&&(nN>=8||(C&&C.clear)||(E&&E.key_confidence>=.55));
+    const A={sid:sm.id,name:sm.name,bpm,bars,root,mode,per,keyClear,bassCov,chordCov,topCov,topMed,hasKick,hasSnare,hasHats,swing,m:M,
+      by:nN>=8?'notes':E?'ear':'chroma'};
+    if(keyClear)say('key '+NN[root].toLowerCase()+' '+(mode==='moll'?'minor':'major')+' · chords '+per.map(c=>c.name+(c.bass!==c.r?'/'+NN[c.bass]:'')).join(' '));
+    else say('no clear key · a drum loop – the idea keeps its own key');
+    const dl=[hasKick&&'kick',hasSnare&&'snare',hasHats&&'hats'].filter(Boolean),pl=[bassCov>.3&&'bass',chordCov>.35&&'chords',topCov>.25&&'a top line'].filter(Boolean);
+    if(dl.length||pl.length)say('in the loop: '+dl.concat(pl).join(', ')+' · left to it');
+    return A}
+  function ensure(k,say){const key=keyOf(k);if(cache.has(key))return Promise.resolve(cache.get(key));if(job&&job.key===key)return job.p;
+    const p=listen(k,say).then(A=>{cache.set(key,A);if(cache.size>8)cache.delete(cache.keys().next().value);return A}).finally(()=>{if(job&&job.key===key)job=null});job={key,p};return p}
+
+  /* ---------- building ---------- */
+  function snapTop(P){const m=P.pat&&P.pat.klo;if(!m||typeof m!=='object'||Array.isArray(m))return;const sc=stxScale(P);
+    for(const pos in m){const n=m[pos];if(typeof n!=='number')continue;const o=Math.floor(n/12),pc=((n%12)+12)%12;let bp=sc[0],bd=99;sc.forEach(v=>{const d=Math.min(Math.abs(v-pc),12-Math.abs(v-pc));if(d<bd){bd=d;bp=v}});m[pos]=o*12+bp}}
+  const TR=id=>typeof TRACKS!=='undefined'?TRACKS.findIndex(t=>t.id===id):-1;
+  function clearDrum(id){const i=TR(id);if(i<0||(S.lock&&S.lock[id]))return false;let any=false;for(let b=0;b<4;b++){const row=S.pats[b]&&S.pats[b][i];if(!row)continue;row.forEach(c=>{if(c&&c.v>0){c.v=0;any=true}})}return any}
+  function apply(A,k){const P=stx();if(!P||!A)return '';const L=S.loops[k],R=Math.random,out=[];
+    if(L&&!L.on){L.on=1;try{renderLoops()}catch(e){}}
+    const bpm=Math.max(60,Math.min(180,A.bpm));if(Math.round(bpm)!==S.bpm)try{setBpm(bpm)}catch(e){log(e)}
+    if(A.swing!=null){S.master.swing=+A.swing.toFixed(3);try{applyMaster()}catch(e){}}
+    if(A.keyClear){const sh=((L&&L.tr?Math.round(L.tr):0)%12+12)%12,root=(A.root+sh)%12,n=A.bars>=8?8:4,src=A.per;
+      const ch=[];for(let i=0;i<n;i++){const c=src[i%src.length],r=(c.r+sh)%12,bs=(c.bass+sh)%12;
+        if(bs===r)ch.push([((r-root)%12+12)%12,c.q]);
+        else{const tones=[...new Set((STX_Q[c.q]||STX_Q['']).map(x=>((r+x-bs)%12+12)%12))].filter(x=>x!==0).sort((a,b)=>a-b);ch.push({r:bs,iv:[0,...tones],name:NN[r]+((STX_QN&&STX_QN[c.q])??c.q)+'/'+NN[bs]})}}
+      P.root=root;P.mode=A.mode;P.sc='';P.prog=0;P.src='starter';P.custom={mode:A.mode,ch,nm:'from loop'};snapTop(P);
+      out.push(NN[root]+(A.mode==='moll'?' minor':' major'))}
+    /* what the loop plays is left to it, with chance so each press differs */
+    const lay=P.lay||{},ls=P.ls||{};
+    if(A.chordCov>.35){if(lay.ack&&R()<.8)lay.ack=0;if(lay.luft&&R()<.75)lay.luft=0}
+    if(A.bassCov>.3){if(lay.sub&&R()<.9)lay.sub=0}else if(!lay.sub&&ls.sub&&R()<.8)lay.sub=1;
+    if(A.topCov>.25){if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.min(P.mel.dens,.35).toFixed(2);if(lay.klo&&R()<.3)lay.klo=0;
+      else if(ls.klo&&A.topMed!=null&&!String(ls.klo.snd||'').startsWith('e:'))ls.klo.oct=A.topMed>=72?Math.min(ls.klo.oct|0,0)-(R()<.5?1:0):Math.max(ls.klo.oct|0,1)}
+    if(!['ack','klo','sub','luft'].some(l=>lay[l]&&ls[l])){const l=ls.klo?'klo':ls.sub?'sub':'ack';lay[l]=1;if(l==='klo'&&P.mel&&P.mel.dens!=null)P.mel.dens=Math.min(P.mel.dens,.3)}
+    const cl=[];if(A.hasKick&&clearDrum('kick'))cl.push('kick');if(A.hasSnare){if(clearDrum('snare'))cl.push('snare');if(clearDrum('clap'))cl.push('clap')}if(A.hasHats&&clearDrum('hat'))cl.push('hats');
+    let msg='from loop '+(k+1)+' · '+Math.round(bpm)+' bpm';if(out.length){const sh=((L&&L.tr?Math.round(L.tr):0)%12+12)%12;msg+=' · '+out[0]+' · '+(stxChords(P)||[]).map(c=>c.name).join(' ')}else msg+=' · its drums and tempo';
+    if(cl.length)msg+=' · '+cl.join(', ')+' left to the loop';lastMsg=msg;return msg}
+
+  /* ---------- the idea ---------- */
+  const act=window.__duoActs;if(!act||typeof act.idea!=='function')return;
+  {const f=act.idea;act.idea=function(){pending=false;if(!on)return f.apply(this,arguments);const k=srcSlot();if(k<0)return f.apply(this,arguments)+' · from loop: no loop in a slot – a free idea';
+    window.__fromLoopSlot=k;let m;
+    /* a style near the loop's tempo: made again up to 3 times (the idea is only state; push() before it keeps one undo step) */
+    const A0=cache.get(keyOf(k)),want=A0?A0.bpm:null;
+    for(let t=0;t<4;t++){m=f.apply(this,arguments);if(!want||(typeof bpmLock!=='undefined'&&bpmLock))break;const r=S.bpm/want;if(r>.88&&r<1.12)break}
+    if(A0){const s=apply(A0,k);if(A0.keyClear)m=String(m||'').replace(/ · [A-G]#?m?(?: (?:minor|major|hijaz|dubbel|frygisk|ungersk))? · \d+ bpm/,'');return (m||'')+' · '+s}
+    pending=true;ensure(k).catch(log);return (m||'')+' · listening to loop '+(k+1)+' …'}}
+  /* deep: before its search, the idea waits for the loop and is built around it (256zr go) */
+  async function settle(say){if(!on)return;if(!pending){if(lastMsg&&say&&srcSlot()>=0)say(lastMsg);return}pending=false;const k=srcSlot();if(k<0)return;
+    let A=null;try{A=await ensure(k,say)}catch(e){log(e);say&&say('the loop could not be heard · a free idea');return}
+    apply(A,k);try{if(window.__duoCommit)__duoCommit(true)}catch(e){log(e)}say&&say(lastMsg)}
+  /* fast: built when the loop is heard */
+  setInterval(()=>{try{if(!on||!pending)return;if(window.__deepIsOn&&__deepIsOn())return;const k=srcSlot();if(k<0){pending=false;return}const A=cache.get(keyOf(k));if(!A)return;
+    pending=false;apply(A,k);if(window.__duoCommit)__duoCommit(true);toast(lastMsg)}catch(e){log(e)}},400);
+  /* heard ahead: while the switch is on, the loop in its slot is listened to as soon as it is there */
+  setInterval(()=>{try{if(!on||job||document.hidden)return;const k=srcSlot();if(k<0||cache.has(keyOf(k)))return;ensure(k).catch(log)}catch(e){log(e)}},2500);
+  window.__fromLoop={on:()=>on,srcSlot:()=>on?srcSlot():-1,settle,ensure,apply,occupied:()=>{if(!on)return null;const k=srcSlot();if(k<0)return null;const A=cache.get(keyOf(k));return A&&A.m?A:null},last:()=>lastMsg};
+
+  /* ---------- the switch ---------- */
+  const set=v=>{on=!!v;try{localStorage.setItem(LS,on?'1':'0')}catch(e){}paint();
+    if(on){const k=srcSlot();toast(k<0?'from loop · put a loop in loop 1 first':'from loop · new ideas are built around loop '+(k+1));if(k>=0)ensure(k).catch(log)}else toast('from loop off · free ideas')};
+  const st=document.createElement('style');st.textContent=`
+body .duo.duo .d-fl.d-fl{all:unset;box-sizing:border-box;cursor:pointer;margin-left:6px;padding:0 12px;height:24px;line-height:24px;border-radius:99px!important;background:transparent!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)!important;font:500 9px/24px var(--f-mono,monospace)!important;letter-spacing:.12em;text-transform:uppercase;color:rgba(236,232,220,.5)!important;flex:none;vertical-align:middle;display:inline-block}
+body .duo.duo .d-fl.d-fl.on{background:#E9C54A!important;box-shadow:inset 0 0 0 99px #E9C54A!important;color:#17181A!important}
+#deepLoopBtn{margin-left:-2px}#deepLoopBtn.on{color:var(--accent,#E9C54A)}
+@media (max-width:760px){#deepLoopBtn{display:none!important}}
+@media (max-width:520px){body .duo.duo .d-fl.d-fl{order:10!important;margin:6px 0 0 6px!important}}`;document.head.appendChild(st);
+  function paint(){document.querySelectorAll('.duo .d-fl,#deepLoopBtn').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})}
+  const tip='From loop: new ideas listen to loop 1 (key, chords, tempo, what it plays) and are built around it – each press another fit';
+  function mount(){let ok=true;const el=document.querySelector('.duo');if(el&&!el.querySelector('.d-fl')){const md=el.querySelector('.d-mode');if(md){const b=document.createElement('button');b.className='d-fl';b.setAttribute('data-noi18n','');b.title=tip;b.textContent='loop';b.onclick=()=>set(!on);md.insertAdjacentElement('afterend',b)}else ok=false}
+    const db=document.getElementById('deepBtn');if(db&&!document.getElementById('deepLoopBtn')){const b=document.createElement('button');b.id='deepLoopBtn';b.className=db.className;b.setAttribute('data-noi18n','');b.title=tip;b.textContent='loop';b.onclick=()=>set(!on);db.insertAdjacentElement('afterend',b)}else if(!db)ok=false;
+    paint();return ok}
+  if(!mount()){let n=0;const t=setInterval(()=>{if(mount()||++n>40)clearInterval(t)},500)}
+  new MutationObserver(()=>{if(!document.querySelector('.duo .d-fl')&&document.querySelector('.duo .d-mode'))mount()}).observe(document.body,{childList:true,subtree:false});
+})();
 /* ================= (v483, v484) IDEA: TWO WAYS TO FIND SOUNDS – fast and deep =================
    The idea screen has a switch: "fast" (as before: the idea and its sounds come at once, mostly the Starter's own sounds
    from the style's short lists) and "deep". Deep makes the same idea, holds it back, and goes looking – it plays when the
@@ -22888,10 +23091,12 @@ pattern is enough. Say what you did with the patterns.
       cs.sort((a,b)=>b.sc-a.sc);top[l]=cs.slice(0,7);top[l].all=cs}   /* (v527) deeper: seven per layer into the combinations (was five) */
     const ls=todo.filter(l=>top[l]&&top[l].length),share=(a,b)=>{let s=0;for(let i=0;i<5;i++)s+=Math.min(a.m.b[i],b.m.b[i]);return s},near=(a,b)=>Math.max(0,1-Math.abs(Math.log2(a.m.c/b.m.c))/1.2);
     const PAIR={'ack|klo':.34,'ack|luft':.2,'klo|luft':.2,'sub|ack':.12,'sub|klo':.04,'sub|luft':.1},pw=(a,b)=>PAIR[a+'|'+b]||PAIR[b+'|'+a]||0;
+    const OCC=window.__fromLoop&&__fromLoop.occupied&&__fromLoop.occupied(),LOOPM=OCC&&OCC.m&&OCC.m.b?{m:OCC.m}:null,LW={ack:.34,klo:.3,luft:.2,sub:OCC&&OCC.bassCov>.3?.3:.08};
     let best=null,bs=-1e9;const idx=ls.map(()=>0);
     if(ls.length)for(;;){const pick=ls.map((l,i)=>top[l][idx[i]]);let s=0,ok=true;const eng=new Set();
       pick.forEach(c=>{s+=c.sc;if(c.e){if(eng.has(c.e))ok=false;eng.add(c.e)}});
       if(ok){for(let i=0;i<pick.length;i++)for(let j=i+1;j<pick.length;j++){const a=pick[i],b=pick[j];s-=pw(ls[i],ls[j])*(share(a,b)*.6+near(a,b)*.4);if(!a.e&&!b.e&&a.snd===b.snd)s-=1}
+        if(LOOPM)pick.forEach((c,i)=>{s-=(LW[ls[i]]||0)*(share(c,LOOPM)*.6+near(c,LOOPM)*.4)});   /* (v546) from loop: the loop is one more layer to sit apart from */
         if(s>bs){bs=s;best=pick}}
       let q=0;while(q<ls.length&&++idx[q]>=top[ls[q]].length){idx[q]=0;q++}if(q>=ls.length)break}
     const got={};if(best)ls.forEach((l,i)=>got[l]=best[i]);
@@ -22938,7 +23143,12 @@ pattern is enough. Say what you did with the patterns.
     if(names.length&&my===GEN)toast('deep · '+names.join(' · '))}
   /* halt: a new idea, undo, a memory, the switch – the search is given up (what is held back stays stopped unless told to play) */
   const halt=playIt=>{GEN++;const was=!!RUN;RUN=null;ui.done();VIS.on=false;if(HOLD){HOLD=false;if(playIt)playNow()}return was};
-  const go=kind=>{const g=GEN+1;search(kind).catch(log).finally(()=>{if(GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})};
+  /* (v546) from loop (256zqx): before an idea's search, the idea waits until loop 1 is heard and is built around it; what it
+     hears is typed in the box and shown on the button. A new idea, undo or the switch during the wait gives it up as before. */
+  const go=kind=>{const g=GEN+1,say=t=>{try{bxPush(t);ui.set(0,String(t).slice(0,40))}catch(e){log(e)}};
+    const pre=kind==='idea'&&window.__fromLoop&&__fromLoop.on()?Promise.resolve(__fromLoop.settle(say)).catch(log):Promise.resolve();
+    pre.then(()=>{if(GEN+1!==g)return 'skip';return search(kind)}).catch(log).then(r=>{if(r==='skip'||GEN!==g)return;RUN=null;ui.done();VIS.on=false;if(HOLD)playNow()})};
+  window.__deepMeasure=(a,b)=>measure(a,b,null);window.__deepIsOn=()=>!!deep;
   /* (v533) listening through, ahead: while deep is on and nothing plays (and no search runs), one sound not yet heard is measured
      about every 1.5 s with the current idea's parts – every sound of every layer once, so a search chooses among all of them,
      not among the few it had time to play. Victory: "att den lyssnar igenom ljuden innan och vet vad som iaf typ borde passa".
@@ -23327,7 +23537,9 @@ body .daw .tq .tq-top .tq-sm button.sm-on{background:rgb(var(--dk-ink))!importan
 body.ear-off .ear-b .ear-sl{display:block}
 body.ear-off .ear-b svg{opacity:.5}
 .pb-ear{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:inherit;padding:0!important}`;document.head.appendChild(css);
-  window.__ear={on,set,btn};
+  /* (v546) added to the loop ear (256zc: analyze, stems, midi, fit …), not in its place: replacing it left the assistant's
+     analyze_audio, stems, transcribe and check_fit without their ear since v497 */
+  window.__ear=Object.assign(window.__ear||{},{on,set,btn});
   /* the synth screen: beside its PRESET button */
   try{const p=document.querySelector('#rs .rs-top [data-a="pre"]');if(p)p.after(btn('rs-pb'))}catch(e){globalThis.__el&&globalThis.__el(e)}
   paint();

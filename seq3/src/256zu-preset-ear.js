@@ -23,7 +23,9 @@
 body.ear-off .ear-b .ear-sl{display:block}
 body.ear-off .ear-b svg{opacity:.5}
 .pb-ear{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:inherit;padding:0!important}`;document.head.appendChild(css);
-  window.__ear={on,set,btn};
+  /* (v546) added to the loop ear (256zc: analyze, stems, midi, fit …), not in its place: replacing it left the assistant's
+     analyze_audio, stems, transcribe and check_fit without their ear since v497 */
+  window.__ear=Object.assign(window.__ear||{},{on,set,btn});
   /* the synth screen: beside its PRESET button */
   try{const p=document.querySelector('#rs .rs-top [data-a="pre"]');if(p)p.after(btn('rs-pb'))}catch(e){globalThis.__el&&globalThis.__el(e)}
   paint();

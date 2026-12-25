@@ -62,7 +62,7 @@
     P.root=A.root;P.mode=A.mode;P.prog=0;P.src='starter';P.custom={mode:A.mode,ch:A.ch.map(e=>e.slice()),nm:'from loop'};
     if(window.__stxCommit)window.__stxCommit(true);else{save();if(STX.E)STX.E.apply(P)}
     toast(`${NN[A.root]} ${A.mode==='moll'?'minor':'major'} · ${A.names.join(' ')} → Starter`);return A}
-  window.__keyFromLoop={analyze,apply};
+  window.__keyFromLoop={analyze,apply,chroma};   /* (v546) chroma: for the idea from a loop (256zqx) to measure each bar's chord candidates */
 
   /* the button in the Starter card, next to "chords from": pick a loop slot that has a sound */
   const row=document.querySelector('.card[data-card="starter"] .sx-fol')||document.querySelector('.sx-fol');if(!row)return;
