@@ -3025,7 +3025,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v547</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v548</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12336,7 +12336,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v547</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v548</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -22836,6 +22836,21 @@ pattern is enough. Say what you did with the patterns.
           const sc=c=>{const tones=(STX_Q[c.q]||STX_Q['']).map(x=>(c.r+x)%12),set2=new Set(tones);let v=0;tones.forEach((t,ix)=>v+=(ix===0?1:ix<3?.8:.45)*cv[t]/tot);for(let pc=0;pc<12;pc++)if(!set2.has(pc))v-=.35*cv[pc]/tot;return v+.6*lo[c.bass]/lt+.4*lo[c.r]/lt+c.w-(tones.length>3?.02:0)};
           let bc=null,bs2=-9;cands.forEach(c=>{const v=sc(c);if(v>bs2){bs2=v;bc=c}});if(bc&&(!ch||bc!==cands[0]))ch={r:bc.r,q:bc.q,bass:bc.bass,name:NN[bc.r]+((STX_QN&&STX_QN[bc.q])??bc.q)}}}catch(e2){log(e2)}
       per.push(ch)}
+    /* (v548) the chord of each bar, chosen by what fits the loop's own notes in that bar: every root and kind, scored by how much of
+       the bar's notes it holds, minus every chord tone a semitone from a note the loop plays (that is what clashes), a little for
+       fewer notes, for the bar's bass note as root and for staying in the key. Measured on project 17: the old pick (A#m7 in bar 1,
+       whose F the voices hardly sing next to their F#) clashed twice as much as the loop does with itself; the new one (G#sus4,
+       D#m, D#m7, D#m) does not. Used whenever the note model heard the loop. */
+    if(nN>=6&&root>=0){const KQ=['','m','7','maj7','m7','sus2','sus4','6','m6','add9','madd9'].filter(q=>STX_Q[q]),scl=new Set((mode==='dur'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10]).map(i=>(root+i)%12));
+      const NS=N.notes.filter(n=>n.s<useS).map(n=>{let w=1;for(const m of N.notes){if(m===n||m.e<=n.s||m.s>=n.e||(m.v||1)<(n.v||1)*.5)continue;const d=n.p-m.p;if(d===19||d===31)w=Math.min(w,.15);else if(d===28)w=Math.min(w,.3)}return {s:n.s,e:n.e,p:n.p,v:(n.v||1)*w}});
+      for(let b=0;b<useB;b++){const a=b*barS,e=Math.min(useS,(b+1)*barS),w=new Array(12).fill(0),lo=new Array(12).fill(0);let low=999;
+        NS.forEach(n=>{const o=Math.min(e,n.e)-Math.max(a,n.s);if(o<=0)return;w[n.p%12]+=o*n.v;if(n.p<low)low=n.p});
+        NS.forEach(n=>{const o=Math.min(e,n.e)-Math.max(a,n.s);if(o>0&&n.p<=low+5)lo[n.p%12]+=o*n.v});
+        const tot=w.reduce((x,y)=>x+y,0);if(!(tot>0))continue;const lt=lo.reduce((x,y)=>x+y,0)||1;let bc=null,bs=-9;
+        for(let r=0;r<12;r++)for(const q of KQ){const iv=STX_Q[q].map(x=>x%12),tones=[...new Set(iv.map(x=>(r+x)%12))];let cov=0,cl=0;tones.forEach(t=>{cov+=w[t];cl+=w[(t+1)%12]+w[(t+11)%12]});
+          let v=cov/tot-1.2*cl/tot-.02*(tones.length-3)+.06*lo[r]/lt+(tones.every(t=>scl.has(t))?.03:0);if(v>bs){bs=v;bc={r,q}}}
+        if(bc){let bass=bc.r;const tones=STX_Q[bc.q].map(x=>(bc.r+x)%12);let bm=0;lo.forEach((v,i)=>{if(v>bm&&tones.includes(i)){bm=v;bass=i}});if(lo[bc.r]>=bm*.6)bass=bc.r;
+          per[b]={r:bc.r,q:bc.q,bass,name:NN[bc.r]+((STX_QN&&STX_QN[bc.q])??bc.q)}}}}
     /* (v547) a bass line alone (most of it under 150 Hz, almost never three notes at once): its chords are the key's own triad on
        the bar's main bass note – read as chords, a bass gave nonsense (C#m7 A# A7 … for a D minor bass) */
     const bassOnly=V.low>.5&&nN>=6&&(()=>{let p3=0,vv=0;for(let t=0;t<useS;t+=.05){const s2=new Set(N.notes.filter(n=>n.s<=t&&n.e>t).map(n=>n.p%12));if(s2.size){vv++;if(s2.size>=3)p3++}}return vv>0&&p3/vv<.12})();
@@ -22898,13 +22913,22 @@ pattern is enough. Say what you did with the patterns.
        - chords in the loop: the idea's chords and pad mostly stay out; a top line over them and the sub play;
        - a bass in the loop: no sub. */
     if(melody){if(ls.ack&&R()<.85)lay.ack=1;if(ls.luft&&R()<.45)lay.luft=1;if(lay.klo&&R()<.7)lay.klo=0;if(ls.klo)delete ls.klo.st;if(P.mel&&P.mel.dens!=null)P.mel.dens=+Math.min(P.mel.dens,.3).toFixed(2)}
-    if(chords){if(lay.ack&&R()<.85)lay.ack=0;if(lay.luft&&R()<.7)lay.luft=0;if(ls.klo&&!lay.klo&&R()<.75)lay.klo=1}
+    if(chords){if(lay.ack&&R()<.85)lay.ack=0;if(lay.luft&&R()<.7)lay.luft=0;if(ls.klo&&!lay.klo&&!(A.topCov>.3)&&R()<.75)lay.klo=1}
+    /* (v548) a loop that also carries a melody on top of its chords (stacked voices, a vocal chop loop): the idea's top line stays
+       out most of the time – measured on Victory's project 17, a Wave top line in the voice's range made v547 clash more */
+    if(A.topCov>.3&&lay.klo&&R()<.85)lay.klo=0;
+    /* the Starter's own sample slots (voice chops, a one-shot sound) never play over a loop: the loop is the sample, and a fixed
+       one-shot ("synth stop low E" in D# minor) clashed with it */
+    if(Array.isArray(P.smp))P.smp.forEach(q=>{if(q&&q.on)q.on=0});
     if(bass){if(lay.sub&&R()<.9)lay.sub=0}else if(ls.sub&&!lay.sub&&R()<.85)lay.sub=1;
     /* registers: the idea's top line away from the loop's melody; its chords under the melody */
     const kl=P.pat&&P.pat.klo&&typeof P.pat.klo==='object'?Object.values(P.pat.klo).filter(v=>typeof v==='number').sort((a,b)=>a-b):[],klMed=kl.length?kl[kl.length>>1]:0;
-    if(lay.klo&&own('klo')){const at=o=>72+P.root+klMed+12*o;let best=ls.klo.oct|0,bs=-1e9;
-      for(const o of [-1,0,1]){const m=at(o),d=A.topMed!=null?Math.abs(m-A.topMed):12;let sc2=-Math.abs(o)*.5;if(d<9)sc2-=10-d;if(m>84)sc2-=(m-84)*1.5;if(m<55)sc2-=(55-m);if(sc2>bs){bs=sc2;best=o}}ls.klo.oct=best;if(ls.klo.st)ls.klo.st.oct=Math.min(ls.klo.st.oct|0,0)}
-    if(melody&&lay.ack&&own('ack')&&A.topMed!=null&&A.topMed<70)ls.ack.oct=Math.min(ls.ack.oct|0,-1);
+    /* every top line, the big synths and Wave too (v548: those were skipped, so a Wave top line sat in the loop's melody): its
+       written octave moves by whole octaves (an engine's own octave correction stays inside it) */
+    if(lay.klo&&ls.klo){const o0=ls.klo.oct|0,corr=String(ls.klo.snd||'')==='e:wave'?o0:0,at=o=>72+P.root+klMed+12*(o-corr);let best=o0,bs=-1e9;
+      for(const o of [o0-1,o0,o0+1].filter(o=>own('klo')?o>=-1&&o<=1:true)){const m=at(o),d=A.topMed!=null?Math.abs(m-A.topMed):12;let sc2=-Math.abs(o)*.5;if(d<9)sc2-=10-d;if(m>84)sc2-=(m-84)*1.5;if(m<55)sc2-=(55-m);if(sc2>bs){bs=sc2;best=o}}ls.klo.oct=best;if(ls.klo.st)ls.klo.st.oct=Math.min(ls.klo.st.oct|0,0)}
+    /* chords and pad under the loop's voices, not in them (v548: measured, they sat within a third of the voices a fifth of the time) */
+    if((melody||A.topCov>.3||chords)&&A.topMed!=null&&A.topMed<74)['ack','luft'].forEach(l=>{if(lay[l]&&own(l))ls[l].oct=Math.min(ls[l].oct|0,-1)});
     /* rhythm: under a melody the idea's chords and bass answer it – they play on the one and in the loop's gaps (where no note of
        the loop starts), about a third of the steps, instead of the style's own pulse on top of the melody */
     if(melody&&A.ons&&Array.isArray(P.rh)&&(lay.ack||lay.sub)){P.rh=A.ons.map(on=>{let o='';for(let j=0;j<16;j++){const gap=!on[j]&&!on[(j+15)%16];o+=(j===0||(gap&&j%2===0&&R()<.6))?'x':'.'}if((o.match(/x/g)||[]).length<3)o='x.......x.......';return o})}
