@@ -840,8 +840,14 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private func finishSelfTest(_ page: [String: Any]) {
         guard !testDone else { return }
         testDone = true
-        // give the test note sent to "BLONDA TEST" (and its note-off 200 ms later) time to arrive
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [self] in
+        // give the test note sent to "BLONDA TEST" (and its note-off 200 ms later) time to arrive, and (v549) MuScriptor's background
+        // check up to 15 s more – polled, never blocking the main thread
+        var waited = 0.0
+        func whenReady(_ go: @escaping () -> Void) {
+            if !MuscriptorBridge.shared.selfTestPending || waited >= 15 { go(); return }
+            waited += 0.5; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { whenReady(go) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { whenReady { [self] in
             var r = page
             r["platform"] = Self.platform
             r["system"] = UIDevice.current.systemName + " " + UIDevice.current.systemVersion
@@ -861,7 +867,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             print("SEQ3-SELFTEST-BEGIN\n\(text)\nSEQ3-SELFTEST-END")
             fflush(stdout)
             if args.contains("-selftestexit") { exit(0) }
-        }
+        } }
     }
 }
 

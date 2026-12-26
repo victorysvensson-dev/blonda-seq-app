@@ -46,7 +46,8 @@ jobs:
           for k in 1 2; do
             "$APP/Contents/MacOS/SEQ3" -selftest > ../shell-out/mac_stdout_$k.txt 2>&1 &
             pid=$!
-            sleep 35
+            # (v549) up to 90 s for the report (it used to be a fixed 35 s; the first launch can take longer)
+            for w in $(seq 1 45); do sleep 2; grep -q SEQ3-SELFTEST-END ../shell-out/mac_stdout_$k.txt 2>/dev/null && [ $w -ge 17 ] && break; done
             screencapture -x ../shell-out/mac_$k.png || true
             kill $pid 2>/dev/null; sleep 2
             sed -n '/SEQ3-SELFTEST-BEGIN/,/SEQ3-SELFTEST-END/p' ../shell-out/mac_stdout_$k.txt | sed '1d;$d' > ../shell-out/mac_selftest_$k.json
