@@ -117,7 +117,7 @@ jobs:
           run() {
             n=$1; U=$2
             echo "== $n $U"
-            xcrun simctl boot $U || true; T 400 xcrun simctl bootstatus $U -b || echo "$n: boot status timed out"
+            T 300 xcrun simctl boot $U || echo "$n: boot timed out or failed"; T 400 xcrun simctl bootstatus $U -b || echo "$n: boot status timed out"
             T 180 xcrun simctl install $U "$APP" || echo "$n: install failed"
             T 30 xcrun simctl privacy $U grant microphone se.blonda.seq3 || echo "$n: microphone grant failed"
             for k in 1 2; do
@@ -150,9 +150,10 @@ jobs:
             done
             T 60 xcrun simctl spawn $U log show --last 4m --predicate 'process == "SEQ3"' --style compact 2>/dev/null \
               | grep -E "SEQ3|rror|rash" | tail -100 > ../shell-out/${n}_log.txt || true
-            xcrun simctl shutdown $U || true
-            # crash reports from the simulator end up on the host
+            # crash reports from the simulator end up on the host (copied before the shutdown, which can hang)
             for f in $(ls -t ~/Library/Logs/DiagnosticReports/SEQ3* 2>/dev/null | head -3); do cp "$f" ../shell-out/${n}_crash_$(basename "$f") ; done
+            # (v549) a shutdown that hangs must not stall the whole step for an hour (the iPhone part then never ran)
+            T 120 xcrun simctl shutdown $U || echo "$n: shutdown timed out" | tee -a ../shell-out/${n}_launch_2.txt
           }
           run ipad "$(pick 'iPad Pro 13' 'iPad Pro (12.9' 'iPad Air 13' 'iPad')"
           run iphone "$(pick 'iPhone 16 Pro' 'iPhone 17 Pro' 'iPhone 16' 'iPhone')"
