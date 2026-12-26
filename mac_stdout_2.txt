@@ -1,0 +1,157 @@
+ggml_metal_device_init: tensor API disabled for pre-M5 and pre-A19 devices
+ggml_metal_library_init: using embedded metal library
+ggml_metal_library_init: loaded in 0.269 sec
+ggml_metal_rsets_init: creating a residency set collection (keep_alive = 180 s)
+ggml_metal_device_init: GPU name:   MTL0 (Apple Paravirtual device)
+ggml_metal_device_init: GPU family: MTLGPUFamilyApple5  (1005)
+ggml_metal_device_init: GPU family: MTLGPUFamilyCommon3 (3003)
+ggml_metal_device_init: simdgroup reduction   = false
+ggml_metal_device_init: simdgroup matrix mul. = false
+ggml_metal_device_init: has unified memory    = true
+ggml_metal_device_init: has bfloat            = false
+ggml_metal_device_init: has tensor            = false
+ggml_metal_device_init: use residency sets    = true
+ggml_metal_device_init: use shared buffers    = true
+ggml_metal_device_init: recommendedMaxWorkingSetSize  =  5010.80 MB
+[global] primary backend: CPU (CPU) — host compute
+[global] CPU backend: 1 threads
+[muscriptor] LM backend=CPU gpu=0 dim=32 layers=1 heads=4 card=1393
+[weights] transferred 0.4 MB to CPU
+2026-12-26 15:01:53.642 SEQ3[6976:22402] SEQ3 MIDI: client ok after 678 ms (try 1)
+SEQ3-SELFTEST-BEGIN
+{
+  "audio" : {
+    "sr" : 48000,
+    "state" : "suspended",
+    "worklet" : true,
+    "workletOk" : true
+  },
+  "audioInApi" : true,
+  "body" : "look-studio touch-off topbar pj-unsaved",
+  "errors" : [
+
+  ],
+  "exportBytes" : 1296562,
+  "height" : 645,
+  "idb" : true,
+  "idbMs" : 11,
+  "importPipe" : [
+    "b-kick-context.wav:92104",
+    "b-kick-cross.wav:37576"
+  ],
+  "lang" : "en",
+  "lastStep" : "report",
+  "ls" : true,
+  "lsPrev" : "1798297286940",
+  "midiApi" : true,
+  "midiIn" : [
+    144,
+    60,
+    100
+  ],
+  "midiIns" : [
+    "BLONDA SEQ3 (virtual)",
+    "BLONDA TEST"
+  ],
+  "midiMs" : 0,
+  "midiNative" : [
+    "client ok after 678 ms (try 1)"
+  ],
+  "midiOutReceived" : [
+    [
+      144,
+      64,
+      90
+    ],
+    [
+      128,
+      64,
+      0
+    ]
+  ],
+  "midiOuts" : [
+    "BLONDA SEQ3 (virtual)",
+    "BLONDA TEST"
+  ],
+  "midiOutSent" : true,
+  "muscriptor" : {
+    "backend" : "CPU",
+    "built" : true,
+    "err" : "",
+    "smoke" : true
+  },
+  "nativeAudio" : {
+    "export" : true,
+    "exportMs" : 1721,
+    "meterPeak" : 0.78210000000000002,
+    "pad" : 0.48191343411181697,
+    "padRose" : true,
+    "play" : 0.3751478546639313,
+    "playing" : true,
+    "playMs" : 201,
+    "plug" : {
+      "before" : 0.0030000000000000001,
+      "err" : "",
+      "info" : true,
+      "peak" : 0.32000000000000001
+    },
+    "plugFile" : {
+      "err" : "",
+      "how" : "ok",
+      "info" : true,
+      "name" : "selftest file — ok",
+      "nat" : true
+    },
+    "st" : {
+      "et" : 2.6453333333333333,
+      "load" : 0.19418645321909275,
+      "on" : true,
+      "peak" : 0,
+      "playing" : false,
+      "restarts" : 0,
+      "sr" : 48000,
+      "stage" : "project loaded",
+      "step" : -1,
+      "want" : ""
+    },
+    "waitEt" : 0.34999999999999998
+  },
+  "noZoom" : true,
+  "origin" : "blonda:\/\/seq3",
+  "packDecoded" : true,
+  "packItems" : 233,
+  "pageAudio" : {
+    "base" : 3,
+    "out" : 0,
+    "sr" : 48000,
+    "state" : "running"
+  },
+  "pageAudioAfterRec" : "running",
+  "platform" : "mac",
+  "project" : true,
+  "recBlock" : [
+    1,
+    -0.5
+  ],
+  "save" : true,
+  "saveBytes" : 17,
+  "scrollViews" : [
+    "WKScrollView 1024x645 v=false [UIView visible, _UIScrollerImpContainerView, _UIScrollerImpContainerView] {}",
+    "WKChildScrollView 474x513 v=false [_UIScrollerImpContainerView, _UIScrollerImpContainerView] {}",
+    "WKChildScrollView 520x513 v=false [_UIScrollerImpContainerView, _UIScrollerImpContainerView] {}",
+    "WKChildScrollView 482x325 v=false [_UIScrollerImpContainerView, _UIScrollerImpContainerView] {}",
+    "WKChildScrollView 972x40 v=false [_UIScrollerImpContainerView, _UIScrollerImpContainerView] {}"
+  ],
+  "secure" : true,
+  "started" : true,
+  "syncPill" : "local",
+  "system" : "iPadOS 27.0",
+  "title" : "BLONDA SEQ.3 Glass",
+  "ver" : "v549",
+  "webCrashes" : [
+
+  ],
+  "width" : 1024,
+  "wkVia" : "data"
+}
+SEQ3-SELFTEST-END

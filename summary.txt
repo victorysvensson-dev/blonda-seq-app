@@ -1,0 +1,61 @@
+mac run 1:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v549
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  info: native audio (C++ engine): {'export': True, 'exportMs': 1756, 'meterPeak': 0.7234, 'pad': 0.4968179733111515, 'padRose': True, 'play': 0.37567277936311944, 'playing': True, 'playMs': 401, 'plug': {'before': 0.007, 'err': '', 'info': True, 'peak': 0.32}, 'plugFile': {'err': '', 'how': 'ok', 'info': True, 'name': 'selftest file — ok', 'nat': True}, 'st': {'et': 2.528, 'load': 0.22359375304334483, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.28}
+  ok   MuScriptor runs in the app ({'backend': 'CPU', 'built': True, 'err': '', 'smoke': True})
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 18 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 727 ms (try 1)']
+  info: mac iPadOS 27.0 1024x642 body='touch-off look-studio topbar' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+mac run 2:
+  ok   no fatal error (None)
+  info: last self-test step report, page process ended at []
+  ok   secure context (blonda://seq3)
+  ok   page loaded, version v549
+  ok   English (en)
+  ok   localStorage works
+  ok   IndexedDB works (True)
+  ok   Web Audio + AudioWorklet (sr 48000, state suspended)
+  ok   BLONDA sound pack built in (233 sounds, decoded True)
+  ok   the app cannot be pinch-zoomed (viewport user-scalable=no)
+  ok   sampling: the app's recorder and input list are present
+  ok   sampling: a recorded block reaches the page as left/right ([1, -0.5])
+  ok   importing several sounds at once reaches the page (['b-kick-context.wav:92104', 'b-kick-cross.wav:37576'])
+  ok   Web MIDI API present
+  ok   MIDI in: test note reached the page ([144, 60, 100])
+  ok   MIDI out: page note reached the device ([[144, 64, 90], [128, 64, 0]])
+  ok   MIDI out: timed note-off arrived
+  ok   saving a file (True, 17 bytes)
+  ok   library says local (local)
+  ok   intro tapped, app shown ()
+  ok   the page's own sound is running ({'base': 3, 'out': 0, 'sr': 48000, 'state': 'running'})
+  info: native audio (C++ engine): {'export': True, 'exportMs': 1721, 'meterPeak': 0.7821, 'pad': 0.481913434111817, 'padRose': True, 'play': 0.3751478546639313, 'playing': True, 'playMs': 201, 'plug': {'before': 0.003, 'err': '', 'info': True, 'peak': 0.32}, 'plugFile': {'err': '', 'how': 'ok', 'info': True, 'name': 'selftest file — ok', 'nat': True}, 'st': {'et': 2.6453333333333333, 'load': 0.19418645321909275, 'on': True, 'peak': 0, 'playing': False, 'restarts': 0, 'sr': 48000, 'stage': 'project loaded', 'step': -1, 'want': ''}, 'waitEt': 0.35}
+  ok   MuScriptor runs in the app ({'backend': 'CPU', 'built': True, 'err': '', 'smoke': True})
+  ok   no page errors 
+  ok   AudioWorklet modules load from data: URLs, no blob lookup ('data')
+  time: IndexedDB 11 ms, MIDI access 0 ms
+  CoreMIDI: ['client ok after 678 ms (try 1)']
+  ok   saved data survived a restart
+  info: mac iPadOS 27.0 1024x645 body='look-studio touch-off topbar pj-unsaved' ins=['BLONDA SEQ3 (virtual)', 'BLONDA TEST'] outs=['BLONDA SEQ3 (virtual)', 'BLONDA TEST']
+
+ALL OK
