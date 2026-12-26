@@ -34,7 +34,9 @@
       return null}
     say(s.model==='ready'?'MuScriptor · hearing the notes':'MuScriptor · getting the model ready (first time)');
     const x=mono(buf,40),t0=performance.now();
-    const R=await N().read(x,buf.sampleRate,m=>say('MuScriptor · '+m));
+    /* never wait forever: the first load compiles the GPU code and copies 614 MB, a reading takes seconds – past 3 minutes
+       something is stuck, and the caller goes on with Basic Pitch */
+    const R=await Promise.race([N().read(x,buf.sampleRate,m=>say('MuScriptor · '+m)),new Promise((_,rej)=>setTimeout(()=>rej(new Error('MuScriptor took too long')),180000))]);
     st=null;   /* it is ready and loaded now */
     const notes=(R.notes||[]).map(([a,b,p,inst])=>({s:+a,e:Math.max(+b,+a+.03),p:p|0,v:1,inst:String(inst||'')})).filter(n=>n.s<buf.duration);
     const out={notes,src:'muscriptor',ms:R.ms||Math.round(performance.now()-t0)};

@@ -88,6 +88,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
         super.viewDidLoad()
         observeWake()
         web.load(URLRequest(url: BundleScheme.startURL))
+        if selfTest { MuscriptorBridge.shared.startSelfTest() }   // (v549) in the background from the start: the report only reads the result
         if selfTest {
             // if the page never reports, the app still writes what it knows, so a hang can be told apart from a crash
             DispatchQueue.main.asyncAfter(deadline: .now() + 270) { [weak self] in

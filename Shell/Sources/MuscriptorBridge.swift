@@ -135,18 +135,21 @@ final class MuscriptorBridge {
         }
     }
 
-    /// self-test: the library is in the build and runs (tiny random model, no weights)
-    func selfTestInfo() -> [String: Any] {
-        guard built else { return ["built": false] }
-        var e = [CChar](repeating: 0, count: 256)
-        let ok = q.sync { () -> Int32 in
-            #if targetEnvironment(simulator)
+    /// self-test: the library is in the build and runs (tiny random model, no weights). On the CPU – the first use of Metal compiles
+    /// ggml's shader library, which on the CI machines takes longer than the whole test (the v549 Mac run stopped there) – and off
+    /// the main thread, started at launch; the report reads whatever is known by then.
+    private var stInfo: [String: Any] = ["built": ms_built() == 1, "smoke": "pending"]
+    private let stLock = NSLock()
+    func startSelfTest() {
+        guard built else { return }
+        q.async { [self] in
             setenv("GGML_BACKEND", "CPU", 1)
-            #endif
-            return ms_smoke(&e, Int32(e.count))
+            var e = [CChar](repeating: 0, count: 256)
+            let ok = ms_smoke(&e, Int32(e.count)) == 1
+            stLock.lock(); stInfo = ["built": true, "smoke": ok, "err": String(cString: e), "backend": String(cString: ms_backend_name())]; stLock.unlock()
         }
-        return ["built": true, "smoke": ok == 1, "err": String(cString: e), "backend": String(cString: ms_backend_name())]
     }
+    func selfTestInfo() -> [String: Any] { stLock.lock(); defer { stLock.unlock() }; return stInfo }
 
     private static func sha256(_ url: URL) -> String {
         guard let h = FileHandle(forReadingAtPath: url.path) else { return "" }
