@@ -7,7 +7,7 @@
 # NOTE: the weights are non-commercial. SEQ.3 is only for Victory's own use; if it is ever sold, MuScriptor must come out.
 set -e
 REV="6199822b851b3b873baa2161110f82e115f90d19"
-STAMP="$REV-fix1b"
+STAMP="$REV-fix2"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/Shell/Vendor/Muscriptor"
 [ "$(uname)" = "Darwin" ] || { echo "muscriptor: only built on macOS"; exit 0; }
@@ -21,10 +21,11 @@ if [ ! -d "$SRC/.git" ] || [ "$(git -C "$SRC" rev-parse HEAD)" != "$REV" ]; then
   git clone -q https://github.com/audiohacking/muscriptor.cpp.git "$SRC"
   git -C "$SRC" checkout -q "$REV"
   git -C "$SRC" submodule update -q --init --recursive
-  # (v549) three fixes found by comparing with the Python model on Victory's loops (tools/muscriptor-fixes.patch):
+  # (v549) four fixes found by comparing with the Python model on Victory's loops (tools/muscriptor-fixes.patch):
   # the conditions must reach the transformer in Python's order (self_wav, dataset, instrument), the extra mel frame is
-  # zeroed as Python's mask does, and a stereo WAV is read as the mean of its channels. Without the first one the
-  # C++ port heard other notes than the model Victory listened to (0 notes on some loops).
+  # zeroed as Python's mask does, a stereo WAV is read as the mean of its channels, and audio is resampled to 16 kHz with
+  # julius' sinc filter as in Python (it was linear interpolation, no low-pass). Without them the C++ port heard other
+  # notes than the model Victory listened to (0 notes on some loops).
   git -C "$SRC" apply "$ROOT/tools/muscriptor-fixes.patch"
 fi
 DT=16.4

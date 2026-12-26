@@ -39,6 +39,84 @@ index db3fad7..96bca86 100644
      return out;
  }
  
+diff --git a/src/resample.cpp b/src/resample.cpp
+index c8d4a9f..fdc9990 100644
+--- a/src/resample.cpp
++++ b/src/resample.cpp
+@@ -2,24 +2,58 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <numeric>
+ 
+ namespace muscriptor {
+ 
+-std::vector<float> resample_frac(const std::vector<float>& input, int old_sr, int new_sr) {
+-    if (input.empty() || old_sr <= 0 || new_sr <= 0) return {};
+-    if (old_sr == new_sr) return input;
+-
+-    double ratio = static_cast<double>(new_sr) / static_cast<double>(old_sr);
+-    size_t out_len = static_cast<size_t>(std::llround(input.size() * ratio));
+-    if (out_len == 0) return {};
+-
+-    std::vector<float> out(out_len);
+-    for (size_t i = 0; i < out_len; ++i) {
+-        double src = static_cast<double>(i) / ratio;
+-        size_t i0 = static_cast<size_t>(src);
+-        size_t i1 = std::min(i0 + 1, input.size() - 1);
+-        double frac = src - static_cast<double>(i0);
+-        out[i] = static_cast<float>((1.0 - frac) * input[i0] + frac * input[i1]);
++// (SEQ.3 patch) A port of julius' ResampleFrac (zeros=24, rolloff=0.945), the resampler the Python model uses
++// (muscriptor/utils/resample.py). The earlier linear interpolation had no low-pass, so frequencies above 8 kHz folded
++// down into the band the model hears and it read different notes than the Python model on many loops.
++std::vector<float> resample_frac(const std::vector<float>& input, int old_sr_in, int new_sr_in) {
++    if (input.empty() || old_sr_in <= 0 || new_sr_in <= 0) return {};
++    if (old_sr_in == new_sr_in) return input;
++    const int g = std::gcd(old_sr_in, new_sr_in);
++    const int old_sr = old_sr_in / g, new_sr = new_sr_in / g;
++    const int zeros = 24;
++    const double rolloff = 0.945;
++    const double sr = std::min(new_sr, old_sr) * rolloff;
++    const int width = static_cast<int>(std::ceil(zeros * old_sr / sr));
++    const int klen = 2 * width + old_sr;
++    std::vector<float> kernel(static_cast<size_t>(new_sr) * klen);
++    for (int i = 0; i < new_sr; ++i) {
++        double sum = 0;
++        float* k = kernel.data() + static_cast<size_t>(i) * klen;
++        for (int n = 0; n < klen; ++n) {
++            const float idx = static_cast<float>(n - width);
++            float t = (static_cast<float>(-i) / new_sr + idx / old_sr) * static_cast<float>(sr);
++            t = std::max(-static_cast<float>(zeros), std::min(static_cast<float>(zeros), t));
++            t *= static_cast<float>(M_PI);
++            const float w = std::cos(t / zeros / 2);
++            const float v = (t == 0.f ? 1.f : std::sin(t) / t) * w * w;
++            k[n] = v;
++            sum += v;
++        }
++        for (int n = 0; n < klen; ++n) k[n] = static_cast<float>(k[n] / sum);
++    }
++    const size_t L = input.size();
++    // replicate padding: width on the left, width + old_sr on the right
++    std::vector<float> xp(L + static_cast<size_t>(2 * width + old_sr));
++    for (int n = 0; n < width; ++n) xp[n] = input.front();
++    std::copy(input.begin(), input.end(), xp.begin() + width);
++    for (size_t n = L + width; n < xp.size(); ++n) xp[n] = input.back();
++    const size_t frames = (xp.size() - static_cast<size_t>(klen)) / old_sr + 1;
++    const size_t out_len = static_cast<size_t>(std::floor(static_cast<double>(new_sr) * L / old_sr));
++    std::vector<float> out(std::min(out_len, frames * new_sr));
++    for (size_t f = 0; f < frames; ++f) {
++        const float* x = xp.data() + f * old_sr;
++        for (int i = 0; i < new_sr; ++i) {
++            const size_t o = f * new_sr + i;
++            if (o >= out.size()) return out;
++            const float* k = kernel.data() + static_cast<size_t>(i) * klen;
++            float acc = 0.f;
++            for (int n = 0; n < klen; ++n) acc += x[n] * k[n];
++            out[o] = acc;
++        }
+     }
+     return out;
+ }
 diff --git a/src/wav_io.cpp b/src/wav_io.cpp
 index 9010609..d27a517 100644
 --- a/src/wav_io.cpp
