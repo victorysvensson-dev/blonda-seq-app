@@ -323,6 +323,8 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             native(b)
         case "suno":
             suno.handle(b)
+        case "ms":   // (v549) MuScriptor note reading (MuscriptorBridge)
+            msMsg(b)
         case "playing":
             UIApplication.shared.isIdleTimerDisabled = (b["on"] as? Bool) ?? false
         case "log":
@@ -612,6 +614,25 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
     }
 
     // MARK: - the sound library's folders (v439, LibraryBridge)
+    /// (v549) MuScriptor: status / prepare / read (the page sends mono float32 audio as base64)
+    private func msMsg(_ b: [String: Any]) {
+        let M = MuscriptorBridge.shared, op = b["op"] as? String ?? "", id = (b["id"] as? NSNumber)?.intValue ?? 0
+        let answer: ([String: Any]) -> Void = { [weak self] o in var o = o; o["id"] = id; self?.call("__blonda.msReply", o) }
+        let step: (String) -> Void = { [weak self] m in self?.call("__blonda.msStep", ["id": id, "m": m]) }
+        switch op {
+        case "status": M.status { answer(["st": $0]) }
+        case "prepare": M.prepare(progress: step) { err in answer(err == nil ? ["ok": true] : ["err": err!]) }
+        case "read":
+            let rate = (b["sr"] as? NSNumber)?.intValue ?? 16000
+            guard let s = b["b64"] as? String, let d = Data(base64Encoded: s), d.count >= 4 else { answer(["err": "no audio"]); break }
+            let mono: [Float] = d.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+            M.read(mono, rate: rate, progress: { done, total in step("reading \(done)/\(total)") }) { json, err in
+                if let json = json { answer(["notes": json, "ms": M.lastMs]) } else { answer(["err": err ?? "failed"]) }
+            }
+        default: answer(["err": "unknown op"])
+        }
+    }
+
     private func libMsg(_ b: [String: Any]) {
         let L = LibraryBridge.shared, op = b["op"] as? String ?? "", kind = b["kind"] as? String ?? "big", id = (b["id"] as? NSNumber)?.intValue ?? 0
         let answer: ([String: Any]) -> Void = { [weak self] o in var o = o; o["id"] = id; self?.call("__blonda.libReply", o) }
@@ -830,6 +851,7 @@ final class ShellController: UIViewController, WKNavigationDelegate, WKUIDelegat
             r["lastStep"] = testStep
             r["webCrashes"] = testCrashes
             r["scrollViews"] = scrollProbe()   // (v544) what each scroll view holds, so a bar left on the Mac can be named
+            r["muscriptor"] = MuscriptorBridge.shared.selfTestInfo()   // (v549) the note-reading library is in the build and runs
             let data = (try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys])) ?? Data()
             let text = String(data: data, encoding: .utf8) ?? "{}"
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

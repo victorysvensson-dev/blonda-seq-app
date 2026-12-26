@@ -3025,7 +3025,7 @@ body.daw-on .bar,body.daw-on .dock{z-index:59}
 <div class="app" id="app">
   <header class="top">
     <button class="brand" id="projBtn" aria-label="Projekt – spara och öppna">
-      <div><b>BLONDA<i class="ver">v548</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
+      <div><b>BLONDA<i class="ver">v549</i></b><span>SEQ.3 · <em id="projName">projekt</em></span></div>
     </button>
     <div class="dock-slot" id="dockSlot"><div class="dock" id="dock">
     <div class="pats" id="pats" role="group" aria-label="Mönster">
@@ -12336,7 +12336,7 @@ function outDraw(){const box=el.querySelector('.d-out');if(!box||!box.offsetPare
   if(now-OUT.t>140){OUT.t=now;const db=OUT.pk>0?20*Math.log10(OUT.pk):-Infinity;box.querySelector('.d-db').textContent=isFinite(db)&&db>-60?db.toFixed(1):'--'}
   box.querySelectorAll('.d-om i').forEach((m,j)=>{const v=OUT.lv[j],db=v>0?20*Math.log10(v):-99,f=Math.max(0,Math.min(1,(db+48)/48));m.style.setProperty('--v',(Math.round(f*40)/40*100).toFixed(1)+'%');m.classList.toggle('hot',db>-3)})}
 const el=document.createElement('div');el.className='duo';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Idéläge');
-el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v548</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
+el.innerHTML=`<div class="d-top"><div class="d-brand"><b>BLONDA <span>idé</span></b><small>seq.3 · v549</small></div><div class="d-pre"><button data-pp="-1" aria-label="Förra stilen">‹</button><button class="nm" data-pl title="Stil · idéerna görs i den här stilen"></button><button data-pp="1" aria-label="Nästa stil">›</button></div><button class="d-tb" data-trk title="Visa eller göm trackern (T)">tracker</button><button class="d-x" title="Stäng idéläget" aria-label="Stäng">×</button></div>
   <div class="d-trk"><div class="d-th"><b>tracker</b><span class="d-bars"><button data-bar="0" title="Takt 1">1</button><button data-bar="1" title="Takt 2">2</button><button data-bar="2" title="Takt 3">3</button><button data-bar="3" title="Takt 4">4</button></span><button class="d-fol" data-fol title="Följ med när det spelar">följ</button></div><div class="d-tc"></div><div class="d-tr"></div><div class="d-tf">trummor: klick = av/på · shift/högerklick = betoning · startern: klick = välj ackord / ton · scrollhjul = flytta tonen · alt-klick = ta bort / återställ</div></div>
   <div class="d-ring"><canvas></canvas><button class="d-fx l" data-fx="half" aria-label="Halvtempo, håll"><b>halv</b><small>håll</small></button><button class="d-fx r" data-fx="stut" aria-label="Stutter, håll"><b>stutter</b><small>håll</small></button><div class="d-tempo"><button data-bpm="1" aria-label="Snabbare">+</button><b class="t"></b><small>bpm</small><button data-bpm="-1" aria-label="Långsammare">−</button><button class="d-lk" title="Lås tempot – ny idé ändrar det inte" aria-label="Lås tempot"></button><button class="d-key2" title="Key of new ideas (K) – free, or locked, e.g. G minor" aria-label="Key"><b></b><small>key</small></button></div></div>
   <div class="d-panel" aria-hidden="true"></div><div class="d-out"><div class="d-oh"><span>out · <b>level</b></span><em><b class="d-db">--</b><small>dB</small></em></div><canvas class="d-oc"></canvas><div class="d-om"><i data-ch="L"></i><i data-ch="R"></i></div></div><div class="d-lb" data-l="dr">trummor</div><div class="d-chips" data-g="dr"></div><div class="d-lb" data-l="st">startern</div><div class="d-chips" data-g="st"></div>
@@ -22679,6 +22679,48 @@ pattern is enough. Say what you did with the patterns.
     clean:()=>{const c=cst();if(c.lock)return false;empty();try{const F=S.tfx&&S.tfx['@ch'];if(F&&Array.isArray(F.rack)&&F.rack.length){F.rack.length=0;if(window.__rk)__rk.changed(null,true,'b:ch')}}catch(e){log(e)}if(Array.isArray(S.solos))S.solos[CS]=0;try{apply()}catch(e){log(e)}return true},
     paint:()=>paint(true)};
   paint(true)})();
+/* ================= (v549) MuScriptor: the note reader that won Victory's blind listening test =================
+   Ten real loops (his own TP-7 pack, his project 17 voice loop first), three readers, the order hidden per loop: MuScriptor
+   medium (Kyutai x Mirelo) was picked 5 times, splitting the loop first + Basic Pitch once, Basic Pitch on the whole mix (what
+   SEQ.3 used) once, none of them 3 times (a male voice and two full mixes). So the app reads loops with MuScriptor now.
+
+   window.__msRead(sm, buf, say) → promise of {notes:[{s,e,p,v,inst}], src:'muscriptor', ms} or null when it cannot be used:
+   - only in the app (iPad, iPhone, Mac): the model runs natively (Shell/Sources/MuscriptorBridge.swift, muscriptor.cpp with
+     three fixes so it hears what the Python model hears). In Chrome there is no MuScriptor → null → Basic Pitch as before.
+   - the model file (muscriptor-medium-F16.gguf, 614 MB, CC BY-NC 4.0: SEQ.3 is only for Victory; if it is ever sold this goes)
+     lives in the library's core folder (iCloud Drive); the app copies it in once. Not there → null, and one hint says where.
+   - the audio goes over as mono at 16 kHz (what the model takes), up to 40 s. Results are kept per sound (and its length).
+   - the caller (256zqx) drops a reading with very few notes (MuScriptor often hears nothing in a solo voice, flute or lone synth
+     line: 0–8 notes in the test) and falls back to Basic Pitch, which at least hears a line there. That fallback is NOT tested
+     by ear yet.
+   Connects to: 256zqx (from loop) only, for now. The native audio engine, saved projects and undo are not touched (it only
+   reads). iPad/Mac layouts: nothing new on screen except the progress words in the idea screen's status line. ================= */
+(()=>{
+  const log=e=>{try{globalThis.__el&&globalThis.__el(e)}catch(_){}};
+  const cache=new Map();let hinted=false,st=null,stAt=0;
+  const N=()=>window.__blonda&&window.__blonda.ms;
+  async function status(){if(st&&Date.now()-stAt<15000)return st;try{st=await N().status();stAt=Date.now()}catch(e){st={};log(e)}return st}
+  async function mono16(buf,maxS){const sr=16000,len=Math.max(1600,Math.ceil(Math.min(buf.duration,maxS)*sr));
+    const oc=new OfflineAudioContext(1,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0);
+    return (await oc.startRendering()).getChannelData(0)}
+  window.__msRead=async function(sm,buf,say){say=say||(()=>{});
+    if(!N()||!buf)return null;
+    const key=(sm&&(sm.id||sm.name)||'?')+'|'+buf.length;if(cache.has(key))return cache.get(key);
+    const s=await status();
+    if(!s.built)return null;
+    if(s.model!=='ready'&&s.model!=='in core folder'){
+      if(!hinted){hinted=true;try{toast('MuScriptor · put muscriptor-medium-F16.gguf in the library\'s core folder to hear loops better')}catch(_){}}
+      return null}
+    say(s.model==='ready'?'MuScriptor · hearing the notes':'MuScriptor · getting the model ready (first time)');
+    const x=await mono16(buf,40),t0=performance.now();
+    const R=await N().read(x,16000,m=>say('MuScriptor · '+m));
+    st=null;   /* it is ready and loaded now */
+    const notes=(R.notes||[]).map(([a,b,p,inst])=>({s:+a,e:Math.max(+b,+a+.03),p:p|0,v:1,inst:String(inst||'')})).filter(n=>n.s<buf.duration);
+    const out={notes,src:'muscriptor',ms:R.ms||Math.round(performance.now()-t0)};
+    try{globalThis.__el&&globalThis.__el('MuScriptor read '+notes.length+' notes in '+Math.round(out.ms)+' ms')}catch(_){}
+    cache.set(key,out);if(cache.size>24)cache.delete(cache.keys().next().value);
+    return out};
+})();
 /* ================= (v546) IDEA FROM A LOOP: deep listens to loop 1 and builds the idea around it =================
    Victory: "kan man göra en deep variant … from loop … så man kan klicka i en funktion som gör att deep gör en ny idé fast den
    analyserar loop 1 och lyssnar och tar ut ackord och sånt fast riktigt riktigt noga och bra, sen bygger upp saker som passar
@@ -22787,7 +22829,10 @@ pattern is enough. Say what you did with the patterns.
     const bpm=sm.bpm>30?+sm.bpm:(E&&E.tempo>30?E.tempo:240*(sm.bars||4)/buf.duration);
     const bars=Math.max(1,Math.min(16,sm.bars||(E&&E.bars)||Math.round(buf.duration*bpm/240)||4)),barS=240/bpm,useB=Math.min(bars,8),useS=Math.min(buf.duration,useB*barS);
     say('tempo '+Math.round(bpm*10)/10+' bpm · '+bars+' bars'+(E&&E.swing&&!/straight/.test(E.swing)?' · swing '+E.swing.split(' ')[0]+' %':''));
-    say('hearing the notes');let N=null;try{if(window.__pitch&&__pitch.read)N=await __pitch.read(sm,{bpm})}catch(e){log(e)}
+    /* (v549) the notes: MuScriptor where the app has it (it won the blind test 5–1 over Basic Pitch, 256zqw); a reading with fewer
+       than two notes per bar (it can miss a solo voice or lead completely) → Basic Pitch, as before v549 */
+    let N=null,heard='';try{if(window.__msRead){const R=await __msRead(sm,buf,say);if(R&&R.notes.length>=Math.max(6,2*useB)){N=R;heard='MuScriptor'}}}catch(e){log(e)}
+    if(!N){say('hearing the notes');try{if(window.__pitch&&__pitch.read){N=await __pitch.read(sm,{bpm});heard='Basic Pitch'}}catch(e){log(e)}}
     let C=null;try{if(window.__keyFromLoop)C=__keyFromLoop.analyze(sm)}catch(e){log(e)}
     let K=null;try{K=await drumCheck(buf,bpm,useB)}catch(e){log(e)}
     let M=null;try{M=await bandsOf(buf,bpm)}catch(e){log(e)}
@@ -22874,7 +22919,7 @@ pattern is enough. Say what you did with the patterns.
     const hasKick=!!(K&&K.kick),hasSnare=!!(K&&K.snare),hasHats=!!(K&&K.hats);
     let swing=null;if((hasHats||hasSnare)&&E&&E.swing){const m=/^(\d+)/.exec(E.swing);swing=/straight/.test(E.swing)?0:m?Math.max(0,Math.min(.5,(+m[1]-50)/33)):null}
     const keyClear=root>=0&&per.length&&per.every(Boolean)&&(nN>=8||(C&&C.clear)||(E&&E.key_confidence>=.55));
-    const A={sid:sm.id,name:sm.name,bpm,bars,root,mode,per,pcs,ons:nN?ons:null,keyClear,bassCov,chordCov,topCov,topMed,low:V.low,clar:V.clar,hasKick,hasSnare,hasHats,swing,m:M,
+    const A={sid:sm.id,name:sm.name,heard,bpm,bars,root,mode,per,pcs,ons:nN?ons:null,keyClear,bassCov,chordCov,topCov,topMed,low:V.low,clar:V.clar,hasKick,hasSnare,hasHats,swing,m:M,
       by:nN>=8?'notes':E?'ear':'chroma'};
     if(keyClear)say('key '+NN[root].toLowerCase()+' '+(mode==='moll'?'minor':'major')+' · chords '+per.map(c=>c.name+(c.bass!==c.r?'/'+NN[c.bass]:'')).join(' '));
     else say('no clear key · a drum loop – the idea keeps its own key');
@@ -22942,7 +22987,7 @@ pattern is enough. Say what you did with the patterns.
       if(typeof busOf==='function'){const d=busOf('dr'),y=busOf('sy');d.lv=+Math.min(d.lv==null?1:d.lv,A.hasKick?.85:.62).toFixed(2);y.lv=+Math.min(y.lv==null?1:y.lv,melody?.72:.8).toFixed(2);try{applyBuses()}catch(_){}}}catch(e){log(e)}
     const cl=[];if(A.hasKick&&clearDrum('kick'))cl.push('kick');if(A.hasSnare){if(clearDrum('snare'))cl.push('snare');if(clearDrum('clap'))cl.push('clap')}if(A.hasHats&&clearDrum('hat'))cl.push('hats');
     let msg='from loop '+(k+1)+' · '+Math.round(bpm)+' bpm';if(out.length){const sh=((L&&L.tr?Math.round(L.tr):0)%12+12)%12;msg+=' · '+out[0]+' · '+(stxChords(P)||[]).map(c=>c.name).join(' ')}else msg+=' · its drums and tempo';
-    if(cl.length)msg+=' · '+cl.join(', ')+' left to the loop';lastMsg=msg;return msg}
+    if(cl.length)msg+=' · '+cl.join(', ')+' left to the loop';if(A&&A.heard)msg+=' · heard by '+A.heard;lastMsg=msg;return msg}
 
   /* ---------- the idea ---------- */
   const act=window.__duoActs;if(!act||typeof act.idea!=='function')return;

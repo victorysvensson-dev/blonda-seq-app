@@ -22,3 +22,4 @@ Studio/Resources/seq3page.html
 Shell/Web/stems/rt/*.mjs
 Shell/Web/stems/rt/*.wasm
 Shell/Web/stems/rt/ORT_*
+.build-muscriptor/

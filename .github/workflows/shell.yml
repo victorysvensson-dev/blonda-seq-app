@@ -4,21 +4,26 @@ name: SEQ.3 app (web shell)
 # screenshots and publishes the simulator results to shell-out-<branch> and the Mac results plus the Mac app to shell-mac-<branch>.
 on:
   push:
-    paths: ['Shell/**', '.github/workflows/shell.yml']
+    paths: ['Shell/**', '.github/workflows/shell.yml', 'tools/get_muscriptor.sh', 'tools/muscriptor-fixes.patch']
   workflow_dispatch:
 
 jobs:
   mac:
     runs-on: xcode-27   # (v539) macos-15 got no machines for hours (GitHub: "capacity constraints … macOS arm64"); studio and testflight run here
-    timeout-minutes: 30
+    timeout-minutes: 45   # (v549) the first run builds MuScriptor (cached after that)
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: MuScriptor library (built once, then cached)
+        uses: actions/cache@v4
+        with:
+          path: Shell/Vendor/Muscriptor
+          key: muscriptor-catalyst-${{ hashFiles('tools/get_muscriptor.sh', 'tools/muscriptor-fixes.patch') }}
       - name: Generate the project
-        run: sh tools/get_linkkit.sh && cd Shell && xcodegen && mkdir -p ../shell-out
+        run: sh tools/get_linkkit.sh && sh tools/get_muscriptor.sh catalyst && cd Shell && xcodegen && mkdir -p ../shell-out
       - name: Pack the ready Xcode project (to build onto a real iPad from a Mac without XcodeGen)
         # without Ableton's LinkKit (it may not be passed on): run tools/get_linkkit.sh on the Mac first
         run: zip -qr shell-out/SEQ3-Xcode.zip Shell -x 'Shell/Vendor/*'
@@ -76,8 +81,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: MuScriptor library (built once, then cached)
+        uses: actions/cache@v4
+        with:
+          path: Shell/Vendor/Muscriptor
+          key: muscriptor-sim-${{ hashFiles('tools/get_muscriptor.sh', 'tools/muscriptor-fixes.patch') }}
       - name: Generate the project
-        run: sh tools/get_linkkit.sh && cd Shell && xcodegen
+        run: sh tools/get_linkkit.sh && sh tools/get_muscriptor.sh sim && cd Shell && xcodegen
       - name: Build for the iOS simulator
         run: |
           cd Shell
@@ -204,8 +214,13 @@ jobs:
           security find-identity -v -p codesigning "$KC"
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: MuScriptor library (built once, then cached)
+        uses: actions/cache@v4
+        with:
+          path: Shell/Vendor/Muscriptor
+          key: muscriptor-ios-${{ hashFiles('tools/get_muscriptor.sh', 'tools/muscriptor-fixes.patch') }}
       - name: Generate the project
-        run: sh tools/get_linkkit.sh && cd Shell && xcodegen
+        run: sh tools/get_linkkit.sh && sh tools/get_muscriptor.sh ios && cd Shell && xcodegen
       - name: Archive and upload to TestFlight
         run: |
           cd Shell

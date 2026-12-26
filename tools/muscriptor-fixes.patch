@@ -1,0 +1,57 @@
+diff --git a/src/pipeline.cpp b/src/pipeline.cpp
+index db3fad7..96bca86 100644
+--- a/src/pipeline.cpp
++++ b/src/pipeline.cpp
+@@ -1,3 +1,4 @@
++#include <algorithm>
+ #include "pipeline.h"
+ 
+ #include <cmath>
+@@ -151,6 +152,14 @@ ConditionTensor TranscriptionModel::encode_mel_chunk(const float* wav, size_t n_
+         // Zero projection for tiny tests without weights
+         cond.data.assign(static_cast<size_t>(n_frames) * model_->dim(), 0.f);
+     }
++    // Python MelSpectrogramConditioner multiplies by length_to_mask(n_samples / hop): frames from
++    // n_samples / hop on (the extra centre frame) are zeroed.
++    {
++        const int keep = static_cast<int>(n_samples / static_cast<size_t>(cfg.hop_length));
++        for (int t = keep; t < n_frames; ++t)
++            std::fill(cond.data.begin() + static_cast<size_t>(t) * cond.dim,
++                      cond.data.begin() + static_cast<size_t>(t + 1) * cond.dim, 0.f);
++    }
+     return cond;
+ }
+ 
+@@ -196,12 +205,14 @@ ConditionTensor TranscriptionModel::embed_instrument_group(
+ std::vector<ConditionTensor> TranscriptionModel::build_conditions(
+     const float* wav, size_t n_samples, const std::vector<std::string>& instruments) {
+     // Match Python ConditioningProvider order: instrument_group, dataset_name, self_wav.
++    // LMModel.forward in Python prepends each condition in turn (torch.cat([cond, input_])), so the sequence the
++    // transformer sees is self_wav, dataset_name, instrument_group, tokens: the reverse of the provider's order.
+     std::vector<ConditionTensor> out;
++    out.push_back(encode_mel_chunk(wav, n_samples));
+     if (has_class_conditioners_) {
+-        out.push_back(embed_instrument_group(instruments));
+         out.push_back(dataset_name_null_);
++        out.push_back(embed_instrument_group(instruments));
+     }
+-    out.push_back(encode_mel_chunk(wav, n_samples));
+     return out;
+ }
+ 
+diff --git a/src/wav_io.cpp b/src/wav_io.cpp
+index 9010609..d27a517 100644
+--- a/src/wav_io.cpp
++++ b/src/wav_io.cpp
+@@ -103,7 +103,10 @@ std::vector<float> read_wav_f32_mono(const std::string &path, int *sample_rate)
+ 
+     std::vector<float> out(n_frames);
+     for (size_t i = 0; i < n_frames; ++i) {
+-        out[i] = static_cast<float>(pcm[i * h.num_channels]) / 32768.0f;
++        // mean of all channels (as Python's load_audio), not only the first
++        float acc = 0.f;
++        for (uint16_t c = 0; c < h.num_channels; ++c) acc += static_cast<float>(pcm[i * h.num_channels + c]);
++        out[i] = acc / (32768.0f * h.num_channels);
+     }
+     return out;
+ }

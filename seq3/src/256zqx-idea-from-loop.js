@@ -106,7 +106,10 @@
     const bpm=sm.bpm>30?+sm.bpm:(E&&E.tempo>30?E.tempo:240*(sm.bars||4)/buf.duration);
     const bars=Math.max(1,Math.min(16,sm.bars||(E&&E.bars)||Math.round(buf.duration*bpm/240)||4)),barS=240/bpm,useB=Math.min(bars,8),useS=Math.min(buf.duration,useB*barS);
     say('tempo '+Math.round(bpm*10)/10+' bpm · '+bars+' bars'+(E&&E.swing&&!/straight/.test(E.swing)?' · swing '+E.swing.split(' ')[0]+' %':''));
-    say('hearing the notes');let N=null;try{if(window.__pitch&&__pitch.read)N=await __pitch.read(sm,{bpm})}catch(e){log(e)}
+    /* (v549) the notes: MuScriptor where the app has it (it won the blind test 5–1 over Basic Pitch, 256zqw); a reading with fewer
+       than two notes per bar (it can miss a solo voice or lead completely) → Basic Pitch, as before v549 */
+    let N=null,heard='';try{if(window.__msRead){const R=await __msRead(sm,buf,say);if(R&&R.notes.length>=Math.max(6,2*useB)){N=R;heard='MuScriptor'}}}catch(e){log(e)}
+    if(!N){say('hearing the notes');try{if(window.__pitch&&__pitch.read){N=await __pitch.read(sm,{bpm});heard='Basic Pitch'}}catch(e){log(e)}}
     let C=null;try{if(window.__keyFromLoop)C=__keyFromLoop.analyze(sm)}catch(e){log(e)}
     let K=null;try{K=await drumCheck(buf,bpm,useB)}catch(e){log(e)}
     let M=null;try{M=await bandsOf(buf,bpm)}catch(e){log(e)}
@@ -193,7 +196,7 @@
     const hasKick=!!(K&&K.kick),hasSnare=!!(K&&K.snare),hasHats=!!(K&&K.hats);
     let swing=null;if((hasHats||hasSnare)&&E&&E.swing){const m=/^(\d+)/.exec(E.swing);swing=/straight/.test(E.swing)?0:m?Math.max(0,Math.min(.5,(+m[1]-50)/33)):null}
     const keyClear=root>=0&&per.length&&per.every(Boolean)&&(nN>=8||(C&&C.clear)||(E&&E.key_confidence>=.55));
-    const A={sid:sm.id,name:sm.name,bpm,bars,root,mode,per,pcs,ons:nN?ons:null,keyClear,bassCov,chordCov,topCov,topMed,low:V.low,clar:V.clar,hasKick,hasSnare,hasHats,swing,m:M,
+    const A={sid:sm.id,name:sm.name,heard,bpm,bars,root,mode,per,pcs,ons:nN?ons:null,keyClear,bassCov,chordCov,topCov,topMed,low:V.low,clar:V.clar,hasKick,hasSnare,hasHats,swing,m:M,
       by:nN>=8?'notes':E?'ear':'chroma'};
     if(keyClear)say('key '+NN[root].toLowerCase()+' '+(mode==='moll'?'minor':'major')+' · chords '+per.map(c=>c.name+(c.bass!==c.r?'/'+NN[c.bass]:'')).join(' '));
     else say('no clear key · a drum loop – the idea keeps its own key');
@@ -261,7 +264,7 @@
       if(typeof busOf==='function'){const d=busOf('dr'),y=busOf('sy');d.lv=+Math.min(d.lv==null?1:d.lv,A.hasKick?.85:.62).toFixed(2);y.lv=+Math.min(y.lv==null?1:y.lv,melody?.72:.8).toFixed(2);try{applyBuses()}catch(_){}}}catch(e){log(e)}
     const cl=[];if(A.hasKick&&clearDrum('kick'))cl.push('kick');if(A.hasSnare){if(clearDrum('snare'))cl.push('snare');if(clearDrum('clap'))cl.push('clap')}if(A.hasHats&&clearDrum('hat'))cl.push('hats');
     let msg='from loop '+(k+1)+' · '+Math.round(bpm)+' bpm';if(out.length){const sh=((L&&L.tr?Math.round(L.tr):0)%12+12)%12;msg+=' · '+out[0]+' · '+(stxChords(P)||[]).map(c=>c.name).join(' ')}else msg+=' · its drums and tempo';
-    if(cl.length)msg+=' · '+cl.join(', ')+' left to the loop';lastMsg=msg;return msg}
+    if(cl.length)msg+=' · '+cl.join(', ')+' left to the loop';if(A&&A.heard)msg+=' · heard by '+A.heard;lastMsg=msg;return msg}
 
   /* ---------- the idea ---------- */
   const act=window.__duoActs;if(!act||typeof act.idea!=='function')return;

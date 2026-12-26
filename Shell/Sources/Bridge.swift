@@ -113,6 +113,14 @@ if(!window.claude)Object.defineProperty(window,'claude',{configurable:true,value
  N.suno={status:()=>q('status'),login:()=>q('login'),trace:()=>q('trace'),logout:()=>q('logout'),call:(tool,args)=>q('call',{tool,args:args||{}}),
    fetch:(url,name)=>q('fetch',{url,name}),stream:clip=>q('stream',{clip}),open:(clip,name,ext)=>q('open',{clip,name:name||'',ext:!!ext}),claudeKey:k=>q('claude-key',{key:k||''}),claude:(system,prompt)=>q('claude',{system,prompt}),claudeMsg:body=>q('claude-msg',{body}),upload:(url,data,type)=>q('upload',{url,data,type})}}
 
+/* ---- (v549) MuScriptor note reading (MuscriptorBridge.swift): N.ms.status(), .prepare(onStep), .read(Float32Array mono, sampleRate, onStep)
+   → promise of {notes:[[start,end,pitch,instrument],...], ms}. The model file lives in the library's core folder. ---- */
+{let mid=0;const W={};N.msReply=o=>{const w=W[o.id];delete W[o.id];if(w)w(o)};N.msStep=o=>{const w=W['s'+o.id];if(w)try{w(String(o.m))}catch(e){}};
+ const q=(op,a,step)=>new Promise(res=>{const id=++mid;W[id]=o=>{delete W['s'+id];res(o)};if(step)W['s'+id]=step;post(Object.assign({t:'ms',op,id},a||{}))});
+ const b64=f=>{const u=new Uint8Array(f.buffer,f.byteOffset,f.byteLength);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+ N.ms={status:()=>q('status').then(o=>o.st||{}),prepare:step=>q('prepare',null,step),
+   read:(mono,sr,step)=>q('read',{b64:b64(mono instanceof Float32Array?mono:Float32Array.from(mono)),sr:sr|0},step).then(o=>{if(o.err)throw new Error(o.err);return {notes:JSON.parse(o.notes),ms:o.ms}})}}
+
 /* ---- (v439) the sound library's folders: N.lib.call(op,{kind,…}) → a promise of the app's answer ---- */
 {let lid=0;const W={};N.libReply=o=>{const f=W[o.id];delete W[o.id];if(f)f(o)};N.libProgress=o=>{try{N.lib.onProgress&&N.lib.onProgress(o)}catch(e){}};
  N.lib={call:(op,a)=>new Promise(res=>{const id=++lid;W[id]=res;post(Object.assign({t:'lib',op,id},a||{}))}),url:(kind,rel)=>'__lib/'+kind+'/'+String(rel).split('/').map(encodeURIComponent).join('/'),onProgress:null}}
