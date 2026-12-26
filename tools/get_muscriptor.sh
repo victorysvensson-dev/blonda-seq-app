@@ -7,7 +7,7 @@
 # NOTE: the weights are non-commercial. SEQ.3 is only for Victory's own use; if it is ever sold, MuScriptor must come out.
 set -e
 REV="6199822b851b3b873baa2161110f82e115f90d19"
-STAMP="$REV-fix1"
+STAMP="$REV-fix1b"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/Shell/Vendor/Muscriptor"
 [ "$(uname)" = "Darwin" ] || { echo "muscriptor: only built on macOS"; exit 0; }
@@ -39,7 +39,7 @@ for p in $need; do
     sim) cmake -S "$SRC" -B "$B" $COMMON -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_DEPLOYMENT_TARGET=$DT >/dev/null ;;
     catalyst) cmake -S "$SRC" -B "$B" $COMMON -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_SYSROOT=macosx -DCMAKE_SYSTEM_PROCESSOR=arm64 \
         -DCMAKE_C_FLAGS="-target arm64-apple-ios$DT-macabi" -DCMAKE_CXX_FLAGS="-target arm64-apple-ios$DT-macabi" \
-        -DCMAKE_OBJC_FLAGS="-target arm64-apple-ios$DT-macabi" >/dev/null ;;
+        -DCMAKE_OBJC_FLAGS="-target arm64-apple-ios$DT-macabi" -DCMAKE_ASM_FLAGS="-target arm64-apple-ios$DT-macabi" >/dev/null ;;   # ASM: ggml-metal-embed.s
     *) echo "unknown platform $p"; exit 1 ;;
   esac
   cmake --build "$B" --target muscriptor_core -j "$J" >"$B.log" 2>&1 || { tail -40 "$B.log"; exit 1; }
