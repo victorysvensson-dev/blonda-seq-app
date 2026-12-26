@@ -7,7 +7,7 @@
 # NOTE: the weights are non-commercial. SEQ.3 is only for Victory's own use; if it is ever sold, MuScriptor must come out.
 set -e
 REV="6199822b851b3b873baa2161110f82e115f90d19"
-STAMP="$REV-fix2"
+STAMP="$REV-fix2s"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/Shell/Vendor/Muscriptor"
 [ "$(uname)" = "Darwin" ] || { echo "muscriptor: only built on macOS"; exit 0; }
@@ -37,7 +37,9 @@ for p in $need; do
   B="$ROOT/.build-muscriptor/b-$p"; rm -rf "$B"
   case "$p" in
     ios) cmake -S "$SRC" -B "$B" $COMMON -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_DEPLOYMENT_TARGET=$DT >/dev/null ;;
-    sim) cmake -S "$SRC" -B "$B" $COMMON -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_DEPLOYMENT_TARGET=$DT >/dev/null ;;
+    # the simulator: CPU only (no ggml-metal at all) – its Metal is not what ggml needs, and with the Metal backend registered the
+    # self-test's check sometimes never finished there (v549)
+    sim) cmake -S "$SRC" -B "$B" $COMMON -DMUSCRIPTOR_METAL=OFF -DGGML_METAL=OFF -DGGML_METAL_EMBED_LIBRARY=OFF -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_DEPLOYMENT_TARGET=$DT >/dev/null ;;
     catalyst) cmake -S "$SRC" -B "$B" $COMMON -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_SYSROOT=macosx -DCMAKE_SYSTEM_PROCESSOR=arm64 \
         -DCMAKE_C_FLAGS="-target arm64-apple-ios$DT-macabi" -DCMAKE_CXX_FLAGS="-target arm64-apple-ios$DT-macabi" \
         -DCMAKE_OBJC_FLAGS="-target arm64-apple-ios$DT-macabi" -DCMAKE_ASM_FLAGS="-target arm64-apple-ios$DT-macabi" >/dev/null ;;   # ASM: ggml-metal-embed.s
