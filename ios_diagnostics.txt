@@ -1,0 +1,6 @@
+    |                                                                           `- warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
+Core/src/seq3.cpp:1720:91: warning: possible misuse of comma operator here [-Wcomma]
+Core/src/seq3.cpp:730:10: warning: unused variable 'mv' [-Wunused-variable]
+Core/src/stx.cpp:26:13: warning: unused function 'panMono' [-Wunused-function]
+Shell/Sources/SunoBridge.swift:704:75: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
+2026-12-26 14:07:10.004 appintentsmetadataprocessor[4437:15331] warning: Metadata extraction skipped, no AppIntents.framework dependency found
