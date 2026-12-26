@@ -139,17 +139,22 @@ final class MuscriptorBridge {
     /// ggml's shader library, which on the CI machines takes longer than the whole test (the v549 Mac run stopped there) – and off
     /// the main thread, started at launch; the report reads whatever is known by then.
     private var stInfo: [String: Any] = ["built": ms_built() == 1, "smoke": "pending"]
-    private let stLock = NSLock()
+    private let stLock = NSLock(), stDone = DispatchSemaphore(value: 0)
     func startSelfTest() {
-        guard built else { return }
+        guard built else { stDone.signal(); return }
         q.async { [self] in
+            defer { stDone.signal() }
             setenv("GGML_BACKEND", "CPU", 1)
             var e = [CChar](repeating: 0, count: 256)
             let ok = ms_smoke(&e, Int32(e.count)) == 1
             stLock.lock(); stInfo = ["built": true, "smoke": ok, "err": String(cString: e), "backend": String(cString: ms_backend_name())]; stLock.unlock()
         }
     }
-    func selfTestInfo() -> [String: Any] { stLock.lock(); defer { stLock.unlock() }; return stInfo }
+    /// waits up to 20 s for the background smoke test (a slow simulator's first launch had not finished it by the report)
+    func selfTestInfo() -> [String: Any] {
+        if stDone.wait(timeout: .now() + 20) == .success { stDone.signal() }
+        stLock.lock(); defer { stLock.unlock() }; return stInfo
+    }
 
     private static func sha256(_ url: URL) -> String {
         guard let h = FileHandle(forReadingAtPath: url.path) else { return "" }
